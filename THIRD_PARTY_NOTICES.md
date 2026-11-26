@@ -1,0 +1,31 @@
+# Third-party notices
+
+Murmeli is MIT licensed (see `LICENSE`). It builds on the following work.
+
+## Code compiled into the app
+
+### FluidAudio
+Swift SDK for on-device speech models on Apple platforms.
+https://github.com/FluidInference/FluidAudio
+Licensed under the Apache License 2.0, see `LICENSES/Apache-2.0.txt`.
+
+### fastcluster
+Hierarchical clustering routines, compiled as part of FluidAudio.
+Copyright © 2011 Daniel Müllner, © Google Inc. (changes from version 1.1.24 on).
+Licensed under the BSD 2-Clause License, see `LICENSES/fastcluster-BSD-2-Clause.txt`.
+
+## Models downloaded on first use
+
+The models are not part of this repository or the app bundle. Murmeli downloads them from
+Hugging Face the first time it runs and keeps them on your Mac.
+
+### Parakeet Ultra (speech recognition)
+- Core ML conversion: https://huggingface.co/FluidInference/parakeet-ultra-coreml
+- Model: https://huggingface.co/moondream/parakeet-ultra, a post-training of NVIDIA Parakeet TDT 0.6B v3
+  (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3)
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/
+
+### Parakeet CTC 110M (dictionary word boosting, only downloaded when the dictionary has words)
+- Core ML conversion: https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml
+- License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/

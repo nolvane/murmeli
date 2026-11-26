@@ -1,0 +1,46 @@
+import AppKit
+import SwiftUI
+
+/// What the floating overlay shows.
+@MainActor
+final class OverlayModel: ObservableObject {
+
+    enum Phase: Equatable {
+        case hidden
+        case listening
+        case transcribing
+        case done
+        case message(String, symbol: String)
+    }
+
+    @Published var phase: Phase = .hidden
+    @Published var previewText = ""
+
+    /// Updated ~45 times a second from the microphone. Not published: the overlay
+    /// redraws every frame anyway and reads it from there.
+    let meter = LevelMeter()
+
+    var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+}
+
+/// Smoothed microphone level plus a short history that the waveform ripples outward from the centre.
+@MainActor
+final class LevelMeter {
+    static let historyLength = 13
+
+    private(set) var smoothed: CGFloat = 0
+    private(set) var history = [CGFloat](repeating: 0, count: LevelMeter.historyLength)
+
+    func push(_ level: Float) {
+        let value = CGFloat(level)
+        // Fast attack, slower release, so syllables pop and pauses settle.
+        smoothed = value > smoothed ? smoothed + (value - smoothed) * 0.6 : smoothed * 0.86 + value * 0.14
+        history.removeLast()
+        history.insert(smoothed, at: 0)
+    }
+
+    func reset() {
+        smoothed = 0
+        history = [CGFloat](repeating: 0, count: Self.historyLength)
+    }
+}

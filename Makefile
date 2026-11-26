@@ -1,0 +1,30 @@
+.PHONY: app install run test check icon clean
+
+# Build build/Murmeli.app
+app:
+	./scripts/build-app.sh
+
+# Build and copy to /Applications
+install: app
+	@pkill -x Murmeli 2>/dev/null || true
+	rm -rf /Applications/Murmeli.app
+	cp -R build/Murmeli.app /Applications/
+	open /Applications/Murmeli.app
+
+run: app
+	@pkill -x Murmeli 2>/dev/null || true
+	open build/Murmeli.app
+
+test:
+	swift test
+
+# All checks a change must pass
+check:
+	./scripts/check.sh
+
+# Regenerate Resources/AppIcon.icns
+icon:
+	./scripts/make-icon.sh
+
+clean:
+	rm -rf build .build

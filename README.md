@@ -1,0 +1,143 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Murmeli icon"></p>
+
+# Murmeli
+
+Private, fast dictation for macOS that lives in the menu bar. Hold a key, speak, let go: the text
+appears wherever your cursor is. Speech recognition runs entirely on your Mac's Neural Engine, in
+25 European languages including English, German, French and Italian, detected automatically.
+
+- **Push to talk**: hold a shortcut (default: right ⌥) while you speak.
+- **Hands-free**: press a second shortcut (default: ⌥⇧Space) to start and again to stop.
+- **Live text**: see what you say while you say it, then it is pasted when you finish.
+- **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
+- **Private**: audio stays in memory on your Mac and is never sent anywhere.
+- **Lightweight**: a single native binary, no Electron, no account, no subscription.
+
+## Requirements
+
+- A Mac with Apple Silicon (M1 or later)
+- macOS 14 Sonoma or later
+- About 700 MB of disk space for the speech model
+- Xcode 16.3 or later to build from source
+
+## Install
+
+```bash
+git clone https://github.com/nolvane/murmeli.git
+cd murmeli
+make install
+```
+
+`make install` builds `Murmeli.app`, copies it to `/Applications` and opens it.
+
+On first launch Murmeli:
+
+1. Opens its settings and asks for **Microphone** and **Accessibility** access. Accessibility is
+   needed to paste the text into other apps and to use single modifier keys (such as right ⌥) as
+   a shortcut.
+2. Downloads the speech model once (about 600 MB) and optimises it for your Mac. The menu bar
+   icon shows a download arrow until it is ready.
+
+## Use
+
+| Action | Default |
+| --- | --- |
+| Push to talk | Hold **right ⌥**, speak, release |
+| Hands-free | Press **⌥⇧Space** to start, press again to stop |
+| Cancel | **Esc** while dictating |
+| Copy the last dictation again | Menu bar icon → Copy last dictation |
+
+While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
+appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
+your previous clipboard contents back afterwards.
+
+Both shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
+(⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn).
+If you use fn and it opens the emoji picker, set System Settings → Keyboard →
+"Press 🌐 key to" → "Do Nothing".
+
+## Dictionary
+
+Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Open it from the menu bar
+(Open dictionary…) and edit it with any text editor. Changes apply as soon as you save.
+
+```text
+# Words and names you use often. Murmeli listens for them and spells them as written:
+Kubernetes
+Zürichsee
+
+# Fixed replacements: what the model writes -> what you want.
+chat gpt -> ChatGPT
+new line -> \n
+neue Zeile -> \n
+```
+
+- **Words and names** (one per line) are boosted acoustically: a small extra model checks the audio
+  for them and corrects near misses. It is downloaded the first time the dictionary contains a word.
+  The casing you write is always applied to exact matches.
+- **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
+  `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
+  line-break command are removed.
+- Lines starting with `#` are comments.
+
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| Push to talk, Hands-free | The two shortcuts, or off |
+| Microphone | System default or a specific input |
+| Show live text while speaking | The preview above the pill |
+| Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word (in apps that expose their text) |
+| Restore the clipboard after pasting | Puts your previous clipboard contents back |
+| Play sounds | Short sounds when a dictation starts and stops |
+| Open at login | Starts Murmeli when you log in |
+
+## How it works
+
+```text
+shortcut ─▶ AVAudioEngine (16 kHz mono, memory only)
+              │  every ~1 s while speaking: transcribe the clip so far ─▶ live text
+              ▼
+release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
+              ▼
+           dictionary words rescored with Parakeet CTC 110M (if any)
+              ▼
+           replacements, casing, spacing ─▶ clipboard ─▶ ⌘V ─▶ clipboard restored
+```
+
+- `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, text clean-up, shortcut model).
+- `Sources/Murmeli`: the app (menu bar, overlay, settings, audio, hotkeys, paste, model).
+- Key combinations use Carbon hot keys (no permission needed, the key press never reaches the
+  front app). Single modifier keys are watched with event monitors, which need Accessibility access.
+
+## Develop
+
+```bash
+make test       # unit tests
+make app        # build/Murmeli.app
+make run        # build and open
+make check      # all checks, including an end-to-end transcription test in four languages
+```
+
+Transcribe a file with the same pipeline as the app, useful for testing and benchmarking:
+
+```bash
+build/Murmeli.app/Contents/MacOS/Murmeli transcribe recording.wav --dictionary my-dictionary.txt --runs 3
+```
+
+`scripts/build-app.sh` signs with your first "Apple Development" identity if you have one (set
+`SIGN_IDENTITY` to choose another). With an ad hoc signature macOS asks for Microphone and
+Accessibility access again after every rebuild.
+
+## Uninstall
+
+1. Quit Murmeli and delete `/Applications/Murmeli.app`.
+2. Delete `~/Library/Application Support/Murmeli` (your dictionary).
+3. Delete the models in `~/Library/Application Support/FluidAudio/Models` (`parakeet-ultra…`, `parakeet-ctc-110m…`).
+4. Optionally: `defaults delete io.github.nolvane.murmeli`, and remove Murmeli from
+   System Settings → Privacy & Security → Accessibility and Microphone.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The speech models are licensed under CC BY 4.0 and the FluidAudio SDK
+under Apache 2.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

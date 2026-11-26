@@ -1,0 +1,141 @@
+import AppKit
+import Combine
+
+/// The menu bar icon and its menu.
+@MainActor
+final class StatusItemController: NSObject, NSMenuDelegate {
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let settings: AppSettings
+    private let engine: TranscriptionEngine
+    private let dictation: DictationController
+    private let dictionaryStore: DictionaryStore
+    private let openSettings: () -> Void
+    private var cancellables: Set<AnyCancellable> = []
+
+    init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
+         dictionaryStore: DictionaryStore, openSettings: @escaping () -> Void) {
+        self.settings = settings
+        self.engine = engine
+        self.dictation = dictation
+        self.dictionaryStore = dictionaryStore
+        self.openSettings = openSettings
+        super.init()
+
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+        statusItem.button?.toolTip = AppInfo.name
+
+        dictation.$phase.combineLatest(engine.$state)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _, _ in self?.updateIcon() }
+            .store(in: &cancellables)
+        updateIcon()
+    }
+
+    // MARK: - Icon
+
+    private func updateIcon() {
+        guard let button = statusItem.button else { return }
+        let (symbol, tint): (String, NSColor?) = {
+            switch dictation.phase {
+            case .recording: return ("waveform.circle.fill", .systemRed)
+            case .transcribing: return ("waveform.circle", nil)
+            case .idle: break
+            }
+            switch engine.state {
+            case .ready: return ("waveform", nil)
+            case .failed: return ("exclamationmark.triangle", nil)
+            default: return ("arrow.down.circle", nil)
+            }
+        }()
+
+        var configuration = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+        if let tint {
+            configuration = configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.white, tint]))
+        }
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: AppInfo.name)?
+            .withSymbolConfiguration(configuration)
+        image?.isTemplate = tint == nil
+        button.image = image
+    }
+
+    // MARK: - Menu
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+
+        menu.addItem(disabledItem(statusLine, bold: true))
+        if let hint = shortcutHint { menu.addItem(disabledItem(hint, bold: false)) }
+        menu.addItem(.separator())
+
+        let dictate = NSMenuItem(
+            title: dictation.isRecording ? "Stop dictation" : "Start dictation",
+            action: #selector(toggleDictation), keyEquivalent: "")
+        dictate.target = self
+        dictate.isEnabled = engine.isReady && dictation.phase != .transcribing
+        menu.addItem(dictate)
+
+        let copy = NSMenuItem(title: "Copy last dictation", action: #selector(copyLast), keyEquivalent: "")
+        copy.target = self
+        copy.isEnabled = dictation.lastTranscript != nil
+        menu.addItem(copy)
+
+        menu.addItem(.separator())
+
+        let dictionary = NSMenuItem(title: "Open dictionary…", action: #selector(openDictionary), keyEquivalent: "")
+        dictionary.target = self
+        menu.addItem(dictionary)
+
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(quit)
+    }
+
+    private var statusLine: String {
+        switch dictation.phase {
+        case .recording: return "Listening…"
+        case .transcribing: return "Transcribing…"
+        case .idle: break
+        }
+        switch engine.state {
+        case .idle, .loading: return "Loading speech model…"
+        case .downloading(let fraction): return "Downloading speech model… \(Int(fraction * 100)) %"
+        case .compiling: return "Optimising model for this Mac…"
+        case .ready: return "Ready"
+        case .failed: return "Speech model unavailable"
+        }
+    }
+
+    private var shortcutHint: String? {
+        var parts: [String] = []
+        if let pushToTalk = settings.pushToTalk { parts.append("Hold \(KeyNames.display(pushToTalk)) to talk") }
+        if let toggle = settings.toggle { parts.append("\(KeyNames.display(toggle)) to start or stop") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func disabledItem(_ title: String, bold: Bool) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        let font = bold ? NSFont.menuFont(ofSize: 13).withWeight(.semibold) : NSFont.menuFont(ofSize: 12)
+        item.attributedTitle = NSAttributedString(
+            string: title,
+            attributes: [.font: font, .foregroundColor: bold ? NSColor.labelColor : NSColor.secondaryLabelColor])
+        return item
+    }
+
+    @objc private func toggleDictation() { dictation.toggle() }
+    @objc private func copyLast() { dictation.copyLastTranscript() }
+    @objc private func openDictionary() { dictionaryStore.open() }
+    @objc private func showSettings() { openSettings() }
+}
+
+private extension NSFont {
+    func withWeight(_ weight: NSFont.Weight) -> NSFont {
+        NSFont.systemFont(ofSize: pointSize, weight: weight)
+    }
+}

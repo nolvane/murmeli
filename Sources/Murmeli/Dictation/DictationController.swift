@@ -1,0 +1,248 @@
+import AppKit
+import AVFoundation
+import MurmeliKit
+
+/// The dictation flow: shortcut → record → transcribe → clean up → paste.
+@MainActor
+final class DictationController: ObservableObject {
+
+    enum Mode {
+        case hold
+        case toggle
+    }
+
+    enum Phase: Equatable {
+        case idle
+        case recording(hold: Bool)
+        case transcribing
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var lastTranscript: String?
+
+    private let settings: AppSettings
+    private let engine: TranscriptionEngine
+    private let dictionaryStore: DictionaryStore
+    private let permissions: Permissions
+    private let hotkeys: HotkeyManager
+    private let overlay: OverlayController
+    private let recorder = AudioRecorder()
+    private let inserter = TextInserter()
+
+    private var recordingStarted = Date.distantPast
+    private var previewTimer: Timer?
+    private var previewInFlight = false
+    private var session = 0
+
+    /// Holds shorter than this are treated as accidental taps.
+    private let minimumDuration: TimeInterval = 0.3
+    private let maximumDuration: TimeInterval = 10 * 60
+
+    init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
+         permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController) {
+        self.settings = settings
+        self.engine = engine
+        self.dictionaryStore = dictionaryStore
+        self.permissions = permissions
+        self.hotkeys = hotkeys
+        self.overlay = overlay
+
+        recorder.onLevel = { [weak self] level in
+            MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
+        }
+        recorder.onInterrupted = { [weak self] in
+            MainActor.assumeIsolated { self?.finish() }
+        }
+        hotkeys.onAction = { [weak self] action in self?.handle(action) }
+    }
+
+    var isRecording: Bool {
+        if case .recording = phase { return true }
+        return false
+    }
+
+    // MARK: - Shortcut actions
+
+    func handle(_ action: HotkeyManager.Action) {
+        switch action {
+        case .pushToTalkDown:
+            if phase == .idle { start(.hold) }
+        case .pushToTalkUp:
+            if phase == .recording(hold: true) { finish() }
+        case .pushToTalkCancelled:
+            if phase == .recording(hold: true) { cancel(silently: true) }
+        case .toggle:
+            toggle()
+        case .cancel:
+            if isRecording { cancel(silently: false) }
+        }
+    }
+
+    func toggle() {
+        switch phase {
+        case .idle: start(.toggle)
+        case .recording: finish()
+        case .transcribing: break
+        }
+    }
+
+    // MARK: - Flow
+
+    private func start(_ mode: Mode) {
+        guard engine.isReady else {
+            showModelNotReady()
+            return
+        }
+
+        switch permissions.microphone {
+        case .authorized:
+            break
+        case .notDetermined:
+            Task { await permissions.requestMicrophone() }
+            overlay.showMessage("Allow microphone access, then try again", symbol: "mic")
+            return
+        default:
+            overlay.showMessage("Microphone access is off. Turn it on in System Settings", symbol: "mic.slash")
+            permissions.openMicrophoneSettings()
+            return
+        }
+
+        dictionaryStore.reload()
+
+        do {
+            try recorder.start(deviceUID: settings.microphoneUID)
+        } catch {
+            Log.audio.error("Recording failed: \(error.localizedDescription, privacy: .public)")
+            overlay.showMessage(error.localizedDescription, symbol: "exclamationmark.triangle")
+            if settings.playSounds { Sounds.playError() }
+            return
+        }
+
+        session += 1
+        recordingStarted = Date()
+        phase = .recording(hold: mode == .hold)
+        overlay.showListening()
+        hotkeys.setEscapeActive(true)
+        if settings.playSounds { Sounds.playStart() }
+        startPreview()
+    }
+
+    func finish() {
+        guard isRecording else { return }
+        let duration = Date().timeIntervalSince(recordingStarted)
+        let samples = recorder.stop()
+        stopPreview()
+        hotkeys.setEscapeActive(false)
+
+        guard duration >= minimumDuration, samples.count >= Int(AudioRecorder.sampleRate * minimumDuration) else {
+            phase = .idle
+            overlay.hide()
+            return
+        }
+
+        phase = .transcribing
+        overlay.showTranscribing()
+        if settings.playSounds { Sounds.playStop() }
+
+        let currentSession = session
+        Task {
+            let started = Date()
+            do {
+                let raw = try await engine.transcribe(samples, boost: true)
+                guard currentSession == session else { return }
+                let text = TextPostProcessor.process(raw, dictionary: dictionaryStore.dictionary)
+                Log.engine.info(
+                    "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+                deliver(text)
+            } catch {
+                Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
+                overlay.showMessage("Transcription failed", symbol: "exclamationmark.triangle")
+            }
+            if currentSession == session { phase = .idle }
+        }
+    }
+
+    private func deliver(_ text: String) {
+        guard !text.isEmpty else {
+            overlay.showMessage("No speech detected", symbol: "waveform.slash", duration: 1.6)
+            return
+        }
+        lastTranscript = text
+        switch inserter.insert(text, smartSpacing: settings.smartSpacing, restoreClipboard: settings.restoreClipboard) {
+        case .pasted:
+            overlay.showDone()
+        case .copiedOnly:
+            overlay.showMessage("Copied. Press ⌘V to paste (allow Accessibility to paste automatically)",
+                                symbol: "doc.on.clipboard", duration: 4)
+        }
+    }
+
+    func cancel(silently: Bool) {
+        guard isRecording else { return }
+        session += 1
+        recorder.stop()
+        stopPreview()
+        hotkeys.setEscapeActive(false)
+        phase = .idle
+        if silently {
+            overlay.hide()
+        } else {
+            overlay.showMessage("Cancelled", symbol: "xmark", duration: 0.9)
+        }
+    }
+
+    func copyLastTranscript() {
+        guard let lastTranscript else { return }
+        inserter.copyToClipboard(lastTranscript)
+    }
+
+    private func showModelNotReady() {
+        switch engine.state {
+        case .downloading(let fraction):
+            overlay.showMessage("Downloading the speech model… \(Int(fraction * 100)) %", symbol: "arrow.down.circle")
+        case .failed:
+            overlay.showMessage("The speech model could not be loaded. Open Settings to retry",
+                                symbol: "exclamationmark.triangle")
+        default:
+            overlay.showMessage("Getting the speech model ready…", symbol: "hourglass")
+        }
+    }
+
+    // MARK: - Live preview
+
+    /// While you speak, the audio so far is transcribed about once a second and shown above the pill.
+    /// The model is fast enough that a full pass over the growing clip stays well under real time.
+    private func startPreview() {
+        previewTimer?.invalidate()
+        previewTimer = Timer.scheduledTimer(withTimeInterval: 0.9, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updatePreview() }
+        }
+    }
+
+    private func stopPreview() {
+        previewTimer?.invalidate()
+        previewTimer = nil
+    }
+
+    private func updatePreview() {
+        guard isRecording else { return }
+        if Date().timeIntervalSince(recordingStarted) > maximumDuration {
+            finish()
+            return
+        }
+        guard settings.livePreview, !previewInFlight,
+              recorder.sampleCount > Int(AudioRecorder.sampleRate * 0.8)
+        else { return }
+
+        previewInFlight = true
+        let samples = recorder.snapshot()
+        let currentSession = session
+        Task {
+            defer { previewInFlight = false }
+            guard let raw = try? await engine.transcribe(samples, boost: false),
+                  currentSession == session, isRecording
+            else { return }
+            overlay.setPreview(TextPostProcessor.process(raw, dictionary: dictionaryStore.dictionary))
+        }
+    }
+}

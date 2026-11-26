@@ -1,0 +1,132 @@
+import Foundation
+
+/// A global keyboard shortcut: either a key with modifiers (⌥⇧Space) or a single
+/// modifier key on its own (right ⌥, fn).
+public struct Shortcut: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case keyCombo
+        case modifierKey
+    }
+
+    /// Modifier bits, matching `NSEvent.ModifierFlags` raw values.
+    public struct Modifiers: OptionSet, Codable, Hashable, Sendable {
+        public let rawValue: UInt
+        public init(rawValue: UInt) { self.rawValue = rawValue }
+
+        public static let shift = Modifiers(rawValue: 1 << 17)
+        public static let control = Modifiers(rawValue: 1 << 18)
+        public static let option = Modifiers(rawValue: 1 << 19)
+        public static let command = Modifiers(rawValue: 1 << 20)
+        public static let function = Modifiers(rawValue: 1 << 23)
+
+        public static let all: Modifiers = [.shift, .control, .option, .command, .function]
+
+        /// macOS order: ⌃ ⌥ ⇧ ⌘
+        public var symbols: String {
+            var result = ""
+            if contains(.function) { result += "fn " }
+            if contains(.control) { result += "⌃" }
+            if contains(.option) { result += "⌥" }
+            if contains(.shift) { result += "⇧" }
+            if contains(.command) { result += "⌘" }
+            return result
+        }
+    }
+
+    public var kind: Kind
+    public var keyCode: UInt16
+    public var modifiers: Modifiers
+
+    public init(kind: Kind, keyCode: UInt16, modifiers: Modifiers = []) {
+        self.kind = kind
+        self.keyCode = keyCode
+        self.modifiers = kind == .modifierKey ? [] : modifiers
+    }
+
+    public static func combo(keyCode: UInt16, modifiers: Modifiers) -> Shortcut {
+        Shortcut(kind: .keyCombo, keyCode: keyCode, modifiers: modifiers)
+    }
+
+    public static func modifierKey(_ key: ModifierKey) -> Shortcut {
+        Shortcut(kind: .modifierKey, keyCode: key.rawValue)
+    }
+
+    /// Hold right ⌥ to talk.
+    public static let defaultPushToTalk = Shortcut.modifierKey(.rightOption)
+    /// ⌥⇧Space starts and stops.
+    public static let defaultToggle = Shortcut.combo(keyCode: 49, modifiers: [.option, .shift])
+
+    public var modifierKey: ModifierKey? {
+        kind == .modifierKey ? ModifierKey(rawValue: keyCode) : nil
+    }
+
+    /// Human readable form, e.g. "⌥⇧Space" or "Right ⌥".
+    /// - Parameter keyName: Resolves a key code to its label in the current keyboard layout.
+    public func displayString(keyName: (UInt16) -> String) -> String {
+        if let modifierKey { return modifierKey.displayName }
+        return modifiers.symbols + keyName(keyCode)
+    }
+}
+
+/// Modifier keys that can be used on their own, identified by their hardware key code.
+public enum ModifierKey: UInt16, CaseIterable, Sendable {
+    case rightCommand = 54
+    case leftCommand = 55
+    case leftShift = 56
+    case leftOption = 58
+    case leftControl = 59
+    case rightShift = 60
+    case rightOption = 61
+    case rightControl = 62
+    case function = 63
+
+    /// Device-dependent bit in `NSEvent.ModifierFlags.rawValue` / `CGEventFlags` that tells left from right.
+    public var deviceMask: UInt {
+        switch self {
+        case .leftControl: return 0x0000_0001
+        case .leftShift: return 0x0000_0002
+        case .rightShift: return 0x0000_0004
+        case .leftCommand: return 0x0000_0008
+        case .rightCommand: return 0x0000_0010
+        case .leftOption: return 0x0000_0020
+        case .rightOption: return 0x0000_0040
+        case .rightControl: return 0x0000_2000
+        case .function: return Shortcut.Modifiers.function.rawValue
+        }
+    }
+
+    /// The device-independent flag this key sets.
+    public var flag: Shortcut.Modifiers {
+        switch self {
+        case .leftCommand, .rightCommand: return .command
+        case .leftShift, .rightShift: return .shift
+        case .leftOption, .rightOption: return .option
+        case .leftControl, .rightControl: return .control
+        case .function: return .function
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .rightCommand: return "Right ⌘"
+        case .leftCommand: return "Left ⌘"
+        case .leftShift: return "Left ⇧"
+        case .rightShift: return "Right ⇧"
+        case .leftOption: return "Left ⌥"
+        case .rightOption: return "Right ⌥"
+        case .leftControl: return "Left ⌃"
+        case .rightControl: return "Right ⌃"
+        case .function: return "fn"
+        }
+    }
+
+    /// Whether this key is held down, given the raw modifier flags of an event.
+    public func isDown(inRawFlags rawFlags: UInt) -> Bool {
+        rawFlags & deviceMask != 0
+    }
+
+    /// Other modifiers held at the same time (ignores caps lock and this key's own flag).
+    public func otherModifiers(inRawFlags rawFlags: UInt) -> Shortcut.Modifiers {
+        Shortcut.Modifiers(rawValue: rawFlags).intersection(.all).subtracting(flag)
+    }
+}

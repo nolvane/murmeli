@@ -1,0 +1,157 @@
+import AudioToolbox
+import AVFoundation
+import Foundation
+
+enum RecorderError: LocalizedError {
+    case noInputDevice
+    case converterUnavailable
+
+    var errorDescription: String? {
+        switch self {
+        case .noInputDevice: return "No microphone found."
+        case .converterUnavailable: return "The microphone format is not supported."
+        }
+    }
+}
+
+/// Captures the microphone and keeps it as 16 kHz mono Float32, the format the speech model expects.
+///
+/// The engine runs only while recording, so the microphone indicator is only on while you dictate.
+final class AudioRecorder: @unchecked Sendable {
+    static let sampleRate: Double = 16_000
+
+    /// Normalised input level 0...1, delivered on the main queue about 45 times a second.
+    var onLevel: ((Float) -> Void)?
+    /// The input device disappeared or changed while recording.
+    var onInterrupted: (() -> Void)?
+
+    private let targetFormat = AVAudioFormat(
+        commonFormat: .pcmFormatFloat32, sampleRate: AudioRecorder.sampleRate, channels: 1, interleaved: false)!
+    private let lock = NSLock()
+    private var samples: [Float] = []
+    private var engine: AVAudioEngine?
+    private var converter: AVAudioConverter?
+    private var configObserver: NSObjectProtocol?
+
+    var isRecording: Bool { engine != nil }
+
+    /// Number of 16 kHz samples captured so far.
+    var sampleCount: Int {
+        lock.lock(); defer { lock.unlock() }
+        return samples.count
+    }
+
+    func start(deviceUID: String?) throws {
+        _ = stop()
+
+        let engine = AVAudioEngine()
+        let input = engine.inputNode
+        if let deviceUID, let deviceID = AudioDevices.deviceID(forUID: deviceUID), let unit = input.audioUnit {
+            var id = deviceID
+            let status = AudioUnitSetProperty(
+                unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                &id, UInt32(MemoryLayout<AudioDeviceID>.size))
+            if status != noErr { Log.audio.error("Could not select input device: \(status)") }
+        }
+
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw RecorderError.noInputDevice }
+        guard let converter = AVAudioConverter(from: format, to: targetFormat) else {
+            throw RecorderError.converterUnavailable
+        }
+        converter.downmix = true
+        self.converter = converter
+
+        lock.lock()
+        samples.removeAll(keepingCapacity: true)
+        samples.reserveCapacity(Int(Self.sampleRate) * 60)
+        lock.unlock()
+
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+            self?.process(buffer)
+        }
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            throw error
+        }
+        self.engine = engine
+
+        configObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            Log.audio.info("Audio configuration changed while recording")
+            self?.onInterrupted?()
+        }
+        Log.audio.info("Recording from \(format.sampleRate, privacy: .public) Hz, \(format.channelCount) ch")
+    }
+
+    /// Stops recording and returns everything captured.
+    @discardableResult
+    func stop() -> [Float] {
+        if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
+        configObserver = nil
+        if let engine {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
+        engine = nil
+        converter = nil
+        return snapshot()
+    }
+
+    /// A copy of the audio captured so far, while recording continues.
+    func snapshot() -> [Float] {
+        lock.lock(); defer { lock.unlock() }
+        return samples
+    }
+
+    // MARK: - Audio thread
+
+    private func process(_ buffer: AVAudioPCMBuffer) {
+        guard let converter else { return }
+        let level = Self.level(of: buffer)
+
+        let ratio = targetFormat.sampleRate / buffer.format.sampleRate
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 64
+        guard let output = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: capacity) else { return }
+
+        var delivered = false
+        var error: NSError?
+        let status = converter.convert(to: output, error: &error) { _, inputStatus in
+            if delivered {
+                inputStatus.pointee = .noDataNow
+                return nil
+            }
+            delivered = true
+            inputStatus.pointee = .haveData
+            return buffer
+        }
+        if status == .error || error != nil { return }
+
+        if let channel = output.floatChannelData?[0], output.frameLength > 0 {
+            let chunk = UnsafeBufferPointer(start: channel, count: Int(output.frameLength))
+            lock.lock()
+            samples.append(contentsOf: chunk)
+            lock.unlock()
+        }
+
+        DispatchQueue.main.async { [weak self] in self?.onLevel?(level) }
+    }
+
+    /// RMS of the first channel mapped from -55...-12 dBFS to 0...1.
+    private static func level(of buffer: AVAudioPCMBuffer) -> Float {
+        guard let channel = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
+        let count = Int(buffer.frameLength)
+        var sum: Float = 0
+        for index in 0..<count {
+            let sample = channel[index]
+            sum += sample * sample
+        }
+        let rms = (sum / Float(count)).squareRoot()
+        let decibels = 20 * log10(max(rms, 1e-7))
+        return min(max((decibels + 55) / 43, 0), 1)
+    }
+}

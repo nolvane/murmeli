@@ -1,0 +1,37 @@
+# Decisions
+
+Short records of choices that shape the project, newest last.
+
+## D-1: Parakeet Ultra through FluidAudio as the speech engine
+Parakeet models run on the Apple Neural Engine at more than 100× real time, cover 25 European
+languages with automatic language detection, and write punctuation and capitalisation. Parakeet
+Ultra is a post-training of Parakeet TDT 0.6B v3 that is more accurate in every measured language
+at the same speed. FluidAudio ships Core ML conversions and a Swift API, and its package traits
+let us drop everything but speech recognition. Alternatives considered: Whisper models (slower for
+the same accuracy on this hardware, larger), Apple's on-device speech framework (needs the
+language chosen up front, no automatic detection).
+
+## D-2: Batch transcription with a live preview instead of a streaming model
+The multilingual streaming models trade accuracy for latency. Because a full pass over a typical
+dictation takes a fraction of a second, Murmeli transcribes the whole clip when you stop and, for
+the live text, re-transcribes the growing clip about once a second. Calls to the model are
+serialised, so the final pass never overlaps a preview pass.
+
+## D-3: Dictionary as a plain text file
+Words are boosted acoustically with Parakeet CTC 110M (FluidAudio's vocabulary rescoring), which is
+downloaded only when the dictionary has words. Replacement rules run afterwards as whole-word,
+case-insensitive text substitutions. A text file is easy to edit, back up and sync, and needs no UI.
+
+## D-4: Paste through the clipboard, then restore it
+Pasting works in every app, including web and Electron apps where synthetic typing is slow or
+unreliable. The previous clipboard is restored after 0.6 s unless something else was copied in
+between, and the entry is marked transient for clipboard managers.
+
+## D-5: Carbon hot keys for combinations, event monitors for single modifier keys
+Carbon hot keys need no permission and swallow the key press. Single modifier keys cannot be
+registered that way, so they are watched with NSEvent monitors, which need Accessibility access.
+The app needs Accessibility anyway to paste.
+
+## D-6: Swift package plus a bundling script, no Xcode project
+Keeps the repository small and diffable and lets the app build from the command line.
+`scripts/build-app.sh` assembles and signs the bundle.

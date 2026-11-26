@@ -1,0 +1,126 @@
+import Foundation
+
+/// A fixed rewrite rule from the dictionary file: `what the model writes -> what you want`.
+public struct DictionaryReplacement: Equatable, Sendable {
+    public let pattern: String
+    public let replacement: String
+
+    public init(pattern: String, replacement: String) {
+        self.pattern = pattern
+        self.replacement = replacement
+    }
+
+    /// Replacements that produce a line break or tab act like voice commands
+    /// ("new line -> \n"): punctuation the model put around the spoken command is dropped.
+    public var isCommand: Bool {
+        !replacement.isEmpty && replacement.allSatisfy { $0 == "\n" || $0 == "\t" }
+    }
+}
+
+/// The parsed contents of the user's dictionary file.
+///
+/// File format, one entry per line:
+/// - `Zürichsee` — a word or name the recognizer should prefer and spell exactly like this.
+/// - `chat gpt -> ChatGPT` — a fixed replacement, applied after transcription.
+/// - Lines starting with `#` are comments; blank lines are ignored.
+/// - On the right side of `->`, `\n` is a line break and `\t` a tab.
+public struct UserDictionary: Equatable, Sendable {
+    public var terms: [String]
+    public var replacements: [DictionaryReplacement]
+
+    public init(terms: [String] = [], replacements: [DictionaryReplacement] = []) {
+        self.terms = terms
+        self.replacements = replacements
+    }
+
+    public static let empty = UserDictionary()
+
+    public var isEmpty: Bool { terms.isEmpty && replacements.isEmpty }
+
+    /// Words worth boosting acoustically: the plain terms plus the written side of
+    /// replacements that are real words (not commands, not empty).
+    public var boostTerms: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        let candidates = terms + replacements.filter { !$0.isCommand }.map(\.replacement)
+        for candidate in candidates {
+            let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.count >= 3, seen.insert(trimmed.lowercased()).inserted else { continue }
+            result.append(trimmed)
+        }
+        return result
+    }
+
+    /// Spoken variants that should map to a boosted term, keyed by the term.
+    public var aliasesByTerm: [String: [String]] {
+        var result: [String: [String]] = [:]
+        for rule in replacements where !rule.isCommand {
+            let term = rule.replacement.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !term.isEmpty else { continue }
+            result[term, default: []].append(rule.pattern)
+        }
+        return result
+    }
+
+    public static func parse(_ text: String) -> UserDictionary {
+        var terms: [String] = []
+        var replacements: [DictionaryReplacement] = []
+        var seenTerms = Set<String>()
+
+        for rawLine in text.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("#") { continue }
+
+            if let arrow = line.range(of: "->") ?? line.range(of: "→") {
+                let pattern = line[..<arrow.lowerBound].trimmingCharacters(in: .whitespaces)
+                let replacement = unescape(line[arrow.upperBound...].trimmingCharacters(in: .whitespaces))
+                guard !pattern.isEmpty else { continue }
+                replacements.append(DictionaryReplacement(pattern: pattern, replacement: replacement))
+            } else if seenTerms.insert(line.lowercased()).inserted {
+                terms.append(line)
+            }
+        }
+        return UserDictionary(terms: terms, replacements: replacements)
+    }
+
+    static func unescape(_ value: String) -> String {
+        var result = ""
+        var iterator = value.makeIterator()
+        while let character = iterator.next() {
+            guard character == "\\" else {
+                result.append(character)
+                continue
+            }
+            switch iterator.next() {
+            case "n": result.append("\n")
+            case "t": result.append("\t")
+            case "\\": result.append("\\")
+            case let other?: result.append("\\"); result.append(other)
+            case nil: result.append("\\")
+            }
+        }
+        return result
+    }
+
+    /// The text written to a new dictionary file.
+    public static let template = """
+        # Murmeli dictionary
+        #
+        # One entry per line. Lines starting with # are comments.
+        # Murmeli reloads this file automatically when you save it.
+        #
+        # Words and names you use often. Murmeli listens for them and
+        # spells them exactly as written here:
+        #
+        #   Kubernetes
+        #   Zürichsee
+        #
+        # Fixed replacements: what the model writes -> what you want.
+        # Use \\n for a line break and \\t for a tab:
+        #
+        #   chat gpt -> ChatGPT
+        #   new line -> \\n
+        #   neue Zeile -> \\n
+
+        """
+}
