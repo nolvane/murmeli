@@ -6,6 +6,8 @@ Private, fast dictation for macOS that lives in the menu bar. Hold a key, speak,
 appears wherever your cursor is. Speech recognition runs entirely on your Mac's Neural Engine, in
 25 European languages including English, German, French and Italian, detected automatically.
 
+<p align="center"><img src="docs/overlay.png" width="640" alt="The dictation overlay with live text above a glowing waveform"></p>
+
 - **Push to talk**: hold a shortcut (default: right ⌥) while you speak.
 - **Hands-free**: press a second shortcut (default: ⌥⇧Space) to start and again to stop.
 - **Live text**: see what you say while you say it, then it is pasted when you finish.
