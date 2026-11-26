@@ -11,6 +11,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Live text**: see what you say while you say it, then it is pasted when you finish.
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere.
+- **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
+  (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
 
 ## Requirements
@@ -123,6 +125,12 @@ Transcribe a file with the same pipeline as the app, useful for testing and benc
 
 ```bash
 build/Murmeli.app/Contents/MacOS/Murmeli transcribe recording.wav --dictionary my-dictionary.txt --runs 3
+```
+
+Render the overlay states and the settings window to PNG files:
+
+```bash
+build/Murmeli.app/Contents/MacOS/Murmeli render-previews previews/
 ```
 
 `scripts/build-app.sh` signs with your first "Apple Development" identity if you have one (set

@@ -2,7 +2,11 @@ import AppKit
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 
-if arguments.first == "transcribe" {
+if arguments.first == "render-previews" {
+    MainActor.assumeIsolated {
+        exit(PreviewRenderer.run(arguments))
+    }
+} else if arguments.first == "transcribe" {
     Task { @MainActor in
         exit(await CommandLineTool.run(arguments))
     }

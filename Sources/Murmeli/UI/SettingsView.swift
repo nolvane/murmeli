@@ -251,6 +251,10 @@ struct SettingsView: View {
 
 private extension Text {
     func settingsFootnote() -> some View {
-        font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        font(.caption)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

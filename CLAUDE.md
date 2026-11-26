@@ -17,6 +17,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - Audio is never written to disk. No network access except model downloads.
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
+- `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
 
 ## Local CI
 - `scripts/check.sh` (stages quick, merge, release; light, no simulator).

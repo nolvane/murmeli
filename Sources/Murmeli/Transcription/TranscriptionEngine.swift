@@ -105,6 +105,11 @@ final class TranscriptionEngine: ObservableObject {
         }
     }
 
+    /// Only for `render-previews`.
+    func showStateForPreview(_ state: State) {
+        self.state = state
+    }
+
     // MARK: - Vocabulary
 
     /// Rebuilds the vocabulary booster from the dictionary. The small keyword model

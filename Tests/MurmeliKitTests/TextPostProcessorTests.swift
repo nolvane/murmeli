@@ -47,12 +47,16 @@ struct TextPostProcessorTests {
         let dictionary = "neue Zeile -> \\n"
         #expect(process("Hallo zusammen, neue Zeile, wie geht es?", dictionary) == "Hallo zusammen\nWie geht es?")
         #expect(process("Hallo. Neue Zeile. Wie geht es?", dictionary) == "Hallo.\nWie geht es?")
-        #expect(process("Danke. Neue Zeile.", dictionary) == "Danke.")
     }
 
-    @Test("A command at the very start capitalises what follows")
+    @Test("A command at the end keeps its line break, so the next dictation starts on a new line")
+    func commandAtEnd() {
+        #expect(process("Danke. Neue Zeile.", "neue Zeile -> \\n") == "Danke.\n")
+    }
+
+    @Test("A command at the start keeps its line break and capitalises what follows")
     func commandAtStart() {
-        #expect(process("New line, thanks.", "new line -> \\n") == "Thanks.")
+        #expect(process("New line, thanks.", "new line -> \\n") == "\nThanks.")
     }
 }
 
