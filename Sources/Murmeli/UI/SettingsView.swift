@@ -118,6 +118,7 @@ struct SettingsView: View {
                 HStack(spacing: 6) {
                     TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
                         .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 52)
                     Text("words per minute").foregroundStyle(.secondary)
