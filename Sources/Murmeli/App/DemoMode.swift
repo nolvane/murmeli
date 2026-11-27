@@ -2,7 +2,7 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|history> [seconds]`
+/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|history|menu> [seconds]`
 ///
 /// Shows one overlay state or window on screen with sample data for a few seconds, for checking the
 /// design with real Liquid Glass (which offscreen previews cannot draw). Prints the window number for
@@ -57,16 +57,18 @@ enum DemoMode {
             let controller = SettingsWindowController(defaults: defaults) { pane in
                 switch pane {
                 case .general: AnyView(GeneralPane(settings: settings, permissions: permissions))
-                case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
+                case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys, stats: stats))
                 case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
                 case .dictionary: AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
-                case .history: AnyView(HistoryPane(settings: settings, history: history, stats: stats, openHistory: {}))
+                case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
                 case .about: AnyView(AboutPane())
                 }
             }
             controller.show(pane)
             keepAlive.append(contentsOf: [controller, engine, stats, usage, dictionaryStore, permissions, hotkeys] as [AnyObject])
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { report(controller.window) }
+        } else if target == "menu" {
+            showMenu(settings: settings, defaults: defaults, history: history)
         } else {
             FileHandle.standardError.write(Data("Unknown demo target \(target)\n".utf8))
             exit(2)
@@ -116,6 +118,62 @@ enum DemoMode {
             }
             report(overlay.panel)
         }
+    }
+
+    /// Opens the real menu bar menu with sample statistics, prints how wide the statistics are next to the
+    /// menu, and saves a picture of the menu's layout (without the glass, which only the screen draws).
+    private static func showMenu(settings: AppSettings, defaults: UserDefaults, history: HistoryStore) {
+        let engine = TranscriptionEngine()
+        engine.showStateForPreview(.ready)
+        let stats = StatsStore(defaults: defaults)
+        var sample = DictationStats()
+        for index in 0..<52 {
+            sample.record(text: Array(repeating: "Wort", count: index < 34 ? 29 : 28).joined(separator: " "),
+                          speakingSeconds: 12, at: Date().addingTimeInterval(-Double(index) * 600))
+        }
+        stats.showForPreview(sample)
+        let dictionaryURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
+        let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
+        let hotkeys = HotkeyManager()
+        let dictation = DictationController(
+            settings: settings, engine: engine, dictionaryStore: dictionaryStore, permissions: Permissions(),
+            hotkeys: hotkeys, overlay: OverlayController(), stats: stats, history: history,
+            languageUsage: LanguageUsageStore(defaults: defaults))
+        let controller = StatusItemController(
+            settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
+            stats: stats, history: history, openSettings: {}, openHistory: {})
+        keepAlive.append(contentsOf: [engine, stats, dictionaryStore, hotkeys, dictation, controller] as [AnyObject])
+
+        let menu = NSMenu()
+        controller.menuNeedsUpdate(menu)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            // The menu's tracking loop does not run the main queue, only run loop timers.
+            onMenuRunLoop(after: 0.6) {
+                guard let view = menu.items.first?.view, let window = view.window,
+                      let content = window.contentView else {
+                    print("menu has no stats view")
+                    fflush(stdout)
+                    return
+                }
+                print("stats view \(Int(view.frame.minX)),\(Int(view.frame.width))x\(Int(view.frame.height)) in menu \(Int(window.frame.width))")
+                if let rep = content.bitmapImageRepForCachingDisplay(in: content.bounds) {
+                    content.cacheDisplay(in: content.bounds, to: rep)
+                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-demo-menu.png")
+                    try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                    print("menu image \(url.path)")
+                }
+                report(window)
+            }
+            onMenuRunLoop(after: 2.5) { exit(0) }
+            menu.popUp(positioning: nil, at: NSPoint(x: 400, y: 900), in: nil)
+        }
+    }
+
+    private static func onMenuRunLoop(after seconds: TimeInterval, _ action: @escaping @MainActor () -> Void) {
+        let timer = Timer(timeInterval: seconds, repeats: false) { _ in MainActor.assumeIsolated { action() } }
+        RunLoop.main.add(timer, forMode: .common)
+        RunLoop.main.add(timer, forMode: .eventTracking)
     }
 
     /// Prints the window number and its frame in screen points from the top left, for screencapture.

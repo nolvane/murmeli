@@ -31,13 +31,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .general:
                 AnyView(GeneralPane(settings: settings, permissions: permissions))
             case .dictation:
-                AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
+                AnyView(DictationPane(settings: settings, hotkeys: hotkeys, stats: stats))
             case .languages:
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
             case .dictionary:
                 AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
             case .history:
-                AnyView(HistoryPane(settings: settings, history: history, stats: stats,
+                AnyView(HistoryPane(settings: settings, history: history,
                                     openHistory: { [unowned self] in historyWindow.show() }))
             case .about:
                 AnyView(AboutPane())

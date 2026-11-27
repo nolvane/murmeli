@@ -1,15 +1,13 @@
 import MurmeliKit
 import SwiftUI
 
-/// How long dictations are kept, and the statistics.
+/// How long dictations are kept.
 struct HistoryPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var history: HistoryStore
-    @ObservedObject var stats: StatsStore
     let openHistory: () -> Void
 
     @State private var confirmingHistoryClear = false
-    @State private var confirmingStatsReset = false
 
     var body: some View {
         SettingsPane {
@@ -35,37 +33,6 @@ struct HistoryPane: View {
                 Button("Clear history", role: .destructive) { history.clear() }
             } message: {
                 Text("All saved dictations are deleted from this Mac.")
-            }
-
-            Section {
-                LabeledContent("Your typing speed") {
-                    HStack(spacing: 6) {
-                        TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
-                            .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 52)
-                        Text("words per minute").foregroundStyle(.secondary)
-                        Stepper("Your typing speed", value: $settings.typingWordsPerMinute,
-                                in: DictationStats.typingWordsPerMinuteRange, step: 5)
-                            .labelsHidden()
-                    }
-                }
-                HStack {
-                    Spacer()
-                    Button("Reset statistics…") { confirmingStatsReset = true }
-                        .disabled(stats.stats.totalWords == 0)
-                }
-            } header: {
-                Text("Statistics")
-            } footer: {
-                Text("The statistics are in the menu bar menu. Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
-                    .settingsFootnote()
-            }
-            .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
-                Button("Reset", role: .destructive) { stats.reset() }
-            } message: {
-                Text("All counts start again from zero.")
             }
         }
     }

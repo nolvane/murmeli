@@ -2009,30 +2009,30 @@
         }
       }
     },
-    "Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so Swiss spelling follows the language you choose here.": {
+    "Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so you pick one German spelling for both.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli schreibt nur im Alphabet dieser Sprachen (zum Beispiel keine kyrillischen Buchstaben, wenn du Deutsch sprichst). Für die Nachbearbeitung gilt ein einzelnes Wort als die Sprache, die du am meisten sprichst. Das Sprachmodell hört keinen Unterschied zwischen Mundart und Hochdeutsch, darum richtet sich die Schweizer Schreibweise nach der Sprache, die du hier wählst."
+            "value": "Murmeli schreibt nur im Alphabet dieser Sprachen (zum Beispiel keine kyrillischen Buchstaben, wenn du Deutsch sprichst). Für die Nachbearbeitung gilt ein einzelnes Wort als die Sprache, die du am meisten sprichst. Das Sprachmodell hört keinen Unterschied zwischen Mundart und Hochdeutsch, darum wählst du eine deutsche Schreibweise für beides."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli n'écrit que dans l'alphabet de ces langues (par exemple pas de lettres cyrilliques si vous parlez allemand). Pour la mise en forme, un mot isolé compte comme la langue que vous utilisez le plus. Le modèle vocal ne distingue pas le dialecte de l'allemand standard : l'orthographe suisse suit donc la langue choisie ici."
+            "value": "Murmeli n'écrit que dans l'alphabet de ces langues (par exemple pas de lettres cyrilliques si vous parlez allemand). Pour la mise en forme, un mot isolé compte comme la langue que vous utilisez le plus. Le modèle vocal ne distingue pas le dialecte de l'allemand standard : vous choisissez donc une seule orthographe allemande pour les deux."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli scrive solo nell'alfabeto di queste lingue (per esempio niente lettere cirilliche se parli tedesco). Per la rifinitura, una parola isolata conta come la lingua che usi di più. Il modello vocale non distingue il dialetto dal tedesco standard, quindi l'ortografia svizzera segue la lingua che scegli qui."
+            "value": "Murmeli scrive solo nell'alfabeto di queste lingue (per esempio niente lettere cirilliche se parli tedesco). Per la rifinitura, una parola isolata conta come la lingua che usi di più. Il modello vocale non distingue il dialetto dal tedesco standard, quindi scegli un'unica ortografia tedesca per entrambi."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli solo escribe en el alfabeto de estos idiomas (por ejemplo, sin letras cirílicas si hablas alemán). Para el retoque, una palabra suelta cuenta como el idioma que más usas. El modelo de voz no distingue el dialecto del alemán estándar, así que la ortografía suiza sigue el idioma que elijas aquí."
+            "value": "Murmeli solo escribe en el alfabeto de estos idiomas (por ejemplo, sin letras cirílicas si hablas alemán). Para el retoque, una palabra suelta cuenta como el idioma que más usas. El modelo de voz no distingue el dialecto del alemán estándar, así que eliges una sola ortografía alemana para ambos."
           }
         }
       }
@@ -2243,34 +2243,6 @@
         }
       }
     },
-    "Open Settings": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstellungen öffnen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir les réglages"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apri impostazioni"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir ajustes"
-          }
-        }
-      }
-    },
     "Open at login": {
       "localizations": {
         "de": {
@@ -2351,6 +2323,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir diccionario…"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir les réglages"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri impostazioni"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes"
           }
         }
       }
@@ -3419,6 +3419,90 @@
         }
       }
     },
+    "Spelling": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibweise"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orthographe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortografia"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortografía"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estándar"
+          }
+        }
+      }
+    },
+    "Standard spelling: ß, 30.000": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard-Schreibweise: ß, 30.000"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orthographe standard : ß, 30.000"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortografia standard: ß, 30.000"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortografía estándar: ß, 30.000"
+          }
+        }
+      }
+    },
     "Start dictation": {
       "localizations": {
         "de": {
@@ -3527,6 +3611,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener dictado"
+          }
+        }
+      }
+    },
+    "Swiss": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schweiz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suisse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svizzera"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suiza"
           }
         }
       }
@@ -4287,6 +4399,34 @@
         }
       }
     },
+    "words per minute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter pro Minute"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mots par minute"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "parole al minuto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "palabras por minuto"
+          }
+        }
+      }
+    },
     "Yesterday": {
       "localizations": {
         "de": {
@@ -4395,34 +4535,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu velocidad de escritura"
-          }
-        }
-      }
-    },
-    "words per minute": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wörter pro Minute"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "mots par minute"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "parole al minuto"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "palabras por minuto"
           }
         }
       }

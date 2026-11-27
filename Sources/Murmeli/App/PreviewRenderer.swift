@@ -88,11 +88,11 @@ enum PreviewRenderer {
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
         let panes: [(String, AnyView)] = [
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
-            ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
+            ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager(), stats: stats))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
                                                          languageUsage: languageUsage))),
             ("settings-dictionary", AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))),
-            ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history, stats: stats,
+            ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history,
                                                      openHistory: {}))),
             ("settings-about", AnyView(AboutPane())),
         ]

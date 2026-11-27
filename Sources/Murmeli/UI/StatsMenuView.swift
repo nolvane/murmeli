@@ -31,10 +31,23 @@ struct StatsMenuView: View {
                 .font(.callout)
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.leading, Self.leadingInset)
+        .padding(.trailing, Self.trailingInset)
         .padding(.top, 8)
         .padding(.bottom, 6)
-        .frame(width: Self.width, alignment: .leading)
+        .frame(minWidth: Self.width, maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Where the titles of the menu items start, and where their shortcuts end, so the statistics line up
+    /// with them. Measured on macOS 26 and later, where menus have wider insets.
+    private static var leadingInset: CGFloat {
+        if #available(macOS 26, *) { return 16 }
+        return 14
+    }
+
+    private static var trailingInset: CGFloat {
+        if #available(macOS 26, *) { return 18 }
+        return 14
     }
 
     private func tile(_ value: String, label: LocalizedStringKey) -> some View {
@@ -70,11 +83,20 @@ struct StatsMenuView: View {
         return formatter.string(from: seconds.rounded()) ?? ""
     }
 
-    /// A menu item that shows this view. Built fresh each time the menu opens.
+    /// A menu item that shows this view. Built fresh each time the menu opens. The menu is often wider
+    /// than the view (a long shortcut hint), so the view grows with it and its numbers end where the
+    /// shortcuts end.
     @MainActor
     static func menuItem(stats: DictationStats, typingWordsPerMinute: Int) -> NSMenuItem {
-        let host = NSHostingView(rootView: StatsMenuView(stats: stats, typingWordsPerMinute: typingWordsPerMinute))
-        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        let view = StatsMenuView(stats: stats, typingWordsPerMinute: typingWordsPerMinute)
+        // The menu stretches the view to its own width (autoresizing), so the hosting view must not
+        // report a size of its own; its height is measured once here.
+        let height = NSHostingController(rootView: view)
+            .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        let host = NSHostingView(rootView: view)
+        host.sizingOptions = []
+        host.frame = NSRect(x: 0, y: 0, width: width, height: height.rounded(.up))
+        host.autoresizingMask = [.width]
         let item = NSMenuItem()
         item.view = host
         return item

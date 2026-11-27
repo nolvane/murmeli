@@ -15,25 +15,33 @@ struct LanguagesPane: View {
                     Text("All languages")
                         .foregroundStyle(.secondary)
                 }
-                ForEach(settings.spokenLanguages, id: \.self) { code in
+                // One row per language; German keeps its row when you switch its spelling.
+                ForEach(settings.spokenLanguages.map(SpeechLanguages.baseCode), id: \.self) { base in
+                    let code = settings.spokenLanguages.first { SpeechLanguages.baseCode($0) == base } ?? base
                     LabeledContent {
-                        Button {
-                            withAnimation(.snappy) { settings.spokenLanguages.removeAll { $0 == code } }
-                        } label: {
-                            Image(systemName: "minus.circle.fill")
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(.red)
-                                .imageScale(.large)
+                        HStack(spacing: 10) {
+                            if base == "de" {
+                                Picker("Spelling", selection: spelling(of: code)) {
+                                    Text("Standard").tag("de")
+                                    Text("Swiss").tag(SpeechLanguages.swissGerman)
+                                }
+                                .labelsHidden()
+                                .fixedSize()
+                                .help("Spelling")
+                            }
+                            removeButton(code)
                         }
-                        .buttonStyle(.borderless)
-                        .help("Remove")
-                        .accessibilityLabel(Text("Remove \(Self.name(of: code))"))
                     } label: {
-                        if code == SpeechLanguages.swissGerman {
+                        if base == "de" {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: Self.name(of: code))
-                                Text("Swiss spelling: ss instead of ß, 30'000")
-                                    .font(.callout).foregroundStyle(.secondary)
+                                Text(verbatim: Self.name(of: "de"))
+                                if code == SpeechLanguages.swissGerman {
+                                    Text("Swiss spelling: ss instead of ß, 30'000")
+                                        .font(.callout).foregroundStyle(.secondary)
+                                } else {
+                                    Text("Standard spelling: ß, 30.000")
+                                        .font(.callout).foregroundStyle(.secondary)
+                                }
                             }
                         } else {
                             Text(verbatim: Self.name(of: code))
@@ -58,7 +66,7 @@ struct LanguagesPane: View {
             } header: {
                 Text("Languages you speak")
             } footer: {
-                Text("Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so Swiss spelling follows the language you choose here.")
+                Text("Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so you pick one German spelling for both.")
                     .settingsFootnote()
             }
 
@@ -89,15 +97,44 @@ struct LanguagesPane: View {
 
     // MARK: - Languages
 
+    /// German appears once; its spelling is chosen in its row.
     private var addable: [String] {
         let chosen = Set(settings.spokenLanguages.map(SpeechLanguages.baseCode))
         return SpeechLanguages.all
-            .filter { !chosen.contains(SpeechLanguages.baseCode($0)) }
+            .filter { $0 != SpeechLanguages.swissGerman && !chosen.contains(SpeechLanguages.baseCode($0)) }
             .sorted { Self.name(of: $0).localizedStandardCompare(Self.name(of: $1)) == .orderedAscending }
     }
 
+    /// German starts with Swiss spelling on a Mac set to Switzerland.
     private func add(_ code: String) {
-        withAnimation(.snappy) { settings.spokenLanguages.append(code) }
+        let added = code == "de"
+            ? SpeechLanguages.defaults(preferredLanguages: ["de"], regionCode: Locale.current.region?.identifier).first ?? code
+            : code
+        withAnimation(.snappy) { settings.spokenLanguages.append(added) }
+    }
+
+    /// Switches German between standard and Swiss spelling in place.
+    private func spelling(of code: String) -> Binding<String> {
+        Binding(
+            get: { code },
+            set: { newCode in
+                guard let index = settings.spokenLanguages.firstIndex(of: code) else { return }
+                settings.spokenLanguages[index] = newCode
+            })
+    }
+
+    private func removeButton(_ code: String) -> some View {
+        Button {
+            withAnimation(.snappy) { settings.spokenLanguages.removeAll { $0 == code } }
+        } label: {
+            Image(systemName: "minus.circle.fill")
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.red)
+                .imageScale(.large)
+        }
+        .buttonStyle(.borderless)
+        .help("Remove")
+        .accessibilityLabel(Text("Remove \(Self.name(of: code))"))
     }
 
     /// "Deutsch · 78 %" once there are enough dictations to say.
@@ -107,8 +144,8 @@ struct LanguagesPane: View {
               let code = usage.mostUsed(among: settings.spokenLanguages),
               let share = usage.shares(among: settings.spokenLanguages)[code]
         else { return nil }
-        let chosen = settings.spokenLanguages.first { SpeechLanguages.baseCode($0) == code } ?? code
-        return "\(Self.name(of: chosen)) · \(share.formatted(.percent.precision(.fractionLength(0))))"
+        // The spelling is a setting of its own, so German is named without it.
+        return "\(Self.name(of: SpeechLanguages.baseCode(code))) · \(share.formatted(.percent.precision(.fractionLength(0))))"
     }
 
     /// The language's name in the interface language, such as "Deutsch (Schweiz)".

@@ -78,8 +78,9 @@ or did not run on an M1 Pro (D-1). So the list of languages you speak does three
 passes the shared alphabet to the decoder, it limits the language detection used by the clean-up to
 your languages, and it decides Swiss spelling. Text of fewer than four words is too short to detect,
 so it counts as the language you use most; Murmeli counts detected languages (numbers only) to know
-that. Swiss spelling is tied to choosing German (Switzerland), because the model cannot hear dialect
-from Standard German, and it runs before the dictionary so your own rules win.
+that. Swiss spelling is a setting of German (standard or Swiss, stored as `de` or `de-CH`) rather than
+a second language, because the model cannot hear dialect from Standard German, so both at once would
+have no way to choose. It runs before the dictionary so your own rules win.
 
 ## D-12: Native design with Liquid Glass and a fallback
 The overlay uses Liquid Glass (`glassEffect` in a `GlassEffectContainer`, with `glassEffectID` so the

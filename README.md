@@ -26,7 +26,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Statistics**: words dictated, speaking speed, time saved and days in a row, at the top of the
   menu bar menu. Only counts are stored, never text.
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
-  German (Switzerland) writes Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
+  German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
 - **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,
   transcribing and done, and settings in toolbar panes like other Mac apps.
 - **In your language**: the app is translated into English, German, French, Italian and Spanish.
@@ -108,17 +108,18 @@ The settings window has six panes: General, Dictation, Languages, Dictionary, Hi
 | --- | --- |
 | Push to talk, Hands-free | The two shortcuts, or off |
 | Microphone | System default or a specific input |
+| Your typing speed | Used for the time saved in the statistics (40 words per minute until you set it) |
+| Reset statistics | Starts all counts from zero |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
 | Show live text while speaking | The preview above the pill |
 | Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word (in apps that expose their text) |
 | Restore the clipboard after pasting | Puts your previous clipboard contents back |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
-| Languages you speak | Keeps the speech model to their alphabet; German (Switzerland) adds Swiss spelling. Empty means any language. First set from the languages of macOS |
+| Languages you speak | Keeps the speech model to their alphabet. Empty means any language. First set from the languages of macOS |
+| Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. Swiss on a Mac set to Switzerland |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
-| Your typing speed | Used for the time saved in the statistics (40 words per minute until you set it) |
-| Reset statistics | Starts all counts from zero |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 
 Time saved in the statistics compares speaking with typing at your typing speed.
@@ -139,9 +140,9 @@ language list does:
   Because a context sentence can also pull short phrases of another language towards it, it is only
   used when you speak one language or one language makes up at least 60 % of your last dictations
   (after ten). If the model then drops the words, the plain result is used.
-- German (Switzerland) writes "ss" for "ß" and 30'000 for 30.000 in German dictations. The model
-  hears no difference between dialect and Standard German, so this follows your choice, not your
-  accent.
+- German has one spelling setting, standard or Swiss ("ss" for "ß", 30'000 for 30.000). The model
+  hears no difference between dialect and Standard German, so the spelling follows your choice, not
+  your accent, and German can't be added twice.
 
 ## Fillers and self-corrections
 
