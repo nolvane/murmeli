@@ -2803,30 +2803,30 @@
         }
       }
     },
-    "Time saved compares speaking with typing at 40 words per minute. Only counts are stored, never what you said.": {
+    "Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die gesparte Zeit vergleicht Sprechen mit Tippen bei 40 Wörtern pro Minute. Gespeichert werden nur Zahlen, nie was du gesagt hast."
+            "value": "Die gesparte Zeit vergleicht Sprechen mit Tippen in deinem Tipptempo. Gespeichert werden nur Zahlen, nie was du gesagt hast."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le temps gagné compare la dictée à une frappe de 40 mots par minute. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
+            "value": "Le temps gagné compare la dictée à la frappe à votre vitesse. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tempo risparmiato confronta la dettatura con una digitazione di 40 parole al minuto. Vengono salvati solo numeri, mai quello che hai detto."
+            "value": "Il tempo risparmiato confronta la dettatura con la digitazione alla tua velocità. Vengono salvati solo numeri, mai quello che hai detto."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El tiempo ahorrado compara el dictado con escribir a 40 palabras por minuto. Solo se guardan cifras, nunca lo que has dicho."
+            "value": "El tiempo ahorrado compara el dictado con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
           }
         }
       }
@@ -3219,6 +3219,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tus estadísticas aparecerán aquí después de tu primer dictado."
+          }
+        }
+      }
+    },
+    "Your typing speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Tipptempo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre vitesse de frappe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua velocità di digitazione"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu velocidad de escritura"
+          }
+        }
+      }
+    },
+    "words per minute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter pro Minute"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mots par minute"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "parole al minuto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "palabras por minuto"
           }
         }
       }

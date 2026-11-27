@@ -10,10 +10,11 @@ public struct DictationStats: Codable, Equatable, Sendable {
     public private(set) var wordsByDay: [String: Int] = [:]
     public private(set) var since: Date?
 
-    /// Typing speed used to estimate the time saved. A large typing study (Aalto University, 2018)
-    /// measured about 52 words per minute for copying text; writing your own text is slower,
-    /// so 40 is a conservative estimate.
-    public static let typingWordsPerMinute: Double = 40
+    /// Typing speed used to estimate the time saved until you set your own. A large typing study
+    /// (Aalto University, 2018) measured about 52 words per minute for copying text; writing your own
+    /// text is slower, so 40 is a conservative estimate.
+    public static let defaultTypingWordsPerMinute = 40
+    public static let typingWordsPerMinuteRange = 10...250
     /// Days of per-day counts that are kept, enough for the streak and the last 7 days.
     static let daysKept = 400
 
@@ -44,9 +45,11 @@ public struct DictationStats: Codable, Equatable, Sendable {
         return Int((Double(totalWords) / (totalSpeakingSeconds / 60)).rounded())
     }
 
-    /// Time saved compared with typing the same words at `typingWordsPerMinute`.
-    public var timeSavedSeconds: Double {
-        max(0, Double(totalWords) / Self.typingWordsPerMinute * 60 - totalSpeakingSeconds)
+    /// Time saved compared with typing the same words at the given speed.
+    public func timeSavedSeconds(typingWordsPerMinute: Int) -> Double {
+        let speed = Double(min(max(typingWordsPerMinute, Self.typingWordsPerMinuteRange.lowerBound),
+                               Self.typingWordsPerMinuteRange.upperBound))
+        return max(0, Double(totalWords) * 60 / speed - totalSpeakingSeconds)
     }
 
     /// Words in the last 7 days including today.

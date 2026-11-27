@@ -103,7 +103,8 @@ neue Zeile -> \n
 | Open at login | Starts Murmeli when you log in |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 
-Time saved in the statistics compares speaking with typing at 40 words per minute.
+Time saved in the statistics compares speaking with typing at your typing speed, which you can set
+in the statistics (40 words per minute until you do).
 
 ## Fillers and self-corrections
 

@@ -13,6 +13,7 @@ final class AppSettings: ObservableObject {
         static let smartSpacing = "smartSpacing"
         static let microphoneUID = "microphoneUID"
         static let removeDisfluencies = "removeDisfluencies"
+        static let typingWordsPerMinute = "typingWordsPerMinute"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -46,6 +47,18 @@ final class AppSettings: ObservableObject {
     @Published var removeDisfluencies: Bool {
         didSet { defaults.set(removeDisfluencies, forKey: Key.removeDisfluencies) }
     }
+    /// Your typing speed, for the time saved in the statistics.
+    @Published var typingWordsPerMinute: Int {
+        didSet {
+            let range = DictationStats.typingWordsPerMinuteRange
+            let clamped = min(max(typingWordsPerMinute, range.lowerBound), range.upperBound)
+            if clamped != typingWordsPerMinute {
+                typingWordsPerMinute = clamped
+            } else {
+                defaults.set(typingWordsPerMinute, forKey: Key.typingWordsPerMinute)
+            }
+        }
+    }
     /// Interface language code, `nil` to follow macOS. Takes effect after a restart.
     @Published var appLanguage: String? {
         didSet {
@@ -72,6 +85,8 @@ final class AppSettings: ObservableObject {
         smartSpacing = defaults.object(forKey: Key.smartSpacing) as? Bool ?? true
         microphoneUID = defaults.string(forKey: Key.microphoneUID)
         removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
+        typingWordsPerMinute = defaults.object(forKey: Key.typingWordsPerMinute) as? Int
+            ?? DictationStats.defaultTypingWordsPerMinute
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.
         let ownLanguages = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[Key.appleLanguages]
         let ownLanguage = (ownLanguages as? [String])?.first

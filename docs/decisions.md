@@ -55,5 +55,6 @@ default, which takes effect after a restart.
 
 ## D-9: Statistics as counts in UserDefaults
 The statistics keep totals and words per day (about a year) as numbers in `UserDefaults`, never text.
-Time saved assumes typing at 40 words per minute: a large typing study (Aalto University, 2018) measured
-about 52 words per minute for copying text, and writing your own text is slower.
+Time saved compares with your own typing speed, set in the statistics. Until you set it, it assumes
+40 words per minute: a large typing study (Aalto University, 2018) measured about 52 words per minute
+for copying text, and writing your own text is slower.

@@ -43,16 +43,26 @@ struct DictationStatsTests {
         #expect(stats.wordsPerMinute == 150)
     }
 
-    @Test("Time saved compares with typing at 40 words per minute and never goes below zero")
+    @Test("Time saved compares with your typing speed and never goes below zero")
     func timeSaved() {
         var stats = DictationStats()
-        // 80 words take 120 s to type; spoken in 30 s.
+        // 80 words take 120 s at 40 words per minute and 48 s at 100; spoken in 30 s.
         stats.record(text: String(repeating: "word ", count: 80), speakingSeconds: 30, at: date(10), calendar: calendar)
-        #expect(stats.timeSavedSeconds == 90)
+        #expect(stats.timeSavedSeconds(typingWordsPerMinute: 40) == 90)
+        #expect(stats.timeSavedSeconds(typingWordsPerMinute: 100) == 18)
+        #expect(stats.timeSavedSeconds(typingWordsPerMinute: 200) == 0)
 
         var slow = DictationStats()
         slow.record(text: "word", speakingSeconds: 60, at: date(10), calendar: calendar)
-        #expect(slow.timeSavedSeconds == 0)
+        #expect(slow.timeSavedSeconds(typingWordsPerMinute: 40) == 0)
+    }
+
+    @Test("A typing speed outside 10 to 250 words per minute is clamped")
+    func typingSpeedClamped() {
+        var stats = DictationStats()
+        stats.record(text: String(repeating: "word ", count: 50), speakingSeconds: 0, at: date(10), calendar: calendar)
+        #expect(stats.timeSavedSeconds(typingWordsPerMinute: 0) == 300)
+        #expect(stats.timeSavedSeconds(typingWordsPerMinute: 1000) == 12)
     }
 
     @Test("The last 7 days include today and the six days before")

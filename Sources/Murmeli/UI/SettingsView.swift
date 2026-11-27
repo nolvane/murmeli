@@ -101,7 +101,8 @@ struct SettingsView: View {
             } else {
                 HStack(alignment: .top, spacing: 0) {
                     statTile(numbers.totalWords.formatted(), label: "Words dictated")
-                    statTile(Self.duration(numbers.timeSavedSeconds), label: "Time saved")
+                    statTile(Self.duration(numbers.timeSavedSeconds(typingWordsPerMinute: settings.typingWordsPerMinute)),
+                             label: "Time saved")
                     statTile(numbers.wordsPerMinute.map { $0.formatted() } ?? "…", label: "Words per minute")
                 }
                 .padding(.vertical, 4)
@@ -111,6 +112,18 @@ struct SettingsView: View {
                 LabeledContent("Dictations", value: numbers.totalDictations.formatted())
                 LabeledContent("Days in a row") {
                     Text("\(numbers.streakDays()) days")
+                }
+            }
+            LabeledContent("Your typing speed") {
+                HStack(spacing: 6) {
+                    TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 52)
+                    Text("words per minute").foregroundStyle(.secondary)
+                    Stepper("Your typing speed", value: $settings.typingWordsPerMinute,
+                            in: DictationStats.typingWordsPerMinuteRange, step: 5)
+                        .labelsHidden()
                 }
             }
         } header: {
@@ -124,7 +137,7 @@ struct SettingsView: View {
                 }
             }
         } footer: {
-            Text("Time saved compares speaking with typing at 40 words per minute. Only counts are stored, never what you said.")
+            Text("Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
                 .settingsFootnote()
         }
         .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
