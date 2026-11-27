@@ -82,8 +82,10 @@ neue Zeile -> \n
 ```
 
 - **Words and names** (one per line) are boosted acoustically: a small extra model checks the audio
-  for them and corrects near misses. It is downloaded the first time the dictionary contains a word.
-  The casing you write is always applied to exact matches.
+  for them and corrects near misses ("Brönemann" becomes "Brönnimann"). It is downloaded the first
+  time the dictionary contains a word. A dictionary word only replaces a word the model wrote with a
+  similar spelling (at least 70 % alike), so a word you said clearly is never swapped for it. The
+  casing you write is always applied to exact matches.
 - **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
   line-break command are removed.

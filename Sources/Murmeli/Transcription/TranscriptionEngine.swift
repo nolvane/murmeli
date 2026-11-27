@@ -34,6 +34,15 @@ final class TranscriptionEngine: ObservableObject {
     }
 
     static let modelVersion: AsrModelVersion = .ultra
+
+    /// Dictionary boosting tuned for dictation, where replacing a word you said correctly is worse
+    /// than missing a dictionary word. FluidAudio's defaults favour recall: with them a dictionary
+    /// entry "gemerged" turned a clearly spoken "geeignet" into "gemerged" and "mergen" into
+    /// "gemerged". Now a term must be spelled at least 70 % like the word the model wrote, and the
+    /// acoustic rescue of words that look nothing alike is off. Names the model nearly gets right
+    /// ("Brönemann", "Weddenswil") are still corrected.
+    static let boostingThresholds = VocabularyBoostingSession.Thresholds(minSimilarity: 0.7)
+    static let boostingConfig = VocabularyRescorer.Config(spotterRescueEnabled: false)
     static let modelName = "Parakeet Ultra 0.6B"
     static var modelSummary: String { String(localized: "25 European languages, detected automatically") }
 
@@ -143,7 +152,9 @@ final class TranscriptionEngine: ObservableObject {
                 let context = CustomVocabularyContext(terms: terms.map {
                     CustomVocabularyTerm(text: $0, aliases: aliases[$0])
                 })
-                let session = try await VocabularyBoostingSession(vocabulary: context, ctcModels: ctc)
+                let session = try await VocabularyBoostingSession(
+                    vocabulary: context, ctcModels: ctc,
+                    config: Self.boostingConfig, thresholds: Self.boostingThresholds)
                 guard !Task.isCancelled else { return }
                 booster = session
                 vocabularyState = .active(session.vocabulary.terms.count)

@@ -19,7 +19,10 @@ serialised, so the final pass never overlaps a preview pass.
 
 ## D-3: Dictionary as a plain text file
 Words are boosted acoustically with Parakeet CTC 110M (FluidAudio's vocabulary rescoring), which is
-downloaded only when the dictionary has words. Replacement rules run afterwards as whole-word,
+downloaded only when the dictionary has words. The rescoring is tuned for precision: a term must be
+spelled at least 70 % like the transcribed word and the acoustic rescue pass is off, because
+FluidAudio's recall-oriented defaults replaced clearly spoken words ("geeignet" became "gemerged").
+Badly misheard words ("decklouen" for "deployen") are no longer rescued; a replacement rule covers them. Replacement rules run afterwards as whole-word,
 case-insensitive text substitutions. A text file is easy to edit, back up and sync, and needs no UI.
 
 ## D-4: Paste through the clipboard, then restore it

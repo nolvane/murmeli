@@ -66,6 +66,25 @@ else
   failures=$((failures + 1))
 fi
 
+# Word boosting: names the model nearly gets right are corrected, but a dictionary word never
+# replaces a different word that was said clearly ("geeignet" once became "gemerged").
+printf '%s\n' "Brönnimann" "Wädenswil" "gemergt -> gemerged" "gemercht -> gemerged" >"$work/boost.txt"
+boost_case() {
+  local label=$1 text=$2 must=$3 must_not=$4
+  say -v Anna -o "$work/boost.aiff" "$text"
+  local result
+  result="$("$BIN" transcribe "$work/boost.aiff" --dictionary "$work/boost.txt")"
+  if [[ "$result" == *"$must"* && ( -z "$must_not" || "$result" != *"$must_not"* ) ]]; then
+    echo "ok   $label: $result"
+  else
+    echo "FAIL $label: expected '$must'${must_not:+ and no '$must_not'} in: $result"
+    failures=$((failures + 1))
+  fi
+}
+boost_case "boost names" "Ich treffe Herrn Brönnimann morgen in Wädenswil." "Brönnimann morgen in Wädenswil" ""
+boost_case "boost keeps other words" "Wäre das vielleicht besser geeignet?" "geeignet" "gemerged"
+boost_case "boost keeps similar words" "Kannst du den Pull Request mergen?" "mergen" "gemerged"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures transcription check(s) failed" >&2
   exit 1
