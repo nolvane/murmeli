@@ -2019,6 +2019,34 @@
         }
       }
     },
+    "Reset statistics…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistik zurücksetzen …"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser les statistiques…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azzera le statistiche…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer las estadísticas…"
+          }
+        }
+      }
+    },
     "Reset the statistics?": {
       "localizations": {
         "de": {
@@ -2043,34 +2071,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Restablecer las estadísticas?"
-          }
-        }
-      }
-    },
-    "Reset…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zurücksetzen …"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réinitialiser…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Azzera…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restablecer…"
           }
         }
       }
@@ -2775,6 +2775,34 @@
         }
       }
     },
+    "The statistics are in the menu bar menu. Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Statistik findest du im Menü in der Menüleiste. Die gesparte Zeit vergleicht Sprechen mit Tippen in deinem Tipptempo. Gespeichert werden nur Zahlen, nie was du gesagt hast."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les statistiques se trouvent dans le menu de la barre des menus. Le temps gagné compare la dictée à la frappe à votre vitesse. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le statistiche si trovano nel menu della barra dei menu. Il tempo risparmiato confronta la dettatura con la digitazione alla tua velocità. Vengono salvati solo numeri, mai quello che hai detto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las estadísticas están en el menú de la barra de menús. El tiempo ahorrado compara el dictado con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
+          }
+        }
+      }
+    },
     "Time saved": {
       "localizations": {
         "de": {
@@ -2799,34 +2827,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiempo ahorrado"
-          }
-        }
-      }
-    },
-    "Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die gesparte Zeit vergleicht Sprechen mit Tippen in deinem Tipptempo. Gespeichert werden nur Zahlen, nie was du gesagt hast."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le temps gagné compare la dictée à la frappe à votre vitesse. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il tempo risparmiato confronta la dettatura con la digitazione alla tua velocità. Vengono salvati solo numeri, mai quello che hai detto."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El tiempo ahorrado compara el dictado con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
           }
         }
       }

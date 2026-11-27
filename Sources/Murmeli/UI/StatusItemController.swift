@@ -9,15 +9,17 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let engine: TranscriptionEngine
     private let dictation: DictationController
     private let dictionaryStore: DictionaryStore
+    private let stats: StatsStore
     private let openSettings: () -> Void
     private var cancellables: Set<AnyCancellable> = []
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
-         dictionaryStore: DictionaryStore, openSettings: @escaping () -> Void) {
+         dictionaryStore: DictionaryStore, stats: StatsStore, openSettings: @escaping () -> Void) {
         self.settings = settings
         self.engine = engine
         self.dictation = dictation
         self.dictionaryStore = dictionaryStore
+        self.stats = stats
         self.openSettings = openSettings
         super.init()
 
@@ -64,6 +66,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+
+        menu.addItem(StatsMenuView.menuItem(stats: stats.stats, typingWordsPerMinute: settings.typingWordsPerMinute))
+        menu.addItem(.separator())
 
         menu.addItem(disabledItem(statusLine, bold: true))
         if let hint = shortcutHint { menu.addItem(disabledItem(hint, bold: false)) }

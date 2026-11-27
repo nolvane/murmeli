@@ -23,8 +23,6 @@ struct SettingsView: View {
                 permissionsSection
             }
 
-            statsSection
-
             Section {
                 LabeledContent {
                     ShortcutRecorder(
@@ -77,6 +75,7 @@ struct SettingsView: View {
                     .settingsFootnote()
             }
 
+            statsSection
             languageSection
             footer
         }
@@ -93,27 +92,7 @@ struct SettingsView: View {
     // MARK: - Sections
 
     private var statsSection: some View {
-        let numbers = stats.stats
-        return Section {
-            if numbers.totalWords == 0 {
-                Text("Your statistics appear here after your first dictation.")
-                    .foregroundStyle(.secondary)
-            } else {
-                HStack(alignment: .top, spacing: 0) {
-                    statTile(numbers.totalWords.formatted(), label: "Words dictated")
-                    statTile(Self.duration(numbers.timeSavedSeconds(typingWordsPerMinute: settings.typingWordsPerMinute)),
-                             label: "Time saved")
-                    statTile(numbers.wordsPerMinute.map { $0.formatted() } ?? "…", label: "Words per minute")
-                }
-                .padding(.vertical, 4)
-                LabeledContent("Last 7 days") {
-                    Text("\(numbers.wordsInLastWeek()) words")
-                }
-                LabeledContent("Dictations", value: numbers.totalDictations.formatted())
-                LabeledContent("Days in a row") {
-                    Text("\(numbers.streakDays()) days")
-                }
-            }
+        Section {
             LabeledContent("Your typing speed") {
                 HStack(spacing: 6) {
                     TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
@@ -127,18 +106,15 @@ struct SettingsView: View {
                         .labelsHidden()
                 }
             }
-        } header: {
             HStack {
-                Text("Statistics")
                 Spacer()
-                if numbers.totalWords > 0 {
-                    Button("Reset…") { confirmingStatsReset = true }
-                        .buttonStyle(.borderless)
-                        .font(.caption)
-                }
+                Button("Reset statistics…") { confirmingStatsReset = true }
+                    .disabled(stats.stats.totalWords == 0)
             }
+        } header: {
+            Text("Statistics")
         } footer: {
-            Text("Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
+            Text("The statistics are in the menu bar menu. Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
                 .settingsFootnote()
         }
         .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
@@ -146,25 +122,6 @@ struct SettingsView: View {
         } message: {
             Text("All counts start again from zero.")
         }
-    }
-
-    private func statTile(_ value: String, label: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: value)
-                .font(.system(.title, design: .rounded).weight(.semibold))
-                .monospacedDigit()
-            Text(label).font(.caption).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// "1 hr, 5 min" in the user's language.
-    private static func duration(_ seconds: Double) -> String {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute, .second]
-        formatter.unitsStyle = .abbreviated
-        formatter.maximumUnitCount = 2
-        return formatter.string(from: seconds.rounded()) ?? ""
     }
 
     private var languageSection: some View {

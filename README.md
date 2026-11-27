@@ -18,8 +18,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
-- **Statistics**: words dictated, speaking speed, time saved and days in a row. Only counts are
-  stored, never text.
+- **Statistics**: words dictated, speaking speed, time saved and days in a row, at the top of the
+  menu bar menu. Only counts are stored, never text.
 - **In your language**: the app is translated into English, German, French, Italian and Spanish.
 
 ## Requirements
@@ -103,10 +103,11 @@ neue Zeile -> \n
 | Restore the clipboard after pasting | Puts your previous clipboard contents back |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
+| Your typing speed | Used for the time saved in the statistics (40 words per minute until you set it) |
+| Reset statistics | Starts all counts from zero |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 
-Time saved in the statistics compares speaking with typing at your typing speed, which you can set
-in the statistics (40 words per minute until you do).
+Time saved in the statistics compares speaking with typing at your typing speed.
 
 ## Fillers and self-corrections
 

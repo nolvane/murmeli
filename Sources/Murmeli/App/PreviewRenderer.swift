@@ -60,11 +60,15 @@ enum PreviewRenderer {
             }
         }
         stats.showForPreview(sample)
+        let menuStats = StatsMenuView(stats: sample, typingWordsPerMinute: 40)
+            .background(Color(nsColor: .windowBackgroundColor))
+        render(menuStats, size: NSHostingView(rootView: menuStats).fittingSize,
+               to: folder.appendingPathComponent("menu-stats.png"))
         let settings = SettingsView(
             settings: AppSettings(defaults: defaults), engine: engine,
             dictionaryStore: DictionaryStore(fileURL: dictionaryURL),
             permissions: Permissions(), hotkeys: HotkeyManager(), stats: stats)
-        render(settings, size: NSSize(width: 540, height: 1900), to: folder.appendingPathComponent("settings.png"))
+        render(settings, size: NSSize(width: 540, height: 1800), to: folder.appendingPathComponent("settings.png"))
 
         print("Wrote previews to \(folder.path)")
         return 0

@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
-            openSettings: { [unowned self] in settingsWindow.show() })
+            stats: stats, openSettings: { [unowned self] in settingsWindow.show() })
 
         settings.$pushToTalk.combineLatest(settings.$toggle)
             .sink { [unowned self] pushToTalk, toggle in
