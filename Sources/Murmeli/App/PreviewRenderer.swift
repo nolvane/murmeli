@@ -47,7 +47,7 @@ enum PreviewRenderer {
         try? "Kubernetes\nZürichsee\nchat gpt -> ChatGPT\nneue Zeile -> \\n\n"
             .write(to: dictionaryURL, atomically: true, encoding: .utf8)
 
-        let defaults = UserDefaults(suiteName: "murmeli.preview.\(UUID().uuidString)") ?? .standard
+        let defaults = ThrowawayDefaults.make(prefix: "murmeli.preview")
         let engine = TranscriptionEngine()
         engine.showStateForPreview(.ready)
         let stats = StatsStore(defaults: defaults)

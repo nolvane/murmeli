@@ -21,7 +21,7 @@ enum DemoMode {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
 
-        let defaults = UserDefaults(suiteName: "murmeli.demo.\(UUID().uuidString)") ?? .standard
+        let defaults = ThrowawayDefaults.make(prefix: "murmeli.demo")
         let settings = AppSettings(defaults: defaults)
         settings.spokenLanguages = ["de-CH", "en"]
         let history = HistoryStore(retention: .week, directory: nil)

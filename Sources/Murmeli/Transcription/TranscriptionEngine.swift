@@ -51,10 +51,44 @@ final class TranscriptionEngine: ObservableObject {
 
     var isReady: Bool { state == .ready }
 
-    static var modelDirectory: URL { AsrModels.defaultCacheDirectory(for: modelVersion) }
+    /// The speech models live with Murmeli's other files, in `~/Library/Application Support/Murmeli/Models`,
+    /// so there is one folder to find or delete.
+    static var modelsDirectory: URL { AppInfo.supportDirectory.appendingPathComponent("Models", isDirectory: true) }
+
+    static var modelDirectory: URL {
+        modelsDirectory.appendingPathComponent(
+            AsrModels.defaultCacheDirectory(for: modelVersion).lastPathComponent, isDirectory: true)
+    }
+
+    /// The small keyword model for dictionary words.
+    static var keywordModelDirectory: URL {
+        modelsDirectory.appendingPathComponent(
+            CtcModels.defaultCacheDirectory(for: .ctc110m).lastPathComponent, isDirectory: true)
+    }
 
     static var isModelDownloaded: Bool {
         AsrModels.modelsExist(at: modelDirectory, version: modelVersion)
+    }
+
+    /// Earlier versions kept the models in FluidAudio's shared folder
+    /// (`~/Library/Application Support/FluidAudio/Models`). Moves them over once, so nothing is downloaded
+    /// again, and removes the shared folder if nothing else is left in it.
+    static func moveModelsFromSharedFolder() {
+        let moves = [
+            (AsrModels.defaultCacheDirectory(for: modelVersion), modelDirectory),
+            (CtcModels.defaultCacheDirectory(for: .ctc110m), keywordModelDirectory),
+        ]
+        for (old, new) in moves {
+            do {
+                if try FolderMigration.move(old, to: new) {
+                    Log.engine.info("Moved \(old.lastPathComponent, privacy: .public) to Murmeli's folder")
+                }
+            } catch {
+                Log.engine.error("Could not move \(old.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        let sharedModels = AsrModels.defaultCacheDirectory(for: modelVersion).deletingLastPathComponent()
+        FolderMigration.removeIfEmpty([sharedModels, sharedModels.deletingLastPathComponent()])
     }
 
     private var asr: AsrManager?
@@ -72,11 +106,14 @@ final class TranscriptionEngine: ObservableObject {
         case .idle, .failed: break
         default: return
         }
+        Self.moveModelsFromSharedFolder()
         state = Self.isModelDownloaded ? .loading : .downloading(0)
 
         do {
             let started = Date()
-            let models = try await AsrModels.downloadAndLoad(version: Self.modelVersion) { [weak self] progress in
+            let models = try await AsrModels.downloadAndLoad(
+                to: Self.modelDirectory, version: Self.modelVersion
+            ) { [weak self] progress in
                 Task { @MainActor in self?.handle(progress) }
             }
             state = .loading
@@ -146,7 +183,7 @@ final class TranscriptionEngine: ObservableObject {
                 if let ctcModels {
                     ctc = ctcModels
                 } else {
-                    ctc = try await CtcModels.downloadAndLoad(variant: .ctc110m)
+                    ctc = try await CtcModels.downloadAndLoad(to: Self.keywordModelDirectory, variant: .ctc110m)
                     ctcModels = ctc
                 }
                 let context = CustomVocabularyContext(terms: terms.map {
@@ -191,14 +228,22 @@ final class TranscriptionEngine: ObservableObject {
         return try await serialized {
             var text = ""
             var timings: [TokenTiming] = []
-            if let lead {
+            if let lead, let context {
+                // The model stamps tokens up to about 0.2 s early, so the cut is made right after the last
+                // token of the sentence itself (measured once per language), not at the end of the pause.
+                let sentenceEnd = try await self.contextSentenceEnd(context, lead: lead, asr: asr, hint: hint)
                 var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
                 let primed = try await asr.transcribe(lead + samples, decoderState: &state, language: hint)
                 let offset = Double(lead.count) / Self.sampleRate
                 timings = (primed.tokenTimings ?? [])
-                    .filter { $0.startTime >= offset - 0.12 }
+                    .filter { $0.startTime > sentenceEnd + 0.04 }
                     .map { TokenTiming(token: $0.token, tokenId: $0.tokenId, startTime: max(0, $0.startTime - offset),
                                        endTime: max(0, $0.endTime - offset), confidence: $0.confidence) }
+                // A sentence-final period stamped a little late stays behind; drop it.
+                while let first = timings.first,
+                      !first.token.contains(where: { $0.isLetter || $0.isNumber }) {
+                    timings.removeFirst()
+                }
                 text = Self.text(of: timings)
             }
             if !text.contains(where: \.isLetter) {
@@ -214,6 +259,17 @@ final class TranscriptionEngine: ObservableObject {
     }
 
     private static let sampleRate = 16_000.0
+    /// When the spoken part of each context sentence ends, by the start of its last token.
+    private var contextSentenceEnds: [String: Double] = [:]
+
+    private func contextSentenceEnd(_ language: String, lead: [Float], asr: AsrManager, hint: Language?) async throws -> Double {
+        if let known = contextSentenceEnds[language] { return known }
+        var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
+        let result = try await asr.transcribe(lead, decoderState: &state, language: hint)
+        let end = result.tokenTimings?.last?.startTime ?? Double(lead.count) / Self.sampleRate
+        contextSentenceEnds[language] = end
+        return end
+    }
     /// Clips shorter than this get context.
     static let contextMaximumSeconds = 3.0
 

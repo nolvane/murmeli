@@ -93,13 +93,17 @@ state on screen, because offscreen previews cannot draw glass.
 ## D-13: Context for very short dictations
 Parakeet decides the language from the audio, and one or two words are not enough: in a test with 60
 German single words spoken by three macOS voices, 29 came out right ("Nein" became "nine", "Hallo"
-"Hello"). Played after a short sentence in German, 42 did. Murmeli does this for clips under three
-seconds and keeps only the tokens that start after the sentence (by their timestamps), falling back to
-the plain result when nothing is left. A pause of 0.25 s worked better than 0.6 s. Because it also pulls
-short English phrases towards German (2 of 8 changed), it is used only when the language is a good bet
-(`SpeechContext`: one spoken language, or one with at least 60 % of ten or more dictations). The
-sentences are FLEURS test clips (CC BY 4.0, credited in THIRD_PARTY_NOTICES.md), chosen for neutral
-content, because a fixed clip works from the first dictation and keeps no recording of you.
+"Hello"). Murmeli plays clips under three seconds after a short sentence in your main language and
+keeps only the tokens that start after the sentence's last token, falling back to the plain result when
+nothing is left. The cut is made there and not at the end of the pause, because the model stamps tokens
+up to 0.2 s early: a "Ja" right after the pause was cut off once. A pause of 0.25 s worked better than
+0.6 s. With a synthetic German sentence 42 of the 60 words came out right, but 2 of 8 short English
+phrases turned German ("got it" became "Gottet"). The shipped sentences are FLEURS test clips (CC BY
+4.0, credited in THIRD_PARTY_NOTICES.md), chosen for neutral content and a clear license, because a fixed
+clip works from the first dictation and keeps no recording of you; with them 34 of 60 came out right and
+all 8 English phrases stayed English. Because of the risk seen in the first test, the context is used
+only when the language is a good bet (`SpeechContext`: one spoken language, or one with at least 60 %
+of ten or more dictations).
 
 ## D-14: Spoken breaks only between pauses
 "New paragraph" and "new line" are built in for the five interface languages. They count only when
@@ -107,3 +111,9 @@ said on their own, which the model marks with punctuation around them, so the sa
 sentence stay text. Automatic paragraphs at long pauses and automatic lists from "first, second" were
 left out for now: people pause to think, and an enumeration in an email is not meant as a list.
 
+## D-15: All files in Murmeli's own folder
+The speech models, the dictionary and the history are all in `~/Library/Application Support/Murmeli`,
+so there is one folder to find, back up or delete. FluidAudio's default is a shared
+`Application Support/FluidAudio` folder; Murmeli passes its own `Models` folder instead and, on the
+first start of a newer version, moves models from the shared folder there (a rename on the same disk,
+nothing is downloaded again). Settings and statistics stay in UserDefaults, where macOS expects them.

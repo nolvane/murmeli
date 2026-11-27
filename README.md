@@ -134,11 +134,11 @@ language list does:
   words counts as the language you use most, which Murmeli learns as you dictate (counts only).
 - A dictation under three seconds is played to the model after a short recorded sentence in your main
   language, and only the words after it are kept. On its own a single word has too little context:
-  in a test with 60 German single words from three macOS voices, 29 came out right without it and 42
-  with it ("Nein" was heard as "nine", "Gut" as "good"). It also nudges short English phrases towards
-  German ("got it" became "Gottet"), so it is only used when you speak one language or one language
-  makes up at least 60 % of your last dictations (after ten). If the model then drops the words, the
-  plain result is used.
+  in a test with 60 German single words from three macOS voices, 29 came out right without it and 34
+  with it ("Nein" was heard as "nine", "Hallo" as "hello"); 8 short English phrases stayed English.
+  Because a context sentence can also pull short phrases of another language towards it, it is only
+  used when you speak one language or one language makes up at least 60 % of your last dictations
+  (after ten). If the model then drops the words, the plain result is used.
 - German (Switzerland) writes "ss" for "ß" and 30'000 for 30.000 in German dictations. The model
   hears no difference between dialect and Standard German, so this follows your choice, not your
   accent.
@@ -216,9 +216,9 @@ Accessibility access again after every rebuild.
 ## Uninstall
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
-2. Delete `~/Library/Application Support/Murmeli` (your dictionary and the history).
-3. Delete the models in `~/Library/Application Support/FluidAudio/Models` (`parakeet-ultra…`, `parakeet-ctc-110m…`).
-4. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
+2. Delete `~/Library/Application Support/Murmeli`: the speech models, your dictionary and the history are all
+   in there.
+3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 
 ## License
