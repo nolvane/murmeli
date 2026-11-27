@@ -32,7 +32,8 @@ gitleaks git --redact --no-banner
 step "Build with warnings as errors"
 # The compiler also lists every localizable string it sees, for the translation check. The folder is
 # fixed so incremental builds keep the lists of files they do not recompile.
-strings_dir=".build/localized-strings"
+# It must be absolute: the compiler does not run in the package folder.
+strings_dir="$PWD/.build/localized-strings"
 mkdir -p "$strings_dir"
 swift build -Xswiftc -warnings-as-errors \
   -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings_dir"
