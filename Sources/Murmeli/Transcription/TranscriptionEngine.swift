@@ -171,19 +171,65 @@ final class TranscriptionEngine: ObservableObject {
     // MARK: - Transcription
 
     /// Transcribes 16 kHz mono audio. Calls run one after another, never interleaved.
-    /// - Parameter boost: Rescore dictionary words with the keyword model (skipped for live previews).
-    func transcribe(_ samples: [Float], boost: Bool) async throws -> String {
+    /// - Parameters:
+    ///   - boost: Rescore dictionary words with the keyword model (skipped for live previews).
+    ///   - script: Hold the model to one alphabet, so a short word never comes out in Cyrillic or Greek
+    ///     letters when you only speak languages written in Latin ones. The model cannot be held to one
+    ///     language: FluidAudio's language hint filters by alphabet only.
+    ///   - context: For a clip under three seconds, the language to give the model context in (see
+    ///     `SpeechContext`): the clip is transcribed behind a short recorded sentence in that language,
+    ///     and only the words after it are kept. If that loses the words, the plain result is used.
+    func transcribe(_ samples: [Float], boost: Bool, script: SpeechScript? = nil,
+                    context: String? = nil) async throws -> String {
         guard let asr else { throw EngineError.notReady }
         let booster = boost ? self.booster : nil
+        let hint = script.map(Self.languageHint(for:))
+        let lead = samples.count < Int(Self.sampleRate * Self.contextMaximumSeconds)
+            ? context.flatMap(ContextClips.samples(for:)).map { $0 + [Float](repeating: 0, count: Int(Self.sampleRate * 0.25)) }
+            : nil
 
         return try await serialized {
-            var decoderState = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
-            let result = try await asr.transcribe(samples, decoderState: &decoderState)
-            guard let booster, let timings = result.tokenTimings, !timings.isEmpty else {
-                return result.text
+            var text = ""
+            var timings: [TokenTiming] = []
+            if let lead {
+                var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
+                let primed = try await asr.transcribe(lead + samples, decoderState: &state, language: hint)
+                let offset = Double(lead.count) / Self.sampleRate
+                timings = (primed.tokenTimings ?? [])
+                    .filter { $0.startTime >= offset - 0.12 }
+                    .map { TokenTiming(token: $0.token, tokenId: $0.tokenId, startTime: max(0, $0.startTime - offset),
+                                       endTime: max(0, $0.endTime - offset), confidence: $0.confidence) }
+                text = Self.text(of: timings)
             }
-            let rescored = await booster.rescore(text: result.text, tokenTimings: timings, audioSamples: samples)
-            return rescored?.text ?? result.text
+            if !text.contains(where: \.isLetter) {
+                var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
+                let result = try await asr.transcribe(samples, decoderState: &state, language: hint)
+                text = result.text
+                timings = result.tokenTimings ?? []
+            }
+            guard let booster, !timings.isEmpty else { return text }
+            let rescored = await booster.rescore(text: text, tokenTimings: timings, audioSamples: samples)
+            return rescored?.text ?? text
+        }
+    }
+
+    private static let sampleRate = 16_000.0
+    /// Clips shorter than this get context.
+    static let contextMaximumSeconds = 3.0
+
+    /// The text of SentencePiece tokens, the way FluidAudio joins them.
+    private static func text(of timings: [TokenTiming]) -> String {
+        timings.map(\.token).joined()
+            .replacingOccurrences(of: "\u{2581}", with: " ")
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Any language of the alphabet filters the same tokens; French would add an English word filter.
+    private static func languageHint(for script: SpeechScript) -> Language {
+        switch script {
+        case .latin: return .german
+        case .cyrillic: return .russian
+        case .greek: return .greek
         }
     }
 

@@ -4,11 +4,17 @@ import Foundation
 /// tidies whitespace.
 public enum TextPostProcessor {
 
-    /// - Parameter removeDisfluencies: Drop filler sounds and self-corrections (see `Disfluencies`).
-    public static func process(_ text: String, dictionary: UserDictionary, removeDisfluencies: Bool = true) -> String {
+    /// - Parameters:
+    ///   - removeDisfluencies: Drop filler sounds and self-corrections (see `Disfluencies`).
+    ///   - swissSpelling: Write "ss" for "ß" and 30'000 for 30.000 (see `SwissSpelling`). Runs before the
+    ///     dictionary, so your own replacements have the last word.
+    public static func process(_ text: String, dictionary: UserDictionary, removeDisfluencies: Bool = true,
+                               swissSpelling: Bool = false) -> String {
         var result = collapseSpaces(text.trimmingCharacters(in: .whitespacesAndNewlines))
         if removeDisfluencies { result = Disfluencies.clean(result) }
         guard !result.isEmpty else { return "" }
+        if swissSpelling { result = SwissSpelling.apply(result) }
+        result = FormattingCommands.apply(result)
 
         // Longest patterns first, so "chat gpt plus" wins over "chat gpt".
         let rules = dictionary.replacements.sorted { $0.pattern.count > $1.pattern.count }

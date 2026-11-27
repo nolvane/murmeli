@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Combine
 
 @MainActor
@@ -9,11 +10,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotkeys = HotkeyManager()
     private let overlay = OverlayController()
     private let stats = StatsStore()
+    private let languageUsage = LanguageUsageStore()
     private var dictionaryStore: DictionaryStore!
     private var dictation: DictationController!
     private var statusItem: StatusItemController!
     private var history: HistoryStore!
-    private var settingsWindow: HostingWindowController<SettingsView>!
+    private var settingsWindow: SettingsWindowController!
     private var historyWindow: HostingWindowController<HistoryView>!
     private var cancellables: Set<AnyCancellable> = []
 
@@ -22,14 +24,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         history = HistoryStore(retention: settings.historyRetention)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history)
-        settingsWindow = HostingWindowController(
-            title: String(localized: "\(AppInfo.name) Settings"),
-            size: NSSize(width: 540, height: 720), minimumSize: NSSize(width: 540, height: 420)
-        ) { [unowned self] in
-            SettingsView(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-                         permissions: permissions, hotkeys: hotkeys, stats: stats, history: history,
-                         openHistory: { [unowned self] in historyWindow.show() })
+            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
+            languageUsage: languageUsage)
+        settingsWindow = SettingsWindowController { [unowned self] pane in
+            switch pane {
+            case .general:
+                AnyView(GeneralPane(settings: settings, permissions: permissions))
+            case .dictation:
+                AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
+            case .languages:
+                AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
+            case .dictionary:
+                AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
+            case .history:
+                AnyView(HistoryPane(settings: settings, history: history, stats: stats,
+                                    openHistory: { [unowned self] in historyWindow.show() }))
+            case .about:
+                AnyView(AboutPane())
+            }
         }
         historyWindow = HostingWindowController(
             title: String(localized: "History"),
@@ -37,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [unowned self] in
             HistoryView(history: history, settings: settings,
                         copy: { [unowned self] text in dictation.copy(text, confirm: false) },
-                        openSettings: { [unowned self] in settingsWindow.show() })
+                        openSettings: { [unowned self] in settingsWindow.show(.history) })
         }
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
@@ -65,7 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { await engine.prepare() }
 
         if settings.isFirstLaunch || !permissions.allGranted {
-            settingsWindow.show()
+            settingsWindow.show(.general)
         }
         Log.app.info("\(AppInfo.name, privacy: .public) \(AppInfo.version, privacy: .public) started")
     }

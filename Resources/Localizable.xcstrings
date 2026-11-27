@@ -1,34 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ Settings": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstellungen von %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réglages de %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impostazioni di %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustes de %@"
-          }
-        }
-      }
-    },
     "%@ to start or stop": {
       "localizations": {
         "de": {
@@ -385,6 +357,34 @@
         }
       }
     },
+    "About": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de"
+          }
+        }
+      }
+    },
     "Accessibility": {
       "localizations": {
         "de": {
@@ -437,6 +437,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadir un espacio al continuar una frase"
+          }
+        }
+      }
+    },
+    "Add language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache hinzufügen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une langue"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi lingua"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir idioma"
           }
         }
       }
@@ -521,6 +549,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todos los contadores vuelven a cero."
+          }
+        }
+      }
+    },
+    "All languages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Sprachen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les langues"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutte le lingue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los idiomas"
           }
         }
       }
@@ -1141,6 +1197,34 @@
         }
       }
     },
+    "Dictation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktieren"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dettatura"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictado"
+          }
+        }
+      }
+    },
     "Dictations": {
       "localizations": {
         "de": {
@@ -1365,30 +1449,58 @@
         }
       }
     },
-    "Filler words are sounds like “ähm” or “uh”. When you correct yourself (“at 3, no, at 4”), only the correction is written.": {
+    "Filler words are sounds like “ähm” or “uh”. When you correct yourself (“at 3, no, at 4”), only the correction is written. Say “new paragraph” or “new line” on its own for a break.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füllwörter sind Laute wie „ähm“ oder „äh“. Wenn du dich korrigierst („um 3, nein, um 4“), wird nur die Korrektur geschrieben."
+            "value": "Füllwörter sind Laute wie „ähm“ oder „äh“. Wenn du dich korrigierst („um 3, nein, um 4“), wird nur die Korrektur geschrieben. Sag „neuer Absatz“ oder „neue Zeile“ als eigenen Satz für einen Umbruch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les mots de remplissage sont des sons comme « euh » ou « hum ». Quand vous vous corrigez (« à 3 h, non, à 4 h »), seule la correction est écrite."
+            "value": "Les mots de remplissage sont des sons comme « euh » ou « hum ». Quand vous vous corrigez (« à 3 h, non, à 4 h »), seule la correction est écrite. Dites « nouveau paragraphe » ou « à la ligne » seul pour un saut."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gli intercalari sono suoni come «ehm» o «mmm». Quando ti correggi («alle 3, no, alle 4»), viene scritta solo la correzione."
+            "value": "Gli intercalari sono suoni come «ehm» o «mmm». Quando ti correggi («alle 3, no, alle 4»), viene scritta solo la correzione. Pronuncia «nuovo paragrafo» o «a capo» da soli per andare a capo."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las muletillas son sonidos como «ehm» o «mmm». Cuando te corriges («a las 3, no, a las 4»), solo se escribe la corrección."
+            "value": "Las muletillas son sonidos como «ehm» o «mmm». Cuando te corriges («a las 3, no, a las 4»), solo se escribe la corrección. Di «nuevo párrafo» o «nueva línea» por separado para un salto."
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemein"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Général"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generali"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
           }
         }
       }
@@ -1617,30 +1729,58 @@
         }
       }
     },
-    "Language": {
+    "Languages": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprache"
+            "value": "Sprachen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langue"
+            "value": "Langues"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lingua"
+            "value": "Lingue"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Idioma"
+            "value": "Idiomas"
+          }
+        }
+      }
+    },
+    "Languages you speak": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachen, die du sprichst"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langues que vous parlez"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lingue che parli"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idiomas que hablas"
           }
         }
       }
@@ -1865,6 +2005,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modelo"
+          }
+        }
+      }
+    },
+    "Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so Swiss spelling follows the language you choose here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli schreibt nur im Alphabet dieser Sprachen (zum Beispiel keine kyrillischen Buchstaben, wenn du Deutsch sprichst). Für die Nachbearbeitung gilt ein einzelnes Wort als die Sprache, die du am meisten sprichst. Das Sprachmodell hört keinen Unterschied zwischen Mundart und Hochdeutsch, darum richtet sich die Schweizer Schreibweise nach der Sprache, die du hier wählst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli n'écrit que dans l'alphabet de ces langues (par exemple pas de lettres cyrilliques si vous parlez allemand). Pour la mise en forme, un mot isolé compte comme la langue que vous utilisez le plus. Le modèle vocal ne distingue pas le dialecte de l'allemand standard : l'orthographe suisse suit donc la langue choisie ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli scrive solo nell'alfabeto di queste lingue (per esempio niente lettere cirilliche se parli tedesco). Per la rifinitura, una parola isolata conta come la lingua che usi di più. Il modello vocale non distingue il dialetto dal tedesco standard, quindi l'ortografia svizzera segue la lingua che scegli qui."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli solo escribe en el alfabeto de estos idiomas (por ejemplo, sin letras cirílicas si hablas alemán). Para el retoque, una palabra suelta cuenta como el idioma que más usas. El modelo de voz no distingue el dialecto del alemán estándar, así que la ortografía suiza sigue el idioma que elijas aquí."
           }
         }
       }
@@ -2491,6 +2659,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar %@"
           }
         }
       }
@@ -3307,6 +3531,34 @@
         }
       }
     },
+    "Swiss spelling: ss instead of ß, 30'000": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schweizer Schreibweise: ss statt ß, 30'000"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orthographe suisse : ss au lieu de ß, 30'000"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortografia svizzera: ss invece di ß, 30'000"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortografía suiza: ss en lugar de ß, 30'000"
+          }
+        }
+      }
+    },
     "System default": {
       "localizations": {
         "de": {
@@ -3835,6 +4087,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo usa otra app, elige otro"
+          }
+        }
+      }
+    },
+    "Used most": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am meisten gesprochen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La plus utilisée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La più usata"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La más usada"
           }
         }
       }

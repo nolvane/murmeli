@@ -15,6 +15,7 @@ final class AppSettings: ObservableObject {
         static let removeDisfluencies = "removeDisfluencies"
         static let typingWordsPerMinute = "typingWordsPerMinute"
         static let historyRetention = "historyRetention"
+        static let spokenLanguages = "spokenLanguages"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -60,6 +61,10 @@ final class AppSettings: ObservableObject {
             }
         }
     }
+    /// The languages you dictate in (codes from `SpeechLanguages.all`). Empty means any language.
+    @Published var spokenLanguages: [String] {
+        didSet { defaults.set(spokenLanguages, forKey: Key.spokenLanguages) }
+    }
     /// How long dictations stay in the history.
     @Published var historyRetention: HistoryRetention {
         didSet { defaults.set(historyRetention.rawValue, forKey: Key.historyRetention) }
@@ -92,6 +97,9 @@ final class AppSettings: ObservableObject {
         removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
         typingWordsPerMinute = defaults.object(forKey: Key.typingWordsPerMinute) as? Int
             ?? DictationStats.defaultTypingWordsPerMinute
+        spokenLanguages = (defaults.stringArray(forKey: Key.spokenLanguages) ?? SpeechLanguages.defaults(
+            preferredLanguages: Locale.preferredLanguages, regionCode: Locale.current.region?.identifier))
+            .filter { SpeechLanguages.all.contains($0) }
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.

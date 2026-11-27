@@ -24,6 +24,7 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp THIRD_PARTY_NOTICES.md LICENSE "$APP/Contents/Resources/"
 cp -R LICENSES "$APP/Contents/Resources/LICENSES"
+cp -R Resources/Primers "$APP/Contents/Resources/Primers"
 # Translations: the string catalogs become <language>.lproj folders.
 xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
 xcrun xcstringstool compile Resources/InfoPlist.xcstrings --output-directory "$APP/Contents/Resources"

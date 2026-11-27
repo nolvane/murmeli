@@ -13,6 +13,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Live text**: see what you say while you say it, then it is pasted when you finish.
 - **Clean text**: filler sounds ("ähm", "uh", a hummed "M") are dropped, and when you correct
   yourself ("at 3, no, at 4") only the correction is written.
+- **Line and paragraph breaks**: say "new paragraph" or "new line" ("neuer Absatz", "neue Zeile",
+  "nouveau paragraphe", "a capo", "nuevo párrafo") on its own, between pauses.
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
@@ -23,12 +25,16 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   it, or not at all); it stays on your Mac and out of backups.
 - **Statistics**: words dictated, speaking speed, time saved and days in a row, at the top of the
   menu bar menu. Only counts are stored, never text.
+- **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
+  German (Switzerland) writes Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
+- **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,
+  transcribing and done, and settings in toolbar panes like other Mac apps.
 - **In your language**: the app is translated into English, German, French, Italian and Spanish.
 
 ## Requirements
 
 - A Mac with Apple Silicon (M1 or later)
-- macOS 14 Sonoma or later
+- macOS 14 Sonoma or later (Liquid Glass on macOS 26 and later)
 - About 700 MB of disk space for the speech model
 - Xcode 16.3 or later to build from source
 
@@ -96,6 +102,8 @@ neue Zeile -> \n
 
 ## Settings
 
+The settings window has six panes: General, Dictation, Languages, Dictionary, History and About.
+
 | Setting | What it does |
 | --- | --- |
 | Push to talk, Hands-free | The two shortcuts, or off |
@@ -106,6 +114,7 @@ neue Zeile -> \n
 | Restore the clipboard after pasting | Puts your previous clipboard contents back |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
+| Languages you speak | Keeps the speech model to their alphabet; German (Switzerland) adds Swiss spelling. Empty means any language. First set from the languages of macOS |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | Your typing speed | Used for the time saved in the statistics (40 words per minute until you set it) |
@@ -113,6 +122,26 @@ neue Zeile -> \n
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 
 Time saved in the statistics compares speaking with typing at your typing speed.
+
+## Languages
+
+The speech model recognises the language by itself and cannot be told to use only one. What the
+language list does:
+
+- If all your languages use the same alphabet, the model is held to it, so a short word never comes
+  out in Cyrillic or Greek letters when you speak German.
+- The clean-up works out the language of each dictation among yours. A dictation of fewer than four
+  words counts as the language you use most, which Murmeli learns as you dictate (counts only).
+- A dictation under three seconds is played to the model after a short recorded sentence in your main
+  language, and only the words after it are kept. On its own a single word has too little context:
+  in a test with 60 German single words from three macOS voices, 29 came out right without it and 42
+  with it ("Nein" was heard as "nine", "Gut" as "good"). It also nudges short English phrases towards
+  German ("got it" became "Gottet"), so it is only used when you speak one language or one language
+  makes up at least 60 % of your last dictations (after ten). If the model then drops the words, the
+  plain result is used.
+- German (Switzerland) writes "ss" for "ß" and 30'000 for 30.000 in German dictations. The model
+  hears no difference between dialect and Standard German, so this follows your choice, not your
+  accent.
 
 ## Fillers and self-corrections
 

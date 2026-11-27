@@ -1,25 +1,34 @@
 import SwiftUI
 
-/// The floating pill at the bottom of the screen: a glowing orb and a waveform that ripples out
-/// from the centre with your voice, an aurora glow that breathes with the level, and the live text above.
+/// The floating pill at the bottom of the screen, made of Liquid Glass: a recording light and a
+/// waveform that ripples out from the centre with your voice, and the live text in a second piece
+/// of glass above. Between states the glass morphs: listening, transcribing, then a checkmark as
+/// the pill shrinks to a circle.
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
+    @Namespace private var glass
 
     var body: some View {
-        VStack(spacing: 10) {
-            if showsPreview {
-                PreviewBubble(text: model.previewText)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-            if model.phase != .hidden {
-                Pill(model: model)
-                    .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
+        GlassGroup(spacing: 10) {
+            VStack(spacing: 10) {
+                if showsPreview {
+                    PreviewBubble(text: model.previewText)
+                        .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), id: "preview", in: glass)
+                        .transition(.blurReplace.combined(with: .move(edge: .bottom)))
+                }
+                if model.phase != .hidden {
+                    Pill(model: model)
+                        .glassSurface(Capsule(), id: "pill", in: glass)
+                        .transition(.scale(scale: 0.5, anchor: .bottom).combined(with: .opacity))
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .padding(.bottom, 14)
-        .animation(.spring(response: 0.38, dampingFraction: 0.72), value: model.phase)
-        .animation(.easeOut(duration: 0.2), value: showsPreview)
+        .padding(.bottom, 18)
+        .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.74),
+                   value: model.phase)
+        .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.36, dampingFraction: 0.86),
+                   value: showsPreview)
     }
 
     private var showsPreview: Bool {
@@ -29,35 +38,67 @@ struct OverlayView: View {
 }
 
 enum OverlayPalette {
-    static let cyan = Color(red: 0.36, green: 0.86, blue: 1.0)
-    static let indigo = Color(red: 0.52, green: 0.47, blue: 1.0)
-    static let pink = Color(red: 1.0, green: 0.38, blue: 0.66)
-    static let amber = Color(red: 1.0, green: 0.66, blue: 0.32)
-    static let mint = Color(red: 0.36, green: 0.92, blue: 0.62)
-
-    static let aurora: [Color] = [cyan, indigo, pink, amber, cyan]
+    static let cyan = Color(red: 0.30, green: 0.78, blue: 1.0)
+    static let indigo = Color(red: 0.47, green: 0.42, blue: 1.0)
+    static let pink = Color(red: 1.0, green: 0.36, blue: 0.62)
+    static let recording = Color(red: 1.0, green: 0.27, blue: 0.27)
+    static let done = Color(red: 0.20, green: 0.80, blue: 0.45)
 }
+
+// MARK: - Glass
+
+/// Groups glass shapes so they blend and morph into each other (macOS 26 and later).
+private struct GlassGroup<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if #available(macOS 26, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
+}
+
+private extension View {
+    /// Liquid Glass on macOS 26 and later, a frosted material before.
+    @ViewBuilder
+    func glassSurface<S: InsettableShape>(_ shape: S, id: String, in namespace: Namespace.ID) -> some View {
+        if #available(macOS 26, *) {
+            glassEffect(.regular, in: shape)
+                .glassEffectID(id, in: namespace)
+        } else {
+            background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 1))
+                .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+        }
+    }
+}
+
+// MARK: - Pill
 
 private struct Pill: View {
     @ObservedObject var model: OverlayModel
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 120.0, paused: false)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 120.0, paused: model.reduceMotion)) { timeline in
             let time = model.reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            let level = model.phase == .listening ? model.meter.smoothed : 0.25
+            let level = model.phase == .listening ? model.meter.smoothed : 0
 
             HStack(spacing: 10) {
-                Orb(time: time, level: level, phase: model.phase)
-                    .frame(width: 22, height: 22)
+                StatusLight(phase: model.phase, level: level)
                 trailing(time: time)
             }
-            .padding(.leading, 10)
-            .padding(.trailing, 14)
-            .frame(height: 42)
-            .background(PillBackground(time: time, level: level, phase: model.phase))
+            .padding(.leading, 7)
+            .padding(.trailing, isCompact ? 7 : 16)
+            .frame(height: 44)
         }
         .fixedSize()
     }
+
+    /// The pill shrinks to a circle around the checkmark when the text is in.
+    private var isCompact: Bool { model.phase == .done }
 
     @ViewBuilder
     private func trailing(time: TimeInterval) -> some View {
@@ -65,90 +106,80 @@ private struct Pill: View {
         case .message(let text, _):
             Text(text)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.white.opacity(0.92))
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .frame(maxWidth: 380)
+                .transition(.blurReplace)
+        case .done, .hidden:
+            EmptyView()
         default:
             Waveform(time: time, history: model.meter.history, phase: model.phase)
-                .frame(width: 128, height: 26)
+                .frame(width: 124, height: 26)
+                .transition(.blurReplace.combined(with: .scale(0.6, anchor: .leading)))
         }
     }
 }
 
-private struct PillBackground: View {
-    let time: TimeInterval
-    let level: CGFloat
+/// The round light at the start of the pill: red and breathing with your voice while listening,
+/// a moving waveform symbol while transcribing, a checkmark drawn in when done.
+private struct StatusLight: View {
     let phase: OverlayModel.Phase
+    let level: CGFloat
 
     var body: some View {
-        let angle = Angle.degrees(time * 50)
-        let glow: Double = {
-            switch phase {
-            case .listening: return 0.28 + Double(level) * 0.55
-            case .transcribing: return 0.35 + 0.15 * sin(time * 5)
-            case .done: return 0.4
-            default: return 0.18
+        ZStack {
+            Circle()
+                .fill(fill.gradient)
+                .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
+            if phase == .listening {
+                // A halo that grows with your voice.
+                Circle()
+                    .stroke(OverlayPalette.recording.opacity(0.55), lineWidth: 2)
+                    .scaleEffect(1 + level * 0.55)
+                    .opacity(Double(0.25 + level * 0.75))
             }
-        }()
+            symbol
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+        }
+        .frame(width: 30, height: 30)
+        .scaleEffect(phase == .listening ? 1 + level * 0.08 : 1)
+        .animation(.easeOut(duration: 0.08), value: level)
+        .animation(.smooth(duration: 0.3), value: fill)
+    }
 
-        ZStack {
-            // Aurora glow that breathes with your voice.
-            Capsule()
-                .fill(AngularGradient(colors: glowColors, center: .center, angle: angle))
-                .blur(radius: 14)
-                .scaleEffect(x: 1.04 + level * 0.08, y: 1.1 + level * 0.35)
-                .opacity(glow)
-
-            Capsule()
-                .fill(Color(white: 0.06).opacity(0.92))
-
-            Capsule()
-                .strokeBorder(
-                    AngularGradient(colors: glowColors, center: .center, angle: angle),
-                    lineWidth: 1)
-                .opacity(0.35 + Double(level) * 0.5)
+    private var fill: Color {
+        switch phase {
+        case .listening: return OverlayPalette.recording
+        case .transcribing: return OverlayPalette.indigo
+        case .done: return OverlayPalette.done
+        default: return Color(white: 0.45)
         }
     }
 
-    private var glowColors: [Color] {
-        if phase == .done { return [OverlayPalette.mint, OverlayPalette.cyan, OverlayPalette.mint] }
-        if case .message = phase { return [Color.white.opacity(0.5), Color.white.opacity(0.2), Color.white.opacity(0.5)] }
-        return OverlayPalette.aurora
-    }
-}
-
-private struct Orb: View {
-    let time: TimeInterval
-    let level: CGFloat
-    let phase: OverlayModel.Phase
-
-    var body: some View {
-        ZStack {
-            switch phase {
-            case .done:
-                Circle().fill(OverlayPalette.mint.opacity(0.22))
+    @ViewBuilder
+    private var symbol: some View {
+        switch phase {
+        case .done:
+            if #available(macOS 26, *) {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(OverlayPalette.mint)
+                    .font(.system(size: 13, weight: .bold))
+                    .transition(.symbolEffect(.drawOn))
+            } else {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 13, weight: .bold))
                     .transition(.scale.combined(with: .opacity))
-            case .message(_, let symbol):
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-            default:
-                let speed = phase == .transcribing ? 260.0 : 70.0
-                let pulse = phase == .transcribing ? 0.08 * sin(time * 7) : 0
-                Circle()
-                    .fill(AngularGradient(colors: OverlayPalette.aurora, center: .center,
-                                          angle: .degrees(time * speed)))
-                    .blur(radius: 3)
-                    .scaleEffect(1.0 + level * 0.45 + pulse)
-                    .opacity(0.9)
-                Circle()
-                    .fill(RadialGradient(colors: [.white.opacity(0.95), .white.opacity(0.0)],
-                                         center: .center, startRadius: 0, endRadius: 7))
-                    .scaleEffect(0.55 + level * 0.5)
             }
+        case .transcribing:
+            Image(systemName: "waveform")
+                .symbolEffect(.variableColor.iterative.reversing, options: .repeating)
+                .transition(.blurReplace)
+        case .message(_, let name):
+            Image(systemName: name)
+                .transition(.blurReplace)
+        default:
+            Image(systemName: "mic.fill")
+                .transition(.blurReplace)
         }
     }
 }
@@ -164,7 +195,7 @@ private struct Waveform: View {
         Canvas { context, size in
             let perSide = history.count
             let count = perSide * 2
-            let spacing: CGFloat = 2.6
+            let spacing: CGFloat = 2.4
             let barWidth = max(1.5, (size.width - spacing * CGFloat(count - 1)) / CGFloat(count))
             let midY = size.height / 2
             let minHeight: CGFloat = 3
@@ -183,9 +214,7 @@ private struct Waveform: View {
                 let value: CGFloat
                 switch phase {
                 case .transcribing:
-                    value = 0.18 + 0.22 * CGFloat(0.5 + 0.5 * sin(time * 9 - Double(index) * 0.55))
-                case .done:
-                    value = 0
+                    value = 0.16 + 0.24 * CGFloat(0.5 + 0.5 * sin(time * 9 - Double(index) * 0.55))
                 default:
                     let wobble = CGFloat(sin(time * 7 + Double(index) * 0.9)) * 0.06 * history[0]
                     value = min(1, history[min(distance, perSide - 1)] * envelope * 1.15 + wobble)
@@ -198,31 +227,27 @@ private struct Waveform: View {
             }
             context.fill(path, with: shading)
         }
+        .opacity(phase == .transcribing ? 0.7 : 1)
     }
 }
+
+// MARK: - Live text
 
 private struct PreviewBubble: View {
     let text: String
 
     var body: some View {
         Text(text)
-            .font(.system(size: 13.5, weight: .medium))
-            .foregroundStyle(.white.opacity(0.94))
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(.primary)
             .lineLimit(2)
             .truncationMode(.head)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+            .contentTransition(.opacity)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
             .frame(maxWidth: 560)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color(white: 0.06).opacity(0.88))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(.white.opacity(0.08), lineWidth: 1)
-            )
             .fixedSize(horizontal: false, vertical: true)
-            .animation(.easeOut(duration: 0.15), value: text)
+            .animation(.easeOut(duration: 0.18), value: text)
     }
 }

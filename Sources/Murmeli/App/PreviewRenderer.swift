@@ -82,12 +82,24 @@ enum PreviewRenderer {
             .background(Color(nsColor: .windowBackgroundColor))
         render(historyView, size: NSSize(width: 520, height: 560), to: folder.appendingPathComponent("history.png"))
 
-        let settings = SettingsView(
-            settings: appSettings, engine: engine,
-            dictionaryStore: DictionaryStore(fileURL: dictionaryURL),
-            permissions: Permissions(), hotkeys: HotkeyManager(), stats: stats, history: history,
-            openHistory: {})
-        render(settings, size: NSSize(width: 540, height: 2000), to: folder.appendingPathComponent("settings.png"))
+        let languageUsage = LanguageUsageStore(defaults: defaults)
+        languageUsage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
+        appSettings.spokenLanguages = ["de-CH", "en"]
+        let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
+        let panes: [(String, AnyView)] = [
+            ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
+            ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
+            ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
+                                                         languageUsage: languageUsage))),
+            ("settings-dictionary", AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))),
+            ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history, stats: stats,
+                                                     openHistory: {}))),
+            ("settings-about", AnyView(AboutPane())),
+        ]
+        for (name, pane) in panes {
+            let view = pane.background(Color(nsColor: .windowBackgroundColor))
+            render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
 
         print("Wrote previews to \(folder.path)")
         return 0

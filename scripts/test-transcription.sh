@@ -85,6 +85,37 @@ boost_case "boost names" "Ich treffe Herrn Brönnimann morgen in Wädenswil." "B
 boost_case "boost keeps other words" "Wäre das vielleicht besser geeignet?" "geeignet" "gemerged"
 boost_case "boost keeps similar words" "Kannst du den Pull Request mergen?" "mergen" "gemerged"
 
+# Languages: German (Switzerland) writes Swiss spelling; the same speech without it keeps "ß". A
+# Latin-only language list must not change what the model hears in normal speech.
+say -v Anna -o "$work/swiss.aiff" "Das ist ein großer Erfolg mit 30.000 Besuchern."
+swiss="$("$BIN" transcribe "$work/swiss.aiff" --languages de-CH,en)"
+plain="$("$BIN" transcribe "$work/swiss.aiff" --languages de,en)"
+if [[ "$swiss" == *"grosser"* && "$swiss" != *"ß"* && "$swiss" == *"30'000"* && "$plain" == *"ß"* ]]; then
+  echo "ok   swiss spelling: $swiss | without: $plain"
+else
+  echo "FAIL swiss spelling: expected 'grosser' and 30'000 with de-CH, 'ß' with de, got: $swiss | $plain"
+  failures=$((failures + 1))
+fi
+latin="$("$BIN" transcribe "$work/case2.aiff" --languages de-CH,en,fr)"
+check "alphabet hint" "$latin" "guten morgen,termin,zahnarzt"
+
+# Short dictations get a sentence of context in your language: alone, "Ja" and "Nein" come out as
+# English "Yeah" and "Nine".
+short_case() {
+  local voice=$1 word=$2
+  say -v "$voice" -o "$work/short.aiff" "$word"
+  local result
+  result="$("$BIN" transcribe "$work/short.aiff" --languages de-CH)"
+  if [[ "$result" == "$word"* ]]; then
+    echo "ok   short word context ($voice): $result"
+  else
+    echo "FAIL short word context ($voice): expected '$word', got: $result"
+    failures=$((failures + 1))
+  fi
+}
+short_case "Anna" "Ja"
+short_case "Eddy (German (Germany))" "Nein"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures transcription check(s) failed" >&2
   exit 1

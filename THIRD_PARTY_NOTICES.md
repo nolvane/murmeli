@@ -29,3 +29,15 @@ Hugging Face the first time it runs and keeps them on your Mac.
 ### Parakeet CTC 110M (dictionary word boosting, only downloaded when the dictionary has words)
 - Core ML conversion: https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml
 - License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
+## Speech clips in the app bundle
+
+### FLEURS (context for very short dictations)
+`Resources/Primers` holds one short read sentence per language from the FLEURS test set, unchanged,
+taken from the reorganised copy at https://huggingface.co/datasets/FluidInference/fleurs
+(`scripts/fetch-primers.sh` lists the exact files). Murmeli plays them to the speech model, never to
+you, in front of dictations under three seconds and removes their words from the result.
+- Dataset: FLEURS, Google (Conneau et al., 2022, "FLEURS: Few-shot Learning Evaluation of Universal
+  Representations of Speech"), https://huggingface.co/datasets/google/fleurs
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/

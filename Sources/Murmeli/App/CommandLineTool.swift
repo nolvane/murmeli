@@ -2,7 +2,7 @@ import FluidAudio
 import Foundation
 import MurmeliKit
 
-/// `Murmeli transcribe <audio file> [--dictionary <file>] [--runs <n>]`
+/// `Murmeli transcribe <audio file> [--dictionary <file>] [--languages de-CH,en] [--runs <n>]`
 ///
 /// Runs the same pipeline as the app on a file and prints the text and timings.
 /// Used for testing and benchmarking without a microphone.
@@ -11,12 +11,15 @@ enum CommandLineTool {
 
     static func run(_ arguments: [String]) async -> Int32 {
         guard arguments.count >= 2, arguments[0] == "transcribe" else {
-            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--runs <n>]")
+            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--languages de-CH,en] [--runs <n>]")
             return 2
         }
         let audioURL = URL(fileURLWithPath: arguments[1])
         let dictionaryPath = value(after: "--dictionary", in: arguments)
         let runs = max(1, Int(value(after: "--runs", in: arguments) ?? "1") ?? 1)
+        let languages = (value(after: "--languages", in: arguments) ?? "")
+            .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { SpeechLanguages.all.contains($0) }
 
         let engine = TranscriptionEngine()
         let loadStart = Date()
@@ -50,9 +53,13 @@ enum CommandLineTool {
         for run in 1...runs {
             let started = Date()
             do {
-                let raw = try await engine.transcribe(samples, boost: !dictionary.isEmpty)
+                let raw = try await engine.transcribe(
+                    samples, boost: !dictionary.isEmpty, script: SpeechLanguages.commonScript(of: languages),
+                    context: SpeechContext.language(among: languages, usage: LanguageUsage()))
                 let elapsed = Date().timeIntervalSince(started)
-                let text = TextPostProcessor.process(raw, dictionary: dictionary)
+                let language = LanguageGuess.detect(raw, among: languages, usage: LanguageUsage()).language
+                let swiss = language == "de" && languages.contains(SpeechLanguages.swissGerman)
+                let text = TextPostProcessor.process(raw, dictionary: dictionary, swissSpelling: swiss)
                 printError(String(format: "run %d: %.1f s audio in %.0f ms (%.0fx real time)",
                                   run, seconds, elapsed * 1000, seconds / elapsed))
                 if run == runs {

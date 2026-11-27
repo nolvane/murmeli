@@ -1,0 +1,27 @@
+import FluidAudio
+import Foundation
+
+/// The FLEURS speech clips in `Resources/Primers`, one per language, loaded when first needed and
+/// kept in memory. See `TranscriptionEngine.transcribe` and THIRD_PARTY_NOTICES.md.
+@MainActor
+enum ContextClips {
+    private static var cache: [String: [Float]] = [:]
+
+    static func samples(for language: String) -> [Float]? {
+        if let cached = cache[language] { return cached }
+        guard let url = Bundle.main.url(forResource: language, withExtension: "wav", subdirectory: "Primers")
+                ?? developmentURL(language),
+              let samples = try? AudioConverter().resampleAudioFile(url), !samples.isEmpty
+        else { return nil }
+        cache[language] = samples
+        return samples
+    }
+
+    /// `swift run` has no app bundle; use the files in the checkout.
+    private static func developmentURL(_ language: String) -> URL? {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Resources/Primers/\(language).wav")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+}

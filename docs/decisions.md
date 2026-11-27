@@ -70,3 +70,40 @@ or until deleted; 7 days by default) and a shorter time deletes older entries at
 out of Time Machine so a dictation is really gone once its time is up. Entries are removed when you
 dictate, when the setting changes and every five minutes. The menu shows the latest eight; the window
 shows all of them with search. Each entry stores the date, the text and the app that was in front.
+
+## D-11: Spoken languages limit the alphabet, not the language
+Parakeet TDT v3 picks the language itself, and FluidAudio's language hint only filters tokens by
+alphabet (Latin, Cyrillic, Greek); models that take a language (Canary, Cohere Transcribe) were slower
+or did not run on an M1 Pro (D-1). So the list of languages you speak does three honest things: it
+passes the shared alphabet to the decoder, it limits the language detection used by the clean-up to
+your languages, and it decides Swiss spelling. Text of fewer than four words is too short to detect,
+so it counts as the language you use most; Murmeli counts detected languages (numbers only) to know
+that. Swiss spelling is tied to choosing German (Switzerland), because the model cannot hear dialect
+from Standard German, and it runs before the dictionary so your own rules win.
+
+## D-12: Native design with Liquid Glass and a fallback
+The overlay uses Liquid Glass (`glassEffect` in a `GlassEffectContainer`, with `glassEffectID` so the
+pill and the live text morph) on macOS 26 and later, and a frosted material on macOS 14 and 15. Status
+colour is limited to the round light (red listening, indigo transcribing, green done), as Apple's
+guidelines ask for colour on glass to be used sparingly. Settings follow the macOS pattern of toolbar
+panes (an `NSTabViewController` with the toolbar style), sized to each pane and titled after it. The
+history window puts search and the clear button in a real toolbar. `Murmeli demo <state>` shows a
+state on screen, because offscreen previews cannot draw glass.
+
+## D-13: Context for very short dictations
+Parakeet decides the language from the audio, and one or two words are not enough: in a test with 60
+German single words spoken by three macOS voices, 29 came out right ("Nein" became "nine", "Hallo"
+"Hello"). Played after a short sentence in German, 42 did. Murmeli does this for clips under three
+seconds and keeps only the tokens that start after the sentence (by their timestamps), falling back to
+the plain result when nothing is left. A pause of 0.25 s worked better than 0.6 s. Because it also pulls
+short English phrases towards German (2 of 8 changed), it is used only when the language is a good bet
+(`SpeechContext`: one spoken language, or one with at least 60 % of ten or more dictations). The
+sentences are FLEURS test clips (CC BY 4.0, credited in THIRD_PARTY_NOTICES.md), chosen for neutral
+content, because a fixed clip works from the first dictation and keeps no recording of you.
+
+## D-14: Spoken breaks only between pauses
+"New paragraph" and "new line" are built in for the five interface languages. They count only when
+said on their own, which the model marks with punctuation around them, so the same words inside a
+sentence stay text. Automatic paragraphs at long pauses and automatic lists from "first, second" were
+left out for now: people pause to think, and an enumeration in an email is not meant as a list.
+

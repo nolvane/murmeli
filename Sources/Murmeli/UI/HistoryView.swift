@@ -15,22 +15,6 @@ struct HistoryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search", text: $query)
-                        .textFieldStyle(.plain)
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Color(nsColor: .textBackgroundColor)))
-                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(nsColor: .separatorColor)))
-                Button("Clear history…") { confirmingClear = true }
-                    .disabled(history.history.entries.isEmpty)
-            }
-            .padding(12)
-
-            Divider()
             content
             Divider()
 
@@ -46,6 +30,18 @@ struct HistoryView: View {
             .padding(.vertical, 9)
         }
         .frame(minWidth: 460, minHeight: 360)
+        .searchable(text: $query, placement: .toolbar, prompt: Text("Search"))
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    confirmingClear = true
+                } label: {
+                    Label("Clear history…", systemImage: "trash")
+                }
+                .help("Clear history…")
+                .disabled(history.history.entries.isEmpty)
+            }
+        }
         .confirmationDialog("Clear the history?", isPresented: $confirmingClear) {
             Button("Clear history", role: .destructive) { history.clear() }
         } message: {
@@ -92,6 +88,7 @@ struct HistoryView: View {
                 }
             }
             .listStyle(.inset)
+            .animation(.snappy, value: entries.map(\.id))
         }
     }
 
@@ -111,6 +108,7 @@ struct HistoryView: View {
                 copyEntry(entry)
             } label: {
                 Image(systemName: copiedID == entry.id ? "checkmark" : "doc.on.doc")
+                    .contentTransition(.symbolEffect(.replace))
                     .frame(width: 18, height: 18)
             }
             .buttonStyle(.borderless)
@@ -125,9 +123,9 @@ struct HistoryView: View {
 
     private func copyEntry(_ entry: DictationHistory.Entry) {
         copy(entry.text)
-        copiedID = entry.id
+        withAnimation(.snappy) { copiedID = entry.id }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            if copiedID == entry.id { copiedID = nil }
+            if copiedID == entry.id { withAnimation(.snappy) { copiedID = nil } }
         }
     }
 

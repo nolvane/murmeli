@@ -1,0 +1,97 @@
+import Foundation
+import Testing
+@testable import MurmeliKit
+
+@Suite("Spoken languages", .timeLimit(.minutes(1)))
+struct SpokenLanguagesTests {
+
+    @Test("Swiss spelling writes ss for ß and an apostrophe between thousands")
+    func swissSpelling() {
+        #expect(SwissSpelling.apply("Das ist ein großer Spaß.") == "Das ist ein grosser Spass.")
+        #expect(SwissSpelling.apply("GROẞ") == "GROSS")
+        #expect(SwissSpelling.apply("Es kostet 30.000 Franken, nicht 1.250.000.") ==
+                "Es kostet 30'000 Franken, nicht 1'250'000.")
+        #expect(SwissSpelling.apply("Total 1.500,50 Euro") == "Total 1'500,50 Euro")
+    }
+
+    @Test("Swiss spelling leaves dates, times, versions and plain numbers alone")
+    func swissSpellingKeeps() {
+        let unchanged = [
+            "Am 12.12.2026 um 10.30 Uhr", "Version 1.2.3", "Im Jahr 2026", "Die IP ist 192.168.1.1",
+            "3.5 Prozent", "Schon 30'000 Leute",
+        ]
+        for text in unchanged {
+            #expect(SwissSpelling.apply(text) == text)
+        }
+    }
+
+    @Test("Swiss German counts as German, and the alphabet is shared only when all languages use it")
+    func codesAndScripts() {
+        #expect(SpeechLanguages.baseCode("de-CH") == "de")
+        #expect(SpeechLanguages.commonScript(of: ["de-CH", "en", "fr"]) == .latin)
+        #expect(SpeechLanguages.commonScript(of: ["ru", "uk"]) == .cyrillic)
+        #expect(SpeechLanguages.commonScript(of: ["de", "ru"]) == nil)
+        #expect(SpeechLanguages.commonScript(of: []) == nil)
+        #expect(SpeechLanguages.all.count == 26)
+    }
+
+    @Test("The first choice follows macOS, with German as Swiss German in Switzerland")
+    func defaults() {
+        #expect(SpeechLanguages.defaults(preferredLanguages: ["de-CH", "en-CH"], regionCode: "CH") == ["de-CH", "en"])
+        #expect(SpeechLanguages.defaults(preferredLanguages: ["de", "en"], regionCode: "CH") == ["de-CH", "en"])
+        #expect(SpeechLanguages.defaults(preferredLanguages: ["de-DE", "en-US"], regionCode: "DE") == ["de", "en"])
+        #expect(SpeechLanguages.defaults(preferredLanguages: ["ja-JP", "en-GB", "en-US"], regionCode: "JP") == ["en"])
+        #expect(SpeechLanguages.defaults(preferredLanguages: ["zh-Hans"], regionCode: "CN").isEmpty)
+    }
+
+    @Test("Usage remembers the most used language among the ones you speak")
+    func usage() {
+        var usage = LanguageUsage()
+        for _ in 0..<5 { usage.record("de-CH") }
+        for _ in 0..<2 { usage.record("en") }
+        usage.record("fr")
+        #expect(usage.counts["de"] == 5)
+        #expect(usage.mostUsed() == "de")
+        #expect(usage.mostUsed(among: ["en", "fr"]) == "en")
+        #expect(usage.shares(among: ["de", "en"])["en"] == 2.0 / 7.0)
+        #expect(LanguageUsage().mostUsed() == nil)
+    }
+
+    @Test("A single word is taken as your most used language")
+    func shortText() {
+        var usage = LanguageUsage()
+        for _ in 0..<10 { usage.record("de") }
+        usage.record("fr")
+        let result = LanguageGuess.detect("Merci", among: ["de-CH", "fr", "en"], usage: usage)
+        #expect(result == .init(language: "de", fromText: false))
+    }
+
+    @Test("Longer text decides by itself, limited to your languages")
+    func longText() {
+        var usage = LanguageUsage()
+        for _ in 0..<10 { usage.record("de") }
+        let english = LanguageGuess.detect(
+            "Could you please send me the slides before the meeting tomorrow?", among: ["de-CH", "en"], usage: usage)
+        #expect(english == .init(language: "en", fromText: true))
+        let german = LanguageGuess.detect(
+            "Kannst du mir bitte die Folien vor dem Meeting morgen schicken?", among: ["de-CH", "en"], usage: usage)
+        #expect(german == .init(language: "de", fromText: true))
+    }
+
+    @Test("With only one language there is nothing to guess")
+    func oneLanguage() {
+        let result = LanguageGuess.detect("Bonjour à tous", among: ["de-CH"], usage: LanguageUsage())
+        #expect(result == .init(language: "de", fromText: false))
+    }
+
+    @Test("Context for short dictations: your only language, or one that clearly dominates")
+    func context() {
+        #expect(SpeechContext.language(among: ["de-CH"], usage: LanguageUsage()) == "de")
+        #expect(SpeechContext.language(among: ["de-CH", "en"], usage: LanguageUsage()) == nil)
+        #expect(SpeechContext.language(among: ["de-CH", "en"], usage: LanguageUsage(counts: ["de": 8, "en": 1])) == nil)
+        #expect(SpeechContext.language(among: ["de-CH", "en"], usage: LanguageUsage(counts: ["de": 12, "en": 4])) == "de")
+        #expect(SpeechContext.language(among: ["de-CH", "en"], usage: LanguageUsage(counts: ["de": 6, "en": 6])) == nil)
+        #expect(SpeechContext.language(among: [], usage: LanguageUsage(counts: ["fr": 20, "de": 2])) == "fr")
+        #expect(SpeechContext.language(among: ["de", "en"], usage: LanguageUsage(counts: ["fr": 30, "de": 3, "en": 5])) == nil)
+    }
+}

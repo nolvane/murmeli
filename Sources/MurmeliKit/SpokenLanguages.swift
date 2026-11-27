@@ -1,0 +1,178 @@
+import Foundation
+import NaturalLanguage
+
+/// The alphabet a language is written in. The speech model can be held to one alphabet,
+/// not to one language, so this is as far as limiting it goes.
+public enum SpeechScript: Sendable {
+    case latin
+    case cyrillic
+    case greek
+}
+
+/// The languages the speech model understands, as language codes. Swiss German (`de-CH`) is German
+/// with Swiss spelling: the model hears no difference between dialect and Standard German, so the
+/// spelling follows the language you pick.
+public enum SpeechLanguages {
+    public static let swissGerman = "de-CH"
+
+    /// The 25 languages of Parakeet TDT v3, plus Swiss German.
+    public static let all: [String] = [
+        "de", swissGerman, "en", "fr", "it", "es", "pt", "nl", "da", "sv", "fi", "et", "lv", "lt",
+        "pl", "cs", "sk", "sl", "hr", "hu", "ro", "mt", "el", "bg", "ru", "uk",
+    ]
+
+    /// "de" for "de-CH".
+    public static func baseCode(_ code: String) -> String {
+        String(code.prefix { $0 != "-" && $0 != "_" }).lowercased()
+    }
+
+    public static func script(of code: String) -> SpeechScript {
+        switch baseCode(code) {
+        case "bg", "ru", "uk": return .cyrillic
+        case "el": return .greek
+        default: return .latin
+        }
+    }
+
+    /// The alphabet all the given languages share, `nil` when they mix alphabets or none are given.
+    public static func commonScript(of codes: [String]) -> SpeechScript? {
+        let scripts = Set(codes.map(script(of:)))
+        return scripts.count == 1 ? scripts.first : nil
+    }
+
+    /// A first choice from the languages set in macOS: those the model knows, German as Swiss German
+    /// when the Mac is set to Switzerland.
+    public static func defaults(preferredLanguages: [String], regionCode: String?) -> [String] {
+        var result: [String] = []
+        for identifier in preferredLanguages {
+            let base = baseCode(identifier)
+            var code = base
+            if base == "de" {
+                let region = identifier.split(whereSeparator: { $0 == "-" || $0 == "_" }).dropFirst().last.map(String.init)
+                if (region ?? regionCode)?.uppercased() == "CH" { code = swissGerman }
+            }
+            guard all.contains(code), !result.contains(where: { baseCode($0) == base }) else { continue }
+            result.append(code)
+        }
+        return result
+    }
+}
+
+/// How often you dictate in each language (counts only), so a single word is written in the
+/// language you use most rather than in whatever the few letters look like.
+public struct LanguageUsage: Codable, Equatable, Sendable {
+    /// Dictations per base language code.
+    public private(set) var counts: [String: Int] = [:]
+
+    public init(counts: [String: Int] = [:]) {
+        self.counts = counts
+    }
+
+    public mutating func record(_ code: String) {
+        counts[SpeechLanguages.baseCode(code), default: 0] += 1
+    }
+
+    public var total: Int { counts.values.reduce(0, +) }
+
+    /// The most used of the given languages (any language when the list is empty).
+    public func mostUsed(among codes: [String] = []) -> String? {
+        relevant(codes).max { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }?.key
+    }
+
+    /// Share of dictations per language, between 0 and 1.
+    public func shares(among codes: [String] = []) -> [String: Double] {
+        let counts = relevant(codes)
+        let total = Double(counts.values.reduce(0, +))
+        guard total > 0 else { return [:] }
+        return counts.mapValues { Double($0) / total }
+    }
+
+    private func relevant(_ codes: [String]) -> [String: Int] {
+        let bases = Set(codes.map(SpeechLanguages.baseCode))
+        return bases.isEmpty ? counts : counts.filter { bases.contains($0.key) }
+    }
+}
+
+/// Works out the language of a transcript, limited to the languages you speak.
+public enum LanguageGuess {
+    /// Below this many words the text says too little; the language you use most wins.
+    public static let minimumWords = 4
+
+    public struct Result: Equatable, Sendable {
+        /// Base language code, `nil` when nothing can be said.
+        public let language: String?
+        /// True when the text itself decided, false when it fell back to your most used language.
+        public let fromText: Bool
+    }
+
+    public static func detect(_ text: String, among codes: [String], usage: LanguageUsage) -> Result {
+        let bases = Array(Set(codes.map(SpeechLanguages.baseCode))).sorted()
+        if bases.count == 1 { return Result(language: bases[0], fromText: false) }
+        let mostUsed = usage.mostUsed(among: bases)
+        if DictationStats.wordCount(of: text) < minimumWords {
+            if let mostUsed { return Result(language: mostUsed, fromText: false) }
+        }
+
+        let recognizer = NLLanguageRecognizer()
+        if !bases.isEmpty {
+            recognizer.languageConstraints = bases.map { NLLanguage(rawValue: $0) }
+        }
+        // Lean towards the languages you use most, but never rule the others out.
+        let shares = usage.shares(among: bases)
+        if !shares.isEmpty {
+            let floor = 0.05
+            let weights = (bases.isEmpty ? Array(shares.keys) : bases).map { ($0, max(floor, shares[$0] ?? 0)) }
+            let sum = weights.reduce(0) { $0 + $1.1 }
+            recognizer.languageHints = Dictionary(uniqueKeysWithValues: weights.map {
+                (NLLanguage(rawValue: $0.0), $0.1 / sum)
+            })
+        }
+        recognizer.processString(text)
+        if let language = recognizer.dominantLanguage?.rawValue {
+            return Result(language: SpeechLanguages.baseCode(language), fromText: true)
+        }
+        return Result(language: mostUsed, fromText: false)
+    }
+}
+
+/// The language a very short dictation is most likely in, for giving the speech model context.
+///
+/// A word or two is too little for the model to tell the language: on its own it often hears German
+/// "Nein" as English "nine". Played after a sentence in your main language it gets it right, but an
+/// English "got it" then tends to turn German. So this only answers when the bet is good: you speak
+/// one language, or one language makes up most of your dictations.
+public enum SpeechContext {
+    /// At least this many dictations with a clear language before your habits count.
+    public static let minimumDictations = 10
+    /// The share your most used language needs.
+    public static let minimumShare = 0.6
+
+    public static func language(among codes: [String], usage: LanguageUsage) -> String? {
+        let bases = Array(Set(codes.map(SpeechLanguages.baseCode)))
+        if bases.count == 1 { return bases[0] }
+        let counted = usage.shares(among: bases)
+        let total = bases.isEmpty ? usage.total : bases.reduce(0) { $0 + (usage.counts[$1] ?? 0) }
+        guard total >= minimumDictations,
+              let top = usage.mostUsed(among: bases), let share = counted[top], share >= minimumShare
+        else { return nil }
+        return top
+    }
+}
+
+/// Swiss spelling: "ss" for "ß", and an apostrophe between thousands (30'000).
+public enum SwissSpelling {
+    // 1 to 3 digits, then groups of a dot and three digits; not part of a date, time or longer number.
+    private static let thousands = try? NSRegularExpression(
+        pattern: "(?<![\\d.,'])\\d{1,3}(?:\\.\\d{3})+(?!\\d|\\.\\d)")
+
+    public static func apply(_ text: String) -> String {
+        var result = text.replacingOccurrences(of: "ß", with: "ss").replacingOccurrences(of: "ẞ", with: "SS")
+        guard let thousands else { return result }
+        let matches = thousands.matches(in: result, range: NSRange(result.startIndex..., in: result))
+        for match in matches.reversed() {
+            guard let range = Range(match.range, in: result) else { continue }
+            result.replaceSubrange(range, with: result[range].replacingOccurrences(of: ".", with: "'"))
+        }
+        return result
+    }
+}

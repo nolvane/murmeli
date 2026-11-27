@@ -7,7 +7,7 @@ import SwiftUI
 final class OverlayController {
     let model = OverlayModel()
 
-    private var panel: NSPanel?
+    private(set) var panel: NSPanel?
     private var hideTask: Task<Void, Never>?
     private let panelSize = NSSize(width: 640, height: 180)
 
@@ -30,9 +30,9 @@ final class OverlayController {
         show(.transcribing)
     }
 
-    func showDone() {
+    func showDone(hideAfter delay: TimeInterval = 0.9) {
         model.previewText = ""
-        show(.done, hideAfter: 0.7)
+        show(.done, hideAfter: delay)
     }
 
     func showMessage(_ text: String, symbol: String = "info.circle", duration: TimeInterval = 2.6) {

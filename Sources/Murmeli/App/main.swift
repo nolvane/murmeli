@@ -6,6 +6,10 @@ if arguments.first == "render-previews" {
     MainActor.assumeIsolated {
         exit(PreviewRenderer.run(arguments))
     }
+} else if arguments.first == "demo" {
+    MainActor.assumeIsolated {
+        DemoMode.run(arguments)
+    }
 } else if arguments.first == "transcribe" {
     Task { @MainActor in
         exit(await CommandLineTool.run(arguments))

@@ -28,6 +28,7 @@ final class DictationController: ObservableObject {
     private let overlay: OverlayController
     private let stats: StatsStore
     private let history: HistoryStore
+    private let languageUsage: LanguageUsageStore
     private let recorder = AudioRecorder()
     private let inserter = TextInserter()
 
@@ -42,7 +43,7 @@ final class DictationController: ObservableObject {
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
-         history: HistoryStore) {
+         history: HistoryStore, languageUsage: LanguageUsageStore) {
         self.settings = settings
         self.engine = engine
         self.dictionaryStore = dictionaryStore
@@ -51,6 +52,7 @@ final class DictationController: ObservableObject {
         self.overlay = overlay
         self.stats = stats
         self.history = history
+        self.languageUsage = languageUsage
 
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
@@ -153,10 +155,10 @@ final class DictationController: ObservableObject {
         Task {
             let started = Date()
             do {
-                let raw = try await engine.transcribe(samples, boost: true)
+                let context = SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage)
+                let raw = try await engine.transcribe(samples, boost: true, script: spokenScript, context: context)
                 guard currentSession == session else { return }
-                let text = TextPostProcessor.process(
-                    raw, dictionary: dictionaryStore.dictionary, removeDisfluencies: settings.removeDisfluencies)
+                let text = clean(raw, learnLanguage: true)
                 Log.engine.info(
                     "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
                 deliver(text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate)
@@ -166,6 +168,27 @@ final class DictationController: ObservableObject {
             }
             if currentSession == session { phase = .idle }
         }
+    }
+
+    // MARK: - Languages
+
+    /// The alphabet of the languages you speak, if they share one.
+    private var spokenScript: SpeechScript? {
+        SpeechLanguages.commonScript(of: settings.spokenLanguages)
+    }
+
+    /// Cleans up a transcript for the language it was spoken in. A single word counts as the language
+    /// you use most; `learnLanguage` adds this dictation to that count when the text itself was clear.
+    private func clean(_ raw: String, learnLanguage: Bool) -> String {
+        let languages = settings.spokenLanguages
+        let guess = LanguageGuess.detect(raw, among: languages, usage: languageUsage.usage)
+        if learnLanguage, guess.fromText, let language = guess.language {
+            languageUsage.record(language)
+        }
+        let swiss = guess.language == "de" && languages.contains(SpeechLanguages.swissGerman)
+        return TextPostProcessor.process(
+            raw, dictionary: dictionaryStore.dictionary, removeDisfluencies: settings.removeDisfluencies,
+            swissSpelling: swiss)
     }
 
     private func deliver(_ text: String, speakingSeconds: Double) {
@@ -264,11 +287,10 @@ final class DictationController: ObservableObject {
         let currentSession = session
         Task {
             defer { previewInFlight = false }
-            guard let raw = try? await engine.transcribe(samples, boost: false),
+            guard let raw = try? await engine.transcribe(samples, boost: false, script: spokenScript),
                   currentSession == session, isRecording
             else { return }
-            overlay.setPreview(TextPostProcessor.process(
-                raw, dictionary: dictionaryStore.dictionary, removeDisfluencies: settings.removeDisfluencies))
+            overlay.setPreview(clean(raw, learnLanguage: false))
         }
     }
 }
