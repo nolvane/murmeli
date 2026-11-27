@@ -27,6 +27,7 @@ final class DictationController: ObservableObject {
     private let hotkeys: HotkeyManager
     private let overlay: OverlayController
     private let stats: StatsStore
+    private let history: HistoryStore
     private let recorder = AudioRecorder()
     private let inserter = TextInserter()
 
@@ -40,7 +41,8 @@ final class DictationController: ObservableObject {
     private let maximumDuration: TimeInterval = 10 * 60
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
-         permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore) {
+         permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
+         history: HistoryStore) {
         self.settings = settings
         self.engine = engine
         self.dictionaryStore = dictionaryStore
@@ -48,6 +50,7 @@ final class DictationController: ObservableObject {
         self.hotkeys = hotkeys
         self.overlay = overlay
         self.stats = stats
+        self.history = history
 
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
@@ -172,6 +175,7 @@ final class DictationController: ObservableObject {
         }
         lastTranscript = text
         stats.record(text: text, speakingSeconds: speakingSeconds)
+        history.add(text, appName: Self.frontmostAppName())
         switch inserter.insert(text, smartSpacing: settings.smartSpacing, restoreClipboard: settings.restoreClipboard) {
         case .pasted:
             overlay.showDone()
@@ -197,7 +201,23 @@ final class DictationController: ObservableObject {
 
     func copyLastTranscript() {
         guard let lastTranscript else { return }
-        inserter.copyToClipboard(lastTranscript)
+        copy(lastTranscript)
+    }
+
+    /// Copies text, for example from the history. `confirm` briefly shows "Copied" in the overlay.
+    func copy(_ text: String, confirm: Bool = true) {
+        inserter.copyToClipboard(text)
+        if confirm {
+            overlay.showMessage(String(localized: "Copied"), symbol: "doc.on.clipboard", duration: 0.9)
+        }
+    }
+
+    /// The app the text goes to; Murmeli itself is only in front while its own windows are open.
+    private static func frontmostAppName() -> String? {
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              app.bundleIdentifier != Bundle.main.bundleIdentifier
+        else { return nil }
+        return app.localizedName
     }
 
     private func showModelNotReady() {

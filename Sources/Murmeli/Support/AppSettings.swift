@@ -14,6 +14,7 @@ final class AppSettings: ObservableObject {
         static let microphoneUID = "microphoneUID"
         static let removeDisfluencies = "removeDisfluencies"
         static let typingWordsPerMinute = "typingWordsPerMinute"
+        static let historyRetention = "historyRetention"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -59,6 +60,10 @@ final class AppSettings: ObservableObject {
             }
         }
     }
+    /// How long dictations stay in the history.
+    @Published var historyRetention: HistoryRetention {
+        didSet { defaults.set(historyRetention.rawValue, forKey: Key.historyRetention) }
+    }
     /// Interface language code, `nil` to follow macOS. Takes effect after a restart.
     @Published var appLanguage: String? {
         didSet {
@@ -87,6 +92,8 @@ final class AppSettings: ObservableObject {
         removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
         typingWordsPerMinute = defaults.object(forKey: Key.typingWordsPerMinute) as? Int
             ?? DictationStats.defaultTypingWordsPerMinute
+        historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
+            ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.
         let ownLanguages = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[Key.appleLanguages]
         let ownLanguage = (ownLanguages as? [String])?.first

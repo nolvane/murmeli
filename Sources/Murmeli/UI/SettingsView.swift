@@ -9,11 +9,14 @@ struct SettingsView: View {
     @ObservedObject var permissions: Permissions
     @ObservedObject var hotkeys: HotkeyManager
     @ObservedObject var stats: StatsStore
+    @ObservedObject var history: HistoryStore
+    let openHistory: () -> Void
 
     @State private var microphones: [AudioInputDevice] = []
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchError: String?
     @State private var confirmingStatsReset = false
+    @State private var confirmingHistoryClear = false
 
     var body: some View {
         Form {
@@ -75,6 +78,7 @@ struct SettingsView: View {
                     .settingsFootnote()
             }
 
+            historySection
             statsSection
             languageSection
             footer
@@ -90,6 +94,32 @@ struct SettingsView: View {
     }
 
     // MARK: - Sections
+
+    private var historySection: some View {
+        Section {
+            Picker("Keep dictations", selection: $settings.historyRetention) {
+                ForEach(HistoryRetention.allCases, id: \.self) { retention in
+                    Text(verbatim: retention.label).tag(retention)
+                }
+            }
+            HStack {
+                Button("Show history", action: openHistory)
+                Spacer()
+                Button("Clear history…") { confirmingHistoryClear = true }
+                    .disabled(history.history.entries.isEmpty)
+            }
+        } header: {
+            Text("History")
+        } footer: {
+            Text("Your recent dictations, to copy them again from the menu bar menu. They are stored only on this Mac and left out of backups. A shorter time deletes older dictations right away.")
+                .settingsFootnote()
+        }
+        .confirmationDialog("Clear the history?", isPresented: $confirmingHistoryClear) {
+            Button("Clear history", role: .destructive) { history.clear() }
+        } message: {
+            Text("All saved dictations are deleted from this Mac.")
+        }
+    }
 
     private var statsSection: some View {
         Section {

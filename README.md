@@ -18,6 +18,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
+- **History**: your recent dictations in the menu bar menu and a searchable window, to copy text
+  again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
+  it, or not at all); it stays on your Mac and out of backups.
 - **Statistics**: words dictated, speaking speed, time saved and days in a row, at the top of the
   menu bar menu. Only counts are stored, never text.
 - **In your language**: the app is translated into English, German, French, Italian and Spanish.
@@ -103,6 +106,8 @@ neue Zeile -> \n
 | Restore the clipboard after pasting | Puts your previous clipboard contents back |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
+| Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
+| Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | Your typing speed | Used for the time saved in the statistics (40 words per minute until you set it) |
 | Reset statistics | Starts all counts from zero |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
@@ -137,7 +142,7 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
 ```
 
 - `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, fillers and self-corrections,
-  text clean-up, shortcut model, statistics).
+  text clean-up, shortcut model, statistics, history).
 - `Sources/Murmeli`: the app (menu bar, overlay, settings, audio, hotkeys, paste, model).
 - Key combinations use Carbon hot keys (no permission needed, the key press never reaches the
   front app). Single modifier keys are watched with event monitors, which need Accessibility access.
@@ -182,7 +187,7 @@ Accessibility access again after every rebuild.
 ## Uninstall
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
-2. Delete `~/Library/Application Support/Murmeli` (your dictionary).
+2. Delete `~/Library/Application Support/Murmeli` (your dictionary and the history).
 3. Delete the models in `~/Library/Application Support/FluidAudio/Models` (`parakeet-ultra…`, `parakeet-ctc-110m…`).
 4. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.

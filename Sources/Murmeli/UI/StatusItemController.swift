@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import MurmeliKit
 
 /// The menu bar icon and its menu.
 @MainActor
@@ -10,17 +11,22 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let dictation: DictationController
     private let dictionaryStore: DictionaryStore
     private let stats: StatsStore
+    private let history: HistoryStore
     private let openSettings: () -> Void
+    private let openHistory: () -> Void
     private var cancellables: Set<AnyCancellable> = []
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
-         dictionaryStore: DictionaryStore, stats: StatsStore, openSettings: @escaping () -> Void) {
+         dictionaryStore: DictionaryStore, stats: StatsStore, history: HistoryStore,
+         openSettings: @escaping () -> Void, openHistory: @escaping () -> Void) {
         self.settings = settings
         self.engine = engine
         self.dictation = dictation
         self.dictionaryStore = dictionaryStore
         self.stats = stats
+        self.history = history
         self.openSettings = openSettings
+        self.openHistory = openHistory
         super.init()
 
         let menu = NSMenu()
@@ -85,6 +91,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         copy.target = self
         copy.isEnabled = dictation.lastTranscript != nil
         menu.addItem(copy)
+        menu.addItem(historyItem())
 
         menu.addItem(.separator())
 
@@ -99,6 +106,44 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         let quit = NSMenuItem(title: String(localized: "Quit \(AppInfo.name)"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
+    }
+
+    /// "History" with the latest dictations; choosing one copies it.
+    private func historyItem() -> NSMenuItem {
+        let item = NSMenuItem(title: String(localized: "History"), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        let recent = history.history.entries.prefix(Self.recentCount)
+        if !history.isOn && recent.isEmpty {
+            submenu.addItem(disabledItem(String(localized: "The history is off"), bold: false))
+        } else if recent.isEmpty {
+            submenu.addItem(disabledItem(String(localized: "No dictations yet"), bold: false))
+        } else {
+            submenu.addItem(.sectionHeader(title: String(localized: "Click to copy")))
+            for entry in recent {
+                let entryItem = NSMenuItem(title: entry.preview(maxLength: 48), action: #selector(copyEntry(_:)),
+                                           keyEquivalent: "")
+                entryItem.target = self
+                entryItem.representedObject = entry.text
+                entryItem.toolTip = String(entry.text.prefix(600))
+                if #available(macOS 14.4, *) { entryItem.subtitle = Self.relativeDetails(of: entry) }
+                submenu.addItem(entryItem)
+            }
+        }
+        submenu.addItem(.separator())
+        let showAll = NSMenuItem(title: String(localized: "Show history…"), action: #selector(showHistory), keyEquivalent: "")
+        showAll.target = self
+        submenu.addItem(showAll)
+        item.submenu = submenu
+        return item
+    }
+
+    private static let recentCount = 8
+
+    /// "5 minutes ago · Mail"
+    private static func relativeDetails(of entry: DictationHistory.Entry) -> String {
+        let when = entry.date.formatted(.relative(presentation: .named))
+        guard let app = entry.appName else { return when }
+        return "\(when) · \(app)"
     }
 
     private var statusLine: String {
@@ -136,6 +181,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func toggleDictation() { dictation.toggle() }
     @objc private func copyLast() { dictation.copyLastTranscript() }
+    @objc private func copyEntry(_ sender: NSMenuItem) {
+        if let text = sender.representedObject as? String { dictation.copy(text) }
+    }
+    @objc private func showHistory() { openHistory() }
     @objc private func openDictionary() { dictionaryStore.open() }
     @objc private func showSettings() { openSettings() }
 }

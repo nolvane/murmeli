@@ -61,3 +61,12 @@ The statistics keep totals and words per day (about a year) as numbers in `UserD
 Time saved compares with your own typing speed, set in the statistics. Until you set it, it assumes
 40 words per minute: a large typing study (Aalto University, 2018) measured about 52 words per minute
 for copying text, and writing your own text is slower.
+
+## D-10: History as a local JSON file with a chosen retention
+Recent dictations are kept so text that went to the wrong window can be copied again. The history is
+the only place Murmeli stores what you said, so you choose how long it is kept (off, 1, 7 or 30 days,
+or until deleted; 7 days by default) and a shorter time deletes older entries at once. It lives in
+`~/Library/Application Support/Murmeli/History/History.json`, readable only by you, in a folder left
+out of Time Machine so a dictation is really gone once its time is up. Entries are removed when you
+dictate, when the setting changes and every five minutes. The menu shows the latest eight; the window
+shows all of them with search. Each entry stores the date, the text and the app that was in front.

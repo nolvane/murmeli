@@ -64,11 +64,30 @@ enum PreviewRenderer {
             .background(Color(nsColor: .windowBackgroundColor))
         render(menuStats, size: NSHostingView(rootView: menuStats).fittingSize,
                to: folder.appendingPathComponent("menu-stats.png"))
+        let appSettings = AppSettings(defaults: defaults)
+        let history = HistoryStore(retention: .week, directory: nil)
+        let now = Date()
+        history.showForPreview(DictationHistory(entries: [
+            .init(date: now.addingTimeInterval(-4 * 60),
+                  text: "Danke für die Unterlagen. Ich schaue sie mir bis Freitag an und melde mich dann.",
+                  appName: "Mail"),
+            .init(date: now.addingTimeInterval(-52 * 60), text: "Brot, Milch, Äpfel und Kaffee", appName: "Notes"),
+            .init(date: now.addingTimeInterval(-3 * 3600),
+                  text: "Können wir das Meeting auf 15 Uhr verschieben? Vorher habe ich noch einen Termin.",
+                  appName: "Slack"),
+            .init(date: now.addingTimeInterval(-26 * 3600),
+                  text: "Bitte die neue Version vor dem Release noch einmal auf allen Geräten testen.", appName: nil),
+        ]))
+        let historyView = HistoryView(history: history, settings: appSettings, copy: { _ in }, openSettings: {})
+            .background(Color(nsColor: .windowBackgroundColor))
+        render(historyView, size: NSSize(width: 520, height: 560), to: folder.appendingPathComponent("history.png"))
+
         let settings = SettingsView(
-            settings: AppSettings(defaults: defaults), engine: engine,
+            settings: appSettings, engine: engine,
             dictionaryStore: DictionaryStore(fileURL: dictionaryURL),
-            permissions: Permissions(), hotkeys: HotkeyManager(), stats: stats)
-        render(settings, size: NSSize(width: 540, height: 1800), to: folder.appendingPathComponent("settings.png"))
+            permissions: Permissions(), hotkeys: HotkeyManager(), stats: stats, history: history,
+            openHistory: {})
+        render(settings, size: NSSize(width: 540, height: 2000), to: folder.appendingPathComponent("settings.png"))
 
         print("Wrote previews to \(folder.path)")
         return 0

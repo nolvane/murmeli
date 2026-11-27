@@ -12,21 +12,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var dictionaryStore: DictionaryStore!
     private var dictation: DictationController!
     private var statusItem: StatusItemController!
-    private var settingsWindow: SettingsWindowController!
+    private var history: HistoryStore!
+    private var settingsWindow: HostingWindowController<SettingsView>!
+    private var historyWindow: HostingWindowController<HistoryView>!
     private var cancellables: Set<AnyCancellable> = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         dictionaryStore = DictionaryStore()
+        history = HistoryStore(retention: settings.historyRetention)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats)
-        settingsWindow = SettingsWindowController { [unowned self] in
+            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history)
+        settingsWindow = HostingWindowController(
+            title: String(localized: "\(AppInfo.name) Settings"),
+            size: NSSize(width: 540, height: 720), minimumSize: NSSize(width: 540, height: 420)
+        ) { [unowned self] in
             SettingsView(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-                         permissions: permissions, hotkeys: hotkeys, stats: stats)
+                         permissions: permissions, hotkeys: hotkeys, stats: stats, history: history,
+                         openHistory: { [unowned self] in historyWindow.show() })
+        }
+        historyWindow = HostingWindowController(
+            title: String(localized: "History"),
+            size: NSSize(width: 520, height: 600), minimumSize: NSSize(width: 460, height: 360)
+        ) { [unowned self] in
+            HistoryView(history: history, settings: settings,
+                        copy: { [unowned self] text in dictation.copy(text, confirm: false) },
+                        openSettings: { [unowned self] in settingsWindow.show() })
         }
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
-            stats: stats, openSettings: { [unowned self] in settingsWindow.show() })
+            stats: stats, history: history,
+            openSettings: { [unowned self] in settingsWindow.show() },
+            openHistory: { [unowned self] in historyWindow.show() })
+
+        settings.$historyRetention
+            .sink { [unowned self] retention in history.retention = retention }
+            .store(in: &cancellables)
 
         settings.$pushToTalk.combineLatest(settings.$toggle)
             .sink { [unowned self] pushToTalk, toggle in

@@ -7,7 +7,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - Speech: FluidAudio (`traits: []`, ASR only) with Parakeet Ultra (`AsrModelVersion.ultra`) and
   Parakeet CTC 110M for dictionary word boosting (`VocabularyBoostingSession`).
 - `Sources/MurmeliKit`: pure, unit-tested logic (dictionary parsing, fillers and self-corrections,
-  text post-processing, shortcut model, statistics).
+  text post-processing, shortcut model, statistics, history).
 - `Sources/Murmeli`: the app. `App/` startup and CLI, `Audio/` capture, `Transcription/` model,
   `Dictation/` flow and dictionary file, `Hotkeys/` shortcuts, `Output/` paste, `UI/` menu bar,
   overlay and settings.

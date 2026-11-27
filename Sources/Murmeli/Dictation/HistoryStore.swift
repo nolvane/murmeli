@@ -1,0 +1,112 @@
+import AppKit
+import Foundation
+import MurmeliKit
+
+/// Keeps the dictation history in `~/Library/Application Support/Murmeli/History/History.json`.
+///
+/// The folder is left out of Time Machine backups so a dictation is really gone once its time is up,
+/// and the file is readable only by you. Old entries are removed when you dictate, when the setting
+/// changes and every few minutes in between.
+@MainActor
+final class HistoryStore: ObservableObject {
+    @Published private(set) var history = DictationHistory()
+
+    var retention: HistoryRetention {
+        didSet {
+            guard retention != oldValue else { return }
+            pruneAndSave()
+        }
+    }
+
+    private let fileURL: URL?
+    private var timer: Timer?
+    private let writeQueue = DispatchQueue(label: "murmeli.history", qos: .utility)
+
+    /// `directory: nil` keeps the history in memory only (previews).
+    init(retention: HistoryRetention, directory: URL? = AppInfo.supportDirectory.appendingPathComponent("History")) {
+        self.retention = retention
+        if let directory {
+            fileURL = directory.appendingPathComponent("History.json")
+            Self.prepare(directory)
+            if let data = try? Data(contentsOf: directory.appendingPathComponent("History.json")),
+               let saved = try? JSONDecoder.history.decode(DictationHistory.self, from: data) {
+                history = saved
+            }
+        } else {
+            fileURL = nil
+        }
+        pruneAndSave()
+        timer = Timer.scheduledTimer(withTimeInterval: 5 * 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pruneAndSave() }
+        }
+    }
+
+    var isOn: Bool { retention != .off }
+
+    func add(_ text: String, appName: String?) {
+        guard isOn else { return }
+        history.add(text, appName: appName, retention: retention)
+        save()
+    }
+
+    func remove(_ id: DictationHistory.Entry.ID) {
+        history.remove(id: id)
+        save()
+    }
+
+    func clear() {
+        history.removeAll()
+        save()
+    }
+
+    /// Only for `render-previews`.
+    func showForPreview(_ history: DictationHistory) {
+        self.history = history
+    }
+
+    private func pruneAndSave() {
+        if history.prune(retention: retention) || retention == .off { save() }
+    }
+
+    private func save() {
+        guard let fileURL else { return }
+        if history.entries.isEmpty {
+            writeQueue.async { try? FileManager.default.removeItem(at: fileURL) }
+            return
+        }
+        guard let data = try? JSONEncoder.history.encode(history) else { return }
+        writeQueue.async {
+            do {
+                try data.write(to: fileURL, options: .atomic)
+                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+            } catch {
+                Log.app.error("Could not save the history: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private static func prepare(_ directory: URL) {
+        try? FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        var url = directory
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+    }
+}
+
+private extension JSONEncoder {
+    static var history: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }
+}
+
+private extension JSONDecoder {
+    static var history: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}
