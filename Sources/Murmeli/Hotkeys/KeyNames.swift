@@ -33,7 +33,7 @@ enum KeyNames {
         if let character = character(for: keyCode), !character.isEmpty {
             return character.uppercased()
         }
-        return String(localized: "Key \(keyCode)")
+        return String(localized: "Key \(Int(keyCode))")
     }
 
     static func display(_ shortcut: Shortcut?) -> String {
