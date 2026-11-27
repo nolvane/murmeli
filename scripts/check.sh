@@ -3,7 +3,7 @@
 # check-stages: quick merge release
 # check-weight: light
 #
-#   quick    secret scan, build with warnings as errors, unit tests, app bundle
+#   quick    secret scan, build with warnings as errors, translations, unit tests, app bundle
 #   merge    + end-to-end transcription in four languages (downloads the model once)
 #   release  + signature and bundle checks
 set -euo pipefail
@@ -30,7 +30,15 @@ step "Secret scan"
 gitleaks git --redact --no-banner
 
 step "Build with warnings as errors"
-swift build -Xswiftc -warnings-as-errors
+# The compiler also lists every localizable string it sees, for the translation check. The folder is
+# fixed so incremental builds keep the lists of files they do not recompile.
+strings_dir=".build/localized-strings"
+mkdir -p "$strings_dir"
+swift build -Xswiftc -warnings-as-errors \
+  -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings_dir"
+
+step "Translations (DE, FR, IT, ES)"
+swift scripts/check-translations.swift Resources/Localizable.xcstrings "$strings_dir"
 
 step "Unit tests"
 swift test
@@ -50,6 +58,9 @@ if at_least release; then
   codesign -d --entitlements - build/Murmeli.app 2>/dev/null | grep -q "com.apple.security.device.audio-input"
   test -f build/Murmeli.app/Contents/Resources/AppIcon.icns
   test -f build/Murmeli.app/Contents/Resources/THIRD_PARTY_NOTICES.md
+  for language in en de fr it es; do
+    test -f "build/Murmeli.app/Contents/Resources/$language.lproj/InfoPlist.strings"
+  done
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"

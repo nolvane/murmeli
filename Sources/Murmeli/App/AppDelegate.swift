@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let permissions = Permissions()
     private let hotkeys = HotkeyManager()
     private let overlay = OverlayController()
+    private let stats = StatsStore()
     private var dictionaryStore: DictionaryStore!
     private var dictation: DictationController!
     private var statusItem: StatusItemController!
@@ -18,10 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dictionaryStore = DictionaryStore()
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-            permissions: permissions, hotkeys: hotkeys, overlay: overlay)
+            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats)
         settingsWindow = SettingsWindowController { [unowned self] in
             SettingsView(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-                         permissions: permissions, hotkeys: hotkeys)
+                         permissions: permissions, hotkeys: hotkeys, stats: stats)
         }
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,

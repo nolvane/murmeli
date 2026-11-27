@@ -11,11 +11,16 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Push to talk**: hold a shortcut (default: right ⌥) while you speak.
 - **Hands-free**: press a second shortcut (default: ⌥⇧Space) to start and again to stop.
 - **Live text**: see what you say while you say it, then it is pasted when you finish.
+- **Clean text**: filler sounds ("ähm", "uh", a hummed "M") are dropped, and when you correct
+  yourself ("at 3, no, at 4") only the correction is written.
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
+- **Statistics**: words dictated, speaking speed, time saved and days in a row. Only counts are
+  stored, never text.
+- **In your language**: the app is translated into English, German, French, Italian and Spanish.
 
 ## Requirements
 
@@ -90,11 +95,29 @@ neue Zeile -> \n
 | --- | --- |
 | Push to talk, Hands-free | The two shortcuts, or off |
 | Microphone | System default or a specific input |
+| Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
 | Show live text while speaking | The preview above the pill |
 | Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word (in apps that expose their text) |
 | Restore the clipboard after pasting | Puts your previous clipboard contents back |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
+| App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
+
+Time saved in the statistics compares speaking with typing at 40 words per minute.
+
+## Fillers and self-corrections
+
+The clean-up runs on the text, with rules that work the same in all five languages:
+
+- Filler sounds are removed wherever they are: "ähm", "äh", "öhm", "ehm", "uh", "uhm", "euh",
+  "hm", "mm". English "um" and "er" are removed in English text only, because they are real words
+  in German. A lone "M" counts only at the start of a sentence ("Grösse M" stays).
+- A correction is recognised when the speaker says a word like "nein", "no", "non", "sorry",
+  "I mean", "ich meine", "cioè", "anzi" or "perdón" between pauses, and then repeats the word the
+  mistake started with ("um 3, nein, um 4 Uhr" becomes "um 4 Uhr"), or replaces one number or one
+  name with another ("am Montag, nein, Dienstag" becomes "am Dienstag").
+- When a sentence could be read either way, it is left alone: deleting words you meant is worse
+  than leaving a correction in. A dictation that is only a filler writes nothing.
 
 ## How it works
 
@@ -109,7 +132,8 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
            replacements, casing, spacing ─▶ clipboard ─▶ ⌘V ─▶ clipboard restored
 ```
 
-- `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, text clean-up, shortcut model).
+- `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, fillers and self-corrections,
+  text clean-up, shortcut model, statistics).
 - `Sources/Murmeli`: the app (menu bar, overlay, settings, audio, hotkeys, paste, model).
 - Key combinations use Carbon hot keys (no permission needed, the key press never reaches the
   front app). Single modifier keys are watched with event monitors, which need Accessibility access.
@@ -121,6 +145,18 @@ make test       # unit tests
 make app        # build/Murmeli.app
 make run        # build and open
 make check      # all checks, including an end-to-end transcription test in four languages
+```
+
+### Translations
+
+All user-facing text lives in `Resources/Localizable.xcstrings` (and the microphone prompt in
+`Resources/InfoPlist.xcstrings`). Xcode opens these String Catalogs as a table; they are plain JSON
+otherwise. Write the English text in the code (`Text("…")`, `String(localized: "…")`), then add the
+translations to the catalog. `make check` fails if a string is missing or not translated into German,
+French, Italian and Spanish. To see the app in one language without changing your Mac:
+
+```bash
+build/Murmeli.app/Contents/MacOS/Murmeli -AppleLanguages "(de)"
 ```
 
 Transcribe a file with the same pipeline as the app, useful for testing and benchmarking:
@@ -144,7 +180,7 @@ Accessibility access again after every rebuild.
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
 2. Delete `~/Library/Application Support/Murmeli` (your dictionary).
 3. Delete the models in `~/Library/Application Support/FluidAudio/Models` (`parakeet-ultra…`, `parakeet-ctc-110m…`).
-4. Optionally: `defaults delete io.github.nolvane.murmeli`, and remove Murmeli from
+4. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 
 ## License

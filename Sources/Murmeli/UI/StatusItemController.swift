@@ -70,51 +70,52 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let dictate = NSMenuItem(
-            title: dictation.isRecording ? "Stop dictation" : "Start dictation",
+            title: dictation.isRecording ? String(localized: "Stop dictation") : String(localized: "Start dictation"),
             action: #selector(toggleDictation), keyEquivalent: "")
         dictate.target = self
         dictate.isEnabled = engine.isReady && dictation.phase != .transcribing
         menu.addItem(dictate)
 
-        let copy = NSMenuItem(title: "Copy last dictation", action: #selector(copyLast), keyEquivalent: "")
+        let copy = NSMenuItem(title: String(localized: "Copy last dictation"), action: #selector(copyLast), keyEquivalent: "")
         copy.target = self
         copy.isEnabled = dictation.lastTranscript != nil
         menu.addItem(copy)
 
         menu.addItem(.separator())
 
-        let dictionary = NSMenuItem(title: "Open dictionary…", action: #selector(openDictionary), keyEquivalent: "")
+        let dictionary = NSMenuItem(title: String(localized: "Open dictionary…"), action: #selector(openDictionary), keyEquivalent: "")
         dictionary.target = self
         menu.addItem(dictionary)
 
-        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: String(localized: "Quit \(AppInfo.name)"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
     }
 
     private var statusLine: String {
         switch dictation.phase {
-        case .recording: return "Listening…"
-        case .transcribing: return "Transcribing…"
+        case .recording: return String(localized: "Listening…")
+        case .transcribing: return String(localized: "Transcribing…")
         case .idle: break
         }
         switch engine.state {
-        case .idle, .loading: return "Loading speech model…"
-        case .downloading(let fraction): return "Downloading speech model… \(Int(fraction * 100)) %"
-        case .compiling: return "Optimising model for this Mac…"
-        case .ready: return "Ready"
-        case .failed: return "Speech model unavailable"
+        case .idle, .loading: return String(localized: "Loading speech model…")
+        case .downloading(let fraction):
+            return String(localized: "Downloading the speech model… \(fraction.formatted(.percent.precision(.fractionLength(0))))")
+        case .compiling: return String(localized: "Optimising model for this Mac…")
+        case .ready: return String(localized: "Ready")
+        case .failed: return String(localized: "Speech model unavailable")
         }
     }
 
     private var shortcutHint: String? {
         var parts: [String] = []
-        if let pushToTalk = settings.pushToTalk { parts.append("Hold \(KeyNames.display(pushToTalk)) to talk") }
-        if let toggle = settings.toggle { parts.append("\(KeyNames.display(toggle)) to start or stop") }
+        if let pushToTalk = settings.pushToTalk { parts.append(String(localized: "Hold \(KeyNames.display(pushToTalk)) to talk")) }
+        if let toggle = settings.toggle { parts.append(String(localized: "\(KeyNames.display(toggle)) to start or stop")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

@@ -23,7 +23,7 @@ enum PreviewRenderer {
             ("overlay-listening", .listening, "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren"),
             ("overlay-transcribing", .transcribing, ""),
             ("overlay-done", .done, ""),
-            ("overlay-message", .message("Copied. Press ⌘V to paste", symbol: "doc.on.clipboard"), ""),
+            ("overlay-message", .message(String(localized: "Nothing to write"), symbol: "waveform.slash"), ""),
         ]
         for (name, phase, text) in overlayStates {
             let model = OverlayModel()
@@ -50,11 +50,21 @@ enum PreviewRenderer {
         let defaults = UserDefaults(suiteName: "murmeli.preview.\(UUID().uuidString)") ?? .standard
         let engine = TranscriptionEngine()
         engine.showStateForPreview(.ready)
+        let stats = StatsStore(defaults: defaults)
+        var sample = DictationStats()
+        for day in 0..<9 {
+            let date = Date().addingTimeInterval(-Double(day) * 86_400)
+            for _ in 0..<(6 + day % 3) {
+                sample.record(text: Array(repeating: "Wort", count: 38 + day * 3).joined(separator: " "),
+                              speakingSeconds: 17, at: date)
+            }
+        }
+        stats.showForPreview(sample)
         let settings = SettingsView(
             settings: AppSettings(defaults: defaults), engine: engine,
             dictionaryStore: DictionaryStore(fileURL: dictionaryURL),
-            permissions: Permissions(), hotkeys: HotkeyManager())
-        render(settings, size: NSSize(width: 540, height: 1500), to: folder.appendingPathComponent("settings.png"))
+            permissions: Permissions(), hotkeys: HotkeyManager(), stats: stats)
+        render(settings, size: NSSize(width: 540, height: 1900), to: folder.appendingPathComponent("settings.png"))
 
         print("Wrote previews to \(folder.path)")
         return 0

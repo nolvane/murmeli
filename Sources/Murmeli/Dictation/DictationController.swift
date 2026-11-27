@@ -26,6 +26,7 @@ final class DictationController: ObservableObject {
     private let permissions: Permissions
     private let hotkeys: HotkeyManager
     private let overlay: OverlayController
+    private let stats: StatsStore
     private let recorder = AudioRecorder()
     private let inserter = TextInserter()
 
@@ -39,13 +40,14 @@ final class DictationController: ObservableObject {
     private let maximumDuration: TimeInterval = 10 * 60
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
-         permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController) {
+         permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore) {
         self.settings = settings
         self.engine = engine
         self.dictionaryStore = dictionaryStore
         self.permissions = permissions
         self.hotkeys = hotkeys
         self.overlay = overlay
+        self.stats = stats
 
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
@@ -99,10 +101,10 @@ final class DictationController: ObservableObject {
             break
         case .notDetermined:
             Task { await permissions.requestMicrophone() }
-            overlay.showMessage("Allow microphone access, then try again", symbol: "mic")
+            overlay.showMessage(String(localized: "Allow microphone access, then try again"), symbol: "mic")
             return
         default:
-            overlay.showMessage("Microphone access is off. Turn it on in System Settings", symbol: "mic.slash")
+            overlay.showMessage(String(localized: "Microphone access is off. Turn it on in System Settings"), symbol: "mic.slash")
             permissions.openMicrophoneSettings()
             return
         }
@@ -150,29 +152,31 @@ final class DictationController: ObservableObject {
             do {
                 let raw = try await engine.transcribe(samples, boost: true)
                 guard currentSession == session else { return }
-                let text = TextPostProcessor.process(raw, dictionary: dictionaryStore.dictionary)
+                let text = TextPostProcessor.process(
+                    raw, dictionary: dictionaryStore.dictionary, removeDisfluencies: settings.removeDisfluencies)
                 Log.engine.info(
                     "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
-                deliver(text)
+                deliver(text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
-                overlay.showMessage("Transcription failed", symbol: "exclamationmark.triangle")
+                overlay.showMessage(String(localized: "Transcription failed"), symbol: "exclamationmark.triangle")
             }
             if currentSession == session { phase = .idle }
         }
     }
 
-    private func deliver(_ text: String) {
+    private func deliver(_ text: String, speakingSeconds: Double) {
         guard !text.isEmpty else {
-            overlay.showMessage("No speech detected", symbol: "waveform.slash", duration: 1.6)
+            overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
             return
         }
         lastTranscript = text
+        stats.record(text: text, speakingSeconds: speakingSeconds)
         switch inserter.insert(text, smartSpacing: settings.smartSpacing, restoreClipboard: settings.restoreClipboard) {
         case .pasted:
             overlay.showDone()
         case .copiedOnly:
-            overlay.showMessage("Copied. Press ⌘V to paste (allow Accessibility to paste automatically)",
+            overlay.showMessage(String(localized: "Copied. Press ⌘V to paste (allow Accessibility to paste automatically)"),
                                 symbol: "doc.on.clipboard", duration: 4)
         }
     }
@@ -187,7 +191,7 @@ final class DictationController: ObservableObject {
         if silently {
             overlay.hide()
         } else {
-            overlay.showMessage("Cancelled", symbol: "xmark", duration: 0.9)
+            overlay.showMessage(String(localized: "Cancelled"), symbol: "xmark", duration: 0.9)
         }
     }
 
@@ -199,12 +203,13 @@ final class DictationController: ObservableObject {
     private func showModelNotReady() {
         switch engine.state {
         case .downloading(let fraction):
-            overlay.showMessage("Downloading the speech model… \(Int(fraction * 100)) %", symbol: "arrow.down.circle")
+            overlay.showMessage(String(localized: "Downloading the speech model… \(fraction.formatted(.percent.precision(.fractionLength(0))))"),
+                                symbol: "arrow.down.circle")
         case .failed:
-            overlay.showMessage("The speech model could not be loaded. Open Settings to retry",
+            overlay.showMessage(String(localized: "The speech model could not be loaded. Open Settings to retry"),
                                 symbol: "exclamationmark.triangle")
         default:
-            overlay.showMessage("Getting the speech model ready…", symbol: "hourglass")
+            overlay.showMessage(String(localized: "Getting the speech model ready…"), symbol: "hourglass")
         }
     }
 
@@ -242,7 +247,8 @@ final class DictationController: ObservableObject {
             guard let raw = try? await engine.transcribe(samples, boost: false),
                   currentSession == session, isRecording
             else { return }
-            overlay.setPreview(TextPostProcessor.process(raw, dictionary: dictionaryStore.dictionary))
+            overlay.setPreview(TextPostProcessor.process(
+                raw, dictionary: dictionaryStore.dictionary, removeDisfluencies: settings.removeDisfluencies))
         }
     }
 }

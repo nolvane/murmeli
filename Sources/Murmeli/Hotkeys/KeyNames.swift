@@ -5,7 +5,6 @@ import MurmeliKit
 /// Labels for key codes in the current keyboard layout (so a Swiss "Z" shows as Z, not Y).
 enum KeyNames {
     private static let special: [UInt16: String] = [
-        UInt16(kVK_Space): "Space",
         UInt16(kVK_Return): "↩",
         UInt16(kVK_Tab): "⇥",
         UInt16(kVK_Delete): "⌫",
@@ -29,15 +28,30 @@ enum KeyNames {
     static let functionKeys: Set<UInt16> = Set(special.filter { $0.value.hasPrefix("F") }.keys)
 
     static func name(for keyCode: UInt16) -> String {
+        if keyCode == UInt16(kVK_Space) { return String(localized: "Space", comment: "The space bar in a shortcut") }
         if let name = special[keyCode] { return name }
         if let character = character(for: keyCode), !character.isEmpty {
             return character.uppercased()
         }
-        return "Key \(keyCode)"
+        return String(localized: "Key \(keyCode)")
     }
 
     static func display(_ shortcut: Shortcut?) -> String {
-        shortcut?.displayString(keyName: name(for:)) ?? "Off"
+        guard let shortcut else { return String(localized: "Off", comment: "A shortcut that is turned off") }
+        if let key = shortcut.modifierKey { return name(for: key) }
+        return shortcut.displayString(keyName: name(for:))
+    }
+
+    /// "Right ⌥" in the user's language.
+    static func name(for key: ModifierKey) -> String {
+        let symbol = key.flag.symbols
+        switch key {
+        case .function: return "fn"
+        case .rightCommand, .rightShift, .rightOption, .rightControl:
+            return String(localized: "Right \(symbol)", comment: "A modifier key on the right side, such as Right ⌥")
+        case .leftCommand, .leftShift, .leftOption, .leftControl:
+            return String(localized: "Left \(symbol)", comment: "A modifier key on the left side, such as Left ⌥")
+        }
     }
 
     /// The character a key types without modifiers in the current layout.

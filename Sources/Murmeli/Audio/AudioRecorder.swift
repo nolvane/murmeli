@@ -8,8 +8,8 @@ enum RecorderError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noInputDevice: return "No microphone found."
-        case .converterUnavailable: return "The microphone format is not supported."
+        case .noInputDevice: return String(localized: "No microphone found.")
+        case .converterUnavailable: return String(localized: "The microphone format is not supported.")
         }
     }
 }

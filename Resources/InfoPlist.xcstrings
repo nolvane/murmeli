@@ -1,0 +1,43 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleName": {
+      "shouldTranslate": false
+    },
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli listens only while you hold or toggle your dictation shortcut. Audio is transcribed on this Mac and never sent anywhere."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli hört nur zu, solange du dein Tastenkürzel zum Diktieren hältst oder eingeschaltet hast. Das Audio wird auf diesem Mac transkribiert und nirgendwohin gesendet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli n'écoute que lorsque vous maintenez ou activez votre raccourci de dictée. L'audio est transcrit sur ce Mac et n'est jamais envoyé ailleurs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli ascolta solo mentre tieni premuta o attivi la scorciatoia di dettatura. L'audio viene trascritto su questo Mac e non viene mai inviato altrove."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli solo escucha mientras mantienes pulsado o activas tu atajo de dictado. El audio se transcribe en este Mac y nunca se envía a ningún sitio."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

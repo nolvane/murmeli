@@ -7,7 +7,7 @@ enum EngineError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notReady: return "The speech model is not loaded yet."
+        case .notReady: return String(localized: "The speech model is not loaded yet.")
         }
     }
 }
@@ -35,7 +35,7 @@ final class TranscriptionEngine: ObservableObject {
 
     static let modelVersion: AsrModelVersion = .ultra
     static let modelName = "Parakeet Ultra 0.6B"
-    static let modelSummary = "25 European languages, detected automatically"
+    static var modelSummary: String { String(localized: "25 European languages, detected automatically") }
 
     @Published private(set) var state: State = .idle
     @Published private(set) var vocabularyState: VocabularyState = .off

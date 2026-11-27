@@ -1,0 +1,274 @@
+import Foundation
+import NaturalLanguage
+
+/// Removes what people say but do not mean to write: filler sounds ("ähm", "uh", "euh", a hummed "M")
+/// and self-corrections ("um 3, nein, um 4 Uhr" becomes "um 4 Uhr").
+///
+/// The rules are deliberately conservative: when a sentence could be read either way it is left alone,
+/// because deleting words the speaker meant is worse than leaving a correction in.
+public enum Disfluencies {
+
+    public static func clean(_ text: String) -> String {
+        // Transcripts have no line breaks, but keep any that are there by cleaning line by line.
+        text.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { cleanLine(String($0)) }
+            .joined(separator: "\n")
+    }
+
+    static func cleanLine(_ line: String) -> String {
+        let tokens = line.split(whereSeparator: \.isWhitespace).map(Token.init)
+        guard !tokens.isEmpty else { return line }
+        let english = isEnglish(line)
+        let withoutFillers = removeFillers(tokens, english: english)
+        let withoutCorrections = removeCorrections(withoutFillers)
+        return withoutCorrections.map(\.text).joined(separator: " ")
+    }
+
+    // MARK: - Tokens
+
+    /// A word with the punctuation attached to it: `«Hallo,` is leading `«`, word `Hallo`, trailing `,`.
+    struct Token: Equatable {
+        var leading: String
+        var word: String
+        var trailing: String
+        /// A filler was removed right after this word: the speaker paused there, like a comma.
+        var pauseAfter = false
+
+        init(_ chunk: Substring) {
+            let characters = Array(chunk)
+            var start = 0
+            var end = characters.count
+            while start < end, !Token.isWordCharacter(characters[start]) { start += 1 }
+            while end > start, !Token.isWordCharacter(characters[end - 1]) { end -= 1 }
+            leading = String(characters[0..<start])
+            word = String(characters[start..<end])
+            trailing = String(characters[end...])
+        }
+
+        static func isWordCharacter(_ character: Character) -> Bool {
+            character.isLetter || character.isNumber
+        }
+
+        var text: String { leading + word + trailing }
+        var lower: String { word.precomposedStringWithCanonicalMapping.lowercased() }
+        var endsSentence: Bool { trailing.contains { ".!?…".contains($0) } }
+        var endsQuestionOrExclamation: Bool { trailing.contains { "?!".contains($0) } }
+        var hasComma: Bool { trailing.contains { ",;".contains($0) } }
+        var isNumeric: Bool { !word.isEmpty && word.allSatisfy { $0.isNumber || ":.,".contains($0) } }
+        var isCapitalized: Bool { word.first?.isUppercase ?? false }
+    }
+
+    private static func isSentenceStart(_ index: Int, in tokens: [Token]) -> Bool {
+        index == 0 || tokens[index - 1].endsSentence
+    }
+
+    // MARK: - Fillers
+
+    /// Filler sounds in all supported languages, matched against the whole word. Stretched forms
+    /// ("ähhm", "hmmm") count too. Words that are also real words somewhere ("eh" is German for
+    /// "anyway", "er" is German for "he") are not in this list.
+    private static let universalFiller = try! NSRegularExpression(
+        pattern: "^(ä+h+m*|ä+m+|ö+h+m*|e+h+m+|e+h{2,}|u+h+m*|u+m{2,}|e+r+m+|e+u+h+|h+e+u+|h+m+|m{2,})$",
+        options: [.caseInsensitive])
+
+    /// Short hums that are only fillers at the start of a sentence ("M, ich glaube"), never in
+    /// the middle ("Grösse M").
+    private static let sentenceStartFillers: Set<String> = ["m", "mh", "mmh"]
+
+    /// Words after which a comma is required, so the comma before a removed filler stays
+    /// ("fragen, äh, ob du" becomes "fragen, ob du").
+    private static let clauseStarters: Set<String> = [
+        "dass", "ob", "weil", "wenn", "obwohl", "damit", "sodass", "bevor", "nachdem", "falls",
+        "sondern", "aber", "denn", "wobei", "sobald", "solange", "but", "mais", "ma", "pero",
+    ]
+
+    static func isFiller(_ token: Token, atSentenceStart: Bool, isOnlyToken: Bool, english: Bool) -> Bool {
+        let word = token.lower
+        guard !word.isEmpty, token.leading.isEmpty else { return false }
+        if universalFiller.firstMatch(in: word, range: NSRange(word.startIndex..., in: word)) != nil {
+            return true
+        }
+        switch word {
+        case "um":
+            // German "um" is a preposition ("um 3 Uhr"), but never followed by a comma and never
+            // a sentence of its own.
+            return english || token.hasComma || isOnlyToken || (atSentenceStart && token.endsSentence)
+        case "er":
+            return english
+        default:
+            if sentenceStartFillers.contains(word) {
+                return isOnlyToken || (atSentenceStart && !token.trailing.isEmpty)
+            }
+            return false
+        }
+    }
+
+    static func removeFillers(_ tokens: [Token], english: Bool) -> [Token] {
+        var output: [Token] = []
+        var capitalizeNext = false
+
+        for index in tokens.indices {
+            var token = tokens[index]
+            let atSentenceStart = output.isEmpty || output[output.count - 1].endsSentence
+            let filler = isFiller(token, atSentenceStart: atSentenceStart,
+                                  isOnlyToken: tokens.count == 1, english: english)
+            guard filler else {
+                if capitalizeNext {
+                    token.word = token.word.prefix(1).uppercased() + token.word.dropFirst()
+                    capitalizeNext = false
+                }
+                output.append(token)
+                continue
+            }
+
+            if atSentenceStart {
+                // "Ähm, ich wollte" → "Ich wollte"; a filler that is a whole sentence ("Äh.") just goes.
+                capitalizeNext = !token.endsSentence || capitalizeNext
+                continue
+            }
+
+            let previousIndex = output.count - 1
+            output[previousIndex].pauseAfter = true
+            if token.endsSentence {
+                // "Das war's, äh." → "Das war's."
+                let terminator = String(token.trailing.filter { ".!?…".contains($0) })
+                output[previousIndex].trailing = output[previousIndex].trailing
+                    .filter { !",;:".contains($0) } + terminator
+                continue
+            }
+
+            // In the middle of a sentence the model puts commas around the filler. Keep the comma
+            // before it only where one belongs: after an opening word ("Ja, äh, das") or before a
+            // subordinate clause ("fragen, äh, ob du").
+            let previousIsSentenceStart = previousIndex == 0 || output[previousIndex - 1].endsSentence
+            let nextWord = tokens[(index + 1)...].first?.lower ?? ""
+            let keepComma = previousIsSentenceStart || clauseStarters.contains(nextWord)
+            if !keepComma, output[previousIndex].hasComma {
+                output[previousIndex].trailing = output[previousIndex].trailing.filter { !",;".contains($0) }
+            }
+        }
+        return output
+    }
+
+    private static func isEnglish(_ text: String) -> Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = [.english, .german, .french, .italian, .spanish]
+        recognizer.processString(text)
+        guard let (language, probability) = recognizer.languageHypotheses(withMaximum: 1).first else {
+            return false
+        }
+        return language == .english && probability > 0.6
+    }
+
+    // MARK: - Self-corrections
+
+    /// Phrases that announce a correction, lowercased. They only count with punctuation on both
+    /// sides (", nein," or ". No wait,"), which is how the model writes the pause around them.
+    private static let markers: [[String]] = [
+        // German
+        ["nein"], ["nee"], ["nein", "warte"], ["warte"], ["ich", "meine"], ["ich", "mein"], ["ich", "meinte"],
+        ["sorry"], ["entschuldigung"], ["pardon"], ["besser", "gesagt"], ["oder", "besser", "gesagt"],
+        // English
+        ["no"], ["no", "wait"], ["wait"], ["i", "mean"], ["i", "meant"], ["or", "rather"], ["actually"],
+        // French
+        ["non"], ["non", "attends"], ["attends"], ["je", "veux", "dire"], ["ou", "plutôt"],
+        // Italian
+        ["cioè"], ["anzi"], ["volevo", "dire"], ["scusa"], ["scusate"], ["aspetta"], ["no", "aspetta"],
+        // Spanish
+        ["digo"], ["quiero", "decir"], ["perdón"], ["mejor", "dicho"], ["espera"], ["no", "espera"],
+    ]
+
+    /// A correction that starts with a negation repeats a point instead of fixing it
+    /// ("Non lo so, no, non credo"), so it is left alone.
+    private static let negations: Set<String> = [
+        "nicht", "kein", "keine", "not", "no", "never", "non", "ne", "pas", "jamais", "nessun", "nunca", "nada",
+    ]
+
+    /// How far back the corrected words may start, in words before the marker.
+    private static let maximumReparandum = 4
+    /// When the correction starts a new sentence ("at three. No wait, at four."), both parts must be short.
+    private static let maximumFragment = 3
+
+    static func removeCorrections(_ tokens: [Token]) -> [Token] {
+        var tokens = tokens
+        // Several corrections in one dictation are handled one after another.
+        for _ in 0..<8 {
+            guard let range = nextCorrection(in: tokens) else { break }
+            tokens.removeSubrange(range)
+        }
+        return tokens
+    }
+
+    /// The words to delete for the first correction found: from the start of the corrected words
+    /// up to and including the marker.
+    static func nextCorrection(in tokens: [Token]) -> Range<Int>? {
+        for markerStart in tokens.indices where markerStart > 0 {
+            guard let markerLength = markerLength(in: tokens, at: markerStart) else { continue }
+            let repairStart = markerStart + markerLength
+            guard repairStart < tokens.count else { continue }
+
+            let before = tokens[markerStart - 1]
+            let repair = tokens[repairStart]
+            guard !repair.word.isEmpty,
+                  before.hasComma || before.pauseAfter || before.endsSentence,
+                  !before.endsQuestionOrExclamation,
+                  !negations.contains(repair.lower)
+            else { continue }
+
+            let crossesSentence = before.endsSentence
+            if crossesSentence {
+                // Only a short fragment may correct the end of the previous sentence.
+                let repairLength = (tokens[repairStart...].firstIndex(where: \.endsSentence) ?? tokens.count - 1)
+                    - repairStart + 1
+                guard repairLength <= maximumFragment else { continue }
+            }
+            let window = crossesSentence ? maximumFragment : maximumReparandum
+
+            // 1. The correction repeats the word the mistake started with: "um 3, nein, um 4".
+            var start: Int?
+            var index = markerStart - 1
+            while index >= 0, markerStart - index <= window {
+                if index < markerStart - 1, tokens[index].endsSentence { break }
+                if tokens[index].lower == repair.lower {
+                    start = index
+                    break
+                }
+                index -= 1
+            }
+
+            // 2. One number replaces another ("um 3, nein, 4 Uhr"), or one name or noun replaces
+            //    another and nothing follows it ("am Montag, nein, Dienstag."). A capitalised word with
+            //    more after it may start a new thought ("kein Problem, nein, Sie können gerne kommen").
+            if start == nil {
+                let replaced = tokens[markerStart - 1]
+                let repairStandsAlone = repair.hasComma || repair.endsSentence || repairStart == tokens.count - 1
+                let sameKind = (replaced.isNumeric && repair.isNumeric)
+                    || (replaced.isCapitalized && repair.isCapitalized && repairStandsAlone
+                        && !replaced.isNumeric && !repair.isNumeric)
+                if sameKind, replaced.lower != repair.lower { start = markerStart - 1 }
+            }
+
+            // The first word of a sentence is never part of the mistake: "The plan is fine, I mean,
+            // the budget is tight" is an explanation, not a correction.
+            guard let start, !isSentenceStart(start, in: tokens) else { continue }
+            return start..<repairStart
+        }
+        return nil
+    }
+
+    /// Length of the marker phrase starting at `index`, if there is one that ends with a comma
+    /// ("No, wait," and "No wait," both count).
+    private static func markerLength(in tokens: [Token], at index: Int) -> Int? {
+        var best: Int?
+        for marker in markers where index + marker.count <= tokens.count {
+            let candidate = tokens[index..<(index + marker.count)]
+            guard zip(candidate, marker).allSatisfy({ $0.lower == $1 }),
+                  candidate.first?.leading.isEmpty == true,
+                  candidate.dropLast().allSatisfy({ $0.trailing.isEmpty || $0.trailing == "," }),
+                  let last = candidate.last, last.hasComma || last.pauseAfter
+            else { continue }
+            best = max(best ?? 0, marker.count)
+        }
+        return best
+    }
+}

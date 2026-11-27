@@ -8,10 +8,12 @@ struct SettingsView: View {
     @ObservedObject var dictionaryStore: DictionaryStore
     @ObservedObject var permissions: Permissions
     @ObservedObject var hotkeys: HotkeyManager
+    @ObservedObject var stats: StatsStore
 
     @State private var microphones: [AudioInputDevice] = []
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchError: String?
+    @State private var confirmingStatsReset = false
 
     var body: some View {
         Form {
@@ -20,6 +22,8 @@ struct SettingsView: View {
             if !permissions.allGranted {
                 permissionsSection
             }
+
+            statsSection
 
             Section {
                 LabeledContent {
@@ -39,7 +43,7 @@ struct SettingsView: View {
             } header: {
                 Text("Shortcuts")
             } footer: {
-                Text("Esc cancels while you dictate. Single modifier keys such as right ⌥ or fn need Accessibility access. If fn opens the emoji picker, set System Settings > Keyboard > \u{201C}Press 🌐 key to\u{201D} to \u{201C}Do Nothing\u{201D}.")
+                Text("Esc cancels while you dictate. Single modifier keys such as right ⌥ or fn need Accessibility access. If fn opens the emoji picker, change what the 🌐 key does in System Settings > Keyboard.")
                     .settingsFootnote()
             }
 
@@ -55,7 +59,8 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Behaviour") {
+            Section {
+                Toggle("Remove filler words and self-corrections", isOn: $settings.removeDisfluencies)
                 Toggle("Show live text while speaking", isOn: $settings.livePreview)
                 Toggle("Add a space when continuing a sentence", isOn: $settings.smartSpacing)
                 Toggle("Restore the clipboard after pasting", isOn: $settings.restoreClipboard)
@@ -65,8 +70,14 @@ struct SettingsView: View {
                 if let launchError {
                     Text(launchError).font(.caption).foregroundStyle(.red)
                 }
+            } header: {
+                Text("Behaviour")
+            } footer: {
+                Text("Filler words are sounds like \u{201C}ähm\u{201D} or \u{201C}uh\u{201D}. When you correct yourself (\u{201C}at 3, no, at 4\u{201D}), only the correction is written.")
+                    .settingsFootnote()
             }
 
+            languageSection
             footer
         }
         .formStyle(.grouped)
@@ -80,6 +91,86 @@ struct SettingsView: View {
     }
 
     // MARK: - Sections
+
+    private var statsSection: some View {
+        let numbers = stats.stats
+        return Section {
+            if numbers.totalWords == 0 {
+                Text("Your statistics appear here after your first dictation.")
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack(alignment: .top, spacing: 0) {
+                    statTile(numbers.totalWords.formatted(), label: "Words dictated")
+                    statTile(Self.duration(numbers.timeSavedSeconds), label: "Time saved")
+                    statTile(numbers.wordsPerMinute.map { $0.formatted() } ?? "…", label: "Words per minute")
+                }
+                .padding(.vertical, 4)
+                LabeledContent("Last 7 days") {
+                    Text("\(numbers.wordsInLastWeek()) words")
+                }
+                LabeledContent("Dictations", value: numbers.totalDictations.formatted())
+                LabeledContent("Days in a row") {
+                    Text("\(numbers.streakDays()) days")
+                }
+            }
+        } header: {
+            HStack {
+                Text("Statistics")
+                Spacer()
+                if numbers.totalWords > 0 {
+                    Button("Reset…") { confirmingStatsReset = true }
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                }
+            }
+        } footer: {
+            Text("Time saved compares speaking with typing at 40 words per minute. Only counts are stored, never what you said.")
+                .settingsFootnote()
+        }
+        .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
+            Button("Reset", role: .destructive) { stats.reset() }
+        } message: {
+            Text("All counts start again from zero.")
+        }
+    }
+
+    private func statTile(_ value: String, label: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: value)
+                .font(.system(.title, design: .rounded).weight(.semibold))
+                .monospacedDigit()
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// "1 hr, 5 min" in the user's language.
+    private static func duration(_ seconds: Double) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute, .second]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        return formatter.string(from: seconds.rounded()) ?? ""
+    }
+
+    private var languageSection: some View {
+        Section("Language") {
+            Picker("App language", selection: $settings.appLanguage) {
+                Text("Same as macOS").tag(String?.none)
+                ForEach(AppSettings.languages) { language in
+                    Text(verbatim: language.name).tag(String?.some(language.code))
+                }
+            }
+            if settings.languageNeedsRestart {
+                HStack {
+                    Text("Restart \(AppInfo.name) to use the new language.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Restart now") { AppRelauncher.relaunch() }
+                }
+            }
+        }
+    }
 
     private var header: some View {
         HStack(spacing: 14) {
@@ -160,7 +251,7 @@ struct SettingsView: View {
         } header: {
             Text("Speech model")
         } footer: {
-            Text("Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline.")
+            Text("Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognises the language you speak by itself.")
                 .settingsFootnote()
         }
     }
@@ -173,7 +264,7 @@ struct SettingsView: View {
         case .downloading(let fraction):
             HStack(spacing: 8) {
                 ProgressView(value: fraction).frame(width: 120)
-                Text("\(Int(fraction * 100)) %").monospacedDigit()
+                Text(verbatim: fraction.formatted(.percent.precision(.fractionLength(0)))).monospacedDigit()
             }
         case .compiling:
             HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Optimising for this Mac") }
@@ -206,14 +297,14 @@ struct SettingsView: View {
 
     private var vocabularyStatus: String {
         switch engine.vocabularyState {
-        case .off: return "Add words to turn it on"
-        case .loading: return "Preparing…"
-        case .active(let count): return "On for \(count) \(count == 1 ? "word" : "words")"
-        case .failed: return "Unavailable, replacements still work"
+        case .off: return String(localized: "Add words to turn it on")
+        case .loading: return String(localized: "Preparing…")
+        case .active(let count): return String(localized: "On for \(count) words")
+        case .failed: return String(localized: "Unavailable, replacements still work")
         }
     }
 
-    private func shortcutLabel(_ title: String, detail: String, role: HotkeyManager.Role) -> some View {
+    private func shortcutLabel(_ title: LocalizedStringKey, detail: LocalizedStringKey, role: HotkeyManager.Role) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
             Text(detail).font(.caption).foregroundStyle(.secondary)
@@ -223,7 +314,9 @@ struct SettingsView: View {
         }
     }
 
-    private func permissionRow(_ title: String, detail: String, granted: Bool, action: @escaping () -> Void) -> some View {
+    private func permissionRow(
+        _ title: LocalizedStringKey, detail: LocalizedStringKey, granted: Bool, action: @escaping () -> Void
+    ) -> some View {
         LabeledContent {
             if granted {
                 Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -243,7 +336,7 @@ struct SettingsView: View {
             try LaunchAtLogin.set(enabled)
             launchError = nil
         } catch {
-            launchError = "Could not change this: \(error.localizedDescription)"
+            launchError = String(localized: "Could not change this: \(error.localizedDescription)")
             launchAtLogin = LaunchAtLogin.isEnabled
         }
     }

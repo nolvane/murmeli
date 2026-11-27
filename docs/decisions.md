@@ -35,3 +35,25 @@ The app needs Accessibility anyway to paste.
 ## D-6: Swift package plus a bundling script, no Xcode project
 Keeps the repository small and diffable and lets the app build from the command line.
 `scripts/build-app.sh` assembles and signs the bundle.
+
+## D-7: Fillers and self-corrections with rules, not a language model
+Filler sounds and self-corrections are removed with token rules (`Disfluencies.swift`) that run in a
+few microseconds and behave the same in English, German, French, Italian and Spanish. Fillers are a
+closed list of sounds that are not words in any of these languages; corrections need a marker word
+between pauses plus a repeated first word or a like-for-like replacement (numbers, names). The rules
+prefer leaving a correction in over deleting meant words. A language model (Apple Intelligence on
+macOS 26+) would catch more corrections, but adds latency and can rewrite text; it can be added later
+as an optional pass behind the same delete-only guarantee.
+
+## D-8: String Catalogs, checked against the compiler's list of strings
+User-facing text is localized with String Catalogs (`Resources/*.xcstrings`), compiled into
+`.lproj` folders by `scripts/build-app.sh`, so the app needs no resource bundle. Local CI builds with
+`-emit-localized-strings`, which lists exactly the keys the code looks up (with their `%@`/`%lld`
+placeholders), and `scripts/check-translations.swift` fails on missing, unused or untranslated strings.
+The interface language follows macOS; the settings can pin one through the app's own `AppleLanguages`
+default, which takes effect after a restart.
+
+## D-9: Statistics as counts in UserDefaults
+The statistics keep totals and words per day (about a year) as numbers in `UserDefaults`, never text.
+Time saved assumes typing at 40 words per minute: a large typing study (Aalto University, 2018) measured
+about 52 words per minute for copying text, and writing your own text is slower.

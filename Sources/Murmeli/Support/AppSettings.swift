@@ -12,8 +12,25 @@ final class AppSettings: ObservableObject {
         static let restoreClipboard = "restoreClipboard"
         static let smartSpacing = "smartSpacing"
         static let microphoneUID = "microphoneUID"
+        static let removeDisfluencies = "removeDisfluencies"
         static let hasLaunchedBefore = "hasLaunchedBefore"
+        /// The system key for an app's own language, read by Foundation at launch.
+        static let appleLanguages = "AppleLanguages"
     }
+
+    struct Language: Identifiable {
+        let code: String
+        /// The language's name in that language.
+        let name: String
+        var id: String { code }
+    }
+
+    /// Languages the interface is translated into.
+    static let languages = [
+        Language(code: "en", name: "English"), Language(code: "de", name: "Deutsch"),
+        Language(code: "fr", name: "Français"), Language(code: "it", name: "Italiano"),
+        Language(code: "es", name: "Español"),
+    ]
 
     private let defaults: UserDefaults
 
@@ -26,8 +43,24 @@ final class AppSettings: ObservableObject {
     @Published var smartSpacing: Bool { didSet { defaults.set(smartSpacing, forKey: Key.smartSpacing) } }
     /// `nil` means the system default input.
     @Published var microphoneUID: String? { didSet { defaults.set(microphoneUID, forKey: Key.microphoneUID) } }
+    @Published var removeDisfluencies: Bool {
+        didSet { defaults.set(removeDisfluencies, forKey: Key.removeDisfluencies) }
+    }
+    /// Interface language code, `nil` to follow macOS. Takes effect after a restart.
+    @Published var appLanguage: String? {
+        didSet {
+            if let appLanguage {
+                defaults.set([appLanguage], forKey: Key.appleLanguages)
+            } else {
+                defaults.removeObject(forKey: Key.appleLanguages)
+            }
+        }
+    }
 
     let isFirstLaunch: Bool
+    private let languageAtLaunch: String?
+
+    var languageNeedsRestart: Bool { appLanguage != languageAtLaunch }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -38,6 +71,13 @@ final class AppSettings: ObservableObject {
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true
         smartSpacing = defaults.object(forKey: Key.smartSpacing) as? Bool ?? true
         microphoneUID = defaults.string(forKey: Key.microphoneUID)
+        removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
+        // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.
+        let ownLanguages = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[Key.appleLanguages]
+        let ownLanguage = (ownLanguages as? [String])?.first
+        let language = Self.languages.first { ownLanguage?.hasPrefix($0.code) == true }?.code
+        appLanguage = language
+        languageAtLaunch = language
         isFirstLaunch = !defaults.bool(forKey: Key.hasLaunchedBefore)
         defaults.set(true, forKey: Key.hasLaunchedBefore)
     }

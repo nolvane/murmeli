@@ -1,10 +1,13 @@
 import Foundation
 
-/// Cleans up a raw transcript: applies the dictionary and tidies whitespace.
+/// Cleans up a raw transcript: removes fillers and self-corrections, applies the dictionary and
+/// tidies whitespace.
 public enum TextPostProcessor {
 
-    public static func process(_ text: String, dictionary: UserDictionary) -> String {
+    /// - Parameter removeDisfluencies: Drop filler sounds and self-corrections (see `Disfluencies`).
+    public static func process(_ text: String, dictionary: UserDictionary, removeDisfluencies: Bool = true) -> String {
         var result = collapseSpaces(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        if removeDisfluencies { result = Disfluencies.clean(result) }
         guard !result.isEmpty else { return "" }
 
         // Longest patterns first, so "chat gpt plus" wins over "chat gpt".

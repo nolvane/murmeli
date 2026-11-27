@@ -15,13 +15,33 @@ struct ShortcutRecorder: View {
     @State private var isRecording = false
     @State private var monitor: Any?
     @State private var pendingModifier: ModifierKey?
-    @State private var hint: String?
+    @State private var hint: Hint?
+
+    private enum Hint {
+        case recording
+        case needsModifier
+        case duplicate
+
+        var text: LocalizedStringKey {
+            switch self {
+            case .recording: return "Esc to cancel, ⌫ to turn off"
+            case .needsModifier: return "Add ⌘, ⌥, ⌃ or ⇧, or tap a single modifier key"
+            case .duplicate: return "Already used by the other shortcut"
+            }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
             HStack(spacing: 6) {
                 Button(action: { isRecording ? stop() : start() }) {
-                    Text(isRecording ? "Press a shortcut…" : KeyNames.display(shortcut))
+                    Group {
+                        if isRecording {
+                            Text("Press a shortcut…")
+                        } else {
+                            Text(verbatim: KeyNames.display(shortcut))
+                        }
+                    }
                         .font(.system(.body, design: .rounded).weight(.medium))
                         .frame(minWidth: 130)
                 }
@@ -41,14 +61,14 @@ struct ShortcutRecorder: View {
                 }
             }
             if let hint {
-                Text(hint).font(.caption).foregroundStyle(.secondary)
+                Text(hint.text).font(.caption).foregroundStyle(.secondary)
             }
         }
         .onDisappear { stop() }
     }
 
     private func start() {
-        hint = "Esc to cancel, ⌫ to turn off"
+        hint = .recording
         pendingModifier = nil
         isRecording = true
         onRecordingChange(true)
@@ -64,7 +84,7 @@ struct ShortcutRecorder: View {
             isRecording = false
             onRecordingChange(false)
         }
-        if hint == "Esc to cancel, ⌫ to turn off" { hint = nil }
+        if hint == .recording { hint = nil }
     }
 
     /// Returns true when the event was consumed.
@@ -86,7 +106,7 @@ struct ShortcutRecorder: View {
                 return true
             }
             if modifiers.isEmpty, !KeyNames.functionKeys.contains(event.keyCode) {
-                hint = "Add ⌘, ⌥, ⌃ or ⇧, or tap a single modifier key"
+                hint = .needsModifier
                 NSSound.beep()
                 return true
             }
@@ -109,7 +129,7 @@ struct ShortcutRecorder: View {
 
     private func accept(_ candidate: Shortcut) {
         if candidate == otherShortcut {
-            hint = "Already used by the other shortcut"
+            hint = .duplicate
             NSSound.beep()
             return
         }

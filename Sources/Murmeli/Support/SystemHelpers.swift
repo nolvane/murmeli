@@ -25,3 +25,21 @@ enum LaunchAtLogin {
         }
     }
 }
+
+/// Quits and opens the app again, for example to switch the interface language.
+enum AppRelauncher {
+    @MainActor
+    static func relaunch() {
+        // A short-lived shell reopens the app once this process has quit, so the two instances
+        // never compete for the shortcuts.
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        do {
+            try process.run()
+            NSApp.terminate(nil)
+        } catch {
+            Log.app.error("Relaunch failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+}
