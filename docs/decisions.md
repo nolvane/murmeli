@@ -136,3 +136,16 @@ each GitHub release (`releases/latest/download/appcast.xml`), so there is no ser
 bar app has no window you come back to, so an update found in the background shows up as a menu item
 instead of an alert over the app you are using. Homebrew starts with our own tap
 (`nolvane/homebrew-tap`), because the main cask repository wants a project with some users first.
+
+## D-17: Outside code, models, data and services
+- Compiled in: FluidAudio (Apache License 2.0) and fastcluster inside it (BSD 2-Clause). Embedded:
+  Sparkle (MIT, with parts under their own permissive licenses). Their license texts ship in `LICENSES/`
+  and are named in `THIRD_PARTY_NOTICES.md`, as the licenses ask.
+- The speech models (Parakeet Ultra and Parakeet CTC 110M, CC BY 4.0) are downloaded from Hugging Face
+  on first use and are not redistributed; the credit CC BY asks for is in `THIRD_PARTY_NOTICES.md`.
+  The downloads need no account or key.
+- The FLEURS clips in `Resources/Primers` (CC BY 4.0) are redistributed unchanged, with credit.
+- Release disk images, the appcast and the update downloads are files of this public repository's
+  GitHub releases; the Homebrew cask lives in the public tap. Users need no account for either.
+- Apple's notary service checks every release before it is published. It receives the app, nothing
+  about users.

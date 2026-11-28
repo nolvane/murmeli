@@ -32,29 +32,32 @@ nothing; publishing is done by hand, as below.
 
 ## Each release
 
-1. Write the release notes as Markdown (they appear in the update window), commit everything, and run
-   Local CI with the release stage.
+1. Set the version in `Resources/Info.plist` (`CFBundleShortVersionString`), add its section to
+   `CHANGELOG.md`, write the release notes to `packaging/release-notes/<version>.md` (Markdown, shown
+   in the update window), commit everything, and run Local CI with the release stage.
 2. Build:
 
    ```bash
-   scripts/make-release.sh 1.0.0 notes.md
+   scripts/make-release.sh 1.0.0 packaging/release-notes/1.0.0.md
    ```
 
    It builds and signs the app, has Apple notarize it, puts it in a disk image with a link to
    Applications, signs and notarizes the disk image, checks both with Gatekeeper, writes
    `dist/updates/appcast.xml` (signed, only the newest version) and `dist/murmeli.rb`.
-3. Publish as a draft first, so the feed never points at a release without its files:
+3. Install that disk image and try it. Then tag the commit it was built from and push the tag. Publish
+   as a draft first, so the feed never points at a release without its files:
 
    ```bash
    gh release create v1.0.0 dist/updates/Murmeli-1.0.0.dmg dist/updates/appcast.xml \
-     --draft --title "Murmeli 1.0.0" --notes-file notes.md
+     --verify-tag --draft --title "Murmeli 1.0.0" --notes-file <the version's changelog section>
    ```
 
    Check the draft, then publish it (`gh release edit v1.0.0 --draft=false`). Installed copies find it
    through `https://github.com/nolvane/murmeli/releases/latest/download/appcast.xml`.
 4. Copy `dist/murmeli.rb` to `Casks/murmeli.rb` in the tap, run `brew audit --cask nolvane/tap/murmeli`
    (Homebrew loads casks from other taps only once trusted: `brew trust --cask nolvane/tap/murmeli`),
-   commit and push. Installing with the full name, as the README says, trusts the cask by itself.
+   and merge it through a pull request. Installing with the full name, as the README says, trusts the
+   cask by itself.
 
 `scripts/make-release.sh --test 1.0.0` builds a disk image with the development signature and no
 notarization, to check the packaging on a Mac without a Developer ID.

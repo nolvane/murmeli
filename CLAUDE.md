@@ -40,3 +40,18 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     voices Daniel, Anna, Flo (French (France)) and Alice, and the model (downloaded on first run).
   - release: adds signature, entitlement and bundle checks.
 - Runs on the Mac only: it builds and runs a macOS app and needs the speech model on disk.
+
+## Releasing
+- Version: `CFBundleShortVersionString` in `Resources/Info.plist`, semantic versions. The build number is
+  the commit count, set by `scripts/make-release.sh`, which refuses a version that differs from Info.plist.
+- `CHANGELOG.md` (Keep a Changelog). Release notes: `packaging/release-notes/<version>.md`, in English,
+  because Sparkle's update window shows that one file as it is; translations go in the release issue.
+- Test build: `scripts/make-release.sh <version> packaging/release-notes/<version>.md` on `origin/main`
+  builds the notarized disk image, the appcast and the cask into `dist/`. That disk image, installed by
+  hand, is the test build; there is no beta channel.
+- Publish the tested build, never a rebuild: tag `v<version>` on the built commit, push the tag, then
+  `gh release create v<version> --verify-tag --draft` with `dist/updates/Murmeli-<version>.dmg` and
+  `dist/updates/appcast.xml` and the version's changelog section as notes, and publish the draft.
+  Installed copies update from that GitHub release, so tag and release are made when publishing.
+- Homebrew: `dist/murmeli.rb` becomes `Casks/murmeli.rb` in `nolvane/homebrew-tap`, through a pull request.
+- Details and the one-time setup: `docs/releasing.md`.

@@ -8,7 +8,10 @@ Do not open a public issue for security problems.
 
 - Audio is recorded only while a dictation runs, kept in memory, and transcribed on your Mac.
   It is never written to disk or sent anywhere.
-- The only network requests download the speech models from Hugging Face on first use.
+- The only network requests download the speech models from Hugging Face on first use and, in
+  releases, check GitHub for updates: once a day if you allow it, or when you choose Check for
+  updates…. GitHub sees your IP address and the version you use. Updates are installed only when
+  their signature checks out. A build from source never checks.
 - Transcripts are pasted through the clipboard. Murmeli marks its clipboard entry as transient
   (so clipboard managers that honour the convention skip it) and restores your previous
   clipboard afterwards.

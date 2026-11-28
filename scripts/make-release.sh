@@ -26,6 +26,11 @@ if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "usage: scripts/make-release.sh [--test] <version like 1.2.3> [release-notes.md]" >&2
   exit 2
 fi
+plist_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+if [ "$test_build" = 0 ] && [ "$version" != "$plist_version" ]; then
+  echo "Resources/Info.plist says $plist_version: set the version there first (CLAUDE.md, Releasing)." >&2
+  exit 2
+fi
 if [ -n "$notes" ] && [ ! -f "$notes" ]; then
   echo "No release notes at $notes" >&2
   exit 2

@@ -138,7 +138,7 @@ The settings window has six panes: General, Dictation, Languages, Dictionary, Hi
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
-| Check for updates automatically | Asks GitHub once a day whether there is a new version (installed releases only). Check now looks right away |
+| Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
 
 Time saved in the statistics compares speaking with typing at your typing speed.
 
