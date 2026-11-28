@@ -118,7 +118,8 @@ enum DemoMode {
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
         let permissions = Permissions()
         let hotkeys = HotkeyManager()
-        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys] as [AnyObject])
+        let updater = Updater(preview: true)
+        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys, updater] as [AnyObject])
         return { pane in
             switch pane {
             case .general: AnyView(GeneralPane(settings: settings, permissions: permissions))
@@ -126,7 +127,7 @@ enum DemoMode {
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
             case .dictionary: AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
-            case .about: AnyView(AboutPane())
+            case .about: AnyView(AboutPane(updater: updater))
             }
         }
     }
@@ -145,7 +146,8 @@ enum DemoMode {
         final class Sample { let time: Double; let height: Double; let top: Double; let gaps: [Double]
             init(_ time: Double, _ height: Double, _ top: Double, _ gaps: [Double]) {
                 self.time = time; self.height = height; self.top = top; self.gaps = gaps } }
-        final class Recorder { var samples: [Sample] = [] }
+        // Only touched on the main thread, by the sampling timer and the report.
+        final class Recorder: @unchecked Sendable { var samples: [Sample] = [] }
         let recorder = Recorder()
         let start = CACurrentMediaTime()
 
@@ -236,7 +238,7 @@ enum DemoMode {
             languageUsage: LanguageUsageStore(defaults: defaults))
         let controller = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
-            stats: stats, history: history, openSettings: {}, openHistory: {})
+            stats: stats, history: history, updater: Updater(preview: true), openSettings: {}, openHistory: {})
         keepAlive.append(contentsOf: [engine, stats, dictionaryStore, hotkeys, dictation, controller] as [AnyObject])
 
         let menu = NSMenu()

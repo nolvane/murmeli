@@ -14,6 +14,15 @@ Hierarchical clustering routines, compiled as part of FluidAudio.
 Copyright © 2011 Daniel Müllner, © Google Inc. (changes from version 1.1.24 on).
 Licensed under the BSD 2-Clause License, see `LICENSES/fastcluster-BSD-2-Clause.txt`.
 
+## Frameworks in the app bundle
+
+### Sparkle
+Software update framework for macOS, embedded as `Sparkle.framework`. Only release builds use it to
+check for and install updates.
+https://sparkle-project.org
+Copyright © 2006-2013 Andy Matuschak and the other Sparkle authors. Licensed under the MIT License; it
+contains parts under their own licenses (bsdiff, sais-lite, ed25519 and others). See `LICENSES/Sparkle.txt`.
+
 ## Models downloaded on first use
 
 The models are not part of this repository or the app bundle. Murmeli downloads them from

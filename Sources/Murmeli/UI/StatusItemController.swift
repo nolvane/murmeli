@@ -12,12 +12,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let dictionaryStore: DictionaryStore
     private let stats: StatsStore
     private let history: HistoryStore
+    private let updater: Updater
     private let openSettings: () -> Void
     private let openHistory: () -> Void
     private var cancellables: Set<AnyCancellable> = []
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
-         dictionaryStore: DictionaryStore, stats: StatsStore, history: HistoryStore,
+         dictionaryStore: DictionaryStore, stats: StatsStore, history: HistoryStore, updater: Updater,
          openSettings: @escaping () -> Void, openHistory: @escaping () -> Void) {
         self.settings = settings
         self.engine = engine
@@ -25,12 +26,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         self.dictionaryStore = dictionaryStore
         self.stats = stats
         self.history = history
+        self.updater = updater
         self.openSettings = openSettings
         self.openHistory = openHistory
         super.init()
 
         let menu = NSMenu()
         menu.delegate = self
+        // The items say themselves when they are enabled (no model yet, nothing to copy).
+        menu.autoenablesItems = false
         statusItem.menu = menu
         statusItem.button?.toolTip = AppInfo.name
 
@@ -78,6 +82,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         menu.addItem(disabledItem(statusLine, bold: true))
         if let hint = shortcutHint { menu.addItem(disabledItem(hint, bold: false)) }
+        if let version = updater.availableVersion {
+            let update = NSMenuItem(title: String(localized: "Update to version \(version)…"),
+                                    action: #selector(checkForUpdates), keyEquivalent: "")
+            update.target = self
+            menu.addItem(update)
+        }
         menu.addItem(.separator())
 
         let dictate = NSMenuItem(
@@ -102,6 +112,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
+
+        if updater.isAvailable {
+            let check = NSMenuItem(title: String(localized: "Check for updates…"), action: #selector(checkForUpdates), keyEquivalent: "")
+            check.target = self
+            check.isEnabled = updater.canCheck
+            menu.addItem(check)
+        }
 
         menu.addItem(.separator())
         let quit = NSMenuItem(title: String(localized: "Quit \(AppInfo.name)"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -187,6 +204,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func showHistory() { openHistory() }
     @objc private func openDictionary() { dictionaryStore.open() }
     @objc private func showSettings() { openSettings() }
+    @objc private func checkForUpdates() { updater.checkForUpdates() }
 }
 
 private extension NSFont {

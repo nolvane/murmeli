@@ -16,7 +16,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Line and paragraph breaks**: say "new paragraph" or "new line" ("neuer Absatz", "neue Zeile",
   "nouveau paragraphe", "a capo", "nuevo párrafo") on its own, between pauses.
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
-- **Private**: audio stays in memory on your Mac and is never sent anywhere.
+- **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
+  to download the speech model once and, if you allow it, to look for updates once a day.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
@@ -40,13 +41,29 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 
 ## Install
 
+With [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask nolvane/tap/murmeli
+```
+
+Or download `Murmeli-<version>.dmg` from the [latest release](https://github.com/nolvane/murmeli/releases/latest),
+open it and drag Murmeli to Applications. The app is signed and notarized by Apple.
+
+Murmeli updates itself. On the second launch it asks whether it may look for updates by itself; you
+can change that later in Settings → About, or choose Check for updates… in the menu. Homebrew
+leaves updates to Murmeli (`brew upgrade --greedy` updates it too).
+
+To build it yourself instead:
+
 ```bash
 git clone https://github.com/nolvane/murmeli.git
 cd murmeli
 make install
 ```
 
-`make install` builds `Murmeli.app`, copies it to `/Applications` and opens it.
+`make install` builds `Murmeli.app`, copies it to `/Applications` and opens it. A build of your own
+does not update itself.
 
 On first launch Murmeli:
 
@@ -121,6 +138,7 @@ The settings window has six panes: General, Dictation, Languages, Dictionary, Hi
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
+| Check for updates automatically | Asks GitHub once a day whether there is a new version (installed releases only). Check now looks right away |
 
 Time saved in the statistics compares speaking with typing at your typing speed.
 
@@ -214,7 +232,13 @@ build/Murmeli.app/Contents/MacOS/Murmeli render-previews previews/
 `SIGN_IDENTITY` to choose another). With an ad hoc signature macOS asks for Microphone and
 Accessibility access again after every rebuild.
 
+Releases (signed and notarized disk image, update feed and Homebrew cask) are made with
+`scripts/make-release.sh`; see [docs/releasing.md](docs/releasing.md).
+
 ## Uninstall
+
+With Homebrew, `brew uninstall --cask murmeli` removes the app, and `brew uninstall --zap --cask murmeli`
+also removes the speech models, your dictionary, the history and the settings. Otherwise:
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
 2. Delete `~/Library/Application Support/Murmeli`: the speech models, your dictionary and the history are all
@@ -224,5 +248,5 @@ Accessibility access again after every rebuild.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The speech models are licensed under CC BY 4.0 and the FluidAudio SDK
-under Apache 2.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT, see [LICENSE](LICENSE). The speech models are licensed under CC BY 4.0, the FluidAudio SDK
+under Apache 2.0 and the Sparkle update framework under MIT; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

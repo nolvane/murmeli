@@ -3,7 +3,11 @@
 #
 # Signing: set SIGN_IDENTITY to a codesigning identity to keep macOS permissions
 # (Microphone, Accessibility) across rebuilds. Without it, the first "Apple Development"
-# identity in the keychain is used, or the app is signed ad hoc.
+# identity in the keychain is used, or the app is signed ad hoc (SIGN_IDENTITY=- forces that).
+#
+# RELEASE=1 builds what scripts/make-release.sh ships: signed with a Developer ID with a secure
+# timestamp, and carrying the public key of packaging/sparkle-public-key.txt, so it can update itself.
+# Other builds have no key and never check for updates.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -11,6 +15,23 @@ APP_NAME="Murmeli"
 BUILD_DIR="build"
 APP="$BUILD_DIR/$APP_NAME.app"
 CONFIGURATION="${CONFIGURATION:-release}"
+RELEASE="${RELEASE:-0}"
+
+identity="${SIGN_IDENTITY:-}"
+if [ -z "$identity" ]; then
+  identity="$(security find-identity -v -p codesigning 2>/dev/null \
+    | sed -n 's/.*"\(Apple Development: [^"]*\)".*/\1/p' | head -n 1)"
+fi
+if [ "$RELEASE" = 1 ]; then
+  case "$identity" in
+    "Developer ID Application:"*) ;;
+    *) echo "A release needs a Developer ID Application identity in SIGN_IDENTITY." >&2; exit 1 ;;
+  esac
+  if [ ! -s packaging/sparkle-public-key.txt ]; then
+    echo "A release needs packaging/sparkle-public-key.txt (see docs/releasing.md)." >&2
+    exit 1
+  fi
+fi
 
 echo "==> Compiling ($CONFIGURATION)"
 swift build -c "$CONFIGURATION" --arch arm64 --product "$APP_NAME"
@@ -18,7 +39,7 @@ BIN_DIR="$(swift build -c "$CONFIGURATION" --arch arm64 --show-bin-path)"
 
 echo "==> Assembling $APP"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
@@ -29,28 +50,45 @@ cp -R Resources/Primers "$APP/Contents/Resources/Primers"
 xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
 xcrun xcstringstool compile Resources/InfoPlist.xcstrings --output-directory "$APP/Contents/Resources"
 
+# Sparkle, with its symlinks intact. Its XPC services are only for sandboxed apps, and Murmeli is not one.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+ditto "$BIN_DIR/Sparkle.framework" "$SPARKLE"
+rm -rf "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/XPCServices"
+
 if [ -n "${VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 fi
 if [ -n "${BUILD_NUMBER:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Contents/Info.plist"
 fi
-
-identity="${SIGN_IDENTITY:-}"
-if [ -z "$identity" ]; then
-  identity="$(security find-identity -v -p codesigning 2>/dev/null \
-    | sed -n 's/.*"\(Apple Development: [^"]*\)".*/\1/p' | head -n 1)"
+if [ "$RELEASE" = 1 ]; then
+  /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string $(tr -d '[:space:]' < packaging/sparkle-public-key.txt)" \
+    "$APP/Contents/Info.plist"
 fi
 
-if [ -n "$identity" ]; then
-  echo "==> Signing with $identity"
-  codesign --force --options runtime --timestamp=none \
-    --entitlements Resources/Murmeli.entitlements --sign "$identity" "$APP"
-else
+entitlements="Resources/Murmeli.entitlements"
+if [ -z "$identity" ] || [ "$identity" = "-" ]; then
   echo "==> Signing ad hoc (macOS asks for permissions again after each rebuild)"
-  codesign --force --options runtime \
-    --entitlements Resources/Murmeli.entitlements --sign - "$APP"
+  identity="-"
+  timestamp="--timestamp=none"
+  # Library validation only loads frameworks signed by the same team, and an ad hoc signature has none.
+  entitlements="$BUILD_DIR/AdHoc.entitlements"
+  cp Resources/Murmeli.entitlements "$entitlements"
+  /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$entitlements"
+elif [ "$RELEASE" = 1 ]; then
+  echo "==> Signing for release with $identity"
+  timestamp="--timestamp"
+else
+  echo "==> Signing with $identity"
+  timestamp="--timestamp=none"
 fi
 
-codesign --verify --strict "$APP"
+# Inside out, as Sparkle asks (no --deep, so each part keeps its own signature).
+sign() { codesign --force --options runtime "$timestamp" --sign "$identity" "$@"; }
+sign "$SPARKLE/Versions/B/Autoupdate"
+sign "$SPARKLE/Versions/B/Updater.app"
+sign "$SPARKLE"
+sign --entitlements "$entitlements" "$APP"
+
+codesign --verify --deep --strict "$APP"
 echo "==> Built $APP"

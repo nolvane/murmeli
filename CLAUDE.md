@@ -11,7 +11,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - `Sources/Murmeli`: the app. `App/` startup and CLI, `Audio/` capture, `Transcription/` model,
   `Dictation/` flow and dictionary file, `Hotkeys/` shortcuts, `Output/` paste, `UI/` menu bar,
   overlay and settings.
-- `scripts/build-app.sh` assembles and signs `build/Murmeli.app` (Info.plist and entitlements in `Resources/`).
+- `scripts/build-app.sh` assembles and signs `build/Murmeli.app` (Info.plist and entitlements in `Resources/`),
+  with Sparkle embedded. `scripts/make-release.sh` makes the notarized disk image, the appcast and the
+  Homebrew cask (template in `packaging/homebrew/`) into `dist/`; see `docs/releasing.md`.
 
 ## Conventions
 - Code, comments, commits and docs in English. User-facing text in English, sentence case, translated
@@ -19,7 +21,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   also reads right in Switzerland; informal "du", French "vous", Italian "tu", Spanish "tú").
   Literal SwiftUI strings are localized automatically; AppKit and computed text use `String(localized:)`;
   helper views take `LocalizedStringKey`, not `String`.
-- Audio is never written to disk. No network access except model downloads.
+- Audio is never written to disk. No network access except model downloads and Sparkle's update
+  check, which only release builds (`RELEASE=1`, with `SUPublicEDKey`) make, and only with permission.
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.

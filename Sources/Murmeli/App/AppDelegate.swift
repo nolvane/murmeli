@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let overlay = OverlayController()
     private let stats = StatsStore()
     private let languageUsage = LanguageUsageStore()
+    private let updater = Updater()
     private var dictionaryStore: DictionaryStore!
     private var dictation: DictationController!
     private var statusItem: StatusItemController!
@@ -40,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AnyView(HistoryPane(settings: settings, history: history,
                                     openHistory: { [unowned self] in historyWindow.show() }))
             case .about:
-                AnyView(AboutPane())
+                AnyView(AboutPane(updater: updater))
             }
         }
         historyWindow = HostingWindowController(
@@ -53,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
-            stats: stats, history: history,
+            stats: stats, history: history, updater: updater,
             openSettings: { [unowned self] in settingsWindow.show() },
             openHistory: { [unowned self] in historyWindow.show() })
 

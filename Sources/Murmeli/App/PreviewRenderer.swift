@@ -94,7 +94,7 @@ enum PreviewRenderer {
             ("settings-dictionary", AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))),
             ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history,
                                                      openHistory: {}))),
-            ("settings-about", AnyView(AboutPane())),
+            ("settings-about", AnyView(AboutPane(updater: Updater(preview: true)))),
         ]
         for (name, pane) in panes {
             let view = pane.background(Color(nsColor: .windowBackgroundColor))

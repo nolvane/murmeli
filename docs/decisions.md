@@ -123,3 +123,16 @@ so there is one folder to find, back up or delete. FluidAudio's default is a sha
 `Application Support/FluidAudio` folder; Murmeli passes its own `Models` folder instead and, on the
 first start of a newer version, moves models from the shared folder there (a rename on the same disk,
 nothing is downloaded again). Settings and statistics stay in UserDefaults, where macOS expects them.
+
+## D-16: Signed disk image, Sparkle updates and an own Homebrew tap
+Murmeli ships as a disk image signed with a Developer ID and notarized, because macOS only opens
+downloaded apps without a warning when Apple has checked them. It updates itself with Sparkle (MIT),
+the usual updater for Mac apps outside the App Store; without it, everyone who downloaded the disk
+image would keep their version and its bugs. Only release builds carry Sparkle's public key, so a build
+from source never contacts anything, and Sparkle asks before it checks by itself. Updates and the
+appcast must carry a valid EdDSA signature (`SUVerifyUpdateBeforeExtraction`, `SURequireSignedFeed`),
+because the app has Accessibility access and a forged update could type anywhere. The appcast lives in
+each GitHub release (`releases/latest/download/appcast.xml`), so there is no server of our own. A menu
+bar app has no window you come back to, so an update found in the background shows up as a menu item
+instead of an alert over the app you are using. Homebrew starts with our own tap
+(`nolvane/homebrew-tap`), because the main cask repository wants a project with some users first.
