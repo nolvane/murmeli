@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds Murmeli.app into build/ (release, Apple Silicon).
 #
-# Signing: set SIGN_IDENTITY to a codesigning identity to keep macOS permissions
+# Signing: set SIGN_IDENTITY to a codesigning identity (its name, part of it, or its SHA-1 hash) to keep macOS permissions
 # (Microphone, Accessibility) across rebuilds. Without it, the first "Apple Development"
 # identity in the keychain is used, or the app is signed ad hoc (SIGN_IDENTITY=- forces that).
 #
@@ -17,13 +17,19 @@ APP="$BUILD_DIR/$APP_NAME.app"
 CONFIGURATION="${CONFIGURATION:-release}"
 RELEASE="${RELEASE:-0}"
 
-identity="${SIGN_IDENTITY:-}"
-if [ -z "$identity" ]; then
-  identity="$(security find-identity -v -p codesigning 2>/dev/null \
-    | sed -n 's/.*"\(Apple Development: [^"]*\)".*/\1/p' | head -n 1)"
+# shellcheck source=scripts/signing.sh
+source scripts/signing.sh
+identity_hash=""
+identity_name=""
+if [ "${SIGN_IDENTITY:-}" = "-" ]; then
+  :
+elif [ -n "${SIGN_IDENTITY:-}" ]; then
+  resolve_identity "$SIGN_IDENTITY"
+else
+  resolve_identity "Apple Development:" 2>/dev/null || true
 fi
 if [ "$RELEASE" = 1 ]; then
-  case "$identity" in
+  case "$identity_name" in
     "Developer ID Application:"*) ;;
     *) echo "A release needs a Developer ID Application identity in SIGN_IDENTITY." >&2; exit 1 ;;
   esac
@@ -67,7 +73,8 @@ if [ "$RELEASE" = 1 ]; then
 fi
 
 entitlements="Resources/Murmeli.entitlements"
-if [ -z "$identity" ] || [ "$identity" = "-" ]; then
+identity="$identity_hash"
+if [ -z "$identity" ]; then
   echo "==> Signing ad hoc (macOS asks for permissions again after each rebuild)"
   identity="-"
   timestamp="--timestamp=none"
@@ -76,10 +83,10 @@ if [ -z "$identity" ] || [ "$identity" = "-" ]; then
   cp Resources/Murmeli.entitlements "$entitlements"
   /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$entitlements"
 elif [ "$RELEASE" = 1 ]; then
-  echo "==> Signing for release with $identity"
+  echo "==> Signing for release with $identity_name"
   timestamp="--timestamp"
 else
-  echo "==> Signing with $identity"
+  echo "==> Signing with $identity_name"
   timestamp="--timestamp=none"
 fi
 

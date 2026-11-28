@@ -48,12 +48,13 @@ if [ "$test_build" = 1 ]; then
   echo "==> Test build $version ($build_number), not for publishing"
   VERSION="$version" BUILD_NUMBER="$build_number" scripts/build-app.sh
 else
-  identity="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
-    | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -n 1)}"
-  if [ -z "$identity" ]; then
+  # shellcheck source=scripts/signing.sh
+  source scripts/signing.sh
+  if ! resolve_identity "${SIGN_IDENTITY:-Developer ID Application:}" 2>/dev/null; then
     echo "No Developer ID Application certificate in the keychain (docs/releasing.md)." >&2
     exit 1
   fi
+  identity="$identity_hash"
   if ! xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" > /dev/null 2>&1; then
     echo "No notarization credentials named $NOTARY_PROFILE (docs/releasing.md)." >&2
     exit 1
@@ -63,7 +64,7 @@ else
     exit 1
   fi
   mkdir -p "$UPDATES"
-  echo "==> Release $version ($build_number)"
+  echo "==> Release $version ($build_number), signed by $identity_name"
   RELEASE=1 VERSION="$version" BUILD_NUMBER="$build_number" SIGN_IDENTITY="$identity" scripts/build-app.sh
 fi
 
