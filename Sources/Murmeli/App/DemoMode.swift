@@ -2,7 +2,7 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|history|menu> [seconds]`
+/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|settings-switch|history|menu> [seconds]`
 ///
 /// Shows one overlay state or window on screen with sample data for a few seconds, for checking the
 /// design with real Liquid Glass (which offscreen previews cannot draw). Prints the window number for
@@ -41,32 +41,14 @@ enum DemoMode {
             report(controller.window)
         } else if target.hasPrefix("settings"),
                   let pane = SettingsWindowController.Pane(rawValue: String(target.dropFirst("settings-".count))) {
-            let engine = TranscriptionEngine()
-            engine.showStateForPreview(.ready)
-            let stats = StatsStore(defaults: defaults)
-            let usage = LanguageUsageStore(defaults: defaults)
-            usage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
-            let dictionaryURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
-            try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
-                                                     withIntermediateDirectories: true)
-            try? "Kubernetes\nZürichsee\nchat gpt -> ChatGPT\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
-            let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
-            let permissions = Permissions()
-            let hotkeys = HotkeyManager()
-            let controller = SettingsWindowController(defaults: defaults) { pane in
-                switch pane {
-                case .general: AnyView(GeneralPane(settings: settings, permissions: permissions))
-                case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys, stats: stats))
-                case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
-                case .dictionary: AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
-                case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
-                case .about: AnyView(AboutPane())
-                }
-            }
+            let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
             controller.show(pane)
-            keepAlive.append(contentsOf: [controller, engine, stats, usage, dictionaryStore, permissions, hotkeys] as [AnyObject])
+            keepAlive.append(controller)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { report(controller.window) }
+        } else if target == "settings-switch" {
+            let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
+            keepAlive.append(controller)
+            measureSwitching(window: { controller.window }, show: { controller.show($0) })
         } else if target == "menu" {
             showMenu(settings: settings, defaults: defaults, history: history)
         } else {
@@ -117,6 +99,118 @@ enum DemoMode {
                 break
             }
             report(overlay.panel)
+        }
+    }
+
+    /// The settings panes with sample data, for `settings-<pane>` and `settings-switch`.
+    private static func samplePanes(settings: AppSettings, history: HistoryStore) -> (SettingsWindowController.Pane) -> AnyView {
+        let defaults = ThrowawayDefaults.make(prefix: "murmeli.demo")
+        let engine = TranscriptionEngine()
+        engine.showStateForPreview(.ready)
+        let stats = StatsStore(defaults: defaults)
+        let usage = LanguageUsageStore(defaults: defaults)
+        usage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
+        let dictionaryURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
+        try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
+                                                 withIntermediateDirectories: true)
+        try? "Kubernetes\nZürichsee\nchat gpt -> ChatGPT\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
+        let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
+        let permissions = Permissions()
+        let hotkeys = HotkeyManager()
+        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys] as [AnyObject])
+        return { pane in
+            switch pane {
+            case .general: AnyView(GeneralPane(settings: settings, permissions: permissions))
+            case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys, stats: stats))
+            case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
+            case .dictionary: AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
+            case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
+            case .about: AnyView(AboutPane())
+            }
+        }
+    }
+
+    /// Opens the settings, switches through the panes (once with a second click right after the first) and
+    /// samples the window 120 times a second. Prints per switch how often the window changed size, when it
+    /// settled, whether its top edge moved, and how far the visible content sat from the top of the window.
+    private static func measureSwitching(window: @escaping () -> NSWindow?,
+                                         show: @escaping (SettingsWindowController.Pane) -> Void) {
+        typealias Pane = SettingsWindowController.Pane
+        show(.general)
+        let steps: [(at: Double, pane: Pane)] = [
+            (0.8, .dictation), (1.6, .languages), (2.4, .about), (3.2, .general),
+            (4.0, .history), (4.08, .languages), (5.0, .dictionary), (5.8, .general),
+        ]
+        final class Sample { let time: Double; let height: Double; let top: Double; let gaps: [Double]
+            init(_ time: Double, _ height: Double, _ top: Double, _ gaps: [Double]) {
+                self.time = time; self.height = height; self.top = top; self.gaps = gaps } }
+        final class Recorder { var samples: [Sample] = [] }
+        let recorder = Recorder()
+        let start = CACurrentMediaTime()
+
+        func visibleScrollViewGaps(in window: NSWindow) -> [Double] {
+            guard let content = window.contentView else { return [] }
+            let contentTop = content.convert(content.bounds, to: nil).maxY
+            var gaps: [Double] = []
+            func visit(_ view: NSView, alpha: CGFloat) {
+                let alpha = alpha * view.alphaValue
+                guard !view.isHidden, alpha > 0.05 else { return }
+                if let scroll = view as? NSScrollView {
+                    gaps.append(Double(contentTop - scroll.convert(scroll.bounds, to: nil).maxY))
+                    return
+                }
+                view.subviews.forEach { visit($0, alpha: alpha) }
+            }
+            visit(content, alpha: 1)
+            return gaps
+        }
+
+        let sampler = Timer(timeInterval: 1.0 / 120, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                guard let window = window() else { return }
+                recorder.samples.append(Sample(CACurrentMediaTime() - start, Double(window.frame.height),
+                                               Double(window.frame.maxY), visibleScrollViewGaps(in: window)))
+            }
+        }
+        RunLoop.main.add(sampler, forMode: .common)
+        keepAlive.append(sampler)
+        for step in steps {
+            onMenuRunLoop(after: step.at) { show(step.pane) }
+        }
+        onMenuRunLoop(after: 6.8) {
+            let samples = recorder.samples
+            guard let firstTop = samples.first(where: { $0.time >= 0.5 })?.top else { exit(1) }
+            // A sleeping display gives no frames, so the animation then runs on its fallback timer.
+            print(CGDisplayIsAsleep(CGMainDisplayID()) != 0 ? "display asleep: timer-paced" : "display awake: display-paced")
+            for (index, step) in steps.enumerated() {
+                let end = index + 1 < steps.count ? steps[index + 1].at : 6.8
+                let window = samples.filter { $0.time >= step.at && $0.time < end }
+                guard let before = samples.last(where: { $0.time < step.at }), let last = window.last else { continue }
+                // One movement may skip a sample or two (frames and samples do not line up), so the height
+                // has to rest for more than 40 ms before the next change counts as a resize of its own.
+                var runs = 0, reversals = 0, lastChange = -1.0, previous = before.height, direction = 0.0
+                for sample in window {
+                    let delta = sample.height - previous
+                    if abs(delta) > 0.01 {
+                        if lastChange < 0 || sample.time - lastChange > 0.04 { runs += 1 }
+                        if direction != 0, (delta > 0) != (direction > 0) { reversals += 1 }
+                        direction = delta
+                        lastChange = sample.time
+                    }
+                    previous = sample.height
+                }
+                if lastChange < 0 { lastChange = step.at }
+                let topMoved = window.map { abs($0.top - firstTop) }.max() ?? 0
+                let gaps = window.flatMap(\.gaps)
+                let gapText = gaps.isEmpty ? "no scroll view" : String(format: "%.0f...%.0f", gaps.min()!, gaps.max()!)
+                print(step.pane.rawValue.padding(toLength: 11, withPad: " ", startingAt: 0) + String(
+                    format: "height %4.0f -> %4.0f, %d resize(s), %d reversal(s), settled after %3.0f ms, top moved %.0f, content gap %@",
+                             before.height, last.height, runs, reversals,
+                             (lastChange - step.at) * 1000, topMoved, gapText as NSString))
+            }
+            fflush(stdout)
+            exit(0)
         }
     }
 

@@ -87,9 +87,14 @@ The overlay uses Liquid Glass (`glassEffect` in a `GlassEffectContainer`, with `
 pill and the live text morph) on macOS 26 and later, and a frosted material on macOS 14 and 15. Status
 colour is limited to the round light (red listening, indigo transcribing, green done), as Apple's
 guidelines ask for colour on glass to be used sparingly. Settings follow the macOS pattern of toolbar
-panes (an `NSTabViewController` with the toolbar style), sized to each pane and titled after it. The
-history window puts search and the clear button in a real toolbar. `Murmeli demo <state>` shows a
-state on screen, because offscreen previews cannot draw glass.
+panes, sized to each pane and titled after it. They started as an `NSTabViewController` with the
+toolbar style, but its transition cut the top of a pane off by 39 pt after some switches, jumped by up
+to 63 pt on a second click and took up to 0.6 s to settle. Murmeli now shows the panes itself: each
+keeps its own height pinned to the top, the window grows or shrinks in one movement paced by the
+display (with a timer when the display sleeps), and the panes crossfade on the same clock, so a second
+click takes over from where it is. `Murmeli demo settings-switch` measures this. The history window
+puts search and the clear button in a real toolbar. `Murmeli demo <state>` shows a state on screen,
+because offscreen previews cannot draw glass.
 
 ## D-13: Context for very short dictations
 Parakeet decides the language from the audio, and one or two words are not enough: in a test with 60
