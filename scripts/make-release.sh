@@ -125,7 +125,8 @@ echo "==> Writing the Homebrew cask"
 sha="$(shasum -a 256 "$UPDATES/$dmg_name" | cut -d ' ' -f 1)"
 cask="$DIST/murmeli.rb"
 if [ "$test_build" = 1 ]; then cask="$UPDATES/murmeli.rb"; fi
-sed -e "s/@VERSION@/$version/" -e "s/@SHA256@/$sha/" packaging/homebrew/murmeli.rb > "$cask"
+# The finished cask leaves out the template's opening comment.
+sed -e '1,/^cask /{/^#/d;}' -e "s/@VERSION@/$version/" -e "s/@SHA256@/$sha/" packaging/homebrew/murmeli.rb > "$cask"
 
 echo
 if [ "$test_build" = 1 ]; then
