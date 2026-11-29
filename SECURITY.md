@@ -16,5 +16,6 @@ Do not open a public issue for security problems.
 - Transcripts are pasted through the clipboard. Murmeli marks its clipboard entry as transient
   (so clipboard managers that honour the convention skip it) and restores your previous
   clipboard afterwards, except a password copied from a password manager: that one is not put
-  back, so the password manager's own clearing still works.
+  back, so the password manager's own clearing still works. If no text field has the focus, the
+  dictation stays on the clipboard instead.
 - The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`.

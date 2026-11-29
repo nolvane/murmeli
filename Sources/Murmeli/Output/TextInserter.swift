@@ -3,12 +3,15 @@ import ApplicationServices
 import Carbon
 import MurmeliKit
 
-/// Puts text into the focused app by pasting it, then restores the clipboard.
+/// Puts text into the focused app by pasting it, then restores the clipboard when a text field
+/// took the paste.
 @MainActor
 final class TextInserter {
 
     enum Outcome {
         case pasted
+        /// Pasted, but no text field seemed to have the focus: the text stays on the clipboard.
+        case pastedAndKept
         /// No Accessibility access: the text is on the clipboard for a manual ⌘V.
         case copiedOnly
     }
@@ -28,16 +31,20 @@ final class TextInserter {
             return .copiedOnly
         }
 
+        let focused = Self.focusedElement()
+        let acceptsText = focused.map(Self.acceptsText) ?? false
+
         var output = text
         if smartSpacing,
-           SmartSpacing.needsLeadingSpace(previousCharacter: Self.characterBeforeCursor(), text: text) {
+           SmartSpacing.needsLeadingSpace(previousCharacter: focused.flatMap { Self.characterBeforeCursor(in: $0) }, text: text) {
             output = " " + text
         }
 
         let pasteboard = NSPasteboard.general
         // A paste right after another: put the original clipboard back first so it isn't lost.
         restoreNow()
-        let saved = restoreClipboard ? Self.snapshot(pasteboard) : nil
+        // Without a text field the paste goes nowhere: the dictation stays on the clipboard for ⌘V.
+        let saved = restoreClipboard && acceptsText ? Self.snapshot(pasteboard) : nil
 
         pasteboard.clearContents()
         let item = NSPasteboardItem()
@@ -58,7 +65,7 @@ final class TextInserter {
                 self?.restoreNow()
             }
         }
-        return .pasted
+        return acceptsText ? .pasted : .pastedAndKept
     }
 
     private func restoreNow() {
@@ -108,8 +115,8 @@ final class TextInserter {
         up?.post(tap: .cgAnnotatedSessionEventTap)
     }
 
-    /// The character left of the insertion point in the focused text field, if the app exposes it.
-    private static func characterBeforeCursor() -> Character? {
+    /// The element with the keyboard focus, if the front app tells.
+    private static func focusedElement() -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(systemWide, 0.1)
 
@@ -119,7 +126,22 @@ final class TextInserter {
         else { return nil }
         let element = focused as! AXUIElement
         AXUIElementSetMessagingTimeout(element, 0.1)
+        return element
+    }
 
+    /// Whether the focused element takes typed text (`FocusedTextInput`).
+    private static func acceptsText(_ element: AXUIElement) -> Bool {
+        var role: CFTypeRef?
+        let roleName = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role) == .success
+            ? role as? String : nil
+        var settable: DarwinBoolean = false
+        let selectionSettable = AXUIElementIsAttributeSettable(
+            element, kAXSelectedTextRangeAttribute as CFString, &settable) == .success && settable.boolValue
+        return FocusedTextInput.acceptsText(role: roleName, selectionSettable: selectionSettable)
+    }
+
+    /// The character left of the insertion point in the focused text field, if the app exposes it.
+    private static func characterBeforeCursor(in element: AXUIElement) -> Character? {
         var rangeValue: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeValue) == .success,
               let rangeValue, CFGetTypeID(rangeValue) == AXValueGetTypeID()
