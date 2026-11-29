@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to Murmeli are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-11-29
+
+### Added
+- Dictation from the menu bar: hold a shortcut (right ⌥ by default) while you speak, or press a second
+  one (⌥⇧Space) to start and stop hands-free. The text is pasted where your cursor is, and your
+  clipboard is put back afterwards, except a password copied from a password manager.
+- Locking the screen or switching to another user cancels a dictation.
+- Speech recognition on your Mac's Neural Engine with Parakeet, in 25 European languages detected
+  automatically. Audio stays in memory and is never sent anywhere.
+- Live text while you speak, in a pill at the bottom of the screen.
+- Filler sounds and self-corrections are removed; "new paragraph" and "new line" in five languages.
+- A dictionary of words to get right and fixed replacements, in a plain text file.
+- The languages you speak, with Swiss spelling for German.
+- A history of recent dictations, kept for 7 days unless you choose otherwise.
+- Statistics in the menu bar menu: words, speaking speed, time saved and days in a row (counts only).
+- The app in English, German, French, Italian and Spanish.
+- A signed and notarized disk image, updates through Sparkle and a Homebrew cask.
+
+[Unreleased]: https://github.com/nolvane/murmeli/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/nolvane/murmeli/releases/tag/v1.0.0
