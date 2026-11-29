@@ -34,8 +34,10 @@ enum AppRelauncher {
         // never compete for the shortcuts.
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        // Full paths, so nothing found through an inherited PATH runs in the app's place.
+        // Full paths and an empty environment: nothing inherited from whoever started Murmeli
+        // (PATH, shell options) changes what the shell runs.
         process.arguments = ["-c", "/bin/sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        process.environment = [:]
         do {
             try process.run()
             NSApp.terminate(nil)

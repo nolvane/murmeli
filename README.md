@@ -79,7 +79,7 @@ On first launch Murmeli:
 | --- | --- |
 | Push to talk | Hold **right ⌥**, speak, release |
 | Hands-free | Press **⌥⇧Space** to start, press again to stop |
-| Cancel | **Esc** while dictating |
+| Cancel | **Esc** while dictating, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text

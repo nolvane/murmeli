@@ -83,6 +83,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.app.info("\(AppInfo.name, privacy: .public) \(AppInfo.version, privacy: .public) started")
     }
 
+    /// Window state AppKit saves for Murmeli is only read back with secure coding.
+    func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
+        true
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         // Opening the app again (e.g. from Finder or Spotlight) shows the settings.
         settingsWindow.show()
