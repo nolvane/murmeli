@@ -18,7 +18,8 @@ All notable changes to Murmeli are listed here. The format follows
   automatically. Audio stays in memory and is never sent anywhere.
 - Live text while you speak, in a pill at the bottom of the screen.
 - Filler sounds and self-corrections are removed; "new paragraph" and "new line" in five languages.
-- A dictionary of words to get right and fixed replacements, in a plain text file.
+- A dictionary of words to get right and fixed replacements, edited in Settings or in its plain text
+  file.
 - The languages you speak, with Swiss spelling for German.
 - A history of recent dictations, kept for 7 days unless you choose otherwise.
 - Statistics in the menu bar menu: words, speaking speed, time saved and days in a row (counts only).

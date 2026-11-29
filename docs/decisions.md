@@ -23,7 +23,8 @@ downloaded only when the dictionary has words. The rescoring is tuned for precis
 spelled at least 70 % like the transcribed word and the acoustic rescue pass is off, because
 FluidAudio's recall-oriented defaults replaced clearly spoken words ("geeignet" became "gemerged").
 Badly misheard words ("decklouen" for "deployen") are no longer rescued; a replacement rule covers them. Replacement rules run afterwards as whole-word,
-case-insensitive text substitutions. A text file is easy to edit, back up and sync, and needs no UI.
+case-insensitive text substitutions. A text file is easy to edit, back up, sync and export; Settings
+→ Dictionary edits the same file (D-18).
 
 ## D-4: Paste through the clipboard, then restore it
 Pasting works in every app, including web and Electron apps where synthetic typing is slow or
@@ -149,3 +150,12 @@ instead of an alert over the app you are using. Homebrew starts with our own tap
   GitHub releases; the Homebrew cask lives in the public tap. Users need no account for either.
 - Apple's notary service checks every release before it is published. It receives the app, nothing
   about users.
+
+## D-18: Editing the dictionary in Settings, line by line
+Settings → Dictionary lists the words and the replacement rules and adds, changes and removes them,
+but `Dictionary.txt` stays the only storage (D-3). An edit reads the file right before it, changes
+only the line of that entry or appends one (`DictionaryFile`), and writes the file back atomically to
+the resolved path, so comments, blank lines, line endings and lines written by hand stay, and a
+symlinked file stays linked. Regenerating the file from the parsed dictionary would lose all that.
+A read-only file is left alone and reported. The pane reloads the file when it appears and when the
+settings window becomes key, because the folder watcher misses editors that save in place.

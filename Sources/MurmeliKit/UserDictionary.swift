@@ -1,7 +1,7 @@
 import Foundation
 
 /// A fixed rewrite rule from the dictionary file: `what the model writes -> what you want`.
-public struct DictionaryReplacement: Equatable, Sendable {
+public struct DictionaryReplacement: Hashable, Sendable {
     public let pattern: String
     public let replacement: String
 
@@ -67,23 +67,53 @@ public struct UserDictionary: Equatable, Sendable {
         var replacements: [DictionaryReplacement] = []
         var seenTerms = Set<String>()
 
-        for rawLine in text.components(separatedBy: .newlines) {
-            let line = rawLine.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty || line.hasPrefix("#") { continue }
-
-            if let arrow = line.range(of: "->") ?? line.range(of: "→") {
-                let pattern = line[..<arrow.lowerBound].trimmingCharacters(in: .whitespaces)
-                let replacement = unescape(line[arrow.upperBound...].trimmingCharacters(in: .whitespaces))
-                guard !pattern.isEmpty else { continue }
-                replacements.append(DictionaryReplacement(pattern: pattern, replacement: replacement))
-            } else if seenTerms.insert(line.lowercased()).inserted {
-                terms.append(line)
+        for line in DictionaryFile.splitLines(text) {
+            switch entry(fromLine: line.content) {
+            case .term(let term)?:
+                if seenTerms.insert(term.lowercased()).inserted { terms.append(term) }
+            case .replacement(let rule)?:
+                replacements.append(rule)
+            case nil:
+                continue
             }
         }
         return UserDictionary(terms: terms, replacements: replacements)
     }
 
-    static func unescape(_ value: String) -> String {
+    /// The entry one line of the file holds, or nil for a comment, a blank line or a rule without a
+    /// left side.
+    public static func entry(fromLine rawLine: String) -> DictionaryEntry? {
+        let line = rawLine.trimmingCharacters(in: .whitespaces)
+        if line.isEmpty || line.hasPrefix("#") { return nil }
+
+        if let arrow = line.range(of: "->") ?? line.range(of: "→") {
+            let pattern = line[..<arrow.lowerBound].trimmingCharacters(in: .whitespaces)
+            let replacement = unescape(line[arrow.upperBound...].trimmingCharacters(in: .whitespaces))
+            guard !pattern.isEmpty else { return nil }
+            return .replacement(DictionaryReplacement(pattern: pattern, replacement: replacement))
+        }
+        return .term(line)
+    }
+
+    /// The right side of a rule as the file writes it: the inverse of `unescape`. A backslash is only
+    /// doubled where `unescape` would read it as an escape, so `C:\\path` stays as written.
+    public static func escape(_ value: String) -> String {
+        var result = ""
+        let characters = Array(value)
+        for (index, character) in characters.enumerated() {
+            switch character {
+            case "\\":
+                let next = index + 1 < characters.count ? characters[index + 1] : nil
+                result += next == "n" || next == "t" || next == "\\" ? "\\\\" : "\\"
+            case "\t": result += "\\t"
+            case _ where character.isNewline: result += "\\n"
+            default: result.append(character)
+            }
+        }
+        return result
+    }
+
+    public static func unescape(_ value: String) -> String {
         var result = ""
         var iterator = value.makeIterator()
         while let character = iterator.next() {

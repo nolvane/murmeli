@@ -101,6 +101,23 @@ enum PreviewRenderer {
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
 
+        // The dictionary pane empty and with a long dictionary: the empty state, and lists that scroll
+        // inside the pane instead of growing it.
+        let longDictionary = (1...200).map { "Begriff \($0)" }.joined(separator: "\n") + "\n"
+            + (1...40).map { "wort \($0) -> Wort \($0)" }.joined(separator: "\n") + "\n"
+        for (name, text) in [("settings-dictionary-empty", ""), ("settings-dictionary-long", longDictionary)] {
+            let url = dictionaryURL.deletingLastPathComponent().appendingPathComponent("\(name).txt")
+            try? text.write(to: url, atomically: true, encoding: .utf8)
+            let view = DictionaryPane(engine: engine, dictionaryStore: DictionaryStore(fileURL: url))
+                .background(Color(nsColor: .windowBackgroundColor))
+            render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
+        let editor = DictionaryEditor(target: .rule(DictionaryReplacement(pattern: "neuer Absatz", replacement: "\n\n")),
+                                      save: { _, _ in nil })
+            .background(Color(nsColor: .windowBackgroundColor))
+        render(editor, size: NSHostingView(rootView: editor).fittingSize,
+               to: folder.appendingPathComponent("dictionary-editor.png"))
+
         print("Wrote previews to \(folder.path)")
         return 0
     }

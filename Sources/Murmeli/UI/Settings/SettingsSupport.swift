@@ -2,6 +2,9 @@ import SwiftUI
 
 /// A settings pane: a grouped form as tall as its content, so the window fits each pane.
 struct SettingsPane<Content: View>: View {
+    /// A pane with lists that scroll inside it keeps scrolling on: a pane that turns it off turns it
+    /// off for every scroll view it contains (`scrollDisabled`).
+    var innerScrolling = false
     @ViewBuilder let content: Content
 
     static var width: CGFloat { 540 }
@@ -11,7 +14,7 @@ struct SettingsPane<Content: View>: View {
             content
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
+        .scrollDisabled(!innerScrolling)
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
     }
