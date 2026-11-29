@@ -1001,6 +1001,34 @@
         }
       }
     },
+    "Copied. Press ⌘V to paste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert. Drücke ⌘V zum Einfügen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié. Appuyez sur ⌘V pour coller"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiato. Premi ⌘V per incollare"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado. Pulsa ⌘V para pegar"
+          }
+        }
+      }
+    },
     "Copied. Press ⌘V to paste (allow Accessibility to paste automatically)": {
       "localizations": {
         "de": {

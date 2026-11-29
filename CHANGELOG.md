@@ -11,7 +11,8 @@ All notable changes to Murmeli are listed here. The format follows
 ### Added
 - Dictation from the menu bar: hold a shortcut (right ⌥ by default) while you speak, or press a second
   one (⌥⇧Space) to start and stop hands-free. The text is pasted where your cursor is, and your
-  clipboard is put back afterwards, except a password copied from a password manager.
+  clipboard is put back afterwards, except a password copied from a password manager. Without a
+  text field the text stays on the clipboard.
 - Locking the screen or switching to another user cancels a dictation.
 - Speech recognition on your Mac's Neural Engine with Parakeet, in 25 European languages detected
   automatically. Audio stays in memory and is never sent anywhere.

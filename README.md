@@ -85,7 +85,9 @@ On first launch Murmeli:
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
 your previous clipboard contents back afterwards, except a password copied from a password manager,
-which it leaves cleared.
+which it leaves cleared. If no text field has the focus, the text stays on the clipboard so you can
+paste it with ⌘V (some apps, such as Chrome, don't always say which field has the focus; there the
+text is pasted and stays on the clipboard too).
 
 Both shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn).
@@ -131,7 +133,7 @@ The settings window has six panes: General, Dictation, Languages, Dictionary, Hi
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
 | Show live text while speaking | The preview above the pill |
 | Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word (in apps that expose their text) |
-| Restore the clipboard after pasting | Puts your previous clipboard contents back |
+| Restore the clipboard after pasting | Puts your previous clipboard contents back when a text field took the text |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
 | Languages you speak | Keeps the speech model to their alphabet. Empty means any language. First set from the languages of macOS |

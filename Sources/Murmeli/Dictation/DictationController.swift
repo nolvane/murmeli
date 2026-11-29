@@ -234,6 +234,8 @@ final class DictationController: ObservableObject {
         switch inserter.insert(text, smartSpacing: settings.smartSpacing, restoreClipboard: settings.restoreClipboard) {
         case .pasted:
             overlay.showDone()
+        case .pastedAndKept:
+            overlay.showMessage(String(localized: "Copied. Press ⌘V to paste"), symbol: "doc.on.clipboard", duration: 2.5)
         case .copiedOnly:
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste (allow Accessibility to paste automatically)"),
                                 symbol: "doc.on.clipboard", duration: 4)
