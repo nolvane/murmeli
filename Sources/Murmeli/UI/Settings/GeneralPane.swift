@@ -12,9 +12,7 @@ struct GeneralPane: View {
 
     var body: some View {
         SettingsPane {
-            if !permissions.allGranted {
-                permissionsSection
-            }
+            permissionsSection
 
             Section {
                 Toggle("Remove filler words and self-corrections", isOn: $settings.removeDisfluencies)
