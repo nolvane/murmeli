@@ -159,3 +159,12 @@ the resolved path, so comments, blank lines, line endings and lines written by h
 symlinked file stays linked. Regenerating the file from the parsed dictionary would lose all that.
 A read-only file is left alone and reported. The pane reloads the file when it appears and when the
 settings window becomes key, because the folder watcher misses editors that save in place.
+
+## D-19: The settings window follows you to the current desktop
+Murmeli is a menu bar app without a Dock icon or ⌘-Tab entry, so a window left on another desktop
+looks closed. Allowing Accessibility activates System Settings, and macOS switches to the desktop
+where System Settings has a window. The settings window therefore moves to the active desktop when
+shown (`.moveToActiveSpace`), comes to the front even when macOS declines to activate the app, and is
+shown again once Accessibility is granted, but only while it is still open. The permissions section
+stays in Settings → General with "Allowed" once granted, so you can see that it worked. A full-screen
+System Settings is a limit: the window cannot join that desktop and shows on the normal one.

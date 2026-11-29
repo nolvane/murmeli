@@ -73,7 +73,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
 
         // Event monitors installed before Accessibility was granted stay deaf; add them again.
-        permissions.onAccessibilityGranted = { [unowned self] in hotkeys.reinstallMonitors() }
+        // D-19: allowing it in System Settings can leave the settings window on another desktop; bring it
+        // back while it is still open (a window the user closed stays closed).
+        permissions.onAccessibilityGranted = { [unowned self] in
+            hotkeys.reinstallMonitors()
+            if settingsWindow.window?.isVisible == true { settingsWindow.show() }
+        }
 
         Task { await engine.prepare() }
 

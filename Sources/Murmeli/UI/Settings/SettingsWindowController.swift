@@ -55,6 +55,8 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
         if let pane { select(pane) }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        // macOS may decline to activate a background app; the window should still come to the front.
+        if !NSApp.isActive { window?.orderFrontRegardless() }
         container?.refit()
         if opening { window?.center() }
     }
@@ -76,6 +78,8 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
             styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.contentView = container.view
         window.isReleasedWhenClosed = false
+        // D-19: showing the window brings it to the desktop you are on instead of switching to its old one.
+        window.collectionBehavior.insert(.moveToActiveSpace)
 
         let toolbar = NSToolbar(identifier: "MurmeliSettings")
         toolbar.delegate = self
