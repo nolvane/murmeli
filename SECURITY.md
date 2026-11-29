@@ -7,7 +7,8 @@ Do not open a public issue for security problems.
 ## What Murmeli does with your data
 
 - Audio is recorded only while a dictation runs, kept in memory, and transcribed on your Mac.
-  It is never written to disk or sent anywhere.
+  It is never written to disk or sent anywhere. Locking the screen or switching to another user
+  cancels a dictation.
 - The only network requests download the speech models from Hugging Face on first use and, in
   releases, check GitHub for updates: once a day if you allow it, or when you choose Check for
   updates…. GitHub sees your IP address and the version you use. Updates are installed only when

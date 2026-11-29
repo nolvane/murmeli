@@ -36,6 +36,7 @@ final class DictationController: ObservableObject {
     private var previewTimer: Timer?
     private var previewInFlight = false
     private var session = 0
+    private var lockObservers: [NSObjectProtocol] = []
 
     /// Holds shorter than this are treated as accidental taps.
     private let minimumDuration: TimeInterval = 0.3
@@ -61,6 +62,36 @@ final class DictationController: ObservableObject {
             MainActor.assumeIsolated { self?.finish() }
         }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
+        observeScreenLock()
+    }
+
+    /// Locking the screen or switching to another user cancels a dictation: the microphone stops
+    /// and nothing is pasted into whatever has the focus afterwards.
+    private func observeScreenLock() {
+        let cancel: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.cancelForScreenLock() }
+        }
+        lockObservers = [
+            NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main, using: cancel),
+            DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main, using: cancel),
+        ]
+    }
+
+    private func cancelForScreenLock() {
+        switch phase {
+        case .idle:
+            return
+        case .recording:
+            cancel(silently: true)
+        case .transcribing:
+            // The running transcription sees the new session and drops its text.
+            session += 1
+            phase = .idle
+            overlay.hide()
+        }
+        Log.app.info("Dictation cancelled: the screen was locked or another user took over")
     }
 
     var isRecording: Bool {
@@ -164,6 +195,7 @@ final class DictationController: ObservableObject {
                 deliver(text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
+                guard currentSession == session else { return }
                 overlay.showMessage(String(localized: "Transcription failed"), symbol: "exclamationmark.triangle")
             }
             if currentSession == session { phase = .idle }
