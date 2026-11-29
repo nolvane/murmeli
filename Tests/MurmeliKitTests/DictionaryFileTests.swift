@@ -104,11 +104,13 @@ struct DictionaryFileTests {
         let rules = [
             DictionaryReplacement(pattern: "neuer Absatz", replacement: "\n\n"),
             DictionaryReplacement(pattern: "tab", replacement: "\t"),
-            DictionaryReplacement(pattern: "backslash", replacement: "a\\b"),
+            DictionaryReplacement(pattern: "path", replacement: "C:\\Users"),
+            DictionaryReplacement(pattern: "literal", replacement: "x\\n and y\\\\"),
             DictionaryReplacement(pattern: "weg", replacement: ""),
         ]
         for rule in rules { try file.add(.replacement(rule)) }
-        #expect(file.text == "neuer Absatz -> \\n\\n\ntab -> \\t\nbackslash -> a\\\\b\nweg ->\n")
+        #expect(file.text == "neuer Absatz -> \\n\\n\ntab -> \\t\npath -> C:\\Users\n"
+            + "literal -> x\\\\n and y\\\\\\\nweg ->\n")
         #expect(file.dictionary.replacements == rules)
     }
 

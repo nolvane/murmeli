@@ -16,7 +16,7 @@ struct DictionaryPane: View {
     private var rules: [DictionaryReplacement] { dictionaryStore.dictionary.replacements }
 
     var body: some View {
-        SettingsPane {
+        SettingsPane(innerScrolling: true) {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     List(selection: $selectedTerm) {

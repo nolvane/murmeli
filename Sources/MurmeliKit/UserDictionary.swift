@@ -95,12 +95,16 @@ public struct UserDictionary: Equatable, Sendable {
         return .term(line)
     }
 
-    /// The right side of a rule as the file writes it: the inverse of `unescape`.
+    /// The right side of a rule as the file writes it: the inverse of `unescape`. A backslash is only
+    /// doubled where `unescape` would read it as an escape, so `C:\\path` stays as written.
     public static func escape(_ value: String) -> String {
         var result = ""
-        for character in value {
+        let characters = Array(value)
+        for (index, character) in characters.enumerated() {
             switch character {
-            case "\\": result += "\\\\"
+            case "\\":
+                let next = index + 1 < characters.count ? characters[index + 1] : nil
+                result += next == "n" || next == "t" || next == "\\" ? "\\\\" : "\\"
             case "\t": result += "\\t"
             case _ where character.isNewline: result += "\\n"
             default: result.append(character)
