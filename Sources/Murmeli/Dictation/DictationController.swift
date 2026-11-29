@@ -195,6 +195,7 @@ final class DictationController: ObservableObject {
                 deliver(text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
+                guard currentSession == session else { return }
                 overlay.showMessage(String(localized: "Transcription failed"), symbol: "exclamationmark.triangle")
             }
             if currentSession == session { phase = .idle }
