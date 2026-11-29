@@ -89,6 +89,8 @@ notarize() {
   xcrun stapler staple "$file"
 }
 
+scripts/check-build-paths.sh build/Murmeli.app/Contents/MacOS/Murmeli
+
 if [ "$test_build" = 0 ]; then
   echo "==> Notarizing the app"
   notarize build/Murmeli.app
