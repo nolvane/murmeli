@@ -329,34 +329,6 @@
         }
       }
     },
-    "A text file with one entry per line. A plain word (Kubernetes) is listened for and spelled exactly that way. A rule like “chat gpt -> ChatGPT” replaces text. Changes apply as soon as you save.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Textdatei mit einem Eintrag pro Zeile. Auf ein einzelnes Wort (Kubernetes) wird besonders geachtet, und es wird genau so geschrieben. Eine Regel wie „chat gpt -> ChatGPT“ ersetzt Text. Änderungen gelten, sobald du speicherst."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un fichier texte avec une entrée par ligne. Un mot seul (Kubernetes) est repéré et écrit exactement ainsi. Une règle comme « chat gpt -> ChatGPT » remplace du texte. Les modifications s'appliquent dès l'enregistrement."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un file di testo con una voce per riga. Una parola singola (Kubernetes) viene riconosciuta e scritta esattamente così. Una regola come «chat gpt -> ChatGPT» sostituisce il testo. Le modifiche valgono appena salvi."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un archivo de texto con una entrada por línea. Una palabra sola (Kubernetes) se reconoce y se escribe exactamente así. Una regla como «chat gpt -> ChatGPT» sustituye texto. Los cambios se aplican en cuanto guardas."
-          }
-        }
-      }
-    },
     "About": {
       "localizations": {
         "de": {
@@ -413,6 +385,62 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        }
+      }
+    },
+    "Add a replacement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersetzung hinzufügen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un remplacement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi una sostituzione"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un reemplazo"
+          }
+        }
+      }
+    },
     "Add a space when continuing a sentence": {
       "localizations": {
         "de": {
@@ -437,6 +465,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadir un espacio al continuar una frase"
+          }
+        }
+      }
+    },
+    "Add a word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wort hinzufügen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un mot"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi una parola"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una palabra"
           }
         }
       }
@@ -749,6 +805,34 @@
         }
       }
     },
+    "Applied to the text after you speak, as whole words. Write \\n for a line break and \\t for a tab.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird nach dem Sprechen auf den Text angewendet, nur auf ganze Wörter. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appliqué au texte après la dictée, sur des mots entiers. Écrivez \\n pour un saut de ligne et \\t pour une tabulation."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applicato al testo dopo che hai parlato, solo a parole intere. Scrivi \\n per andare a capo e \\t per una tabulazione."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplica al texto después de hablar, solo a palabras completas. Escribe \\n para un salto de línea y \\t para un tabulador."
+          }
+        }
+      }
+    },
     "Audio never leaves your Mac. After allowing Accessibility, Murmeli picks it up within a few seconds.": {
       "localizations": {
         "de": {
@@ -773,6 +857,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "El audio nunca sale de tu Mac. Después de permitir Accesibilidad, Murmeli lo detecta en unos segundos."
+          }
+        }
+      }
+    },
+    "becomes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wird zu"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "devient"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diventa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "se convierte en"
           }
         }
       }
@@ -805,6 +917,34 @@
         }
       }
     },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
     "Cancelled": {
       "localizations": {
         "de": {
@@ -829,6 +969,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelado"
+          }
+        }
+      }
+    },
+    "Change a replacement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersetzung ändern"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier un remplacement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica una sostituzione"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar un reemplazo"
+          }
+        }
+      }
+    },
+    "Change a word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wort ändern"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier un mot"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica una parola"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar una palabra"
           }
         }
       }
@@ -1113,6 +1309,34 @@
         }
       }
     },
+    "Could not change the dictionary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörterbuch konnte nicht geändert werden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de modifier le dictionnaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile modificare il dizionario"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cambiar el diccionario"
+          }
+        }
+      }
+    },
     "Could not change this: %@": {
       "localizations": {
         "de": {
@@ -1365,6 +1589,34 @@
         }
       }
     },
+    "Dictionary file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörterbuch-Datei"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier du dictionnaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File del dizionario"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo del diccionario"
+          }
+        }
+      }
+    },
     "Don't keep": {
       "localizations": {
         "de": {
@@ -1421,6 +1673,62 @@
         }
       }
     },
+    "Edit…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten …"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar…"
+          }
+        }
+      }
+    },
+    "Enter a word or phrase.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib ein Wort oder eine Wortgruppe ein."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez un mot ou une expression."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserisci una parola o una frase."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe una palabra o una frase."
+          }
+        }
+      }
+    },
     "Esc cancels while you dictate. Single modifier keys such as right ⌥ or fn need Accessibility access. If fn opens the emoji picker, change what the 🌐 key does in System Settings > Keyboard.": {
       "localizations": {
         "de": {
@@ -1473,6 +1781,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esc para cancelar, ⌫ para desactivar"
+          }
+        }
+      }
+    },
+    "Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles oben wird in einer einfachen Textdatei gespeichert, die jeder Texteditor öffnen kann. Was du dort sicherst, gilt sofort."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ce qui précède est enregistré dans un simple fichier texte que n'importe quel éditeur de texte peut ouvrir. Les modifications que vous y enregistrez s'appliquent aussitôt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto quanto sopra è salvato in un semplice file di testo che qualsiasi editor di testo può aprire. Le modifiche che salvi lì valgono subito."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo anterior se guarda en un archivo de texto sencillo que cualquier editor de texto puede abrir. Los cambios que guardes ahí se aplican al instante."
           }
         }
       }
@@ -1701,6 +2037,34 @@
         }
       }
     },
+    "It can't start with # or contain -> or →.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es darf nicht mit # beginnen und kein -> oder → enthalten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le texte ne peut pas commencer par # ni contenir -> ou →."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non può iniziare con # né contenere -> o →."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No puede empezar por # ni contener -> o →."
+          }
+        }
+      }
+    },
     "Keep dictations": {
       "localizations": {
         "de": {
@@ -1841,6 +2205,34 @@
         }
       }
     },
+    "Leave it empty to remove the words. Write \\n for a line break and \\t for a tab.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer lassen, um die Wörter zu entfernen. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laissez vide pour supprimer les mots. Écrivez \\n pour un saut de ligne et \\t pour une tabulation."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lascia vuoto per rimuovere le parole. Scrivi \\n per andare a capo e \\t per una tabulazione."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjalo vacío para quitar las palabras. Escribe \\n para un salto de línea y \\t para un tabulador."
+          }
+        }
+      }
+    },
     "Left %@": {
       "localizations": {
         "de": {
@@ -1865,6 +2257,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ izquierdo"
+          }
+        }
+      }
+    },
+    "Line break": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilenumbruch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saut de ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A capo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salto de línea"
           }
         }
       }
@@ -2037,6 +2457,34 @@
         }
       }
     },
+    "Murmeli listens for these and spells them exactly as written. Double-click an entry to change it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli achtet auf diese Wörter und schreibt sie genau so. Doppelklicke auf einen Eintrag, um ihn zu ändern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli est attentif à ces mots et les écrit exactement ainsi. Double-cliquez sur une entrée pour la modifier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli presta attenzione a queste parole e le scrive esattamente così. Fai doppio clic su una voce per modificarla."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli presta atención a estas palabras y las escribe exactamente así. Haz doble clic en una entrada para cambiarla."
+          }
+        }
+      }
+    },
     "Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so you pick one German spelling for both.": {
       "localizations": {
         "de": {
@@ -2121,6 +2569,62 @@
         }
       }
     },
+    "No replacements yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Ersetzungen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun remplacement pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna sostituzione"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay reemplazos"
+          }
+        }
+      }
+    },
+    "No words yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Wörter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun mot pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna parola"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay palabras"
+          }
+        }
+      }
+    },
     "Nothing to write": {
       "localizations": {
         "de": {
@@ -2173,6 +2677,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desactivado"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
           }
         }
       }
@@ -2775,6 +3307,34 @@
         }
       }
     },
+    "removes the words": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entfernt die Wörter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "supprime les mots"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rimuove le parole"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quita las palabras"
+          }
+        }
+      }
+    },
     "Replacements": {
       "localizations": {
         "de": {
@@ -3079,6 +3639,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Igual que macOS"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar"
           }
         }
       }
@@ -3727,6 +4315,118 @@
         }
       }
     },
+    "Tab": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabulator"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabulation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabulazione"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabulador"
+          }
+        }
+      }
+    },
+    "The dictionary file changed in the meantime. Try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wörterbuch-Datei wurde inzwischen geändert. Versuch es nochmals."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier du dictionnaire a été modifié entre-temps. Réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file del dizionario è cambiato nel frattempo. Riprova."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo del diccionario cambió mientras tanto. Vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "The dictionary file could not be saved: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wörterbuch-Datei konnte nicht gesichert werden: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d'enregistrer le fichier du dictionnaire : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile salvare il file del dizionario: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar el archivo del diccionario: %@"
+          }
+        }
+      }
+    },
+    "The dictionary file is read-only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wörterbuch-Datei ist schreibgeschützt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier du dictionnaire est en lecture seule."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file del dizionario è di sola lettura."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo del diccionario es de solo lectura."
+          }
+        }
+      }
+    },
     "The history is off": {
       "localizations": {
         "de": {
@@ -3891,6 +4591,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las estadísticas están en el menú de la barra de menús. El tiempo ahorrado compara el dictado con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
+          }
+        }
+      }
+    },
+    "There is already a replacement for this.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dafür gibt es schon eine Ersetzung."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il existe déjà un remplacement pour ce texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esiste già una sostituzione per questo testo."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay un reemplazo para esto."
+          }
+        }
+      }
+    },
+    "This word is already in the dictionary.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Wort ist schon im Wörterbuch."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce mot figure déjà dans le dictionnaire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa parola è già nel dizionario."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta palabra ya está en el diccionario."
           }
         }
       }
@@ -4315,6 +5071,34 @@
         }
       }
     },
+    "When the model writes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn das Modell schreibt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand le modèle écrit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando il modello scrive"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando el modelo escribe"
+          }
+        }
+      }
+    },
     "Word boost": {
       "localizations": {
         "de": {
@@ -4339,6 +5123,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refuerzo de palabras"
+          }
+        }
+      }
+    },
+    "Word or name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wort oder Name"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot ou nom"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola o nome"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabra o nombre"
           }
         }
       }
@@ -4451,6 +5263,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "palabras por minuto"
+          }
+        }
+      }
+    },
+    "Write instead": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stattdessen schreiben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrire à la place"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi invece"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir en su lugar"
           }
         }
       }

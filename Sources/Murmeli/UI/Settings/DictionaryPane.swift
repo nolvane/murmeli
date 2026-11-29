@@ -1,15 +1,77 @@
+import AppKit
+import MurmeliKit
 import SwiftUI
 
-/// Your words, names and replacement rules.
+/// Your words, names and replacement rules, edited here or in the text file (D-18).
 struct DictionaryPane: View {
     @ObservedObject var engine: TranscriptionEngine
     @ObservedObject var dictionaryStore: DictionaryStore
 
+    @State private var selectedTerm: Int?
+    @State private var selectedRule: Int?
+    @State private var editing: DictionaryEditor.Target?
+    @State private var failure: String?
+
+    private var terms: [String] { dictionaryStore.dictionary.terms }
+    private var rules: [DictionaryReplacement] { dictionaryStore.dictionary.replacements }
+
     var body: some View {
         SettingsPane {
             Section {
-                LabeledContent("Words and names", value: "\(dictionaryStore.dictionary.terms.count)")
-                LabeledContent("Replacements", value: "\(dictionaryStore.dictionary.replacements.count)")
+                VStack(alignment: .leading, spacing: 6) {
+                    List(selection: $selectedTerm) {
+                        ForEach(Array(terms.enumerated()), id: \.offset) { index, term in
+                            Text(term).tag(index)
+                        }
+                    }
+                    .dictionaryList(isEmpty: terms.isEmpty, emptyText: "No words yet")
+                    .contextMenu(forSelectionType: Int.self) { selection in
+                        if let index = selection.first, terms.indices.contains(index) {
+                            Button("Edit…") { editing = .term(terms[index]) }
+                            Button("Remove") { remove(.term(terms[index])) }
+                        }
+                    } primaryAction: { selection in
+                        if let index = selection.first, terms.indices.contains(index) { editing = .term(terms[index]) }
+                    }
+                    .onDeleteCommand { removeSelectedTerm() }
+                    AddRemoveButtons(canRemove: selectedTerm != nil,
+                                     add: { editing = .newTerm }, remove: removeSelectedTerm)
+                }
+            } header: {
+                SectionHeader(title: "Words and names", count: terms.count)
+            } footer: {
+                Text("Murmeli listens for these and spells them exactly as written. Double-click an entry to change it.")
+                    .settingsFootnote()
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    List(selection: $selectedRule) {
+                        ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
+                            ReplacementRow(rule: rule).tag(index)
+                        }
+                    }
+                    .dictionaryList(isEmpty: rules.isEmpty, emptyText: "No replacements yet")
+                    .contextMenu(forSelectionType: Int.self) { selection in
+                        if let index = selection.first, rules.indices.contains(index) {
+                            Button("Edit…") { editing = .rule(rules[index]) }
+                            Button("Remove") { remove(.replacement(rules[index])) }
+                        }
+                    } primaryAction: { selection in
+                        if let index = selection.first, rules.indices.contains(index) { editing = .rule(rules[index]) }
+                    }
+                    .onDeleteCommand { removeSelectedRule() }
+                    AddRemoveButtons(canRemove: selectedRule != nil,
+                                     add: { editing = .newRule }, remove: removeSelectedRule)
+                }
+            } header: {
+                SectionHeader(title: "Replacements", count: rules.count)
+            } footer: {
+                Text("Applied to the text after you speak, as whole words. Write \\n for a line break and \\t for a tab.")
+                    .settingsFootnote()
+            }
+
+            Section {
                 LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
                 HStack {
                     Button("Open dictionary") { dictionaryStore.open() }
@@ -17,11 +79,78 @@ struct DictionaryPane: View {
                     Spacer()
                 }
             } header: {
-                Text("Dictionary")
+                Text("Dictionary file")
             } footer: {
-                Text("A text file with one entry per line. A plain word (Kubernetes) is listened for and spelled exactly that way. A rule like \u{201C}chat gpt -> ChatGPT\u{201D} replaces text. Changes apply as soon as you save.")
+                Text("Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away.")
                     .settingsFootnote()
             }
+        }
+        // The folder watcher misses editors that save in place: look again when coming back.
+        .onAppear { dictionaryStore.reload() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            dictionaryStore.reload()
+        }
+        .onChange(of: dictionaryStore.dictionary) {
+            selectedTerm = nil
+            selectedRule = nil
+        }
+        .sheet(item: $editing) { target in
+            DictionaryEditor(target: target) { old, new in
+                do {
+                    if let old {
+                        try dictionaryStore.replace(old, with: new)
+                    } else {
+                        try dictionaryStore.add(new)
+                    }
+                    return nil
+                } catch {
+                    return Self.message(for: error)
+                }
+            }
+        }
+        .alert(String(localized: "Could not change the dictionary"), isPresented: Binding(
+            get: { failure != nil }, set: { if !$0 { failure = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(failure ?? "")
+        }
+    }
+
+    private func removeSelectedTerm() {
+        guard let index = selectedTerm, terms.indices.contains(index) else { return }
+        remove(.term(terms[index]))
+    }
+
+    private func removeSelectedRule() {
+        guard let index = selectedRule, rules.indices.contains(index) else { return }
+        remove(.replacement(rules[index]))
+    }
+
+    private func remove(_ entry: DictionaryEntry) {
+        do {
+            try dictionaryStore.remove(entry)
+        } catch {
+            failure = Self.message(for: error)
+        }
+    }
+
+    static func message(for error: Error) -> String {
+        switch error {
+        case DictionaryFile.EditError.empty:
+            return String(localized: "Enter a word or phrase.")
+        case DictionaryFile.EditError.invalidCharacters:
+            return String(localized: "It can't start with # or contain -> or →.")
+        case DictionaryFile.EditError.duplicateTerm:
+            return String(localized: "This word is already in the dictionary.")
+        case DictionaryFile.EditError.duplicateRule:
+            return String(localized: "There is already a replacement for this.")
+        case DictionaryFile.EditError.notFound:
+            return String(localized: "The dictionary file changed in the meantime. Try again.")
+        case DictionaryStore.EditFailure.notWritable:
+            return String(localized: "The dictionary file is read-only.")
+        default:
+            return String(localized: "The dictionary file could not be saved: \(error.localizedDescription)")
         }
     }
 
@@ -31,6 +160,184 @@ struct DictionaryPane: View {
         case .loading: return String(localized: "Preparing…")
         case .active(let count): return String(localized: "On for \(count) words")
         case .failed: return String(localized: "Unavailable, replacements still work")
+        }
+    }
+}
+
+private struct SectionHeader: View {
+    let title: LocalizedStringKey
+    let count: Int
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(count, format: .number).foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct ReplacementRow: View {
+    let rule: DictionaryReplacement
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(rule.pattern)
+            Image(systemName: "arrow.right")
+                .imageScale(.small)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(Text("becomes"))
+            if rule.replacement.isEmpty {
+                Text("removes the words").foregroundStyle(.secondary)
+            } else if rule.isCommand {
+                // Line breaks and tabs as symbols: ↵ for each line break, ⇥ for each tab.
+                Text(rule.replacement.map { $0 == "\t" ? "⇥" : "↵" }.joined())
+                    .accessibilityLabel(Text(rule.replacement.contains("\t") ? "Tab" : "Line break"))
+            } else {
+                Text(UserDictionary.escape(rule.replacement))
+            }
+        }
+        .lineLimit(1)
+    }
+}
+
+private struct AddRemoveButtons: View {
+    let canRemove: Bool
+    let add: () -> Void
+    let remove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button(action: add) { Image(systemName: "plus").frame(width: 16, height: 16) }
+                .accessibilityLabel(Text("Add"))
+            Button(action: remove) { Image(systemName: "minus").frame(width: 16, height: 16) }
+                .accessibilityLabel(Text("Remove"))
+                .disabled(!canRemove)
+            Spacer()
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+private extension View {
+    /// A bordered list of fixed height that scrolls inside the pane, so a long dictionary never grows
+    /// the settings window past the screen.
+    func dictionaryList(isEmpty: Bool, emptyText: LocalizedStringKey) -> some View {
+        listStyle(.bordered(alternatesRowBackgrounds: true))
+            .frame(height: 120)
+            .overlay {
+                if isEmpty {
+                    Text(emptyText).foregroundStyle(.secondary)
+                }
+            }
+    }
+}
+
+/// The sheet that adds or changes a word or a replacement rule.
+struct DictionaryEditor: View {
+    enum Target: Identifiable {
+        case newTerm
+        case newRule
+        case term(String)
+        case rule(DictionaryReplacement)
+
+        var id: String {
+            switch self {
+            case .newTerm: return "new-term"
+            case .newRule: return "new-rule"
+            case .term(let term): return "term-\(term)"
+            case .rule(let rule): return "rule-\(rule.pattern)-\(rule.replacement)"
+            }
+        }
+
+        var isRule: Bool {
+            switch self {
+            case .newRule, .rule: return true
+            case .newTerm, .term: return false
+            }
+        }
+
+        var existing: DictionaryEntry? {
+            switch self {
+            case .newTerm, .newRule: return nil
+            case .term(let term): return .term(term)
+            case .rule(let rule): return .replacement(rule)
+            }
+        }
+    }
+
+    let target: Target
+    /// Saves the change and returns nil, or the reason it failed.
+    let save: (_ old: DictionaryEntry?, _ new: DictionaryEntry) -> String?
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var left = ""
+    @State private var right = ""
+    @State private var error: String?
+
+    private var title: LocalizedStringKey {
+        switch target {
+        case .newTerm: return "Add a word"
+        case .term: return "Change a word"
+        case .newRule: return "Add a replacement"
+        case .rule: return "Change a replacement"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title).font(.headline)
+            Form {
+                if target.isRule {
+                    TextField("When the model writes", text: $left, prompt: Text(verbatim: "chat gpt"))
+                    TextField("Write instead", text: $right, prompt: Text(verbatim: "ChatGPT"))
+                } else {
+                    TextField("Word or name", text: $left, prompt: Text(verbatim: "Zürichsee"))
+                }
+            }
+            .formStyle(.columns)
+            if target.isRule {
+                Text("Leave it empty to remove the words. Write \\n for a line break and \\t for a tab.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let error {
+                Text(error)
+                    .font(.callout)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(target.existing == nil ? "Add" : "Save") { submit() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(left.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+        .onAppear {
+            switch target {
+            case .term(let term): left = term
+            case .rule(let rule):
+                left = rule.pattern
+                right = UserDictionary.escape(rule.replacement)
+            case .newTerm, .newRule: break
+            }
+        }
+    }
+
+    private func submit() {
+        let entry: DictionaryEntry = target.isRule
+            ? .replacement(DictionaryReplacement(pattern: left, replacement: UserDictionary.unescape(right)))
+            : .term(left)
+        if let failure = save(target.existing, entry) {
+            error = failure
+        } else {
+            dismiss()
         }
     }
 }

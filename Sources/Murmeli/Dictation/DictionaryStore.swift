@@ -29,6 +29,43 @@ final class DictionaryStore: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([fileURL])
     }
 
+    enum EditFailure: Error {
+        /// The file is read-only.
+        case notWritable
+    }
+
+    /// Adds, changes or removes one entry of the file (D-18). The file is read right before, so
+    /// changes made meanwhile in a text editor stay, and reloaded right after, also when it failed.
+    func add(_ entry: DictionaryEntry) throws {
+        try edit { try $0.add(entry) }
+    }
+
+    func replace(_ old: DictionaryEntry, with new: DictionaryEntry) throws {
+        try edit { try $0.replace(old, with: new) }
+    }
+
+    func remove(_ entry: DictionaryEntry) throws {
+        try edit { try $0.remove(entry) }
+    }
+
+    private func edit(_ change: (inout DictionaryFile) throws -> Void) throws {
+        createIfMissing()
+        defer { reloadNow() }
+        // Through a symlink to the file it points to, so a linked (synced) file stays linked.
+        let target = fileURL.resolvingSymlinksInPath()
+        var file = DictionaryFile(text: try String(contentsOf: target, encoding: .utf8))
+        try change(&file)
+        // An atomic write would replace a read-only file, so ask first.
+        guard FileManager.default.isWritableFile(atPath: target.path) else { throw EditFailure.notWritable }
+        try file.text.write(to: target, atomically: true, encoding: .utf8)
+    }
+
+    /// Reloads even when the file's date looks unchanged.
+    func reloadNow() {
+        lastModified = nil
+        reload()
+    }
+
     func reload() {
         let modified = (try? fileURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         guard modified == nil || modified != lastModified else { return }

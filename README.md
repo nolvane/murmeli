@@ -96,8 +96,11 @@ If you use fn and it opens the emoji picker, set System Settings → Keyboard �
 
 ## Dictionary
 
-Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Open it from the menu bar
-(Open dictionary…) and edit it with any text editor. Changes apply as soon as you save.
+Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Add, change and remove
+words and replacements in Settings → Dictionary, or open the file from the menu bar (Open
+dictionary…) and edit it with any text editor; changes apply as soon as you save. Both edit the same
+file, and an edit in Settings leaves your comments and the order of your lines alone, so the file is
+also what you back up or copy to another Mac.
 
 ```text
 # Words and names you use often. Murmeli listens for them and spells them as written:
@@ -139,6 +142,7 @@ The settings window has six panes: General, Dictation, Languages, Dictionary, Hi
 | Languages you speak | Keeps the speech model to their alphabet. Empty means any language. First set from the languages of macOS |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. Swiss on a Mac set to Switzerland |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
+| Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |

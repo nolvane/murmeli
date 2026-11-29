@@ -1,0 +1,169 @@
+import Foundation
+
+/// One entry of the dictionary file: a word to listen for, or a replacement rule.
+public enum DictionaryEntry: Hashable, Sendable {
+    case term(String)
+    case replacement(DictionaryReplacement)
+}
+
+/// The text of the dictionary file, edited line by line (D-18).
+///
+/// Adding appends a line; changing or removing an entry touches only its line. Comments, blank
+/// lines, line endings and everything else written in a text editor stay as they are.
+public struct DictionaryFile: Equatable, Sendable {
+
+    /// A line without its line ending, and the ending it had ("" for a last line without one).
+    public struct Line: Equatable, Sendable {
+        public var content: String
+        public var ending: String
+    }
+
+    public enum EditError: Error, Equatable, Sendable {
+        /// No word, or no left side of a rule.
+        case empty
+        /// Starts with `#` or holds `->`, `→` or a line break, which the file would read differently.
+        case invalidCharacters
+        /// The word is already in the dictionary (ignoring case).
+        case duplicateTerm
+        /// There is already a rule for this left side (ignoring case).
+        case duplicateRule
+        /// The entry is no longer in the file, for example after an edit in a text editor.
+        case notFound
+    }
+
+    public private(set) var lines: [Line]
+
+    public init(text: String) {
+        lines = Self.splitLines(text)
+    }
+
+    public var text: String {
+        lines.map { $0.content + $0.ending }.joined()
+    }
+
+    public var dictionary: UserDictionary {
+        UserDictionary.parse(text)
+    }
+
+    public mutating func add(_ entry: DictionaryEntry) throws {
+        let entry = try validated(entry, replacing: nil)
+        let ending = lines.first { !$0.ending.isEmpty }?.ending ?? "\n"
+        if let last = lines.indices.last, lines[last].ending.isEmpty {
+            lines[last].ending = ending
+        }
+        lines.append(Line(content: Self.line(for: entry), ending: ending))
+    }
+
+    /// Changes the first line holding `old`. Later spellings of the same word, which the dictionary
+    /// ignores, go too, so they don't take its place.
+    public mutating func replace(_ old: DictionaryEntry, with new: DictionaryEntry) throws {
+        let found = indices(of: old)
+        guard let first = found.first else { throw EditError.notFound }
+        let new = try validated(new, replacing: old)
+        lines[first].content = Self.line(for: new)
+        for index in found.dropFirst().reversed() { lines.remove(at: index) }
+    }
+
+    /// Removes the line holding `entry`, and for a word every other spelling of it.
+    public mutating func remove(_ entry: DictionaryEntry) throws {
+        let found = indices(of: entry)
+        guard !found.isEmpty else { throw EditError.notFound }
+        for index in found.reversed() { lines.remove(at: index) }
+    }
+
+    // MARK: - Lines
+
+    /// Splits at every kind of line break the dictionary parser splits at, keeping each ending.
+    static func splitLines(_ text: String) -> [Line] {
+        var lines: [Line] = []
+        var content = String.UnicodeScalarView()
+        let scalars = Array(text.unicodeScalars)
+        var index = 0
+        while index < scalars.count {
+            let scalar = scalars[index]
+            if CharacterSet.newlines.contains(scalar) {
+                var ending = String(scalar)
+                if scalar == "\r", index + 1 < scalars.count, scalars[index + 1] == "\n" {
+                    ending = "\r\n"
+                    index += 1
+                }
+                lines.append(Line(content: String(content), ending: ending))
+                content = String.UnicodeScalarView()
+            } else {
+                content.append(scalar)
+            }
+            index += 1
+        }
+        if !content.isEmpty {
+            lines.append(Line(content: String(content), ending: ""))
+        }
+        return lines
+    }
+
+    static func line(for entry: DictionaryEntry) -> String {
+        switch entry {
+        case .term(let term):
+            return term
+        case .replacement(let rule):
+            let right = UserDictionary.escape(rule.replacement)
+            return right.isEmpty ? "\(rule.pattern) ->" : "\(rule.pattern) -> \(right)"
+        }
+    }
+
+    private func indices(of entry: DictionaryEntry) -> [Int] {
+        lines.indices.filter { index in
+            switch (UserDictionary.entry(fromLine: lines[index].content), entry) {
+            case (.term(let found)?, .term(let term)):
+                return found.lowercased() == term.lowercased()
+            case (.replacement(let found)?, .replacement(let rule)):
+                return found == rule
+            default:
+                return false
+            }
+        }
+    }
+
+    // MARK: - Validation
+
+    /// The entry as the file will hold it (trimmed like the parser trims), or why it can't be.
+    private func validated(_ entry: DictionaryEntry, replacing old: DictionaryEntry?) throws -> DictionaryEntry {
+        let current = dictionary
+        switch entry {
+        case .term(let raw):
+            let term = raw.trimmingCharacters(in: .whitespaces)
+            try Self.checkLeftSide(term)
+            let isItself: Bool
+            if case .term(let oldTerm)? = old { isItself = oldTerm.lowercased() == term.lowercased() } else { isItself = false }
+            if !isItself, current.terms.contains(where: { $0.lowercased() == term.lowercased() }) {
+                throw EditError.duplicateTerm
+            }
+            return .term(term)
+
+        case .replacement(let rule):
+            let pattern = rule.pattern.trimmingCharacters(in: .whitespaces)
+            try Self.checkLeftSide(pattern)
+            let isItself: Bool
+            if case .replacement(let oldRule)? = old {
+                isItself = oldRule.pattern.lowercased() == pattern.lowercased()
+            } else {
+                isItself = false
+            }
+            if !isItself, current.replacements.contains(where: { $0.pattern.lowercased() == pattern.lowercased() }) {
+                throw EditError.duplicateRule
+            }
+            // Trim the right side as written to the file, where a line break or tab is already `\n`
+            // or `\t`, so only spaces go.
+            let right = UserDictionary.unescape(
+                UserDictionary.escape(rule.replacement).trimmingCharacters(in: .whitespaces))
+            return .replacement(DictionaryReplacement(pattern: pattern, replacement: right))
+        }
+    }
+
+    private static func checkLeftSide(_ value: String) throws {
+        guard !value.isEmpty else { throw EditError.empty }
+        if value.hasPrefix("#") || value.contains("->") || value.contains("→")
+            || value.unicodeScalars.contains(where: CharacterSet.newlines.contains) {
+            throw EditError.invalidCharacters
+        }
+    }
+}
