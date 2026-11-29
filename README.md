@@ -84,7 +84,8 @@ On first launch Murmeli:
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
-your previous clipboard contents back afterwards.
+your previous clipboard contents back afterwards, except a password copied from a password manager,
+which it leaves cleared.
 
 Both shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn).

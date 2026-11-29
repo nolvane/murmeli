@@ -107,6 +107,9 @@ final class TranscriptionEngine: ObservableObject {
         default: return
         }
         Self.moveModelsFromSharedFolder()
+        // FluidAudio also takes the download address from the environment (REGISTRY_URL), which the
+        // process that starts Murmeli could set. The models, the keyword model too, come from here only.
+        ModelRegistry.baseURL = "https://huggingface.co"
         state = Self.isModelDownloaded ? .loading : .downloading(0)
 
         do {

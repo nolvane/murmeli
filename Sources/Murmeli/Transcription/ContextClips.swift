@@ -17,11 +17,16 @@ enum ContextClips {
         return samples
     }
 
-    /// `swift run` has no app bundle; use the files in the checkout.
+    /// `swift run` has no app bundle; use the files in the checkout. Debug builds only, so the path of
+    /// the checkout never ends up in a release binary.
     private static func developmentURL(_ language: String) -> URL? {
+        #if DEBUG
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Resources/Primers/\(language).wav")
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        #else
+        return nil
+        #endif
     }
 }

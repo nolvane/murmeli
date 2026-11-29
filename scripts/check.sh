@@ -62,6 +62,11 @@ if at_least release; then
   for language in en de fr it es; do
     test -f "build/Murmeli.app/Contents/Resources/$language.lproj/InfoPlist.strings"
   done
+  # The app ships to everyone: no path of the Mac it was built on, which names the account.
+  if strings -a build/Murmeli.app/Contents/MacOS/Murmeli | grep -q "$HOME/"; then
+    echo "The app binary contains a path under $HOME (#filePath or #file outside #if DEBUG?)" >&2
+    exit 1
+  fi
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"

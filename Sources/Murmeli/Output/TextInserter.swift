@@ -81,8 +81,11 @@ final class TextInserter {
 
     // MARK: - Helpers
 
+    /// What to put back after the paste. A copied password is not put back (`ClipboardRestore`).
     private static func snapshot(_ pasteboard: NSPasteboard) -> [NSPasteboardItem] {
-        (pasteboard.pasteboardItems ?? []).map { original in
+        let items = pasteboard.pasteboardItems ?? []
+        guard ClipboardRestore.shouldRestore(itemTypes: items.map { $0.types.map(\.rawValue) }) else { return [] }
+        return items.map { original in
             let copy = NSPasteboardItem()
             for type in original.types {
                 if let data = original.data(forType: type) { copy.setData(data, forType: type) }

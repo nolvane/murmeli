@@ -14,5 +14,6 @@ Do not open a public issue for security problems.
   their signature checks out. A build from source never checks.
 - Transcripts are pasted through the clipboard. Murmeli marks its clipboard entry as transient
   (so clipboard managers that honour the convention skip it) and restores your previous
-  clipboard afterwards.
+  clipboard afterwards, except a password copied from a password manager: that one is not put
+  back, so the password manager's own clearing still works.
 - The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`.

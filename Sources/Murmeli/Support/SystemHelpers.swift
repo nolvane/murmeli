@@ -34,7 +34,8 @@ enum AppRelauncher {
         // never compete for the shortcuts.
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        // Full paths, so nothing found through an inherited PATH runs in the app's place.
+        process.arguments = ["-c", "/bin/sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
         do {
             try process.run()
             NSApp.terminate(nil)
