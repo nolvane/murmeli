@@ -109,8 +109,9 @@ Zürichsee
 
 # Fixed replacements: what the model writes -> what you want.
 chat gpt -> ChatGPT
-new line -> \n
-neue Zeile -> \n
+next column -> \t
+
+# Line and paragraph breaks need no entry: say "new line" or "new paragraph" on its own.
 ```
 
 - **Words and names** (one per line) are boosted acoustically: a small extra model checks the audio
@@ -120,7 +121,8 @@ neue Zeile -> \n
   casing you write is always applied to exact matches.
 - **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
-  line-break command are removed.
+  line-break command are removed. Spoken line and paragraph breaks ("new line", "neuer Absatz")
+  are built in and need no rule.
 - Lines starting with `#` are comments.
 
 ## Settings

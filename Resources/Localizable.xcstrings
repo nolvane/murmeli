@@ -805,30 +805,30 @@
         }
       }
     },
-    "Applied to the text after you speak, as whole words. Write \\n for a line break and \\t for a tab.": {
+    "Applied to the text after you speak, as whole words. Write \\n for a line break and \\t for a tab. “New line” and “new paragraph” said on their own work without an entry.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird nach dem Sprechen auf den Text angewendet, nur auf ganze Wörter. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator."
+            "value": "Wird nach dem Sprechen auf den Text angewendet, nur auf ganze Wörter. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator. „Neue Zeile“ und „neuer Absatz“ als eigener Satz funktionieren ohne Eintrag."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appliqué au texte après la dictée, sur des mots entiers. Écrivez \\n pour un saut de ligne et \\t pour une tabulation."
+            "value": "Appliqué au texte après la dictée, sur des mots entiers. Écrivez \\n pour un saut de ligne et \\t pour une tabulation. « Nouvelle ligne » et « nouveau paragraphe » dits seuls fonctionnent sans entrée."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Applicato al testo dopo che hai parlato, solo a parole intere. Scrivi \\n per andare a capo e \\t per una tabulazione."
+            "value": "Applicato al testo dopo che hai parlato, solo a parole intere. Scrivi \\n per andare a capo e \\t per una tabulazione. «Nuova riga» e «nuovo paragrafo» pronunciati da soli funzionano senza voce."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se aplica al texto después de hablar, solo a palabras completas. Escribe \\n para un salto de línea y \\t para un tabulador."
+            "value": "Se aplica al texto después de hablar, solo a palabras completas. Escribe \\n para un salto de línea y \\t para un tabulador. «Nueva línea» y «nuevo párrafo» dichos por separado funcionan sin entrada."
           }
         }
       }

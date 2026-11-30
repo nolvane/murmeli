@@ -11,7 +11,7 @@ public struct DictionaryReplacement: Hashable, Sendable {
     }
 
     /// Replacements that produce a line break or tab act like voice commands
-    /// ("new line -> \n"): punctuation the model put around the spoken command is dropped.
+    /// ("next column -> \t"): punctuation the model put around the spoken command is dropped.
     public var isCommand: Bool {
         !replacement.isEmpty && replacement.allSatisfy { $0 == "\n" || $0 == "\t" }
     }
@@ -149,8 +149,13 @@ public struct UserDictionary: Equatable, Sendable {
         # Use \\n for a line break and \\t for a tab:
         #
         #   chat gpt -> ChatGPT
-        #   new line -> \\n
-        #   neue Zeile -> \\n
+        #   next column -> \\t
+        #
+        # Line and paragraph breaks need no entry: say "new line" or
+        # "new paragraph" on its own. This also works in German
+        # ("neue Zeile", "neuer Absatz"), French ("nouvelle ligne",
+        # "nouveau paragraphe"), Italian ("nuova riga", "nuovo paragrafo")
+        # and Spanish ("nueva línea", "nuevo párrafo").
 
         """
 }

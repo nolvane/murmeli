@@ -55,4 +55,49 @@ struct UserDictionaryTests {
     func templateIsEmpty() {
         #expect(UserDictionary.parse(UserDictionary.template).isEmpty)
     }
+
+    /// The example rules in the template, as they parse once someone removes the leading "#".
+    /// Only lines with an arrow count: the prose lines would parse as words.
+    private static var templateExampleRules: [DictionaryReplacement] {
+        UserDictionary.template.split(separator: "\n").compactMap { line in
+            guard line.contains("->") || line.contains("→") else { return nil }
+            let uncommented = line.drop { $0 == "#" || $0 == " " }
+            guard case .replacement(let rule)? = UserDictionary.entry(fromLine: String(uncommented)) else {
+                return nil
+            }
+            return rule
+        }
+    }
+
+    private static var builtInBreaks: Set<String> {
+        Set((FormattingCommands.lineBreak + FormattingCommands.paragraphBreak).map { $0.lowercased() })
+    }
+
+    @Test("The template suggests no rule for a line or paragraph break Murmeli already knows")
+    func templateHasNoBuiltInBreakRule() {
+        let rules = Self.templateExampleRules
+        #expect(!rules.isEmpty)
+        for rule in rules {
+            #expect(!Self.builtInBreaks.contains(rule.pattern.lowercased()), "\(rule.pattern)")
+        }
+    }
+
+    @Test("The template shows a tab rule with a phrase that is not built in")
+    func templateHasTabExample() {
+        let tabRules = Self.templateExampleRules.filter { $0.replacement == "\t" }
+        #expect(tabRules.count == 1)
+        #expect(tabRules.allSatisfy { !Self.builtInBreaks.contains($0.pattern.lowercased()) })
+    }
+
+    @Test("The template says that line and paragraph breaks work without an entry, in all five languages")
+    func templateNamesBuiltInBreaks() {
+        let phrases = [
+            "new line", "new paragraph", "neue Zeile", "neuer Absatz", "nouvelle ligne",
+            "nouveau paragraphe", "nuova riga", "nuovo paragrafo", "nueva línea", "nuevo párrafo",
+        ]
+        for phrase in phrases {
+            #expect(UserDictionary.template.contains("\"\(phrase)\""), "\(phrase)")
+        }
+        #expect(UserDictionary.template.contains("need no entry"))
+    }
 }
