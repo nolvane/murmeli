@@ -131,6 +131,7 @@ struct DictionaryPane: View {
                     }
                     return nil
                 } catch {
+                    changedEntry = nil
                     return Self.message(for: error)
                 }
             }
