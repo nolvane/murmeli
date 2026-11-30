@@ -37,6 +37,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
         statusItem.button?.toolTip = AppInfo.name
+        // A menu bar without a notch is only about 24 pt high: never let a symbol overflow it (#15).
+        statusItem.button?.imageScaling = .scaleProportionallyDown
 
         dictation.$phase.combineLatest(engine.$state)
             .receive(on: RunLoop.main)
@@ -46,6 +48,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     // MARK: - Icon
+
+    static let iconPointSize: CGFloat = 13
 
     private func updateIcon() {
         guard let button = statusItem.button else { return }
@@ -62,7 +66,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             }
         }()
 
-        var configuration = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+        // 13 pt keeps every state at 16 pt or less, like the system's own menu bar icons (#15).
+        var configuration = NSImage.SymbolConfiguration(pointSize: Self.iconPointSize, weight: .medium)
         if let tint {
             configuration = configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.white, tint]))
         }
@@ -108,6 +113,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let dictionary = NSMenuItem(title: String(localized: "Open dictionary…"), action: #selector(openDictionary), keyEquivalent: "")
         dictionary.target = self
         menu.addItem(dictionary)
+
+        let howItWorks = NSMenuItem(title: String(localized: "How Murmeli works"), action: #selector(openHowItWorks),
+                                    keyEquivalent: "")
+        howItWorks.target = self
+        menu.addItem(howItWorks)
 
         let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
@@ -203,6 +213,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
     @objc private func showHistory() { openHistory() }
     @objc private func openDictionary() { dictionaryStore.open() }
+    @objc private func openHowItWorks() { NSWorkspace.shared.open(AppInfo.howItWorksURL) }
     @objc private func showSettings() { openSettings() }
     @objc private func checkForUpdates() { updater.checkForUpdates() }
 }

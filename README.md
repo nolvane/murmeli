@@ -133,16 +133,17 @@ The settings window has six panes: General, Dictation, Languages, Dictionary, Hi
 | --- | --- |
 | Push to talk, Hands-free | The two shortcuts, or off |
 | Microphone | System default or a specific input |
-| Your typing speed | Used for the time saved in the statistics (40 words per minute until you set it) |
+| Your typing speed | Used for the time saved in the statistics (60 words per minute until you set it) |
 | Reset statistics | Starts all counts from zero |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
 | Show live text while speaking | The preview above the pill |
-| Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word (in apps that expose their text) |
+| Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word, also right after your last dictation in apps that don't expose their text |
+| Capitalize the start of a sentence | Writes the first letter as a capital at the start of a field, after . ? ! or a line break, and when the app doesn't tell what is before the cursor |
 | Restore the clipboard after pasting | Puts your previous clipboard contents back when a text field took the text |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
-| Languages you speak | Keeps the speech model to their alphabet. Empty means any language. First set from the languages of macOS |
-| Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. Swiss on a Mac set to Switzerland |
+| Languages you speak | Keeps the speech model to their alphabet. Empty means any language, which is how Murmeli starts |
+| Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |

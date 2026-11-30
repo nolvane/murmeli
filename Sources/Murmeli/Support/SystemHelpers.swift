@@ -2,7 +2,9 @@ import AppKit
 import ServiceManagement
 
 enum Sounds {
-    static func playStart() { play("Tink", volume: 0.35) }
+    /// Morse reads as "listening", not as an error (#13). Its peak is about 2.6 dB above Pop's, so it
+    /// plays a little quieter to sound as loud as the stop sound.
+    static func playStart() { play("Morse", volume: 0.25) }
     static func playStop() { play("Pop", volume: 0.3) }
     static func playError() { play("Basso", volume: 0.3) }
 

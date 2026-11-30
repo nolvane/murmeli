@@ -18,6 +18,7 @@ struct GeneralPane: View {
                 Toggle("Remove filler words and self-corrections", isOn: $settings.removeDisfluencies)
                 Toggle("Show live text while speaking", isOn: $settings.livePreview)
                 Toggle("Add a space when continuing a sentence", isOn: $settings.smartSpacing)
+                Toggle("Capitalize the start of a sentence", isOn: $settings.capitalizeSentenceStart)
                 Toggle("Restore the clipboard after pasting", isOn: $settings.restoreClipboard)
                 Toggle("Play sounds", isOn: $settings.playSounds)
                 Toggle("Open at login", isOn: $launchAtLogin)

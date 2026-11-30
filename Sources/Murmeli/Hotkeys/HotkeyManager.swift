@@ -53,25 +53,36 @@ final class HotkeyManager: ObservableObject {
     private var hotKeyRefs: [HotKeyID: EventHotKeyRef] = [:]
     private var comboPushToTalkDown = false
 
-    private struct Hold {
-        var isDown = false
-        var since = Date.distantPast
-        var interrupted = false
-    }
-
     private var globalMonitor: Any?
     private var localMonitor: Any?
-    private var pushToTalkHold = Hold()
-    private var toggleHold = Hold()
-
-    /// A hold of the push-to-talk modifier counts as "typing a shortcut" only this long;
-    /// later key presses don't stop the dictation.
-    private let interruptWindow: TimeInterval = 1.0
-    /// A tap of a modifier-only toggle must be shorter than this.
-    private let tapThreshold: TimeInterval = 0.5
+    private var pushToTalkHold = ModifierHoldTracker(role: .pushToTalk)
+    private var toggleHold = ModifierHoldTracker(role: .toggle)
+    private var wakeObservers: [NSObjectProtocol] = []
 
     init() {
         installCarbonHandler()
+        observeWake()
+    }
+
+    /// A release that happened while the Mac slept or the screen was locked never reaches the monitors.
+    /// Forget the holds then, so the first press afterwards starts a dictation (#11).
+    private func observeWake() {
+        let reset: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.resetHolds() }
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        wakeObservers = [
+            workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main, using: reset),
+            workspace.addObserver(forName: NSWorkspace.sessionDidBecomeActiveNotification, object: nil, queue: .main,
+                                  using: reset),
+            DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main, using: reset),
+        ]
+    }
+
+    private func resetHolds() {
+        pushToTalkHold.reset()
+        toggleHold.reset()
     }
 
     func configure(pushToTalk: Shortcut?, toggle: Shortcut?) {
@@ -82,8 +93,7 @@ final class HotkeyManager: ObservableObject {
     }
 
     private func applyRegistrations() {
-        pushToTalkHold = Hold()
-        toggleHold = Hold()
+        resetHolds()
         comboPushToTalkDown = false
         unregister(.pushToTalk)
         unregister(.toggle)
@@ -196,64 +206,32 @@ final class HotkeyManager: ObservableObject {
 
     private func handle(_ event: NSEvent) {
         guard !isPaused else { return }
-        // Work on copies and emit actions only after the state is stored back,
+        // Work on the trackers first and emit actions only after both are updated,
         // so an action handler can never observe or overlap a half-updated hold.
-        var actions: [Action] = []
+        var actions: [ModifierHoldTracker.Action] = []
+        let now = Date()
         switch event.type {
         case .flagsChanged:
             let raw = UInt(event.modifierFlags.rawValue)
             if let key = pushToTalk?.modifierKey {
-                pushToTalkHold = update(pushToTalkHold, key: key, keyCode: event.keyCode, raw: raw,
-                                        role: .pushToTalk, actions: &actions)
+                actions += pushToTalkHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
             }
             if let key = toggle?.modifierKey {
-                toggleHold = update(toggleHold, key: key, keyCode: event.keyCode, raw: raw,
-                                    role: .toggle, actions: &actions)
+                actions += toggleHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
             }
         case .keyDown:
-            pushToTalkHold = interrupt(pushToTalkHold, role: .pushToTalk, actions: &actions)
-            toggleHold = interrupt(toggleHold, role: .toggle, actions: &actions)
+            actions += pushToTalkHold.keyDown(at: now)
+            actions += toggleHold.keyDown(at: now)
         default:
             break
         }
-        actions.forEach { onAction?($0) }
-    }
-
-    private func update(_ current: Hold, key: ModifierKey, keyCode: UInt16, raw: UInt, role: Role,
-                        actions: inout [Action]) -> Hold {
-        var hold = current
-        let isDown = key.isDown(inRawFlags: raw)
-
-        guard keyCode == key.rawValue else {
-            // Another modifier joined in: this is a regular shortcut such as ⌥⌘X.
-            return interrupt(hold, role: role, actions: &actions)
-        }
-
-        if isDown, !hold.isDown {
-            guard key.otherModifiers(inRawFlags: raw).isEmpty else { return hold }
-            hold = Hold(isDown: true, since: Date(), interrupted: false)
-            if role == .pushToTalk { actions.append(.pushToTalkDown) }
-        } else if !isDown, hold.isDown {
-            let duration = Date().timeIntervalSince(hold.since)
-            hold.isDown = false
-            switch role {
-            case .pushToTalk:
-                if !hold.interrupted { actions.append(.pushToTalkUp) }
-            case .toggle:
-                if !hold.interrupted, duration < tapThreshold { actions.append(.toggle) }
+        for action in actions {
+            switch action {
+            case .pushToTalkDown: onAction?(.pushToTalkDown)
+            case .pushToTalkUp: onAction?(.pushToTalkUp)
+            case .pushToTalkCancelled: onAction?(.pushToTalkCancelled)
+            case .toggle: onAction?(.toggle)
             }
         }
-        return hold
-    }
-
-    private func interrupt(_ current: Hold, role: Role, actions: inout [Action]) -> Hold {
-        var hold = current
-        guard hold.isDown, !hold.interrupted else { return hold }
-        if role == .pushToTalk {
-            guard Date().timeIntervalSince(hold.since) < interruptWindow else { return hold }
-            actions.append(.pushToTalkCancelled)
-        }
-        hold.interrupted = true
-        return hold
     }
 }

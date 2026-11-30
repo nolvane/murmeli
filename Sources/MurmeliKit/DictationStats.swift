@@ -10,10 +10,12 @@ public struct DictationStats: Codable, Equatable, Sendable {
     public private(set) var wordsByDay: [String: Int] = [:]
     public private(set) var since: Date?
 
-    /// Typing speed used to estimate the time saved until you set your own. A large typing study
-    /// (Aalto University, 2018) measured about 52 words per minute for copying text; writing your own
-    /// text is slower, so 40 is a conservative estimate.
-    public static let defaultTypingWordsPerMinute = 40
+    /// Typing speed used to estimate the time saved until you set your own (D-20). A large typing study
+    /// (Aalto University, 2018) measured about 52 words per minute for copying text; 60 sits above that,
+    /// so the time saved errs on the low side.
+    public static let defaultTypingWordsPerMinute = 60
+    /// The default of version 1.0.0, kept for installations that never set their own.
+    public static let legacyTypingWordsPerMinute = 40
     public static let typingWordsPerMinuteRange = 10...250
     /// Days of per-day counts that are kept, enough for the streak and the last 7 days.
     static let daysKept = 400

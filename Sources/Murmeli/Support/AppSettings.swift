@@ -11,6 +11,7 @@ final class AppSettings: ObservableObject {
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
         static let smartSpacing = "smartSpacing"
+        static let capitalizeSentenceStart = "capitalizeSentenceStart"
         static let microphoneUID = "microphoneUID"
         static let removeDisfluencies = "removeDisfluencies"
         static let typingWordsPerMinute = "typingWordsPerMinute"
@@ -44,6 +45,9 @@ final class AppSettings: ObservableObject {
     @Published var livePreview: Bool { didSet { defaults.set(livePreview, forKey: Key.livePreview) } }
     @Published var restoreClipboard: Bool { didSet { defaults.set(restoreClipboard, forKey: Key.restoreClipboard) } }
     @Published var smartSpacing: Bool { didSet { defaults.set(smartSpacing, forKey: Key.smartSpacing) } }
+    @Published var capitalizeSentenceStart: Bool {
+        didSet { defaults.set(capitalizeSentenceStart, forKey: Key.capitalizeSentenceStart) }
+    }
     /// `nil` means the system default input.
     @Published var microphoneUID: String? { didSet { defaults.set(microphoneUID, forKey: Key.microphoneUID) } }
     @Published var removeDisfluencies: Bool {
@@ -93,13 +97,25 @@ final class AppSettings: ObservableObject {
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true
         smartSpacing = defaults.object(forKey: Key.smartSpacing) as? Bool ?? true
+        capitalizeSentenceStart = defaults.object(forKey: Key.capitalizeSentenceStart) as? Bool ?? true
         microphoneUID = defaults.string(forKey: Key.microphoneUID)
         removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
-        typingWordsPerMinute = defaults.object(forKey: Key.typingWordsPerMinute) as? Int
-            ?? DictationStats.defaultTypingWordsPerMinute
-        spokenLanguages = (defaults.stringArray(forKey: Key.spokenLanguages) ?? SpeechLanguages.defaults(
-            preferredLanguages: Locale.preferredLanguages, regionCode: Locale.current.region?.identifier))
-            .filter { SpeechLanguages.all.contains($0) }
+        // D-20: a new installation starts at 60 words per minute and with any language; an installation
+        // of 1.0.0 that never set them keeps what it showed then.
+        let firstLaunch = !defaults.bool(forKey: Key.hasLaunchedBefore)
+        let speed = SettingDefault.resolve(
+            stored: defaults.object(forKey: Key.typingWordsPerMinute) as? Int, isFirstLaunch: firstLaunch,
+            legacy: { DictationStats.legacyTypingWordsPerMinute }, current: DictationStats.defaultTypingWordsPerMinute)
+        typingWordsPerMinute = speed.value
+        if speed.save { defaults.set(speed.value, forKey: Key.typingWordsPerMinute) }
+        let languages = SettingDefault.resolve(
+            stored: defaults.stringArray(forKey: Key.spokenLanguages), isFirstLaunch: firstLaunch,
+            legacy: { SpeechLanguages.defaults(preferredLanguages: Locale.preferredLanguages,
+                                               regionCode: Locale.current.region?.identifier) },
+            current: [])
+        let spoken = languages.value.filter { SpeechLanguages.all.contains($0) }
+        spokenLanguages = spoken
+        if languages.save { defaults.set(spoken, forKey: Key.spokenLanguages) }
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.
@@ -108,7 +124,7 @@ final class AppSettings: ObservableObject {
         let language = Self.languages.first { ownLanguage?.hasPrefix($0.code) == true }?.code
         appLanguage = language
         languageAtLaunch = language
-        isFirstLaunch = !defaults.bool(forKey: Key.hasLaunchedBefore)
+        isFirstLaunch = firstLaunch
         defaults.set(true, forKey: Key.hasLaunchedBefore)
     }
 
