@@ -6,6 +6,11 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The first press of a single-key shortcut after Murmeli was idle starts a dictation again. The pill
+  and the start sound now come at the key press, and if the microphone was not ready in time, Murmeli
+  says so instead of showing nothing.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added

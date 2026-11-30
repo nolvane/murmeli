@@ -147,34 +147,62 @@ final class DictationController: ObservableObject {
 
         dictionaryStore.reload()
 
-        do {
-            try recorder.start(deviceUID: settings.microphoneUID)
-        } catch {
-            Log.audio.error("Recording failed: \(error.localizedDescription, privacy: .public)")
-            overlay.showMessage(error.localizedDescription, symbol: "exclamationmark.triangle")
-            if settings.playSounds { Sounds.playError() }
-            return
-        }
-
+        // Feedback comes at the key press, before the microphone starts: after a long idle the audio
+        // hardware can take a moment to wake up, and a pill that only appears afterwards made the first
+        // press look ignored (#11). The hold counts from the key press.
+        let pressed = Date()
         session += 1
-        recordingStarted = Date()
+        let currentSession = session
+        recordingStarted = pressed
         phase = .recording(hold: mode == .hold)
         overlay.showListening()
         hotkeys.setEscapeActive(true)
         if settings.playSounds { Sounds.playStart() }
+        // The next turn of the main loop, so the pill is drawn before the recorder blocks.
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.startRecorder(session: currentSession, pressed: pressed) }
+        }
+    }
+
+    private func startRecorder(session startSession: Int, pressed: Date) {
+        // Released, cancelled or locked before the microphone started: never leave it running.
+        guard startSession == session, isRecording else { return }
+        do {
+            try recorder.start(deviceUID: settings.microphoneUID)
+        } catch {
+            Log.audio.error("Recording failed: \(error.localizedDescription, privacy: .public)")
+            session += 1
+            phase = .idle
+            hotkeys.setEscapeActive(false)
+            overlay.showMessage(error.localizedDescription, symbol: "exclamationmark.triangle")
+            if settings.playSounds { Sounds.playError() }
+            return
+        }
+        Log.audio.notice(
+            "Microphone started \(Date().timeIntervalSince(pressed) * 1000, format: .fixed(precision: 0)) ms after the key press")
         startPreview()
     }
 
     func finish() {
         guard isRecording else { return }
         let duration = Date().timeIntervalSince(recordingStarted)
-        let samples = recorder.stop()
+        // Released before the microphone started: there is no audio of this dictation yet.
+        let samples = recorder.isRecording ? recorder.stop() : []
         stopPreview()
         hotkeys.setEscapeActive(false)
 
-        guard duration >= minimumDuration, samples.count >= Int(AudioRecorder.sampleRate * minimumDuration) else {
+        guard duration >= minimumDuration else {
             phase = .idle
             overlay.hide()
+            return
+        }
+        guard samples.count >= Int(AudioRecorder.sampleRate * minimumDuration) else {
+            // Held long enough, but the microphone delivered (almost) nothing: say so instead of
+            // vanishing, so the next press doesn't look like the first one was ignored (#11).
+            Log.audio.notice(
+                "Dropped a \(duration, format: .fixed(precision: 2)) s hold with \(samples.count) samples: the microphone was not ready")
+            phase = .idle
+            overlay.showMessage(String(localized: "The microphone was not ready. Try again"), symbol: "mic", duration: 1.6)
             return
         }
 
@@ -245,7 +273,7 @@ final class DictationController: ObservableObject {
     func cancel(silently: Bool) {
         guard isRecording else { return }
         session += 1
-        recorder.stop()
+        if recorder.isRecording { recorder.stop() }
         stopPreview()
         hotkeys.setEscapeActive(false)
         phase = .idle

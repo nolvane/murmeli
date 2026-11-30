@@ -5518,6 +5518,34 @@
           }
         }
       }
+    },
+    "The microphone was not ready. Try again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Mikrofon war noch nicht bereit. Versuch es nochmals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le micro n'était pas prêt. Réessayez"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il microfono non era pronto. Riprova"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El micrófono no estaba listo. Inténtalo de nuevo"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
