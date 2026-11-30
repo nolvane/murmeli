@@ -816,13 +816,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appliqué au texte après la dictée, sur des mots entiers. Écrivez \\n pour un saut de ligne et \\t pour une tabulation. « Nouvelle ligne » et « nouveau paragraphe » dits seuls fonctionnent sans entrée."
+            "value": "Appliqué au texte après la dictée, sur des mots entiers. Écrivez \\n pour un saut de ligne et \\t pour une tabulation. « Nouvelle ligne » et « nouveau paragraphe » prononcés seuls fonctionnent sans entrée."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Applicato al testo dopo che hai parlato, solo a parole intere. Scrivi \\n per andare a capo e \\t per una tabulazione. «Nuova riga» e «nuovo paragrafo» pronunciati da soli funzionano senza voce."
+            "value": "Applicato al testo dopo che hai parlato, solo a parole intere. Scrivi \\n per andare a capo e \\t per una tabulazione. «Nuova riga» e «nuovo paragrafo» pronunciati da soli funzionano senza regola."
           }
         },
         "es": {

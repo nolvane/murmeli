@@ -57,10 +57,11 @@ struct UserDictionaryTests {
     }
 
     /// The example rules in the template, as they parse once someone removes the leading "#".
-    /// Only lines with an arrow count: the prose lines would parse as words.
+    /// Only the indented example lines with an arrow count: the prose lines would parse as words
+    /// or, like "what the model writes -> what you want", as a rule nobody suggests.
     private static var templateExampleRules: [DictionaryReplacement] {
         UserDictionary.template.split(separator: "\n").compactMap { line in
-            guard line.contains("->") || line.contains("→") else { return nil }
+            guard line.hasPrefix("#   "), line.contains("->") || line.contains("→") else { return nil }
             let uncommented = line.drop { $0 == "#" || $0 == " " }
             guard case .replacement(let rule)? = UserDictionary.entry(fromLine: String(uncommented)) else {
                 return nil
@@ -76,7 +77,7 @@ struct UserDictionaryTests {
     @Test("The template suggests no rule for a line or paragraph break Murmeli already knows")
     func templateHasNoBuiltInBreakRule() {
         let rules = Self.templateExampleRules
-        #expect(!rules.isEmpty)
+        #expect(rules.contains(DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT")))
         for rule in rules {
             #expect(!Self.builtInBreaks.contains(rule.pattern.lowercased()), "\(rule.pattern)")
         }
@@ -96,6 +97,7 @@ struct UserDictionaryTests {
             "nouveau paragraphe", "nuova riga", "nuovo paragrafo", "nueva línea", "nuevo párrafo",
         ]
         for phrase in phrases {
+            #expect(Self.builtInBreaks.contains(phrase.lowercased()), "\(phrase) is not built in")
             #expect(UserDictionary.template.contains("\"\(phrase)\""), "\(phrase)")
         }
         #expect(UserDictionary.template.contains("need no entry"))
