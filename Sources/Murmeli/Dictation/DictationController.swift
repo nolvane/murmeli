@@ -259,7 +259,8 @@ final class DictationController: ObservableObject {
         lastTranscript = text
         stats.record(text: text, speakingSeconds: speakingSeconds)
         history.add(text, appName: Self.frontmostAppName())
-        switch inserter.insert(text, smartSpacing: settings.smartSpacing, restoreClipboard: settings.restoreClipboard) {
+        switch inserter.insert(text, smartSpacing: settings.smartSpacing, capitalize: settings.capitalizeSentenceStart,
+                                restoreClipboard: settings.restoreClipboard) {
         case .pasted:
             overlay.showDone()
         case .pastedAndKept:

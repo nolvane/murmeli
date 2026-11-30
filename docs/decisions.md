@@ -180,3 +180,15 @@ region. Version 1.0.0 computed both defaults on every launch and never saved the
 of 1.0.0 that never set them keeps what it showed (the macOS languages and 40), saved once on the first
 launch of the new version; a new installation saves its defaults on the first launch, so its second
 launch is not taken for an old one (`SettingDefault`, keyed on `hasLaunchedBefore`).
+
+## D-21: Capitals at a sentence start and the text before the cursor
+The speech model sees only the clip, so it writes a lowercase first word now and then ("so", or after
+the context sentence of D-13). Murmeli reads up to three characters before the cursor through
+Accessibility and capitalizes the first letter at the start of a field, after . ? ! … or a line break,
+and when the app doesn't tell, because a dictation usually starts a sentence (`SentenceStart`). It only
+raises a plain lowercase word, never lowers one, and leaves words like "iPhone" or "www.x.ch" alone;
+it has its own switch next to the spacing. Electron apps (Slack, the Claude app) expose their text only
+after `AXManualAccessibility` is set on them, so Murmeli sets it once per app process when the text
+can't be read. Where that doesn't help, the last character of Murmeli's own last paste stands for the
+text before the cursor (`LastInsertion`), only in the same app and only until you type, click or switch
+apps; it is one character in memory, never saved.

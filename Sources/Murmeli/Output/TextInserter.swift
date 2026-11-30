@@ -25,19 +25,37 @@ final class TextInserter {
     private var pendingRestore: (items: [NSPasteboardItem], changeCount: Int)?
     private var restoreTask: Task<Void, Never>?
 
-    func insert(_ text: String, smartSpacing: Bool, restoreClipboard: Bool) -> Outcome {
+    /// The end of the last paste, for apps that don't tell what is before the cursor (D-21).
+    private var lastInsertion = LastInsertion()
+    private var activityMonitor: Any?
+    private var appSwitchObserver: NSObjectProtocol?
+    /// Electron apps asked once to build their accessibility tree.
+    private var accessibilityRequested: Set<pid_t> = []
+
+    func insert(_ text: String, smartSpacing: Bool, capitalize: Bool, restoreClipboard: Bool) -> Outcome {
         guard AXIsProcessTrusted() else {
-            copyToClipboard(text)
+            // Without Accessibility nothing tells what is before the cursor: a dictation starts a sentence.
+            copyToClipboard(capitalize ? SentenceStart.capitalize(text) : text)
             return .copiedOnly
         }
 
-        let focused = Self.focusedElement()
+        let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        var focused = Self.focusedElement()
+        var context = focused.flatMap(Self.textBeforeCursor)
+        if context == nil, let app, accessibilityRequested.insert(app).inserted, Self.requestAccessibility(of: app) {
+            // An Electron app builds its accessibility tree only when asked; look again.
+            focused = Self.focusedElement()
+            context = focused.flatMap(Self.textBeforeCursor)
+        }
+        let before = context ?? app.map(lastInsertion.context(for:)) ?? .unknown
         let acceptsText = focused.map(Self.acceptsText) ?? false
 
         var output = text
-        if smartSpacing,
-           SmartSpacing.needsLeadingSpace(previousCharacter: focused.flatMap { Self.characterBeforeCursor(in: $0) }, text: text) {
-            output = " " + text
+        if capitalize, SentenceStart.startsSentence(after: before) {
+            output = SentenceStart.capitalize(output)
+        }
+        if smartSpacing, SmartSpacing.needsLeadingSpace(after: before, text: output) {
+            output = " " + output
         }
 
         let pasteboard = NSPasteboard.general
@@ -55,6 +73,10 @@ final class TextInserter {
         let ourChange = pasteboard.changeCount
 
         Self.postCommandV()
+        if let app {
+            lastInsertion.remember(output, processID: app)
+            watchForActivity()
+        }
 
         if let saved {
             // Give the target app time to read the clipboard before putting the old contents back.
@@ -78,6 +100,24 @@ final class TextInserter {
         guard pasteboard.changeCount == pending.changeCount else { return }
         pasteboard.clearContents()
         if !pending.items.isEmpty { pasteboard.writeObjects(pending.items) }
+    }
+
+    /// Anything you do after a paste (a key, a click, another app) moves the cursor away from its end.
+    /// Murmeli's own ⌘V is not counted. Nothing about the events is kept.
+    private func watchForActivity() {
+        guard activityMonitor == nil else { return }
+        let ownProcess = Int64(getpid())
+        activityMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] event in
+            guard event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) != ownProcess else { return }
+            MainActor.assumeIsolated { self?.lastInsertion.forget() }
+        }
+        appSwitchObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.lastInsertion.forget() }
+        }
     }
 
     func copyToClipboard(_ text: String) {
@@ -140,24 +180,33 @@ final class TextInserter {
         return FocusedTextInput.acceptsText(role: roleName, selectionSettable: selectionSettable)
     }
 
-    /// The character left of the insertion point in the focused text field, if the app exposes it.
-    private static func characterBeforeCursor(in element: AXUIElement) -> Character? {
+    /// Asks an app to expose its text to Accessibility, as Electron apps (Slack, the Claude app, VS Code)
+    /// only do when asked (`AXManualAccessibility`). Other apps ignore it.
+    private static func requestAccessibility(of processID: pid_t) -> Bool {
+        let app = AXUIElementCreateApplication(processID)
+        AXUIElementSetMessagingTimeout(app, 0.1)
+        return AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
+    }
+
+    /// Up to three characters left of the insertion point in the focused text field, empty at the start
+    /// of the field, `nil` if the app doesn't tell.
+    private static func textBeforeCursor(in element: AXUIElement) -> TextBeforeCursor? {
         var rangeValue: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeValue) == .success,
               let rangeValue, CFGetTypeID(rangeValue) == AXValueGetTypeID()
         else { return nil }
         var selection = CFRange()
-        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection), selection.location > 0 else {
-            return nil
-        }
+        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection), selection.location >= 0 else { return nil }
+        guard selection.location > 0 else { return .known("") }
 
-        var previous = CFRange(location: selection.location - 1, length: 1)
+        let length = min(selection.location, 3)
+        var previous = CFRange(location: selection.location - length, length: length)
         guard let previousValue = AXValueCreate(.cfRange, &previous) else { return nil }
         var text: CFTypeRef?
         guard AXUIElementCopyParameterizedAttributeValue(
             element, kAXStringForRangeParameterizedAttribute as CFString, previousValue, &text) == .success,
               let string = text as? String
         else { return nil }
-        return string.last
+        return .known(string)
     }
 }

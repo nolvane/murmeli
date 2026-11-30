@@ -11,6 +11,7 @@ final class AppSettings: ObservableObject {
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
         static let smartSpacing = "smartSpacing"
+        static let capitalizeSentenceStart = "capitalizeSentenceStart"
         static let microphoneUID = "microphoneUID"
         static let removeDisfluencies = "removeDisfluencies"
         static let typingWordsPerMinute = "typingWordsPerMinute"
@@ -44,6 +45,9 @@ final class AppSettings: ObservableObject {
     @Published var livePreview: Bool { didSet { defaults.set(livePreview, forKey: Key.livePreview) } }
     @Published var restoreClipboard: Bool { didSet { defaults.set(restoreClipboard, forKey: Key.restoreClipboard) } }
     @Published var smartSpacing: Bool { didSet { defaults.set(smartSpacing, forKey: Key.smartSpacing) } }
+    @Published var capitalizeSentenceStart: Bool {
+        didSet { defaults.set(capitalizeSentenceStart, forKey: Key.capitalizeSentenceStart) }
+    }
     /// `nil` means the system default input.
     @Published var microphoneUID: String? { didSet { defaults.set(microphoneUID, forKey: Key.microphoneUID) } }
     @Published var removeDisfluencies: Bool {
@@ -93,6 +97,7 @@ final class AppSettings: ObservableObject {
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true
         smartSpacing = defaults.object(forKey: Key.smartSpacing) as? Bool ?? true
+        capitalizeSentenceStart = defaults.object(forKey: Key.capitalizeSentenceStart) as? Bool ?? true
         microphoneUID = defaults.string(forKey: Key.microphoneUID)
         removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
         // D-20: a new installation starts at 60 words per minute and with any language; an installation

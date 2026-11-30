@@ -5546,6 +5546,34 @@
           }
         }
       }
+    },
+    "Capitalize the start of a sentence": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satzanfang grossschreiben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre une majuscule en début de phrase"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la maiuscola a inizio frase"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner mayúscula al inicio de una frase"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
