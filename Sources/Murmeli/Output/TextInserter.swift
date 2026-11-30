@@ -27,6 +27,7 @@ final class TextInserter {
 
     /// The end of the last paste, for apps that don't tell what is before the cursor (D-21).
     private var lastInsertion = LastInsertion()
+    private var lastPaste = Date.distantPast
     private var activityMonitor: Any?
     private var appSwitchObserver: NSObjectProtocol?
     /// Electron apps asked once to build their accessibility tree.
@@ -73,6 +74,7 @@ final class TextInserter {
         let ourChange = pasteboard.changeCount
 
         Self.postCommandV()
+        lastPaste = Date()
         if let app {
             lastInsertion.remember(output, processID: app)
             watchForActivity()
@@ -107,11 +109,18 @@ final class TextInserter {
     private func watchForActivity() {
         guard activityMonitor == nil else { return }
         let ownProcess = Int64(getpid())
+        let pasteKey = KeyNames.keyCode(for: "v", fallback: UInt16(kVK_ANSI_V))
         activityMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { [weak self] event in
-            guard event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) != ownProcess else { return }
-            MainActor.assumeIsolated { self?.lastInsertion.forget() }
+            // Murmeli's own ⌘V: posted by this process, or a ⌘V right after the paste.
+            if event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) == ownProcess { return }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if event.type == .keyDown, event.keyCode == pasteKey, event.modifierFlags.contains(.command),
+                   Date().timeIntervalSince(self.lastPaste) < 1 { return }
+                self.lastInsertion.forget()
+            }
         }
         appSwitchObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
