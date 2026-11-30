@@ -20,6 +20,8 @@ All notable changes to Murmeli are listed here. The format follows
   says so instead of showing nothing.
 - A dictation that starts a sentence begins with a capital letter (a new setting, on by default), and a
   dictation right after another one gets its space also in apps such as Slack or the Claude app.
+- The word and replacement lists in Settings → Dictionary scroll again when they have more entries than
+  fit, show a scroll bar then, and scroll to an entry you just added or changed.
 - The menu bar icon is no longer cut off at the top and bottom on an external display.
 
 ## [1.0.0] - 2026-11-29

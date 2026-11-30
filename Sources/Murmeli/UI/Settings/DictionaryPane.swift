@@ -11,6 +11,8 @@ struct DictionaryPane: View {
     @State private var selectedRule: Int?
     @State private var editing: DictionaryEditor.Target?
     @State private var failure: String?
+    /// An entry just added or changed, to scroll to and select once the file is read back.
+    @State private var changedEntry: DictionaryEntry?
 
     private var terms: [String] { dictionaryStore.dictionary.terms }
     private var rules: [DictionaryReplacement] { dictionaryStore.dictionary.replacements }
@@ -19,21 +21,27 @@ struct DictionaryPane: View {
         SettingsPane(innerScrolling: true) {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    List(selection: $selectedTerm) {
-                        ForEach(Array(terms.enumerated()), id: \.offset) { index, term in
-                            Text(term).tag(index)
+                    ScrollViewReader { proxy in
+                        List(selection: $selectedTerm) {
+                            ForEach(Array(terms.enumerated()), id: \.offset) { index, term in
+                                Text(term).tag(index).background(PersistentScrollBar())
+                            }
+                        }
+                        .dictionaryList(isEmpty: terms.isEmpty, emptyText: "No words yet")
+                        .contextMenu(forSelectionType: Int.self) { selection in
+                            if let index = selection.first, terms.indices.contains(index) {
+                                Button("Edit…") { editing = .term(terms[index]) }
+                                Button("Remove") { remove(.term(terms[index])) }
+                            }
+                        } primaryAction: { selection in
+                            if let index = selection.first, terms.indices.contains(index) { editing = .term(terms[index]) }
+                        }
+                        .onDeleteCommand { removeSelectedTerm() }
+                        .scrollsInForm()
+                        .onChange(of: selectedTerm) { _, index in
+                            if let index { proxy.scrollTo(index) }
                         }
                     }
-                    .dictionaryList(isEmpty: terms.isEmpty, emptyText: "No words yet")
-                    .contextMenu(forSelectionType: Int.self) { selection in
-                        if let index = selection.first, terms.indices.contains(index) {
-                            Button("Edit…") { editing = .term(terms[index]) }
-                            Button("Remove") { remove(.term(terms[index])) }
-                        }
-                    } primaryAction: { selection in
-                        if let index = selection.first, terms.indices.contains(index) { editing = .term(terms[index]) }
-                    }
-                    .onDeleteCommand { removeSelectedTerm() }
                     AddRemoveButtons(canRemove: selectedTerm != nil,
                                      add: { editing = .newTerm }, remove: removeSelectedTerm)
                 }
@@ -46,21 +54,27 @@ struct DictionaryPane: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    List(selection: $selectedRule) {
-                        ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
-                            ReplacementRow(rule: rule).tag(index)
+                    ScrollViewReader { proxy in
+                        List(selection: $selectedRule) {
+                            ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
+                                ReplacementRow(rule: rule).tag(index).background(PersistentScrollBar())
+                            }
+                        }
+                        .dictionaryList(isEmpty: rules.isEmpty, emptyText: "No replacements yet")
+                        .contextMenu(forSelectionType: Int.self) { selection in
+                            if let index = selection.first, rules.indices.contains(index) {
+                                Button("Edit…") { editing = .rule(rules[index]) }
+                                Button("Remove") { remove(.replacement(rules[index])) }
+                            }
+                        } primaryAction: { selection in
+                            if let index = selection.first, rules.indices.contains(index) { editing = .rule(rules[index]) }
+                        }
+                        .onDeleteCommand { removeSelectedRule() }
+                        .scrollsInForm()
+                        .onChange(of: selectedRule) { _, index in
+                            if let index { proxy.scrollTo(index) }
                         }
                     }
-                    .dictionaryList(isEmpty: rules.isEmpty, emptyText: "No replacements yet")
-                    .contextMenu(forSelectionType: Int.self) { selection in
-                        if let index = selection.first, rules.indices.contains(index) {
-                            Button("Edit…") { editing = .rule(rules[index]) }
-                            Button("Remove") { remove(.replacement(rules[index])) }
-                        }
-                    } primaryAction: { selection in
-                        if let index = selection.first, rules.indices.contains(index) { editing = .rule(rules[index]) }
-                    }
-                    .onDeleteCommand { removeSelectedRule() }
                     AddRemoveButtons(canRemove: selectedRule != nil,
                                      add: { editing = .newRule }, remove: removeSelectedRule)
                 }
@@ -91,12 +105,25 @@ struct DictionaryPane: View {
             dictionaryStore.reload()
         }
         .onChange(of: dictionaryStore.dictionary) {
-            selectedTerm = nil
-            selectedRule = nil
+            // A new or changed entry is selected, which scrolls it into view (#14); anything else clears the
+            // selection, since the indexes may have moved.
+            switch changedEntry {
+            case .term(let term)?:
+                selectedTerm = terms.firstIndex(of: term)
+                selectedRule = nil
+            case .replacement(let rule)?:
+                selectedRule = rules.firstIndex(of: rule)
+                selectedTerm = nil
+            case nil:
+                selectedTerm = nil
+                selectedRule = nil
+            }
+            changedEntry = nil
         }
         .sheet(item: $editing) { target in
             DictionaryEditor(target: target) { old, new in
                 do {
+                    changedEntry = new
                     if let old {
                         try dictionaryStore.replace(old, with: new)
                     } else {
@@ -220,16 +247,26 @@ private struct AddRemoveButtons: View {
 }
 
 private extension View {
-    /// A bordered list of fixed height that scrolls inside the pane, so a long dictionary never grows
+    /// A bordered list that scrolls inside the pane (`scrollsInForm`), so a long dictionary never grows
     /// the settings window past the screen.
     func dictionaryList(isEmpty: Bool, emptyText: LocalizedStringKey) -> some View {
         listStyle(.bordered(alternatesRowBackgrounds: true))
-            .frame(height: 120)
             .overlay {
                 if isEmpty {
                     Text(emptyText).foregroundStyle(.secondary)
                 }
             }
+    }
+
+    /// A grouped form turns off scrolling for a list placed in it, so a list taller than 120 pt could not
+    /// be scrolled (#14). A scroll view of the same height around it gives the list its own scrolling back;
+    /// the outer one never scrolls itself, because its content is exactly as tall.
+    func scrollsInForm() -> some View {
+        ScrollView {
+            frame(height: 120)
+        }
+        .scrollIndicators(.never)
+        .frame(height: 120)
     }
 }
 
@@ -338,6 +375,24 @@ struct DictionaryEditor: View {
             error = failure
         } else {
             dismiss()
+        }
+    }
+}
+
+/// Keeps the list's scroll bar on screen while it has more entries than fit, so it is clear that there is
+/// more (decision on #14). Overlay scroll bars only show while scrolling, and `scrollIndicators(.visible)`
+/// does not change that on macOS, so a row sets its list's scroll view to the classic style; with
+/// `autohidesScrollers` the bar is gone again when everything fits.
+private struct PersistentScrollBar: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let scrollView = enclosingScrollView, scrollView.scrollerStyle != .legacy else { return }
+            scrollView.scrollerStyle = .legacy
+            scrollView.autohidesScrollers = true
         }
     }
 }
