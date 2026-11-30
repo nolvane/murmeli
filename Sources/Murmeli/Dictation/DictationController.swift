@@ -33,6 +33,8 @@ final class DictationController: ObservableObject {
     private let inserter = TextInserter()
 
     private var recordingStarted = Date.distantPast
+    /// How long the microphone took to start for the current dictation, `nil` while it is starting.
+    private var microphoneDelay: TimeInterval?
     private var previewTimer: Timer?
     private var previewInFlight = false
     private var session = 0
@@ -41,6 +43,8 @@ final class DictationController: ObservableObject {
     /// Holds shorter than this are treated as accidental taps.
     private let minimumDuration: TimeInterval = 0.3
     private let maximumDuration: TimeInterval = 10 * 60
+    /// A microphone that takes this long to start was cold, not just a short hold.
+    private static let slowMicrophoneStart: TimeInterval = 0.25
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
@@ -154,6 +158,7 @@ final class DictationController: ObservableObject {
         session += 1
         let currentSession = session
         recordingStarted = pressed
+        microphoneDelay = nil
         phase = .recording(hold: mode == .hold)
         overlay.showListening()
         hotkeys.setEscapeActive(true)
@@ -178,8 +183,9 @@ final class DictationController: ObservableObject {
             if settings.playSounds { Sounds.playError() }
             return
         }
-        Log.audio.notice(
-            "Microphone started \(Date().timeIntervalSince(pressed) * 1000, format: .fixed(precision: 0)) ms after the key press")
+        let delay = Date().timeIntervalSince(pressed)
+        microphoneDelay = delay
+        Log.audio.notice("Microphone started \(delay * 1000, format: .fixed(precision: 0)) ms after the key press")
         startPreview()
     }
 
@@ -197,12 +203,17 @@ final class DictationController: ObservableObject {
             return
         }
         guard samples.count >= Int(AudioRecorder.sampleRate * minimumDuration) else {
-            // Held long enough, but the microphone delivered (almost) nothing: say so instead of
-            // vanishing, so the next press doesn't look like the first one was ignored (#11).
-            Log.audio.notice(
-                "Dropped a \(duration, format: .fixed(precision: 2)) s hold with \(samples.count) samples: the microphone was not ready")
             phase = .idle
-            overlay.showMessage(String(localized: "The microphone was not ready. Try again"), symbol: "mic", duration: 1.6)
+            // Held long enough, but the microphone was slow to start and delivered (almost) nothing: say so
+            // instead of vanishing, so the next press doesn't look like the first one was ignored (#11).
+            // A quick start means the hold itself was just short: hide quietly, as for a tap.
+            if microphoneDelay.map({ $0 >= Self.slowMicrophoneStart }) ?? true {
+                Log.audio.notice(
+                    "Dropped a \(duration, format: .fixed(precision: 2)) s hold with \(samples.count) samples: the microphone was not ready")
+                overlay.showMessage(String(localized: "The microphone was not ready. Try again"), symbol: "mic", duration: 1.6)
+            } else {
+                overlay.hide()
+            }
             return
         }
 
