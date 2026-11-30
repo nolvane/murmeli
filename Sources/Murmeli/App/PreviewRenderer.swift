@@ -60,7 +60,7 @@ enum PreviewRenderer {
             }
         }
         stats.showForPreview(sample)
-        let menuStats = StatsMenuView(stats: sample, typingWordsPerMinute: 40)
+        let menuStats = StatsMenuView(stats: sample, typingWordsPerMinute: DictationStats.defaultTypingWordsPerMinute)
             .background(Color(nsColor: .windowBackgroundColor))
         render(menuStats, size: NSHostingView(rootView: menuStats).fittingSize,
                to: folder.appendingPathComponent("menu-stats.png"))

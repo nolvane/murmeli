@@ -62,6 +62,7 @@ The statistics keep totals and words per day (about a year) as numbers in `UserD
 Time saved compares with your own typing speed, set in the statistics. Until you set it, it assumes
 40 words per minute: a large typing study (Aalto University, 2018) measured about 52 words per minute
 for copying text, and writing your own text is slower.
+→ New installations assume 60 (D-20).
 
 ## D-10: History as a local JSON file with a chosen retention
 Recent dictations are kept so text that went to the wrong window can be copied again. The history is
@@ -168,3 +169,14 @@ shown (`.moveToActiveSpace`), comes to the front even when macOS declines to act
 shown again once Accessibility is granted, but only while it is still open. The permissions section
 stays in Settings → General with "Allowed" once granted, so you can see that it worked. A full-screen
 System Settings is a limit: the window cannot join that desktop and shows on the normal one.
+
+## D-20: Defaults on a new installation
+A new installation starts with no spoken languages, so the speech model detects any language, and with
+a typing speed of 60 words per minute. This replaces D-9's 40 words per minute and the first choice
+from the languages of macOS (D-11): the macOS languages are not always the ones you dictate in, and 40
+made the time saved look larger than it is (the study behind D-9 measured about 52 for copying text;
+60 errs on the low side). Swiss spelling stays tied to German (Swiss) in the list, not to the Mac's
+region. Version 1.0.0 computed both defaults on every launch and never saved them, so an installation
+of 1.0.0 that never set them keeps what it showed (the macOS languages and 40), saved once on the first
+launch of the new version; a new installation saves its defaults on the first launch, so its second
+launch is not taken for an old one (`SettingDefault`, keyed on `hasLaunchedBefore`).
