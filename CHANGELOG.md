@@ -10,6 +10,7 @@ All notable changes to Murmeli are listed here. The format follows
 - The first press of a single-key shortcut after Murmeli was idle starts a dictation again. The pill
   and the start sound now come at the key press, and if the microphone was not ready in time, Murmeli
   says so instead of showing nothing.
+- The menu bar icon is no longer cut off at the top and bottom on an external display.
 
 ## [1.0.0] - 2026-11-29
 
