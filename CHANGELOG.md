@@ -6,6 +6,9 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- "How Murmeli works" in the menu bar menu and in Settings → About opens the guide on GitHub.
+
 ### Changed
 - The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error.
 - A new installation starts with no spoken languages, so any language is detected, and assumes a

@@ -14,6 +14,8 @@ enum Log {
 enum AppInfo {
     static let name = "Murmeli"
     static let repositoryURL = URL(string: "https://github.com/nolvane/murmeli")!
+    /// The README's explanation of how to use Murmeli (#17).
+    static let howItWorksURL = URL(string: "https://github.com/nolvane/murmeli#use")!
 
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"

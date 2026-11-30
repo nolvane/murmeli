@@ -25,7 +25,10 @@ struct AboutPane: View {
             if updater.isAvailable {
                 updates
             }
-            Link("Source code", destination: AppInfo.repositoryURL)
+            HStack(spacing: 18) {
+                Link("How Murmeli works", destination: AppInfo.howItWorksURL)
+                Link("Source code", destination: AppInfo.repositoryURL)
+            }
             Text("Speech model: Parakeet Ultra by moondream, based on NVIDIA Parakeet TDT 0.6B v3, CC BY 4.0. Runs with FluidAudio (Apache 2.0).")
                 .font(.callout)
                 .foregroundStyle(.secondary)
