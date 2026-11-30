@@ -6,6 +6,9 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error.
+
 ### Fixed
 - The first press of a single-key shortcut after Murmeli was idle starts a dictation again. The pill
   and the start sound now come at the key press, and if the microphone was not ready in time, Murmeli
