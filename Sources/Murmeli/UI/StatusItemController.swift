@@ -85,6 +85,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let symbolSize = symbol.size
         let canvas = StatusIconLayout.canvasSize(symbol: symbolSize, thickness: NSStatusBar.system.thickness)
         let image = NSImage(size: canvas, flipped: false) { _ in
+            // Device pixels per point of the context this image is drawn into right now (1, 2, or a
+            // scaled display's value); without a context, assume Retina.
             let scale = NSGraphicsContext.current.map { abs($0.cgContext.userSpaceToDeviceSpaceTransform.d) } ?? 2
             symbol.draw(in: StatusIconLayout.drawRect(symbol: symbolSize, canvas: canvas, scale: scale))
             return true
@@ -97,6 +99,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// The live status item sits in the active display's menu bar; other displays show a copy the system
     /// draws. When the item moves to another display or scale, set the icon again and lay the button out
     /// again, so nothing laid out for the notched display's taller menu bar is kept (#20, D-22).
+    /// Registered once; the controller lives as long as the app, so the observers are never removed.
     private func observeDisplayChanges() {
         let center = NotificationCenter.default
         let windowEvents: [(Notification.Name, String)] = [
@@ -119,9 +122,18 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
     }
 
+    /// The display, menu bar height and scale the icon was last set for; a move within the same menu bar
+    /// (other items shifting) changes none of them and is ignored, so the log stays quiet.
+    private var lastDisplay: (screen: CGRect, barHeight: CGFloat, scale: CGFloat)?
+
     private func refreshForDisplay(reason: String) {
-        updateIcon()
         guard let button = statusItem.button else { return }
+        let window = button.window
+        let display = (screen: window?.screen?.frame ?? .zero, barHeight: window?.frame.height ?? 0,
+                       scale: window?.screen?.backingScaleFactor ?? 0)
+        if reason == "move", let last = lastDisplay, last == display { return }
+        lastDisplay = display
+        updateIcon()
         button.needsLayout = true
         button.needsDisplay = true
         logGeometry(reason: reason)

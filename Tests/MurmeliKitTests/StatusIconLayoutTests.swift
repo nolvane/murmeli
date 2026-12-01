@@ -5,13 +5,15 @@ import Testing
 @Suite("Menu bar icon canvas (#20)", .timeLimit(.minutes(1)))
 struct StatusIconLayoutTests {
 
-    /// Sizes of the five status symbols at 13 pt (waveform, waveform.circle(.fill), arrow.down.circle,
-    /// exclamationmark.triangle), plus fractional ones as SF Symbols report them on other systems.
+    /// Sizes of the status symbols at 13 pt, measured on macOS 26: 16 × 16 for waveform,
+    /// waveform.circle, waveform.circle.fill and arrow.down.circle, 17 × 15 for exclamationmark.triangle;
+    /// plus fractional ones as SF Symbols may report them on other systems.
     static let symbols: [CGSize] = [
         CGSize(width: 16, height: 16), CGSize(width: 17, height: 15),
         CGSize(width: 15.6, height: 14.2), CGSize(width: 16.4, height: 15.5),
     ]
     static let scales: [CGFloat] = [1, 1.5, 2, 2.25]
+    /// `NSStatusBar.system.thickness`, which is also the width of a square status item.
     static let thickness: CGFloat = 22
 
     @Test("The canvas holds the whole symbol with room above and below", arguments: symbols)
