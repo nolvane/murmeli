@@ -22,7 +22,8 @@ All notable changes to Murmeli are listed here. The format follows
   dictation right after another one gets its space also in apps such as Slack or the Claude app.
 - The word and replacement lists in Settings → Dictionary scroll again when they have more entries than
   fit, show a scroll bar then, and scroll to an entry you just added or changed.
-- The menu bar icon is no longer cut off at the top and bottom on an external display.
+- The menu bar icon is no longer cut off at the top and bottom on an external display, also while that
+  display is the active one.
 
 ## [1.0.0] - 2026-11-29
 

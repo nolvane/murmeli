@@ -45,6 +45,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             .sink { [weak self] _, _ in self?.updateIcon() }
             .store(in: &cancellables)
         updateIcon()
+        observeDisplayChanges()
+        // Once the item has its window and display, record the starting geometry (#20).
+        DispatchQueue.main.async { [weak self] in self?.logGeometry(reason: "start") }
     }
 
     // MARK: - Icon
@@ -71,10 +74,72 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if let tint {
             configuration = configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.white, tint]))
         }
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: AppInfo.name)?
-            .withSymbolConfiguration(configuration)
-        image?.isTemplate = tint == nil
-        button.image = image
+        guard let symbolImage = NSImage(systemSymbolName: symbol, accessibilityDescription: AppInfo.name)?
+            .withSymbolConfiguration(configuration) else { return }
+        button.image = Self.canvasImage(for: symbolImage, template: tint == nil)
+    }
+
+    /// The symbol drawn into a fixed canvas, centered on the pixel grid of whatever it is drawn in, so the
+    /// status item redraws it for each display instead of keeping a layout from another one (#20, D-22).
+    private static func canvasImage(for symbol: NSImage, template: Bool) -> NSImage {
+        let symbolSize = symbol.size
+        let canvas = StatusIconLayout.canvasSize(symbol: symbolSize, thickness: NSStatusBar.system.thickness)
+        let image = NSImage(size: canvas, flipped: false) { _ in
+            let scale = NSGraphicsContext.current.map { abs($0.cgContext.userSpaceToDeviceSpaceTransform.d) } ?? 2
+            symbol.draw(in: StatusIconLayout.drawRect(symbol: symbolSize, canvas: canvas, scale: scale))
+            return true
+        }
+        image.isTemplate = template
+        image.accessibilityDescription = AppInfo.name
+        return image
+    }
+
+    /// The live status item sits in the active display's menu bar; other displays show a copy the system
+    /// draws. When the item moves to another display or scale, set the icon again and lay the button out
+    /// again, so nothing laid out for the notched display's taller menu bar is kept (#20, D-22).
+    private func observeDisplayChanges() {
+        let center = NotificationCenter.default
+        let windowEvents: [(Notification.Name, String)] = [
+            (NSWindow.didChangeScreenNotification, "screen"),
+            (NSWindow.didChangeBackingPropertiesNotification, "backing"),
+            (NSWindow.didMoveNotification, "move"),
+        ]
+        for (name, reason) in windowEvents {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                MainActor.assumeIsolated {
+                    guard let self, let window = note.object as? NSWindow,
+                          window === self.statusItem.button?.window else { return }
+                    self.refreshForDisplay(reason: reason)
+                }
+            }
+        }
+        center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil,
+                           queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshForDisplay(reason: "parameters") }
+        }
+    }
+
+    private func refreshForDisplay(reason: String) {
+        updateIcon()
+        guard let button = statusItem.button else { return }
+        button.needsLayout = true
+        button.needsDisplay = true
+        logGeometry(reason: reason)
+    }
+
+    /// Sizes only, never text: what an affected display reports, to find the cause if it still happens (#20).
+    private func logGeometry(reason: String) {
+        guard let button = statusItem.button else { return }
+        let window = button.window
+        let content = NSStringFromRect(window?.contentView?.bounds ?? .zero)
+        let windowFrame = NSStringFromRect(window?.frame ?? .zero)
+        let screenFrame = NSStringFromRect(window?.screen?.frame ?? .zero)
+        let scale = window?.screen?.backingScaleFactor ?? 0
+        let image = NSStringFromSize(button.image?.size ?? .zero)
+        let frame = NSStringFromRect(button.frame)
+        let bounds = NSStringFromRect(button.bounds)
+        Log.statusItem.notice(
+            "Status item \(reason, privacy: .public): button \(frame, privacy: .public) bounds \(bounds, privacy: .public) content \(content, privacy: .public) window \(windowFrame, privacy: .public) screen \(screenFrame, privacy: .public) scale \(scale, privacy: .public) image \(image, privacy: .public)")
     }
 
     // MARK: - Menu

@@ -9,6 +9,7 @@ enum Log {
     static let engine = Logger(subsystem: subsystem, category: "engine")
     static let hotkeys = Logger(subsystem: subsystem, category: "hotkeys")
     static let output = Logger(subsystem: subsystem, category: "output")
+    static let statusItem = Logger(subsystem: subsystem, category: "statusItem")
 }
 
 enum AppInfo {
