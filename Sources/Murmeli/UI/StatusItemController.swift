@@ -47,7 +47,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         updateIcon()
         observeDisplayChanges()
         // Once the item has its window and display, record the starting geometry (#20).
-        DispatchQueue.main.async { [weak self] in self?.logGeometry(reason: "start") }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            lastDisplay = currentDisplay()
+            logGeometry(reason: "start")
+        }
     }
 
     // MARK: - Icon
@@ -122,16 +126,21 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
     }
 
-    /// The display, menu bar height and scale the icon was last set for; a move within the same menu bar
-    /// (other items shifting) changes none of them and is ignored, so the log stays quiet.
+    /// The display, menu bar height and scale the icon was last set for. A move within the same menu bar
+    /// (other items shifting) or a repeated display notification changes none of them and is ignored, so
+    /// the log stays quiet; a screen or backing change of the item's own window always counts.
     private var lastDisplay: (screen: CGRect, barHeight: CGFloat, scale: CGFloat)?
+
+    private func currentDisplay() -> (screen: CGRect, barHeight: CGFloat, scale: CGFloat) {
+        let window = statusItem.button?.window
+        return (screen: window?.screen?.frame ?? .zero, barHeight: window?.frame.height ?? 0,
+                scale: window?.screen?.backingScaleFactor ?? 0)
+    }
 
     private func refreshForDisplay(reason: String) {
         guard let button = statusItem.button else { return }
-        let window = button.window
-        let display = (screen: window?.screen?.frame ?? .zero, barHeight: window?.frame.height ?? 0,
-                       scale: window?.screen?.backingScaleFactor ?? 0)
-        if reason == "move", let last = lastDisplay, last == display { return }
+        let display = currentDisplay()
+        if reason == "move" || reason == "parameters", let last = lastDisplay, last == display { return }
         lastDisplay = display
         updateIcon()
         button.needsLayout = true
