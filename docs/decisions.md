@@ -192,3 +192,13 @@ after `AXManualAccessibility` is set on them, so Murmeli sets it once per app pr
 can't be read. Where that doesn't help, the last character of Murmeli's own last paste stands for the
 text before the cursor (`LastInsertion`), only in the same app and only until you type, click or switch
 apps; it is one character in memory, never saved.
+
+## D-22: The menu bar icon on a fixed canvas, redrawn on display changes
+With two displays, the live status item sits in the active display's menu bar and the other menu bar
+shows a copy the system draws. In #20 the live icon was cut off at the top and bottom while an external
+monitor was active, and the copy was complete; shrinking the symbol (#15) didn't help. The symbol is now
+drawn into a fixed canvas of whole points with a point of room above and below, centered on the pixel
+grid of whatever it is drawn in (`StatusIconLayout`), and when the item's window changes display, scale
+or position, or the displays change, Murmeli sets the icon again and lays the button out again. Each of
+these logs the sizes involved (category `statusItem`, numbers only), so the cause shows in the log if it
+still happens on a display we can't test here.
