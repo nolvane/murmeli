@@ -63,6 +63,7 @@ Time saved compares with your own typing speed, set in the statistics. Until you
 40 words per minute: a large typing study (Aalto University, 2018) measured about 52 words per minute
 for copying text, and writing your own text is slower.
 → New installations assume 60 (D-20).
+→ Words per day are kept for good (D-23).
 
 ## D-10: History as a local JSON file with a chosen retention
 Recent dictations are kept so text that went to the wrong window can be copied again. The history is
@@ -202,3 +203,14 @@ grid of whatever it is drawn in (`StatusIconLayout`), and when the item's window
 or position, or the displays change, Murmeli sets the icon again and lays the button out again. Each of
 these logs the sizes involved (category `statusItem`, numbers only), so the cause shows in the log if it
 still happens on a display we can't test here.
+
+## D-23: Long-term statistics in their own pane
+Settings has a Statistics pane (#23) with the words of a period and a heatmap of the last 53 weeks; the
+typing speed and reset moved there from Dictation. Words per day are now kept for good instead of about
+a year: one short entry per day with a dictation, about 7 KB a year in `UserDefaults`, still counts only.
+The periods roll (the last 7, 30, 90, 182 or 365 days), like "Last 7 days" in the menu, so a fresh week
+never shows a near-zero number; "All time" appears once the data reaches back more than a year and is
+the running total, so it also counts days that version 1.x no longer kept per day. A heatmap day's
+color is the quarter of the shown active days it falls in, so it scales to your own usage. Neither the
+chosen period nor the heatmap is stored. The settings window now stores the last pane by name, since a
+new pane shifted the stored index.

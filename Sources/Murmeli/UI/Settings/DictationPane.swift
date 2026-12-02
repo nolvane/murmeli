@@ -1,14 +1,12 @@
 import MurmeliKit
 import SwiftUI
 
-/// The two shortcuts, the microphone and the statistics of your dictations.
+/// The two shortcuts and the microphone.
 struct DictationPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var hotkeys: HotkeyManager
-    @ObservedObject var stats: StatsStore
 
     @State private var microphones: [AudioInputDevice] = []
-    @State private var confirmingStatsReset = false
 
     var body: some View {
         SettingsPane {
@@ -43,36 +41,6 @@ struct DictationPane: View {
                 }
             }
 
-            Section {
-                LabeledContent("Your typing speed") {
-                    HStack(spacing: 6) {
-                        TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
-                            .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 52)
-                        Text("words per minute").foregroundStyle(.secondary)
-                        Stepper("Your typing speed", value: $settings.typingWordsPerMinute,
-                                in: DictationStats.typingWordsPerMinuteRange, step: 5)
-                            .labelsHidden()
-                    }
-                }
-                HStack {
-                    Spacer()
-                    Button("Reset statistics…") { confirmingStatsReset = true }
-                        .disabled(stats.stats.totalWords == 0)
-                }
-            } header: {
-                Text("Statistics")
-            } footer: {
-                Text("The statistics are in the menu bar menu. Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
-                    .settingsFootnote()
-            }
-            .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
-                Button("Reset", role: .destructive) { stats.reset() }
-            } message: {
-                Text("All counts start again from zero.")
-            }
         }
         .onAppear { microphones = AudioDevices.inputDevices() }
     }

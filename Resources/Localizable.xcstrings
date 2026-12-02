@@ -29,6 +29,35 @@
         }
       }
     },
+    "%@: %@": {
+      "comment": "A day in the statistics heatmap: its date and how many words were dictated",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        }
+      }
+    },
     "%lld days": {
       "localizations": {
         "en": {
@@ -245,6 +274,34 @@
         }
       }
     },
+    "1 year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Jahr"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 an"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 anno"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 año"
+          }
+        }
+      }
+    },
     "25 European languages, detected automatically": {
       "localizations": {
         "de": {
@@ -273,6 +330,34 @@
         }
       }
     },
+    "3 months": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 Monate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 mois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 mesi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 meses"
+          }
+        }
+      }
+    },
     "30 days": {
       "localizations": {
         "de": {
@@ -297,6 +382,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "30 días"
+          }
+        }
+      }
+    },
+    "6 months": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 Monate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 mois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 mesi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 meses"
           }
         }
       }
@@ -381,6 +494,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Accesibilidad"
+          }
+        }
+      }
+    },
+    "Activity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivität"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attività"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actividad"
           }
         }
       }
@@ -661,6 +802,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todos los dictados guardados se eliminan de este Mac."
+          }
+        }
+      }
+    },
+    "All time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insgesamt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da sempre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde el inicio"
           }
         }
       }
@@ -2261,6 +2430,34 @@
         }
       }
     },
+    "Less": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moins"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meno"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos"
+          }
+        }
+      }
+    },
     "Line break": {
       "localizations": {
         "de": {
@@ -2453,6 +2650,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modelo"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Più"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más"
           }
         }
       }
@@ -2967,6 +3192,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Optimizando el modelo para este Mac…"
+          }
+        }
+      }
+    },
+    "Period": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Période"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Periodo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Periodo"
           }
         }
       }
@@ -3895,6 +4148,34 @@
         }
       }
     },
+    "Since %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depuis le %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dal %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde el %@"
+          }
+        }
+      }
+    },
     "Source code": {
       "localizations": {
         "de": {
@@ -4567,34 +4848,6 @@
         }
       }
     },
-    "The statistics are in the menu bar menu. Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Statistik findest du im Menü in der Menüleiste. Die gesparte Zeit vergleicht Sprechen mit Tippen in deinem Tipptempo. Gespeichert werden nur Zahlen, nie was du gesagt hast."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les statistiques se trouvent dans le menu de la barre des menus. Le temps gagné compare la dictée à la frappe à votre vitesse. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le statistiche si trovano nel menu della barra dei menu. Il tempo risparmiato confronta la dettatura con la digitazione alla tua velocità. Vengono salvati solo numeri, mai quello che hai detto."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las estadísticas están en el menú de la barra de menús. El tiempo ahorrado compara el dictado con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
-          }
-        }
-      }
-    },
     "There is already a replacement for this.": {
       "localizations": {
         "de": {
@@ -4675,6 +4928,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiempo ahorrado"
+          }
+        }
+      }
+    },
+    "Time saved in the menu bar menu compares speaking with typing at your typing speed. Only counts are stored, never what you said.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gesparte Zeit im Menü in der Menüleiste vergleicht Sprechen mit Tippen in deinem Tipptempo. Gespeichert werden nur Zahlen, nie was du gesagt hast."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le temps gagné, dans le menu de la barre des menus, compare la dictée à la frappe à votre vitesse. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tempo risparmiato, nel menu della barra dei menu, confronta la dettatura con la digitazione alla tua velocità. Vengono salvati solo numeri, mai ciò che hai detto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tiempo ahorrado, en el menú de la barra de menús, compara dictar con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
           }
         }
       }

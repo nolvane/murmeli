@@ -11,12 +11,13 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSToolbarDelegate {
 
     enum Pane: String, CaseIterable {
-        case general, dictation, languages, dictionary, history, about
+        case general, dictation, statistics, languages, dictionary, history, about
 
         var title: String {
             switch self {
             case .general: return String(localized: "General")
             case .dictation: return String(localized: "Dictation")
+            case .statistics: return String(localized: "Statistics")
             case .languages: return String(localized: "Languages")
             case .dictionary: return String(localized: "Dictionary")
             case .history: return String(localized: "History")
@@ -28,6 +29,7 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
             switch self {
             case .general: return "gearshape"
             case .dictation: return "mic"
+            case .statistics: return "chart.bar"
             case .languages: return "globe"
             case .dictionary: return "character.book.closed"
             case .history: return "clock.arrow.circlepath"
@@ -61,9 +63,18 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
         if opening { window?.center() }
     }
 
+    /// The order before the statistics pane, when the last pane was stored as its index.
+    private static let paneOrderBeforeStatistics: [Pane] = [.general, .dictation, .languages, .dictionary, .history, .about]
+
+    /// The pane you used last, stored by name. Older versions stored its index in the old order; that
+    /// integer is still read so an update opens the same pane (`string(forKey:)` would turn it into "2").
     private var lastPane: Pane {
-        let index = defaults.integer(forKey: Self.lastPaneKey)
-        return Pane.allCases.indices.contains(index) ? Pane.allCases[index] : .general
+        switch defaults.object(forKey: Self.lastPaneKey) {
+        case let name as String: return Pane(rawValue: name) ?? .general
+        case let index as Int where Self.paneOrderBeforeStatistics.indices.contains(index):
+            return Self.paneOrderBeforeStatistics[index]
+        default: return .general
+        }
     }
 
     private func build() {
@@ -98,7 +109,7 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
         guard let window, let container, let index = Pane.allCases.firstIndex(of: pane) else { return }
         window.toolbar?.selectedItemIdentifier = pane.toolbarIdentifier
         window.title = pane.title
-        defaults.set(index, forKey: Self.lastPaneKey)
+        defaults.set(pane.rawValue, forKey: Self.lastPaneKey)
         container.show(index, animated: window.isVisible)
     }
 

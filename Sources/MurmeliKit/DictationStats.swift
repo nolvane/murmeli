@@ -6,7 +6,7 @@ public struct DictationStats: Codable, Equatable, Sendable {
     public private(set) var totalDictations = 0
     /// Time spent speaking in dictations that were written, in seconds.
     public private(set) var totalSpeakingSeconds: Double = 0
-    /// Words per day, keyed by "yyyy-MM-dd" in the calendar's time zone. Older days are dropped.
+    /// Words per day, keyed by "yyyy-MM-dd" in the calendar's time zone, kept for good (D-23).
     public private(set) var wordsByDay: [String: Int] = [:]
     public private(set) var since: Date?
 
@@ -17,9 +17,6 @@ public struct DictationStats: Codable, Equatable, Sendable {
     /// The default of version 1.0.0, kept for installations that never set their own.
     public static let legacyTypingWordsPerMinute = 40
     public static let typingWordsPerMinuteRange = 10...250
-    /// Days of per-day counts that are kept, enough for the streak and the last 7 days.
-    static let daysKept = 400
-
     public init() {}
 
     public static func wordCount(of text: String) -> Int {
@@ -38,7 +35,6 @@ public struct DictationStats: Codable, Equatable, Sendable {
         since = since ?? date
         let key = Self.dayKey(date, calendar: calendar)
         wordsByDay[key, default: 0] += words
-        prune(before: calendar.date(byAdding: .day, value: -Self.daysKept, to: date) ?? date, calendar: calendar)
     }
 
     /// Words per minute while speaking, `nil` until there is enough to say something.
@@ -56,7 +52,12 @@ public struct DictationStats: Codable, Equatable, Sendable {
 
     /// Words in the last 7 days including today.
     public func wordsInLastWeek(now: Date = Date(), calendar: Calendar = .current) -> Int {
-        (0..<7).reduce(0) { sum, offset in
+        words(inLastDays: 7, now: now, calendar: calendar)
+    }
+
+    /// Words in the last `days` days including today.
+    public func words(inLastDays days: Int, now: Date = Date(), calendar: Calendar = .current) -> Int {
+        (0..<max(0, days)).reduce(0) { sum, offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: now) else { return sum }
             return sum + (wordsByDay[Self.dayKey(day, calendar: calendar)] ?? 0)
         }
@@ -81,10 +82,5 @@ public struct DictationStats: Codable, Equatable, Sendable {
     static func dayKey(_ date: Date, calendar: Calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-    }
-
-    private mutating func prune(before cutoff: Date, calendar: Calendar) {
-        let cutoffKey = Self.dayKey(cutoff, calendar: calendar)
-        wordsByDay = wordsByDay.filter { $0.key >= cutoffKey }
     }
 }
