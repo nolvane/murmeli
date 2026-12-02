@@ -4792,6 +4792,34 @@
         }
       }
     },
+    "The dictionary is still downloading from iCloud. Try again in a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Wörterbuch wird noch aus iCloud geladen. Versuch es gleich noch einmal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dictionnaire est encore en cours de téléchargement depuis iCloud. Réessayez dans un instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il dizionario si sta ancora scaricando da iCloud. Riprova tra un momento."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El diccionario aún se está descargando de iCloud. Vuelve a intentarlo en un momento."
+          }
+        }
+      }
+    },
     "The history is off": {
       "localizations": {
         "de": {
@@ -4872,6 +4900,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "El formato del micrófono no es compatible."
+          }
+        }
+      }
+    },
+    "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gemeinsame Wörterbuch konnte nicht zurückkopiert werden. Murmeli nutzt deshalb das Wörterbuch dieses Macs, wie es war."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dictionnaire partagé n'a pas pu être recopié, Murmeli utilise donc le dictionnaire de ce Mac tel qu'il était."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile ricopiare il dizionario condiviso, quindi Murmeli usa il dizionario di questo Mac com'era."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo copiar de vuelta el diccionario compartido, así que Murmeli usa el diccionario de este Mac tal como estaba."
           }
         }
       }

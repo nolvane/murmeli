@@ -65,6 +65,14 @@ struct DictionaryLocationTests {
         #expect(DictionaryLocation.isReachable(defaultFile))
     }
 
+    @Test("A local dictionary that can't be read is not replaced by the template in the chosen folder")
+    func adoptUnreadableCurrent() throws {
+        try Data([0xFF, 0xFE, 0x00, 0xD8]).write(to: defaultFile)
+        let shared = try folder("iCloud/Murmeli")
+        #expect(throws: (any Error).self) { try DictionaryLocation.adopt(folder: shared, current: defaultFile) }
+        #expect(!FileManager.default.fileExists(atPath: shared.appendingPathComponent("Dictionary.txt").path))
+    }
+
     @Test("Going back to the default folder copies the shared dictionary over the local one")
     func copyBack() throws {
         try "Local\n".write(to: defaultFile, atomically: true, encoding: .utf8)

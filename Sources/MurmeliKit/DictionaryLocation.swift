@@ -8,6 +8,8 @@ public enum DictionaryLocation {
     public enum Failure: Error, Equatable {
         /// The folder is gone: deleted, iCloud Drive turned off or a drive disconnected.
         case unreachable
+        /// iCloud has not downloaded the file yet; reading it now would wait for the download.
+        case notDownloaded
     }
 
     public enum Adoption: Equatable {
@@ -37,14 +39,16 @@ public enum DictionaryLocation {
         guard isReachable(target, fileManager: fileManager) else { throw Failure.unreachable }
         if fileManager.fileExists(atPath: target.path) { return .usedExisting }
         // A missing local file leaves the folder empty; the store then writes the template there.
-        guard let text = try? read(current) else { return .copied }
-        try write(text, to: target)
+        guard fileManager.fileExists(atPath: current.path) else { return .copied }
+        if startDownloadIfNeeded(current, fileManager: fileManager) { throw Failure.notDownloaded }
+        try write(try read(current), to: target)
         return .copied
     }
 
     /// Switches back to the default folder, keeping what was added while sharing: the shared text replaces
     /// the local one. An unreadable shared file throws and leaves the local file alone.
     public static func copyBack(from shared: URL, to defaultFile: URL) throws {
+        if startDownloadIfNeeded(shared) { throw Failure.notDownloaded }
         try write(try read(shared), to: defaultFile)
     }
 

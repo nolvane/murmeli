@@ -40,16 +40,14 @@ final class DictionaryStore: ObservableObject {
         return result
     }
 
-    /// Goes back to Murmeli's own folder, taking the shared dictionary along when it can be read.
-    func useDefaultFolder() {
-        if usesCustomFolder, isReachable, FileManager.default.fileExists(atPath: fileURL.path) {
-            do {
-                try DictionaryLocation.copyBack(from: fileURL, to: defaultFileURL)
-            } catch {
-                Log.app.error("Could not copy the dictionary back: \(error.localizedDescription, privacy: .public)")
-            }
-        }
-        relocate(to: defaultFileURL)
+    /// Goes back to Murmeli's own folder, taking the shared dictionary along. Throws when the shared one
+    /// could not be copied back; the switch happens anyway, with this Mac's dictionary as it was.
+    func useDefaultFolder() throws {
+        defer { relocate(to: defaultFileURL) }
+        guard usesCustomFolder else { return }
+        guard isReachable else { throw DictionaryLocation.Failure.unreachable }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        try DictionaryLocation.copyBack(from: fileURL, to: defaultFileURL)
     }
 
     private func relocate(to url: URL) {
@@ -91,6 +89,8 @@ final class DictionaryStore: ObservableObject {
     }
 
     private func edit(_ change: (inout DictionaryFile) throws -> Void) throws {
+        guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
+        if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
         createIfMissing()
         defer { reloadNow() }
         var file = DictionaryFile(text: try DictionaryLocation.read(fileURL))

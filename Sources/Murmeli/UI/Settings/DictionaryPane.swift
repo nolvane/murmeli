@@ -45,6 +45,7 @@ struct DictionaryPane: View {
                     }
                     AddRemoveButtons(canRemove: selectedTerm != nil,
                                      add: { editing = .newTerm }, remove: removeSelectedTerm)
+                        .disabled(!dictionaryStore.isReachable)
                 }
             } header: {
                 SectionHeader(title: "Words and names", count: terms.count)
@@ -78,6 +79,7 @@ struct DictionaryPane: View {
                     }
                     AddRemoveButtons(canRemove: selectedRule != nil,
                                      add: { editing = .newRule }, remove: removeSelectedRule)
+                        .disabled(!dictionaryStore.isReachable)
                 }
             } header: {
                 SectionHeader(title: "Replacements", count: rules.count)
@@ -193,8 +195,12 @@ struct DictionaryPane: View {
     }
 
     private func useDefaultFolder() {
-        dictionaryStore.useDefaultFolder()
-        settings.dictionaryFolder = nil
+        defer { settings.dictionaryFolder = nil }
+        do {
+            try dictionaryStore.useDefaultFolder()
+        } catch {
+            failure = String(localized: "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.")
+        }
     }
 
     /// The folder with `~` for your home folder and iCloud Drive by its name.
@@ -238,6 +244,8 @@ struct DictionaryPane: View {
             return String(localized: "The dictionary file changed in the meantime. Try again.")
         case DictionaryLocation.Failure.unreachable:
             return String(localized: "This folder can't be reached.")
+        case DictionaryLocation.Failure.notDownloaded:
+            return String(localized: "The dictionary is still downloading from iCloud. Try again in a moment.")
         case DictionaryStore.EditFailure.notWritable:
             return String(localized: "The dictionary file is read-only.")
         default:
