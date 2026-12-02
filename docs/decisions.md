@@ -84,6 +84,7 @@ so it counts as the language you use most; Murmeli counts detected languages (nu
 that. Swiss spelling is a setting of German (standard or Swiss, stored as `de` or `de-CH`) rather than
 a second language, because the model cannot hear dialect from Standard German, so both at once would
 have no way to choose. It runs before the dictionary so your own rules win.
+→ The first choice from the languages of macOS was replaced by D-20 and brought back by D-24.
 
 ## D-12: Native design with Liquid Glass and a fallback
 The overlay uses Liquid Glass (`glassEffect` in a `GlassEffectContainer`, with `glassEffectID` so the
@@ -181,6 +182,7 @@ region. Version 1.0.0 computed both defaults on every launch and never saved the
 of 1.0.0 that never set them keeps what it showed (the macOS languages and 40), saved once on the first
 launch of the new version; a new installation saves its defaults on the first launch, so its second
 launch is not taken for an old one (`SettingDefault`, keyed on `hasLaunchedBefore`).
+→ The language part is replaced by D-24: a new installation starts with the languages of macOS again.
 
 ## D-21: Capitals at a sentence start and the text before the cursor
 The speech model sees only the clip, so it writes a lowercase first word now and then ("so", or after
@@ -214,3 +216,13 @@ the running total, so it also counts days that version 1.x no longer kept per da
 color is the quarter of the shown active days it falls in, so it scales to your own usage. Neither the
 chosen period nor the heatmap is stored. The settings window now stores the last pane by name, since a
 new pane shifted the stored index.
+
+## D-24: A new installation starts with the languages of macOS
+A new installation takes the languages set in macOS as its spoken languages again, as 1.0.0 did (D-11):
+only those the model knows, German as German (Swiss) on a Mac set to Switzerland, and "All languages"
+when none of them is supported. Murmeli then keeps to the alphabet of the languages you actually use
+without your setting anything, which turned out to be the better start than D-20's empty list. The list
+is saved once on the first launch, so afterwards it only changes when you change it, not when the
+languages of macOS change. A saved list, also an emptied one, still wins, and an update from 1.0.0 that
+never saved one still gets the languages of macOS (`SpeechLanguages.initial`). The typing speed of
+60 words per minute from D-20 stays.

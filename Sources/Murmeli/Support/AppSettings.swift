@@ -100,22 +100,19 @@ final class AppSettings: ObservableObject {
         capitalizeSentenceStart = defaults.object(forKey: Key.capitalizeSentenceStart) as? Bool ?? true
         microphoneUID = defaults.string(forKey: Key.microphoneUID)
         removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
-        // D-20: a new installation starts at 60 words per minute and with any language; an installation
-        // of 1.0.0 that never set them keeps what it showed then.
+        // D-20: a new installation starts at 60 words per minute; an installation of 1.0.0 that never set it
+        // keeps the 40 it showed then. D-24: the languages start as the Mac's, saved once.
         let firstLaunch = !defaults.bool(forKey: Key.hasLaunchedBefore)
         let speed = SettingDefault.resolve(
             stored: defaults.object(forKey: Key.typingWordsPerMinute) as? Int, isFirstLaunch: firstLaunch,
             legacy: { DictationStats.legacyTypingWordsPerMinute }, current: DictationStats.defaultTypingWordsPerMinute)
         typingWordsPerMinute = speed.value
         if speed.save { defaults.set(speed.value, forKey: Key.typingWordsPerMinute) }
-        let languages = SettingDefault.resolve(
+        let languages = SpeechLanguages.initial(
             stored: defaults.stringArray(forKey: Key.spokenLanguages), isFirstLaunch: firstLaunch,
-            legacy: { SpeechLanguages.defaults(preferredLanguages: Locale.preferredLanguages,
-                                               regionCode: Locale.current.region?.identifier) },
-            current: [])
-        let spoken = languages.value.filter { SpeechLanguages.all.contains($0) }
-        spokenLanguages = spoken
-        if languages.save { defaults.set(spoken, forKey: Key.spokenLanguages) }
+            preferredLanguages: Locale.preferredLanguages, regionCode: Locale.current.region?.identifier)
+        spokenLanguages = languages.value
+        if languages.save { defaults.set(languages.value, forKey: Key.spokenLanguages) }
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.
