@@ -6,28 +6,30 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
 ### Added
 - A Statistics pane in Settings: your words in the last 7 days, 30 days, 3 months, 6 months, a year
   or all time, and a heatmap of the days you dictated over the last 53 weeks. The typing speed and
-  "Reset statistics" moved there from Dictation.
-- "How Murmeli works" in the menu bar menu and in Settings → About opens the guide on GitHub.
+  "Reset statistics" moved there from Dictation (#24).
+- "How Murmeli works" in the menu bar menu and in Settings → About opens the guide on GitHub (#18).
 
 ### Changed
-- Words per day are now kept for good instead of about a year, still only as counts.
-- The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error.
+- Words per day are now kept for good instead of about a year, still only as counts (#24).
+- The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error (#18).
 - A new installation starts with no spoken languages, so any language is detected, and assumes a
-  typing speed of 60 words per minute for the time saved. Existing installations keep their settings.
+  typing speed of 60 words per minute for the time saved. Existing installations keep their settings (#18).
 
 ### Fixed
 - The first press of a single-key shortcut after Murmeli was idle starts a dictation again. The pill
   and the start sound now come at the key press, and if the microphone was not ready in time, Murmeli
-  says so instead of showing nothing.
+  says so instead of showing nothing (#18).
 - A dictation that starts a sentence begins with a capital letter (a new setting, on by default), and a
-  dictation right after another one gets its space also in apps such as Slack or the Claude app.
+  dictation right after another one gets its space also in apps such as Slack or the Claude app (#18).
 - The word and replacement lists in Settings → Dictionary scroll again when they have more entries than
-  fit, show a scroll bar then, and scroll to an entry you just added or changed.
+  fit, show a scroll bar then, and scroll to an entry you just added or changed (#18).
 - The menu bar icon is no longer cut off at the top and bottom on an external display, also while that
-  display is the active one.
+  display is the active one (#18, #21).
 
 ## [1.0.0] - 2026-11-29
 
@@ -49,5 +51,6 @@ All notable changes to Murmeli are listed here. The format follows
 - The app in English, German, French, Italian and Spanish.
 - A signed and notarized disk image, updates through Sparkle and a Homebrew cask.
 
-[Unreleased]: https://github.com/nolvane/murmeli/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/nolvane/murmeli/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/nolvane/murmeli/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/nolvane/murmeli/releases/tag/v1.0.0
