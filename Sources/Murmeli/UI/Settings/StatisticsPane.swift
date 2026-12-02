@@ -34,7 +34,9 @@ struct StatisticsPane: View {
     private var wordsSection: some View {
         Section("Words dictated") {
             VStack(alignment: .leading, spacing: 10) {
-                Picker("Period", selection: $period) {
+                // Bound to the period shown, so a choice that is gone (all time after a reset) never
+                // leaves the picker without a selection.
+                Picker("Period", selection: Binding(get: { shownPeriod }, set: { period = $0 })) {
                     ForEach(stats.stats.availablePeriods(), id: \.self) { period in
                         Text(Self.title(of: period)).tag(period)
                     }
