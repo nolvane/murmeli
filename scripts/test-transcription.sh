@@ -13,12 +13,60 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failures=0
 
+# Voices are picked by name and locale (#29): macOS lists them with names in the system language
+# ("Flo (Französisch (Frankreich))"), and `say` speaks an unknown name with the default voice instead
+# of failing. `find_voice <name> <locale> <list>` prints the display name of the first line of a
+# `say -v '?'` list with that locale whose name is <name> or starts with "<name> (", or nothing.
+find_voice() {
+  NAME=$1 LOCALE=$2 awk '
+    {
+      line = $0
+      sub(/[[:space:]]+#.*$/, "", line)
+      n = split(line, parts, /[[:space:]]+/)
+      if (n < 2 || parts[n] != ENVIRON["LOCALE"]) next
+      display = line
+      sub(/[[:space:]]+[^[:space:]]+$/, "", display)
+      if (display == ENVIRON["NAME"] || index(display, ENVIRON["NAME"] " (") == 1) { print display; exit }
+    }' <<<"$3"
+}
+
+# Self-check of the lookup with voice lists as an English and a German macOS print them.
+english=$'Flo (English (UK))  en_GB    # Hello! My name is Flo.\nFlo (French (Canada)) fr_CA    # Bonjour!\nFlo (French (France)) fr_FR    # Bonjour, je m’appelle Flo.\nBad News            en_US    # The light you see\nAlice               it_IT    # Ciao!\nAlice               it_IT    # Ciao!'
+german=$'Flo (Deutsch (Deutschland)) de_DE    # Hallo! Ich heiße Flo.\nFlo (Französisch (Kanada)) fr_CA    # Bonjour!\nFlo (Französisch (Frankreich)) fr_FR    # Bonjour, je m’appelle Flo.\nFloris (Niederländisch) nl_NL    # Hallo!'
+expect_voice() {
+  local got
+  got="$(find_voice "$1" "$2" "$3")"
+  [ "$got" = "$4" ] || { echo "FAIL voice lookup: $1 $2 gave '$got', expected '$4'" >&2; exit 1; }
+}
+expect_voice Flo fr_FR "$english" "Flo (French (France))"
+expect_voice Flo fr_FR "$german" "Flo (Französisch (Frankreich))"
+expect_voice Alice it_IT "$english" "Alice"
+expect_voice "Bad News" en_US "$english" "Bad News"
+expect_voice Flo it_IT "$german" ""
+
+# The voices of this Mac; a missing one fails instead of speaking with another voice.
+voices="$(say -v '?')"
+voice() {
+  local name
+  name="$(find_voice "$1" "$2" "$voices")"
+  if [ -z "$name" ]; then
+    echo "FAIL voice $1 ($2) is not installed (System Settings > Accessibility > Spoken Content)" >&2
+    exit 1
+  fi
+  printf '%s' "$name"
+}
+DANIEL="$(voice Daniel en_GB)"
+ANNA="$(voice Anna de_DE)"
+FLO="$(voice Flo fr_FR)"
+ALICE="$(voice Alice it_IT)"
+EDDY="$(voice Eddy de_DE)"
+
 # voice | text | words that must appear (lowercase, comma separated)
 cases=(
-  "Daniel|The quick brown fox jumps over the lazy dog. Please send me the report by Friday.|quick,brown,fox,report,friday"
-  "Anna|Guten Morgen. Ich möchte heute Nachmittag einen Termin beim Zahnarzt vereinbaren.|guten morgen,termin,zahnarzt"
-  "Flo (French (France))|Bonjour, je voudrais réserver une table pour deux personnes ce soir.|bonjour,réserver,table,personnes"
-  "Alice|Buongiorno, vorrei prenotare un tavolo per due persone stasera.|buongiorno,prenotare,tavolo,persone"
+  "$DANIEL|The quick brown fox jumps over the lazy dog. Please send me the report by Friday.|quick,brown,fox,report,friday"
+  "$ANNA|Guten Morgen. Ich möchte heute Nachmittag einen Termin beim Zahnarzt vereinbaren.|guten morgen,termin,zahnarzt"
+  "$FLO|Bonjour, je voudrais réserver une table pour deux personnes ce soir.|bonjour,réserver,table,personnes"
+  "$ALICE|Buongiorno, vorrei prenotare un tavolo per due persone stasera.|buongiorno,prenotare,tavolo,persone"
 )
 
 check() {
@@ -42,11 +90,6 @@ index=0
 for entry in "${cases[@]}"; do
   IFS='|' read -r voice text words <<<"$entry"
   index=$((index + 1))
-  if ! say -v "$voice" "" >/dev/null 2>&1; then
-    echo "FAIL voice '$voice' is not installed (System Settings > Accessibility > Spoken Content)"
-    failures=$((failures + 1))
-    continue
-  fi
   say -v "$voice" -o "$work/case$index.aiff" "$text"
   result="$("$BIN" transcribe "$work/case$index.aiff" --runs 2)"
   check "$voice" "$result" "$words"
@@ -57,7 +100,7 @@ cat >"$work/dictionary.txt" <<'EOF'
 Zahnarzt -> Dr. Zahn
 neue Zeile -> \n
 EOF
-say -v Anna -o "$work/dictionary.aiff" "Ich gehe morgen zum Zahnarzt. Neue Zeile. Bis bald."
+say -v "$ANNA" -o "$work/dictionary.aiff" "Ich gehe morgen zum Zahnarzt. Neue Zeile. Bis bald."
 result="$("$BIN" transcribe "$work/dictionary.aiff" --dictionary "$work/dictionary.txt")"
 if [[ "$result" == *"Dr. Zahn"* && "$result" == *$'\n'* ]]; then
   echo "ok   dictionary: ${result//$'\n'/⏎}"
@@ -71,7 +114,7 @@ fi
 printf '%s\n' "Brönnimann" "Wädenswil" "gemergt -> gemerged" "gemercht -> gemerged" >"$work/boost.txt"
 boost_case() {
   local label=$1 text=$2 must=$3 must_not=$4
-  say -v Anna -o "$work/boost.aiff" "$text"
+  say -v "$ANNA" -o "$work/boost.aiff" "$text"
   local result
   result="$("$BIN" transcribe "$work/boost.aiff" --dictionary "$work/boost.txt")"
   if [[ "$result" == *"$must"* && ( -z "$must_not" || "$result" != *"$must_not"* ) ]]; then
@@ -87,7 +130,7 @@ boost_case "boost keeps similar words" "Kannst du den Pull Request mergen?" "mer
 
 # Languages: German (Switzerland) writes Swiss spelling; the same speech without it keeps "ß". A
 # Latin-only language list must not change what the model hears in normal speech.
-say -v Anna -o "$work/swiss.aiff" "Das ist ein großer Erfolg mit 30.000 Besuchern."
+say -v "$ANNA" -o "$work/swiss.aiff" "Das ist ein großer Erfolg mit 30.000 Besuchern."
 swiss="$("$BIN" transcribe "$work/swiss.aiff" --languages de-CH,en)"
 plain="$("$BIN" transcribe "$work/swiss.aiff" --languages de,en)"
 if [[ "$swiss" == *"grosser"* && "$swiss" != *"ß"* && "$swiss" == *"30'000"* && "$plain" == *"ß"* ]]; then
@@ -113,8 +156,8 @@ short_case() {
     failures=$((failures + 1))
   fi
 }
-short_case "Anna" "Ja"
-short_case "Eddy (German (Germany))" "Nein"
+short_case "$ANNA" "Ja"
+short_case "$EDDY" "Nein"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures transcription check(s) failed" >&2

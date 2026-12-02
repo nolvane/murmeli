@@ -37,7 +37,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     `scripts/check-translations.swift` (every string translated), `swift test`, app bundle.
   - merge: adds `scripts/test-transcription.sh`, an end-to-end test that speaks English, German,
     French and Italian with macOS voices and checks the transcripts and the dictionary. Needs the
-    voices Daniel, Anna, Flo (French (France)) and Alice, and the model (downloaded on first run).
+    voices Daniel (English, UK), Anna (German), Flo (French, France), Alice (Italian) and Eddy (German),
+    picked by name and locale so any system language works, and the model (downloaded on first run).
   - release: adds signature, entitlement and bundle checks.
 - Runs on the Mac only: it builds and runs a macOS app and needs the speech model on disk.
 
