@@ -56,6 +56,17 @@ public enum SpeechLanguages {
         }
         return result
     }
+
+    /// The spoken languages at launch (D-24): a saved list wins; otherwise the Mac's languages, for a new
+    /// installation as for an update from 1.0.0 that never saved them, saved once. Codes the model does not
+    /// know are dropped.
+    public static func initial(stored: [String]?, isFirstLaunch: Bool, preferredLanguages: [String],
+                               regionCode: String?) -> SettingDefault.Resolved<[String]> {
+        let mac = defaults(preferredLanguages: preferredLanguages, regionCode: regionCode)
+        let resolved = SettingDefault.resolve(stored: stored, isFirstLaunch: isFirstLaunch, legacy: { mac },
+                                              current: mac)
+        return SettingDefault.Resolved(value: resolved.value.filter { all.contains($0) }, save: resolved.save)
+    }
 }
 
 /// How often you dictate in each language (counts only), so a single word is written in the

@@ -144,7 +144,7 @@ The settings window has seven panes: General, Dictation, Statistics, Languages, 
 | Restore the clipboard after pasting | Puts your previous clipboard contents back when a text field took the text |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
-| Languages you speak | Keeps the speech model to their alphabet. Empty means any language, which is how Murmeli starts |
+| Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |

@@ -17,8 +17,8 @@ All notable changes to Murmeli are listed here. The format follows
 ### Changed
 - Words per day are now kept for good instead of about a year, still only as counts (#24).
 - The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error (#18).
-- A new installation starts with no spoken languages, so any language is detected, and assumes a
-  typing speed of 60 words per minute for the time saved. Existing installations keep their settings (#18).
+- A new installation assumes a typing speed of 60 words per minute for the time saved. Existing
+  installations keep their setting (#18).
 
 ### Fixed
 - The first press of a single-key shortcut after Murmeli was idle starts a dictation again. The pill

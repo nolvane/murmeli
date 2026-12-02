@@ -11,6 +11,11 @@ public enum SettingDefault {
         public let value: Value
         /// Whether the value has to be saved now.
         public let save: Bool
+
+        public init(value: Value, save: Bool) {
+            self.value = value
+            self.save = save
+        }
     }
 
     public static func resolve<Value>(stored: Value?, isFirstLaunch: Bool, legacy: () -> Value,
