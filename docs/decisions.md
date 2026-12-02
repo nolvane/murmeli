@@ -233,9 +233,10 @@ Settings → Dictionary can keep `Dictionary.txt` in another folder, for example
 several Macs use the same dictionary; without a choice it stays in Murmeli's folder (D-15). Only the
 dictionary moves: the history stays out of iCloud and backups so a dictation is really gone once its
 time is up (D-10), and each Mac downloads the models anyway. A folder that already has a dictionary
-uses it as it is and this Mac's file stays untouched, so a second Mac joining loses nothing and needs no
-merge; an empty folder gets a copy of this Mac's dictionary. Going back to the default folder copies the
-shared dictionary over the local one, so words added while sharing stay. The folder is a plain path in
+uses it as it is and this Mac's file stays untouched, so joining needs no merge; an empty folder gets a
+copy of this Mac's dictionary. Going back to the default folder copies the shared dictionary over the
+local one, so words added while sharing stay; a Mac that joined a folder with its own dictionary then
+loses the words it had before, with no backup copy (the owner's decision on #27). The folder is a plain path in
 the settings (the app is not sandboxed) and a plain folder, with no iCloud entitlement or API, so no
 outside service is added. Reads and writes go through `NSFileCoordinator` so they don't race iCloud's
 sync; a file iCloud has not downloaded yet is asked for and loaded on a later reload, never read while
