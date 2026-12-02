@@ -25,7 +25,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
   it, or not at all); it stays on your Mac and out of backups.
 - **Statistics**: words dictated, speaking speed, time saved and days in a row, at the top of the
-  menu bar menu. Only counts are stored, never text.
+  menu bar menu, and in Settings your words over the last 7 days up to a year and a heatmap of the
+  days you dictated. Only counts are stored, never text.
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
   German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
 - **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,
@@ -127,12 +128,13 @@ next column -> \t
 
 ## Settings
 
-The settings window has six panes: General, Dictation, Languages, Dictionary, History and About.
+The settings window has seven panes: General, Dictation, Statistics, Languages, Dictionary, History and About.
 
 | Setting | What it does |
 | --- | --- |
 | Push to talk, Hands-free | The two shortcuts, or off |
 | Microphone | System default or a specific input |
+| Words dictated, Activity | Statistics: your words in the last 7 days, 30 days, 3 months, 6 months, a year or all time, and a heatmap of the last 53 weeks |
 | Your typing speed | Used for the time saved in the statistics (60 words per minute until you set it) |
 | Reset statistics | Starts all counts from zero |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |

@@ -64,6 +64,8 @@ enum PreviewRenderer {
             .background(Color(nsColor: .windowBackgroundColor))
         render(menuStats, size: NSHostingView(rootView: menuStats).fittingSize,
                to: folder.appendingPathComponent("menu-stats.png"))
+        let yearStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.year"))
+        yearStats.showForPreview(Self.yearOfStats())
         let appSettings = AppSettings(defaults: defaults)
         let history = HistoryStore(retention: .week, directory: nil)
         let now = Date()
@@ -88,7 +90,10 @@ enum PreviewRenderer {
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
         let panes: [(String, AnyView)] = [
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
-            ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager(), stats: stats))),
+            ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
+            ("settings-statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats))),
+            ("settings-statistics-empty", AnyView(StatisticsPane(settings: appSettings,
+                                                                 stats: StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.empty"))))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
                                                          languageUsage: languageUsage))),
             ("settings-dictionary", AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))),
@@ -133,5 +138,24 @@ enum PreviewRenderer {
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+
+    /// About 13 months of made-up dictations, recorded oldest first so `since` lies more than a year back:
+    /// busy weekdays, quiet weekends, a holiday gap. The same every time.
+    static func yearOfStats(now: Date = Date()) -> DictationStats {
+        var stats = DictationStats()
+        let calendar = Calendar.current
+        var seed: UInt64 = 23
+        for daysBack in stride(from: 400, through: 0, by: -1) {
+            guard let date = calendar.date(byAdding: .day, value: -daysBack, to: now) else { continue }
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            let roll = Int(seed >> 33) % 100
+            let weekend = calendar.isDateInWeekend(date)
+            if (40...54).contains(daysBack) || roll < (weekend ? 75 : 20) { continue }
+            let words = 40 + (roll * 37) % (weekend ? 160 : 900)
+            stats.record(text: Array(repeating: "Wort", count: words).joined(separator: " "),
+                         speakingSeconds: Double(words) / 2.4, at: date)
+        }
+        return stats
     }
 }

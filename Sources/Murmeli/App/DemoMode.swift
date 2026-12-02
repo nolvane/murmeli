@@ -108,6 +108,7 @@ enum DemoMode {
         let engine = TranscriptionEngine()
         engine.showStateForPreview(.ready)
         let stats = StatsStore(defaults: defaults)
+        stats.showForPreview(PreviewRenderer.yearOfStats())
         let usage = LanguageUsageStore(defaults: defaults)
         usage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
         let dictionaryURL = FileManager.default.temporaryDirectory
@@ -123,7 +124,8 @@ enum DemoMode {
         return { pane in
             switch pane {
             case .general: AnyView(GeneralPane(settings: settings, permissions: permissions))
-            case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys, stats: stats))
+            case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
+            case .statistics: AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
             case .dictionary: AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
@@ -278,6 +280,12 @@ enum DemoMode {
         let frame = window.frame
         let top = screen.frame.maxY - frame.maxY
         print("window \(window.windowNumber) rect \(Int(frame.minX)),\(Int(top)),\(Int(frame.width)),\(Int(frame.height))")
+        // Toolbar items that don't fit go into an overflow menu; long pane names in some languages could.
+        if let toolbar = window.toolbar {
+            let panes = toolbar.items.filter { $0.itemIdentifier != .flexibleSpace }
+            let visible = (toolbar.visibleItems ?? []).filter { $0.itemIdentifier != .flexibleSpace }
+            print("toolbar shows \(visible.count) of \(panes.count) panes")
+        }
         fflush(stdout)
     }
 

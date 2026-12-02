@@ -7,9 +7,13 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- A Statistics pane in Settings: your words in the last 7 days, 30 days, 3 months, 6 months, a year
+  or all time, and a heatmap of the days you dictated over the last 53 weeks. The typing speed and
+  "Reset statistics" moved there from Dictation.
 - "How Murmeli works" in the menu bar menu and in Settings → About opens the guide on GitHub.
 
 ### Changed
+- Words per day are now kept for good instead of about a year, still only as counts.
 - The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error.
 - A new installation starts with no spoken languages, so any language is detected, and assumes a
   typing speed of 60 words per minute for the time saved. Existing installations keep their settings.

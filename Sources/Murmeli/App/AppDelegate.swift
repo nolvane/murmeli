@@ -32,7 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .general:
                 AnyView(GeneralPane(settings: settings, permissions: permissions))
             case .dictation:
-                AnyView(DictationPane(settings: settings, hotkeys: hotkeys, stats: stats))
+                AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
+            case .statistics:
+                AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages:
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
             case .dictionary:
