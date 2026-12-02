@@ -2,21 +2,61 @@ import AppKit
 import Foundation
 import MurmeliKit
 
-/// The dictionary file in `~/Library/Application Support/Murmeli/Dictionary.txt`.
-/// Created from a template on first launch and reloaded whenever it changes on disk.
+/// The dictionary file, `~/Library/Application Support/Murmeli/Dictionary.txt` or `Dictionary.txt` in a
+/// folder you chose (D-25). Created from a template on first launch and reloaded whenever it changes on disk.
 @MainActor
 final class DictionaryStore: ObservableObject {
     @Published private(set) var dictionary: UserDictionary = .empty
+    /// The file in use.
+    @Published private(set) var fileURL: URL
+    /// False while a chosen folder can't be reached; the last loaded dictionary stays in use meanwhile.
+    @Published private(set) var isReachable = true
 
-    let fileURL: URL
-    private var watcher: DispatchSourceFileSystemObject?
+    /// The file in Murmeli's own folder.
+    let defaultFileURL: URL
+    var usesCustomFolder: Bool { fileURL != defaultFileURL }
+
+    private var watchers: [DispatchSourceFileSystemObject] = []
     private var lastModified: Date?
 
-    init(fileURL: URL = AppInfo.supportDirectory.appendingPathComponent("Dictionary.txt")) {
+    init(fileURL: URL = AppInfo.supportDirectory.appendingPathComponent(DictionaryLocation.fileName),
+         folder: URL? = nil) {
+        defaultFileURL = fileURL
         self.fileURL = fileURL
-        createIfMissing()
+        if folder == nil { createIfMissing() }
+        // The local file first: with a chosen folder it is the fallback while that folder can't be reached.
         reload()
-        watchDirectory()
+        if let folder {
+            relocate(to: DictionaryLocation.fileURL(folder: folder, defaultFile: fileURL))
+        } else {
+            watch()
+        }
+    }
+
+    /// Uses `Dictionary.txt` in the chosen folder: its own when it has one, else a copy of the current one.
+    func chooseFolder(_ folder: URL) throws -> DictionaryLocation.Adoption {
+        let result = try DictionaryLocation.adopt(folder: folder, current: fileURL)
+        relocate(to: DictionaryLocation.fileURL(folder: folder, defaultFile: defaultFileURL))
+        return result
+    }
+
+    /// Goes back to Murmeli's own folder, taking the shared dictionary along. Throws when the shared one
+    /// could not be copied back; the switch happens anyway, with this Mac's dictionary as it was.
+    func useDefaultFolder() throws {
+        defer { relocate(to: defaultFileURL) }
+        guard usesCustomFolder else { return }
+        guard isReachable else { throw DictionaryLocation.Failure.unreachable }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        try DictionaryLocation.copyBack(from: fileURL, to: defaultFileURL)
+    }
+
+    private func relocate(to url: URL) {
+        watchers.forEach { $0.cancel() }
+        watchers = []
+        fileURL = url
+        createIfMissing()
+        reloadNow()
+        watch()
     }
 
     func open() {
@@ -49,15 +89,18 @@ final class DictionaryStore: ObservableObject {
     }
 
     private func edit(_ change: (inout DictionaryFile) throws -> Void) throws {
+        guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
+        if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
         createIfMissing()
         defer { reloadNow() }
-        // Through a symlink to the file it points to, so a linked (synced) file stays linked.
-        let target = fileURL.resolvingSymlinksInPath()
-        var file = DictionaryFile(text: try String(contentsOf: target, encoding: .utf8))
+        var file = DictionaryFile(text: try DictionaryLocation.read(fileURL))
         try change(&file)
         // An atomic write would replace a read-only file, so ask first.
-        guard FileManager.default.isWritableFile(atPath: target.path) else { throw EditFailure.notWritable }
-        try file.text.write(to: target, atomically: true, encoding: .utf8)
+        guard FileManager.default.isWritableFile(atPath: fileURL.resolvingSymlinksInPath().path) else {
+            throw EditFailure.notWritable
+        }
+        // Through a symlink to the file it points to, so a linked (synced) file stays linked.
+        try DictionaryLocation.write(file.text, to: fileURL)
     }
 
     /// Reloads even when the file's date looks unchanged.
@@ -67,10 +110,26 @@ final class DictionaryStore: ObservableObject {
     }
 
     func reload() {
-        let modified = (try? fileURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let reachable = DictionaryLocation.isReachable(fileURL)
+        if reachable != isReachable {
+            isReachable = reachable
+            // A folder that comes back (iCloud Drive on again, a drive plugged in) is watched again.
+            if reachable {
+                createIfMissing()
+                watch()
+            }
+        }
+        // Gone: keep the dictionary loaded last.
+        guard reachable else { return }
+        // Not downloaded from iCloud yet: reading would wait for it, so load it on a later reload.
+        if DictionaryLocation.startDownloadIfNeeded(fileURL) {
+            lastModified = nil
+            return
+        }
+        let modified = DictionaryLocation.modificationDate(of: fileURL)
         guard modified == nil || modified != lastModified else { return }
         lastModified = modified
-        let text = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? ""
+        let text = (try? DictionaryLocation.read(fileURL)) ?? ""
         let parsed = UserDictionary.parse(text)
         if parsed != dictionary {
             dictionary = parsed
@@ -78,20 +137,28 @@ final class DictionaryStore: ObservableObject {
         }
     }
 
+    /// Writes the template only into a folder that is there, never creating the folder.
     private func createIfMissing() {
-        guard !FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        guard DictionaryLocation.isReachable(fileURL), !FileManager.default.fileExists(atPath: fileURL.path)
+        else { return }
         do {
-            try UserDictionary.template.write(to: fileURL, atomically: true, encoding: .utf8)
+            try DictionaryLocation.write(UserDictionary.template, to: fileURL)
         } catch {
             Log.app.error("Could not create dictionary: \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    /// Watches the folder rather than the file, because editors save by replacing the file.
-    private func watchDirectory() {
-        let directory = fileURL.deletingLastPathComponent()
+    /// Watches the folder rather than the file, because editors save by replacing the file; for a linked
+    /// file also the folder of the file it points to.
+    private func watch() {
+        watchers.forEach { $0.cancel() }
+        let folders = [fileURL.deletingLastPathComponent(), fileURL.resolvingSymlinksInPath().deletingLastPathComponent()]
+        watchers = folders.reduce(into: [URL]()) { if !$0.contains($1) { $0.append($1) } }.compactMap(watcher(for:))
+    }
+
+    private func watcher(for directory: URL) -> DispatchSourceFileSystemObject? {
         let descriptor = Darwin.open(directory.path, O_EVTONLY)
-        guard descriptor >= 0 else { return }
+        guard descriptor >= 0 else { return nil }
         let source = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: descriptor, eventMask: [.write, .rename, .delete, .extend, .attrib], queue: .main)
         source.setEventHandler { [weak self] in
@@ -101,6 +168,6 @@ final class DictionaryStore: ObservableObject {
         }
         source.setCancelHandler { close(descriptor) }
         source.resume()
-        watcher = source
+        return source
     }
 }

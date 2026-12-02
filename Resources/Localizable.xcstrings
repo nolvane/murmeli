@@ -1226,6 +1226,34 @@
         }
       }
     },
+    "Choose folder…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner wählen…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un dossier…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli cartella…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir carpeta…"
+          }
+        }
+      }
+    },
     "Clear history": {
       "localizations": {
         "de": {
@@ -1954,30 +1982,30 @@
         }
       }
     },
-    "Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away.": {
+    "Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away. Choose a folder in iCloud Drive to use the same dictionary on your other Macs.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles oben wird in einer einfachen Textdatei gespeichert, die jeder Texteditor öffnen kann. Was du dort sicherst, gilt sofort."
+            "value": "Alles oben wird in einer einfachen Textdatei gespeichert, die jeder Texteditor öffnen kann. Was du dort sicherst, gilt sofort. Wähle einen Ordner in iCloud Drive, um dasselbe Wörterbuch auf deinen anderen Macs zu nutzen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout ce qui précède est enregistré dans un simple fichier texte que n'importe quel éditeur de texte peut ouvrir. Les modifications que vous y enregistrez s'appliquent aussitôt."
+            "value": "Tout ce qui précède est enregistré dans un simple fichier texte que n'importe quel éditeur de texte peut ouvrir. Les modifications que vous y enregistrez s'appliquent aussitôt. Choisissez un dossier dans iCloud Drive pour utiliser le même dictionnaire sur vos autres Mac."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutto quanto sopra è salvato in un semplice file di testo che qualsiasi editor di testo può aprire. Le modifiche che salvi lì valgono subito."
+            "value": "Tutto quanto sopra è salvato in un semplice file di testo che qualsiasi editor di testo può aprire. Le modifiche che salvi lì valgono subito. Scegli una cartella in iCloud Drive per usare lo stesso dizionario sugli altri tuoi Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo lo anterior se guarda en un archivo de texto sencillo que cualquier editor de texto puede abrir. Los cambios que guardes ahí se aplican al instante."
+            "value": "Todo lo anterior se guarda en un archivo de texto sencillo que cualquier editor de texto puede abrir. Los cambios que guardes ahí se aplican al instante. Elige una carpeta en iCloud Drive para usar el mismo diccionario en tus otros Mac."
           }
         }
       }
@@ -2006,6 +2034,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las muletillas son sonidos como «ehm» o «mmm». Cuando te corriges («a las 3, no, a las 4»), solo se escribe la corrección. Di «nuevo párrafo» o «nueva línea» por separado para un salto."
+          }
+        }
+      }
+    },
+    "Folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartella"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta"
           }
         }
       }
@@ -2706,6 +2762,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli presta atención a estas palabras y las escribe exactamente así. Haz doble clic en una entrada para cambiarla."
+          }
+        }
+      }
+    },
+    "Murmeli uses the dictionary in this folder, or puts a copy of yours there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli nutzt das Wörterbuch in diesem Ordner oder legt eine Kopie deines Wörterbuchs dort ab."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli utilise le dictionnaire de ce dossier, ou y place une copie du vôtre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli usa il dizionario in questa cartella, oppure vi mette una copia del tuo."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli usa el diccionario de esta carpeta, o pone ahí una copia del tuyo."
           }
         }
       }
@@ -4708,6 +4792,34 @@
         }
       }
     },
+    "The dictionary is still downloading from iCloud. Try again in a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Wörterbuch wird noch aus iCloud geladen. Versuch es gleich noch einmal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dictionnaire est encore en cours de téléchargement depuis iCloud. Réessayez dans un instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il dizionario si sta ancora scaricando da iCloud. Riprova tra un momento."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El diccionario aún se está descargando de iCloud. Vuelve a intentarlo en un momento."
+          }
+        }
+      }
+    },
     "The history is off": {
       "localizations": {
         "de": {
@@ -4792,6 +4904,34 @@
         }
       }
     },
+    "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gemeinsame Wörterbuch konnte nicht zurückkopiert werden. Murmeli nutzt deshalb das Wörterbuch dieses Macs, wie es war."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dictionnaire partagé n'a pas pu être recopié, Murmeli utilise donc le dictionnaire de ce Mac tel qu'il était."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile ricopiare il dizionario condiviso, quindi Murmeli usa il dizionario di questo Mac com'era."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo copiar de vuelta el diccionario compartido, así que Murmeli usa el diccionario de este Mac tal como estaba."
+          }
+        }
+      }
+    },
     "The speech model could not be loaded. Open Settings to retry": {
       "localizations": {
         "de": {
@@ -4872,6 +5012,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ya hay un reemplazo para esto."
+          }
+        }
+      }
+    },
+    "This folder can't be reached.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Ordner ist nicht erreichbar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce dossier est inaccessible."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa cartella non è raggiungibile."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede acceder a esta carpeta."
+          }
+        }
+      }
+    },
+    "This folder can't be reached. Murmeli keeps using the dictionary it loaded last.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Ordner ist nicht erreichbar. Murmeli nutzt weiter das zuletzt geladene Wörterbuch."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce dossier est inaccessible. Murmeli continue d'utiliser le dernier dictionnaire chargé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa cartella non è raggiungibile. Murmeli continua a usare l'ultimo dizionario caricato."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede acceder a esta carpeta. Murmeli sigue usando el último diccionario cargado."
           }
         }
       }
@@ -5236,6 +5432,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar %@"
+          }
+        }
+      }
+    },
+    "Use default folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardordner verwenden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser le dossier par défaut"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa cartella predefinita"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar carpeta predeterminada"
+          }
+        }
+      }
+    },
+    "Use this folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Ordner verwenden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser ce dossier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa questa cartella"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar esta carpeta"
           }
         }
       }

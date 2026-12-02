@@ -127,7 +127,7 @@ enum DemoMode {
             case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
             case .statistics: AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
-            case .dictionary: AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
+            case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
             case .about: AnyView(AboutPane(updater: updater))
             }

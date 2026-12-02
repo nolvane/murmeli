@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Your words, names and replacement rules, edited here or in the text file (D-18).
 struct DictionaryPane: View {
+    @ObservedObject var settings: AppSettings
     @ObservedObject var engine: TranscriptionEngine
     @ObservedObject var dictionaryStore: DictionaryStore
 
@@ -44,6 +45,7 @@ struct DictionaryPane: View {
                     }
                     AddRemoveButtons(canRemove: selectedTerm != nil,
                                      add: { editing = .newTerm }, remove: removeSelectedTerm)
+                        .disabled(!dictionaryStore.isReachable)
                 }
             } header: {
                 SectionHeader(title: "Words and names", count: terms.count)
@@ -77,6 +79,7 @@ struct DictionaryPane: View {
                     }
                     AddRemoveButtons(canRemove: selectedRule != nil,
                                      add: { editing = .newRule }, remove: removeSelectedRule)
+                        .disabled(!dictionaryStore.isReachable)
                 }
             } header: {
                 SectionHeader(title: "Replacements", count: rules.count)
@@ -87,15 +90,37 @@ struct DictionaryPane: View {
 
             Section {
                 LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
+                LabeledContent("Folder") {
+                    Text(verbatim: Self.displayPath(of: dictionaryStore.fileURL.deletingLastPathComponent()))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(Text(verbatim: dictionaryStore.fileURL.deletingLastPathComponent().path))
+                }
+                if !dictionaryStore.isReachable {
+                    Label("This folder can't be reached. Murmeli keeps using the dictionary it loaded last.",
+                          systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack {
                     Button("Open dictionary") { dictionaryStore.open() }
+                        .disabled(!dictionaryStore.isReachable)
                     Button("Show in Finder") { dictionaryStore.revealInFinder() }
+                        .disabled(!dictionaryStore.isReachable)
+                    Spacer()
+                }
+                HStack {
+                    Button("Choose folder…") { chooseFolder() }
+                    if dictionaryStore.usesCustomFolder {
+                        Button("Use default folder") { useDefaultFolder() }
+                    }
                     Spacer()
                 }
             } header: {
                 Text("Dictionary file")
             } footer: {
-                Text("Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away.")
+                Text("Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away. Choose a folder in iCloud Drive to use the same dictionary on your other Macs.")
                     .settingsFootnote()
             }
         }
@@ -145,6 +170,48 @@ struct DictionaryPane: View {
         }
     }
 
+    /// D-25: the chosen folder's own dictionary counts; an empty folder gets a copy of this one.
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = dictionaryStore.fileURL.deletingLastPathComponent()
+        panel.prompt = String(localized: "Use this folder")
+        panel.message = String(localized: "Murmeli uses the dictionary in this folder, or puts a copy of yours there.")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        if folder.standardizedFileURL.resolvingSymlinksInPath()
+            == dictionaryStore.defaultFileURL.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath() {
+            useDefaultFolder()
+            return
+        }
+        do {
+            _ = try dictionaryStore.chooseFolder(folder)
+            settings.dictionaryFolder = folder.path
+        } catch {
+            failure = Self.message(for: error)
+        }
+    }
+
+    private func useDefaultFolder() {
+        defer { settings.dictionaryFolder = nil }
+        do {
+            try dictionaryStore.useDefaultFolder()
+        } catch {
+            failure = String(localized: "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.")
+        }
+    }
+
+    /// The folder with `~` for your home folder and iCloud Drive by its name.
+    static func displayPath(of folder: URL) -> String {
+        let path = (folder.path as NSString).abbreviatingWithTildeInPath
+        let iCloud = "~/Library/Mobile Documents/com~apple~CloudDocs"
+        if path == iCloud { return "iCloud Drive" }
+        if path.hasPrefix(iCloud + "/") { return "iCloud Drive" + path.dropFirst(iCloud.count) }
+        return path
+    }
+
     private func removeSelectedTerm() {
         guard let index = selectedTerm, terms.indices.contains(index) else { return }
         remove(.term(terms[index]))
@@ -175,6 +242,10 @@ struct DictionaryPane: View {
             return String(localized: "There is already a replacement for this.")
         case DictionaryFile.EditError.notFound:
             return String(localized: "The dictionary file changed in the meantime. Try again.")
+        case DictionaryLocation.Failure.unreachable:
+            return String(localized: "This folder can't be reached.")
+        case DictionaryLocation.Failure.notDownloaded:
+            return String(localized: "The dictionary is still downloading from iCloud. Try again in a moment.")
         case DictionaryStore.EditFailure.notWritable:
             return String(localized: "The dictionary file is read-only.")
         default:

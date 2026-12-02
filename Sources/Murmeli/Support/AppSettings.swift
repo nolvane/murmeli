@@ -17,6 +17,7 @@ final class AppSettings: ObservableObject {
         static let typingWordsPerMinute = "typingWordsPerMinute"
         static let historyRetention = "historyRetention"
         static let spokenLanguages = "spokenLanguages"
+        static let dictionaryFolder = "dictionaryFolder"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -69,6 +70,11 @@ final class AppSettings: ObservableObject {
     @Published var spokenLanguages: [String] {
         didSet { defaults.set(spokenLanguages, forKey: Key.spokenLanguages) }
     }
+    /// The folder of the dictionary file, `nil` for Murmeli's own folder (D-25). A plain path: the app is not
+    /// sandboxed.
+    @Published var dictionaryFolder: String? {
+        didSet { defaults.set(dictionaryFolder, forKey: Key.dictionaryFolder) }
+    }
     /// How long dictations stay in the history.
     @Published var historyRetention: HistoryRetention {
         didSet { defaults.set(historyRetention.rawValue, forKey: Key.historyRetention) }
@@ -113,6 +119,7 @@ final class AppSettings: ObservableObject {
             preferredLanguages: Locale.preferredLanguages, regionCode: Locale.current.region?.identifier)
         spokenLanguages = languages.value
         if languages.save { defaults.set(languages.value, forKey: Key.spokenLanguages) }
+        dictionaryFolder = defaults.string(forKey: Key.dictionaryFolder)
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.

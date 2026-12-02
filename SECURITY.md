@@ -18,4 +18,5 @@ Do not open a public issue for security problems.
   clipboard afterwards, except a password copied from a password manager: that one is not put
   back, so the password manager's own clearing still works. If no text field has the focus, the
   dictation stays on the clipboard instead.
-- The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`.
+- The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`, or in a folder you
+  choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere.
