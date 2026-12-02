@@ -101,7 +101,10 @@ Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Add, cha
 words and replacements in Settings → Dictionary, or open the file from the menu bar (Open
 dictionary…) and edit it with any text editor; changes apply as soon as you save. Both edit the same
 file, and an edit in Settings leaves your comments and the order of your lines alone, so the file is
-also what you back up or copy to another Mac.
+also what you back up or copy to another Mac. To use the same dictionary on several Macs, choose a
+folder in iCloud Drive in Settings → Dictionary (Choose folder…) on each of them: a folder that already
+has a dictionary is used as it is, an empty one gets a copy of yours. Use default folder copies the
+shared dictionary back to this Mac. The speech models and the history always stay on the Mac.
 
 ```text
 # Words and names you use often. Murmeli listens for them and spells them as written:
@@ -148,6 +151,7 @@ The settings window has seven panes: General, Dictation, Statistics, Languages, 
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
+| Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
@@ -254,7 +258,7 @@ also removes the speech models, your dictionary, the history and the settings. O
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
 2. Delete `~/Library/Application Support/Murmeli`: the speech models, your dictionary and the history are all
-   in there.
+   in there. A dictionary in a folder you chose stays where it is; delete it there if you want.
 3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 

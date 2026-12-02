@@ -13,6 +13,8 @@ All notable changes to Murmeli are listed here. The format follows
   or all time, and a heatmap of the days you dictated over the last 53 weeks. The typing speed and
   "Reset statistics" moved there from Dictation (#24).
 - "How Murmeli works" in the menu bar menu and in Settings → About opens the guide on GitHub (#18).
+- Settings → Dictionary can keep the dictionary in a folder you choose, for example in iCloud Drive, to
+  use the same dictionary on several Macs. The speech models and the history stay on the Mac (#27).
 
 ### Changed
 - Words per day are now kept for good instead of about a year, still only as counts (#24).
@@ -21,6 +23,7 @@ All notable changes to Murmeli are listed here. The format follows
   installations keep their setting (#18).
 
 ### Fixed
+- A dictionary file that is a link to another file reloads when that file changes (#27).
 - The first press of a single-key shortcut after Murmeli was idle starts a dictation again. The pill
   and the start sound now come at the key press, and if the microphone was not ready in time, Murmeli
   says so instead of showing nothing (#18).

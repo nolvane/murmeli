@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables: Set<AnyCancellable> = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        dictionaryStore = DictionaryStore()
+        dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
         history = HistoryStore(retention: settings.historyRetention)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .languages:
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
             case .dictionary:
-                AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))
+                AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore))
             case .history:
                 AnyView(HistoryPane(settings: settings, history: history,
                                     openHistory: { [unowned self] in historyWindow.show() }))

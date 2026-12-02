@@ -127,6 +127,7 @@ so there is one folder to find, back up or delete. FluidAudio's default is a sha
 `Application Support/FluidAudio` folder; Murmeli passes its own `Models` folder instead and, on the
 first start of a newer version, moves models from the shared folder there (a rename on the same disk,
 nothing is downloaded again). Settings and statistics stay in UserDefaults, where macOS expects them.
+→ D-25 lets the dictionary alone move to a folder you choose.
 
 ## D-16: Signed disk image, Sparkle updates and an own Homebrew tap
 Murmeli ships as a disk image signed with a Developer ID and notarized, because macOS only opens
@@ -226,3 +227,18 @@ is saved once on the first launch, so afterwards it only changes when you change
 languages of macOS change. A saved list, also an emptied one, still wins, and an update from 1.0.0 that
 never saved one still gets the languages of macOS (`SpeechLanguages.initial`). The typing speed of
 60 words per minute from D-20 stays.
+
+## D-25: The dictionary in a folder you choose
+Settings → Dictionary can keep `Dictionary.txt` in another folder, for example in iCloud Drive, so
+several Macs use the same dictionary; without a choice it stays in Murmeli's folder (D-15). Only the
+dictionary moves: the history stays out of iCloud and backups so a dictation is really gone once its
+time is up (D-10), and each Mac downloads the models anyway. A folder that already has a dictionary
+uses it as it is and this Mac's file stays untouched, so a second Mac joining loses nothing and needs no
+merge; an empty folder gets a copy of this Mac's dictionary. Going back to the default folder copies the
+shared dictionary over the local one, so words added while sharing stay. The folder is a plain path in
+the settings (the app is not sandboxed) and a plain folder, with no iCloud entitlement or API, so no
+outside service is added. Reads and writes go through `NSFileCoordinator` so they don't race iCloud's
+sync; a file iCloud has not downloaded yet is asked for and loaded on a later reload, never read while
+the menu bar waits. A folder that can't be reached keeps the last loaded dictionary (at launch the local
+one) and gets no template. The file's date is read from the file a link points to, so a symlinked
+dictionary also reloads when its target changes (D-18).

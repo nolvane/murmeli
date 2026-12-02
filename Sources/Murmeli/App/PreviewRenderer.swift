@@ -96,7 +96,7 @@ enum PreviewRenderer {
                                                                  stats: StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.empty"))))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
                                                          languageUsage: languageUsage))),
-            ("settings-dictionary", AnyView(DictionaryPane(engine: engine, dictionaryStore: dictionaryStore))),
+            ("settings-dictionary", AnyView(DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: dictionaryStore))),
             ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history,
                                                      openHistory: {}))),
             ("settings-about", AnyView(AboutPane(updater: Updater(preview: true)))),
@@ -113,7 +113,18 @@ enum PreviewRenderer {
         for (name, text) in [("settings-dictionary-empty", ""), ("settings-dictionary-long", longDictionary)] {
             let url = dictionaryURL.deletingLastPathComponent().appendingPathComponent("\(name).txt")
             try? text.write(to: url, atomically: true, encoding: .utf8)
-            let view = DictionaryPane(engine: engine, dictionaryStore: DictionaryStore(fileURL: url))
+            let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: DictionaryStore(fileURL: url))
+                .background(Color(nsColor: .windowBackgroundColor))
+            render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
+        // A chosen folder with a long path, and one that can't be reached (D-25).
+        let base = dictionaryURL.deletingLastPathComponent()
+        let longFolder = base.appendingPathComponent("A shared folder with a rather long name/Murmeli on every Mac", isDirectory: true)
+        try? FileManager.default.createDirectory(at: longFolder, withIntermediateDirectories: true)
+        let gone = base.appendingPathComponent("Disconnected drive/Murmeli", isDirectory: true)
+        for (name, chosen) in [("settings-dictionary-folder", longFolder), ("settings-dictionary-unreachable", gone)] {
+            let store = DictionaryStore(fileURL: dictionaryURL, folder: chosen)
+            let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: store)
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
