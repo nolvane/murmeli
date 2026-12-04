@@ -35,8 +35,15 @@ enum AudioDevices {
         let defaultUID = defaultInputDeviceID().flatMap { stringProperty($0, kAudioDevicePropertyDeviceUID) }
         let choice = InputDeviceChoice.choose(preferredUID: preferredUID, defaultUID: defaultUID, devices: devices)
         let recording = devices.filter(\.canRecord).count
+        let chosen: String
+        switch choice {
+        case .preferred: chosen = "the chosen microphone"
+        case .systemDefault: chosen = "the system default"
+        case .none: chosen = "none"
+        }
+        // Counts and the kind of choice only: device identifiers can hold model names or serial numbers.
         Log.audio.notice(
-            "Input check: \(devices.count) devices, \(recording) can record, default \(defaultUID ?? "none", privacy: .public), chosen \(String(describing: choice), privacy: .public)")
+            "Input check: \(devices.count) devices, \(recording) can record, default input \(defaultUID == nil ? "none" : "present", privacy: .public), chosen \(chosen, privacy: .public)")
         return choice
     }
 
