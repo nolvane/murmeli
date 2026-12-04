@@ -74,6 +74,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [unowned self] dictionary in engine.updateVocabulary(dictionary) }
             .store(in: &cancellables)
 
+        settings.$useScreenWords
+            .sink { [unowned self] on in engine.wantsKeywordModel = on }
+            .store(in: &cancellables)
+
         // Event monitors installed before Accessibility was granted stay deaf; add them again.
         // D-19: allowing it in System Settings can leave the settings window on another desktop; bring it
         // back while it is still open (a window the user closed stays closed).

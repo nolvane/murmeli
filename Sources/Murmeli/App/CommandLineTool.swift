@@ -2,20 +2,24 @@ import FluidAudio
 import Foundation
 import MurmeliKit
 
-/// `Murmeli transcribe <audio file> [--dictionary <file>] [--languages de-CH,en] [--runs <n>]`
+/// `Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>]`
 ///
 /// Runs the same pipeline as the app on a file and prints the text and timings.
-/// Used for testing and benchmarking without a microphone.
+/// Used for testing and benchmarking without a microphone. `--screen-text` boosts the special words of a
+/// text the way a dictation does with the focused window (#37); `--screen-words` boosts the words of a
+/// file as they are, one per line, to measure what more words cost.
 @MainActor
 enum CommandLineTool {
 
     static func run(_ arguments: [String]) async -> Int32 {
         guard arguments.count >= 2, arguments[0] == "transcribe" else {
-            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--languages de-CH,en] [--runs <n>]")
+            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>]")
             return 2
         }
         let audioURL = URL(fileURLWithPath: arguments[1])
         let dictionaryPath = value(after: "--dictionary", in: arguments)
+        let screenTextPath = value(after: "--screen-text", in: arguments)
+        let screenWordsPath = value(after: "--screen-words", in: arguments)
         let runs = max(1, Int(value(after: "--runs", in: arguments) ?? "1") ?? 1)
         let languages = (value(after: "--languages", in: arguments) ?? "")
             .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -41,6 +45,28 @@ enum CommandLineTool {
             printError("vocabulary: \(engine.vocabularyState)")
         }
 
+        var screenWords: [String] = []
+        if let screenTextPath {
+            let text = (try? String(contentsOfFile: screenTextPath, encoding: .utf8)) ?? ""
+            let started = Date()
+            screenWords = ScreenWords.candidates(in: text, spokenLanguages: languages, dictionary: dictionary.boostTerms)
+            // The words of a test file, never of a screen: the app logs counts only.
+            printError(String(format: "screen text: %d words picked in %.0f ms: ", screenWords.count,
+                              Date().timeIntervalSince(started) * 1000) + screenWords.joined(separator: ", "))
+        } else if let screenWordsPath {
+            screenWords = ((try? String(contentsOfFile: screenWordsPath, encoding: .utf8)) ?? "")
+                .split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        }
+        var screenBooster: TranscriptionEngine.ScreenBoost?
+        if !screenWords.isEmpty {
+            let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: languages)
+            _ = await engine.screenBooster(words: ["Warmup"], dictionary: .empty, isKnownWord: isKnownWord)
+            let started = Date()
+            screenBooster = await engine.screenBooster(words: screenWords, dictionary: dictionary, isKnownWord: isKnownWord)
+            printError(String(format: "screen booster: %d words in %.0f ms", screenWords.count,
+                              Date().timeIntervalSince(started) * 1000))
+        }
+
         let samples: [Float]
         do {
             samples = try AudioConverter().resampleAudioFile(audioURL)
@@ -54,8 +80,9 @@ enum CommandLineTool {
             let started = Date()
             do {
                 let raw = try await engine.transcribe(
-                    samples, boost: !dictionary.isEmpty, script: SpeechLanguages.commonScript(of: languages),
-                    context: SpeechContext.language(among: languages, usage: LanguageUsage()))
+                    samples, boost: !dictionary.isEmpty || screenBooster != nil,
+                    script: SpeechLanguages.commonScript(of: languages),
+                    context: SpeechContext.language(among: languages, usage: LanguageUsage()), screen: screenBooster)
                 let elapsed = Date().timeIntervalSince(started)
                 let language = LanguageGuess.detect(raw, among: languages, usage: LanguageUsage()).language
                 let swiss = language == "de" && languages.contains(SpeechLanguages.swissGerman)

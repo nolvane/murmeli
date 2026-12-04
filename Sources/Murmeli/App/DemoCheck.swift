@@ -37,6 +37,7 @@ enum DemoCheck {
             await checkPermissions(settings: settings, defaults: defaults)
             await checkHistory(settings: settings)
             await checkMenu(settings: settings, defaults: defaults)
+            await checkScreenText()
             finish()
         }
     }
@@ -313,6 +314,70 @@ enum DemoCheck {
         if UIProbe.count("stats.empty") == 0 {
             fail("menu", "no dictations", "the empty-state sentence did not appear")
         }
+    }
+
+    // MARK: - Screen words (#37)
+
+    /// The screen walk on a window of this app, from a background thread as in a dictation: a visible name
+    /// is read, the text of a password field never, and nothing at all while the password field has the
+    /// focus. Reading a window needs Accessibility for this build, which the end-to-end setup (#45) gives.
+    private static func checkScreenText() async {
+        guard AXIsProcessTrusted() else {
+            print("SKIP screen text \(language): Accessibility is not allowed for this build")
+            fflush(stdout)
+            return
+        }
+        let secret = "Hunter7Quokka"
+        let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 360, height: 140),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.title = "Screen text check"
+        window.isReleasedWhenClosed = false
+        let label = NSTextField(labelWithString: "Invoice for the Quorvex project")
+        let field = NSTextField(string: "Meeting with Siobhan")
+        let password = NSSecureTextField(string: secret)
+        let stack = NSStackView(views: [label, field, password])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+        window.contentView = stack
+        window.orderFrontRegardless()
+        defer { window.close() }
+        await pause(0.3)
+
+        func walk() async -> String? {
+            let processID = ProcessInfo.processInfo.processIdentifier
+            return await withCheckedContinuation { continuation in
+                ScreenWords.queue.async {
+                    let app = AXUIElementCreateApplication(processID)
+                    var windows: CFTypeRef?
+                    AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows)
+                    let target = (windows as? [AXUIElement])?.first { element in
+                        var title: CFTypeRef?
+                        AXUIElementCopyAttributeValue(element, kAXTitleAttribute as CFString, &title)
+                        return title as? String == "Screen text check"
+                    }
+                    continuation.resume(returning: target.map { AccessibilityReader.screenText(window: $0).text })
+                }
+            }
+        }
+
+        window.makeFirstResponder(field)
+        guard let text = await walk() else {
+            fail("screen text", "walk", "the check window was not found through Accessibility")
+            return
+        }
+        if !text.contains("Quorvex") { fail("screen text", "walk", "the visible name was not read") }
+        if text.contains(secret) { fail("screen text", "secure field", "the password field was read") }
+
+        window.makeFirstResponder(password)
+        await pause(0.2)
+        let processID = ProcessInfo.processInfo.processIdentifier
+        let focusedSecure: Bool = await withCheckedContinuation { continuation in
+            ScreenWords.queue.async {
+                continuation.resume(returning: AccessibilityReader.screenText(processID: processID) == nil)
+            }
+        }
+        if !focusedSecure { fail("screen text", "secure focus", "a window was read while a password field had the focus") }
     }
 
     // MARK: - Helpers

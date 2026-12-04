@@ -39,6 +39,9 @@ final class DictationController: ObservableObject {
     private var previewInFlight = false
     private var session = 0
     private var lockObservers: [NSObjectProtocol] = []
+    /// The booster with the words on screen for the dictation under way (#37), only once it is ready.
+    private var screenBooster = DictationScoped<TranscriptionEngine.ScreenBoost>()
+    private var screenTask: Task<Void, Never>?
 
     /// Holds shorter than this are treated as accidental taps.
     private let minimumDuration: TimeInterval = 0.3
@@ -92,6 +95,7 @@ final class DictationController: ObservableObject {
         case .recording:
             cancel(silently: true)
         case .transcribing:
+            stopScreenWords()
             // The running transcription sees the new session and drops its text.
             session += 1
             phase = .idle
@@ -176,6 +180,7 @@ final class DictationController: ObservableObject {
         overlay.showListening()
         hotkeys.setEscapeActive(true)
         if settings.playSounds { Sounds.playStart() }
+        startScreenWords(session: currentSession)
         // The next turn of the main loop, so the pill is drawn before the recorder blocks.
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
@@ -194,6 +199,7 @@ final class DictationController: ObservableObject {
             session += 1
             phase = .idle
             hotkeys.setEscapeActive(false)
+            stopScreenWords()
             let symbol = (error as? RecorderError) == .noInputDevice ? "mic.slash" : "exclamationmark.triangle"
             overlay.showMessage(error.localizedDescription, symbol: symbol)
             if settings.playSounds { Sounds.playError() }
@@ -212,6 +218,10 @@ final class DictationController: ObservableObject {
         let samples = recorder.isRecording ? recorder.stop() : []
         stopPreview()
         hotkeys.setEscapeActive(false)
+        // Only what is ready at the release: reading the screen never delays the result (#37).
+        let screenBooster = self.screenBooster.take(session: session)
+        let screenWordsWanted = screenTask != nil
+        stopScreenWords()
 
         guard duration >= minimumDuration else {
             phase = .idle
@@ -247,7 +257,11 @@ final class DictationController: ObservableObject {
             let started = Date()
             do {
                 let context = SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage)
-                let raw = try await engine.transcribe(samples, boost: true, script: spokenScript, context: context)
+                if screenWordsWanted {
+                    Log.engine.info("Screen words \(screenBooster == nil ? "not ready" : "used", privacy: .public)")
+                }
+                let raw = try await engine.transcribe(samples, boost: true, script: spokenScript, context: context,
+                                                      screen: screenBooster)
                 guard currentSession == session else { return }
                 let text = clean(raw, learnLanguage: true)
                 Log.engine.info(
@@ -260,6 +274,53 @@ final class DictationController: ObservableObject {
             }
             if currentSession == session { phase = .idle }
         }
+    }
+
+    // MARK: - Screen words (#37)
+
+    /// Reads the focused window of the app you dictate into while you speak and builds a booster with its
+    /// special words. Off unless the setting is on; never Murmeli itself, password apps or secure fields.
+    /// The text and the words stay in this task and are gone with it; only counts are logged.
+    private func startScreenWords(session: Int) {
+        stopScreenWords()
+        guard settings.useScreenWords, AXIsProcessTrusted(),
+              let app = NSWorkspace.shared.frontmostApplication,
+              ScreenTextPolicy.mayRead(bundleID: app.bundleIdentifier, ownBundleID: Bundle.main.bundleIdentifier)
+        else { return }
+        screenBooster.begin(session: session)
+        let processID = app.processIdentifier
+        let languages = settings.spokenLanguages
+        let dictionary = dictionaryStore.dictionary
+        screenTask = Task { [weak self] in
+            let words: [String] = await withCheckedContinuation { continuation in
+                ScreenWords.queue.async {
+                    let started = Date()
+                    _ = AccessibilityReader.requestAccessibilityOnce(of: processID)
+                    guard let screen = AccessibilityReader.screenText(processID: processID) else {
+                        continuation.resume(returning: [])
+                        return
+                    }
+                    let words = ScreenWords.candidates(in: screen.text, spokenLanguages: languages,
+                                                       dictionary: dictionary.boostTerms)
+                    Log.engine.info(
+                        "Screen: \(screen.elements) elements, \(screen.text.count) characters in \(screen.seconds * 1000, format: .fixed(precision: 0)) ms, \(words.count) words after \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+                    continuation.resume(returning: words)
+                }
+            }
+            guard !Task.isCancelled, let self,
+                  let booster = await engine.screenBooster(
+                      words: words, dictionary: dictionary,
+                      isKnownWord: ScreenWords.knownWordCheck(spokenLanguages: languages)),
+                  !Task.isCancelled
+            else { return }
+            screenBooster.deliver(booster, session: session)
+        }
+    }
+
+    private func stopScreenWords() {
+        screenTask?.cancel()
+        screenTask = nil
+        screenBooster.clear()
     }
 
     // MARK: - Languages
@@ -308,6 +369,7 @@ final class DictationController: ObservableObject {
         session += 1
         if recorder.isRecording { recorder.stop() }
         stopPreview()
+        stopScreenWords()
         hotkeys.setEscapeActive(false)
         phase = .idle
         if silently {

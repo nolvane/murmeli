@@ -31,15 +31,32 @@ extension Text {
     }
 }
 
-/// A label with a second line of explanation.
+/// A label with a second line of explanation; `beta` adds a small "Beta" tag for features still being
+/// tried out (#37, #38).
 struct DetailLabel: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
+    var beta = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title)
+            HStack(spacing: 6) {
+                Text(title)
+                if beta { BetaTag() }
+            }
             Text(detail).font(.callout).foregroundStyle(.secondary)
         }
+    }
+}
+
+/// The small "Beta" tag next to a setting's title.
+struct BetaTag: View {
+    var body: some View {
+        Text("Beta")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
     }
 }

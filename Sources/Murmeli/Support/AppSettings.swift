@@ -18,6 +18,7 @@ final class AppSettings: ObservableObject {
         static let historyRetention = "historyRetention"
         static let spokenLanguages = "spokenLanguages"
         static let dictionaryFolder = "dictionaryFolder"
+        static let screenWords = "screenWords"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -75,6 +76,8 @@ final class AppSettings: ObservableObject {
     @Published var dictionaryFolder: String? {
         didSet { defaults.set(dictionaryFolder, forKey: Key.dictionaryFolder) }
     }
+    /// Boost special words of the window you dictate into (#37, beta). Off by default, also after an update.
+    @Published var useScreenWords: Bool { didSet { defaults.set(useScreenWords, forKey: Key.screenWords) } }
     /// How long dictations stay in the history.
     @Published var historyRetention: HistoryRetention {
         didSet { defaults.set(historyRetention.rawValue, forKey: Key.historyRetention) }
@@ -120,6 +123,7 @@ final class AppSettings: ObservableObject {
         spokenLanguages = languages.value
         if languages.save { defaults.set(languages.value, forKey: Key.spokenLanguages) }
         dictionaryFolder = defaults.string(forKey: Key.dictionaryFolder)
+        useScreenWords = defaults.object(forKey: Key.screenWords) as? Bool ?? false
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.

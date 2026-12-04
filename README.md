@@ -16,6 +16,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Line and paragraph breaks**: say "new paragraph" or "new line" ("neuer Absatz", "neue Zeile",
   "nouveau paragraphe", "a capo", "nuevo párrafo") on its own, between pauses.
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
+- **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
+  into are recognized the way they are written there. They are read while you speak, never from
+  password fields or password apps, and never saved.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
   to download the speech model once and, if you allow it, to look for updates once a day.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
@@ -123,6 +126,12 @@ next column -> \t
   time the dictionary contains a word. A dictionary word only replaces a word the model wrote with a
   similar spelling (at least 70 % alike), so a word you said clearly is never swapped for it. The
   casing you write is always applied to exact matches.
+- **Words on screen** (Settings → Dictionary, beta): while you speak, Murmeli reads the text of the
+  focused window through Accessibility and boosts up to 100 words that look like names or terms
+  (a capital inside, letters and digits, all capitals, or a capitalized word the spell checker does
+  not know). They only correct a word the spell checker does not know either, so "Quervex" becomes
+  "Quorvex" from your screen, but "Friday" never becomes "Fraiday". Whatever is not ready when you
+  let go is skipped, so it never slows a dictation down. Nothing read is stored, logged or sent.
 - **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
   line-break command are removed. Spoken line and paragraph breaks ("new line", "neuer Absatz")
@@ -151,6 +160,7 @@ The settings window has seven panes: General, Dictation, Statistics, Languages, 
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
+| Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |

@@ -30,8 +30,6 @@ final class TextInserter {
     private var lastPaste = Date.distantPast
     private var activityMonitor: Any?
     private var appSwitchObserver: NSObjectProtocol?
-    /// Electron apps asked once to build their accessibility tree.
-    private var accessibilityRequested: Set<pid_t> = []
 
     func insert(_ text: String, smartSpacing: Bool, capitalize: Bool, restoreClipboard: Bool) -> Outcome {
         guard AXIsProcessTrusted() else {
@@ -41,11 +39,11 @@ final class TextInserter {
         }
 
         let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        var focused = Self.focusedElement()
+        var focused = AccessibilityReader.focusedElement()
         var context = focused.flatMap(Self.textBeforeCursor)
-        if context == nil, let app, accessibilityRequested.insert(app).inserted, Self.requestAccessibility(of: app) {
+        if context == nil, let app, AccessibilityReader.requestAccessibilityOnce(of: app) {
             // An Electron app builds its accessibility tree only when asked; look again.
-            focused = Self.focusedElement()
+            focused = AccessibilityReader.focusedElement()
             context = focused.flatMap(Self.textBeforeCursor)
         }
         let before = context ?? app.map(lastInsertion.context(for:)) ?? .unknown
@@ -164,20 +162,6 @@ final class TextInserter {
         up?.post(tap: .cgAnnotatedSessionEventTap)
     }
 
-    /// The element with the keyboard focus, if the front app tells.
-    private static func focusedElement() -> AXUIElement? {
-        let systemWide = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(systemWide, 0.1)
-
-        var focused: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID()
-        else { return nil }
-        let element = focused as! AXUIElement
-        AXUIElementSetMessagingTimeout(element, 0.1)
-        return element
-    }
-
     /// Whether the focused element takes typed text (`FocusedTextInput`).
     private static func acceptsText(_ element: AXUIElement) -> Bool {
         var role: CFTypeRef?
@@ -187,14 +171,6 @@ final class TextInserter {
         let selectionSettable = AXUIElementIsAttributeSettable(
             element, kAXSelectedTextRangeAttribute as CFString, &settable) == .success && settable.boolValue
         return FocusedTextInput.acceptsText(role: roleName, selectionSettable: selectionSettable)
-    }
-
-    /// Asks an app to expose its text to Accessibility, as Electron apps (Slack, the Claude app, VS Code)
-    /// only do when asked (`AXManualAccessibility`). Other apps ignore it.
-    private static func requestAccessibility(of processID: pid_t) -> Bool {
-        let app = AXUIElementCreateApplication(processID)
-        AXUIElementSetMessagingTimeout(app, 0.1)
-        return AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
     }
 
     /// Up to three characters left of the insertion point in the focused text field, empty at the start

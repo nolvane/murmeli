@@ -23,6 +23,10 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   helper views take `LocalizedStringKey`, not `String`.
 - Audio is never written to disk. No network access except model downloads and Sparkle's update
   check, which only release builds (`RELEASE=1`, with `SUPublicEDKey`) make, and only with permission.
+- Screen words (#37, D-27): text read from other apps' windows and the words picked from it stay in
+  memory for one dictation: never logged (counts and milliseconds only), written or sent, never from
+  secure fields or password apps. FluidAudio's own logs stay below error level for that reason.
+  Transcripts are stored as before.
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
@@ -36,8 +40,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   - quick: gitleaks, `swift build -Xswiftc -warnings-as-errors` (also emits the localizable strings),
     `scripts/check-translations.swift` (every string translated), `swift test`, app bundle.
   - merge: adds `scripts/test-transcription.sh`, an end-to-end test that speaks English, German,
-    French and Italian with macOS voices and checks the transcripts and the dictionary. Needs the
-    voices Daniel (English, UK), Anna (German), Flo (French, France), Alice (Italian) and Eddy (German),
+    French, Italian and Spanish with macOS voices and checks the transcripts, the dictionary and the
+    screen words. Needs the voices Daniel (English, UK), Anna (German), Flo (French, France), Alice
+    (Italian), Eddy (German) and Mónica (Spanish, Spain),
     picked by name and locale so any system language works, and the model (downloaded on first run).
     Then `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
     between them, the permissions section and the Accessibility grant, the history window and the menu)

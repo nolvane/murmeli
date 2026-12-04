@@ -265,3 +265,49 @@ owner wants every device that can actually record to work and an error before re
 listed device that still delivers not one sample is caught after the hold ("The microphone sends no
 sound") instead of vanishing. Each press logs the device count and the choice (category `audio`, no
 names), so a missing microphone shows in the log.
+
+## D-27: Words on screen boost one dictation (beta, off by default)
+With "Use words on screen" on (Settings → Dictionary, marked beta, off by default also after an update:
+owner's decision on #37), a dictation reads the focused window of the front app through Accessibility
+from the key press on, on a background queue, and boosts its special words for that dictation only.
+
+- **Reading**: breadth-first over the window's elements (values, titles, descriptions), within 0.3 s,
+  1500 elements and 100,000 characters, 0.05 s per element. Secure text fields and everything inside them
+  are skipped and their value is never asked for; nothing is read while a secure field has the focus, or
+  in Murmeli, Passwords, Keychain Access, 1Password or Bitwarden. Electron apps are asked to expose their
+  text, as for pasting (D-21).
+- **Which words** (`ScreenVocabulary`, owner's decision A: only words that look special, at most 100): a
+  capital inside, letters and digits, all capitals that are not an ordinary word, or a capitalized word the
+  spell checker does not know in the spoken languages (Swiss "ss" counts as known when the "ß" form is).
+  A capitalized word the spell checker knows counts only when macOS's name tagger marks it as a name and it
+  is neither a known word in small letters nor a known German noun (the tagger also marks "Frau" or
+  "Firma" next to a name). "Accents" from decision A is read as an accented capitalized unknown word
+  (`Brönnimann`); accented everyday words (`für`, `café`) are not taken. Strings shaped like keys, tokens,
+  IBANs or order numbers (over 24 characters, more than 4 digits, no vowel, random mixes) never are.
+  Ordered by kind, then frequency.
+- **Boosting**: a second `VocabularyBoostingSession` with the dictionary and the screen words, built
+  while you speak with the same config and thresholds (D-3); screen words get their own floor of 0.75.
+  FluidAudio's size-based thresholds do not apply, since Murmeli sets the floor itself. The result is
+  tagged with its dictation and used only if it is ready when you let go; otherwise the dictionary
+  booster is used, so the result is never delayed.
+- **Known words stay**: similar names on screen replaced clearly spoken words in every language tested
+  ("Friday" → "Fraiday", "table" → "Tablo", "mesa" → "Mesax"), and no similarity floor separates them from
+  real corrections ("Quervex" → "Quorvex" is as alike). So a replacement by a screen word is undone when
+  every word it replaced is known to the spell checker; misheard names are rarely real words. A misheard
+  name that is a real word in a spoken language (Italian "curiosa" for "Kuriosa") is therefore not
+  corrected; that is the price of never swapping a correct word. Dictionary replacements are untouched.
+- **Cost**, measured on 2026-12-04 on the owner's Mac with `Murmeli transcribe --screen-words` on a
+  5.4-second clip (5 runs): without boosting 32 ms after letting go, dictionary boosting 52 ms, with 50
+  screen words 55 ms, with 200 words 64 ms; building the booster takes 11 ms for 50 and 30 ms for 200
+  words, while you speak. Picking the words from a mail-sized text takes 12 to 20 ms. The walk time in
+  real apps needs Accessibility for the build and was not measured here; each dictation logs it
+  (elements, characters, milliseconds), and the 0.3 s limit bounds it.
+- **Keyword model**: with the setting on it is loaded once in the background even with an empty
+  dictionary, by one shared task (no double download).
+- **Privacy**: the text and the words stay in memory for one dictation and are never logged (counts and
+  milliseconds only), written or sent. FluidAudio logs vocabulary terms and replacements below error
+  level, so Murmeli keeps its log at error level. Transcripts go to the history and statistics as before.
+- **Tests**: unit tests for the word choice, the policy, the dictation tagging and undoing known words;
+  `test-transcription.sh` checks names corrected from a screen text and ordinary words kept in English,
+  German, French, Italian and Spanish (new voice Mónica); `demo check` walks a test window with a password
+  field when the build has Accessibility (the end-to-end setup of #45), else it says it skipped.

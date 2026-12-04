@@ -1,0 +1,120 @@
+import ApplicationServices
+import Foundation
+import MurmeliKit
+import os
+
+/// Reads other apps through the Accessibility API. Not tied to the main thread: Accessibility calls
+/// block until the other app answers, so the screen walk for #37 runs on a background thread.
+enum AccessibilityReader {
+
+    /// Electron apps already asked to build their accessibility tree, by process.
+    private static let requested = OSAllocatedUnfairLock(initialState: Set<pid_t>())
+
+    /// The element with the keyboard focus, if the front app tells.
+    static func focusedElement(timeout: Float = 0.1) -> AXUIElement? {
+        let systemWide = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(systemWide, timeout)
+        guard let element = element(systemWide, kAXFocusedUIElementAttribute) else { return nil }
+        AXUIElementSetMessagingTimeout(element, timeout)
+        return element
+    }
+
+    /// Asks an app once to expose its text to Accessibility, as Electron apps (Slack, the Claude app,
+    /// VS Code) only do when asked (`AXManualAccessibility`); other apps ignore it. `true` if it was
+    /// asked now and said yes.
+    static func requestAccessibilityOnce(of processID: pid_t) -> Bool {
+        guard requested.withLock({ $0.insert(processID).inserted }) else { return false }
+        let app = AXUIElementCreateApplication(processID)
+        AXUIElementSetMessagingTimeout(app, 0.1)
+        return AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
+    }
+
+    // MARK: - Screen text (#37)
+
+    struct Limits: Sendable {
+        /// Measured in D-27; a slow app or a huge page stops the walk, it never waits longer.
+        var seconds = 0.3
+        var elements = 1500
+        var characters = 100_000
+        var timeoutPerElement: Float = 0.05
+    }
+
+    struct ScreenText: Sendable {
+        var text: String
+        var elements: Int
+        var seconds: Double
+    }
+
+    /// The text of the focused window of an app: values, titles and descriptions, never what is in or
+    /// below a secure text field, and nothing at all while a secure field has the focus. `nil` when there
+    /// is nothing to read. Blocks; call it off the main thread.
+    static func screenText(processID: pid_t, limits: Limits = Limits()) -> ScreenText? {
+        let app = AXUIElementCreateApplication(processID)
+        AXUIElementSetMessagingTimeout(app, limits.timeoutPerElement * 2)
+        if let focused = element(app, kAXFocusedUIElementAttribute), isSecure(focused) { return nil }
+        guard let window = element(app, kAXFocusedWindowAttribute) else { return nil }
+        return screenText(window: window, limits: limits)
+    }
+
+    /// The text of one window, walked breadth-first within the limits.
+    static func screenText(window: AXUIElement, limits: Limits = Limits()) -> ScreenText {
+        let started = Date()
+        let attributes = [kAXRoleAttribute, kAXSubroleAttribute, kAXTitleAttribute, kAXDescriptionAttribute,
+                          kAXChildrenAttribute] as CFArray
+        var queue: [AXUIElement] = [window]
+        var head = 0
+        var parts: [String] = []
+        var characters = 0
+
+        func add(_ string: String?) {
+            guard let string, !string.isEmpty, characters < limits.characters else { return }
+            let part = String(string.prefix(limits.characters - characters))
+            characters += part.count
+            parts.append(part)
+        }
+
+        while head < queue.count, head < limits.elements, characters < limits.characters,
+              Date().timeIntervalSince(started) < limits.seconds {
+            let element = queue[head]
+            head += 1
+            AXUIElementSetMessagingTimeout(element, limits.timeoutPerElement)
+            var values: CFArray?
+            guard AXUIElementCopyMultipleAttributeValues(element, attributes, [], &values) == .success,
+                  let list = values as? [AnyObject], list.count == 5
+            else { continue }
+            let role = list[0] as? String
+            let subrole = list[1] as? String
+            // A secure field and everything inside it stay unread, its value is never asked for.
+            guard !ScreenTextPolicy.isSecure(role: role, subrole: subrole) else { continue }
+            add(list[2] as? String)
+            add(list[3] as? String)
+            var value: CFTypeRef?
+            if AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &value) == .success {
+                add(value as? String)
+            }
+            if let children = list[4] as? [AXUIElement] {
+                queue.append(contentsOf: children)
+            }
+        }
+        return ScreenText(text: parts.joined(separator: "\n"), elements: head,
+                          seconds: Date().timeIntervalSince(started))
+    }
+
+    private static func isSecure(_ element: AXUIElement) -> Bool {
+        ScreenTextPolicy.isSecure(role: string(element, kAXRoleAttribute), subrole: string(element, kAXSubroleAttribute))
+    }
+
+    private static func element(_ parent: AXUIElement, _ attribute: String) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(parent, attribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID()
+        else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    private static func string(_ element: AXUIElement, _ attribute: String) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        return value as? String
+    }
+}

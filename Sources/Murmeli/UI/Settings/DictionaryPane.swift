@@ -90,6 +90,11 @@ struct DictionaryPane: View {
 
             Section {
                 LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
+                Toggle(isOn: $settings.useScreenWords) {
+                    DetailLabel(title: "Use words on screen",
+                                detail: "Names in the window you dictate into. Never passwords, nothing saved.",
+                                beta: true)
+                }
                 LabeledContent("Folder") {
                     Text(verbatim: Self.displayPath(of: dictionaryStore.fileURL.deletingLastPathComponent()))
                         .foregroundStyle(.secondary)
@@ -255,7 +260,9 @@ struct DictionaryPane: View {
 
     private var vocabularyStatus: String {
         switch engine.vocabularyState {
-        case .off: return String(localized: "Add words to turn it on")
+        case .off:
+            return settings.useScreenWords ? String(localized: "On for words on screen")
+                : String(localized: "Add words to turn it on")
         case .loading: return String(localized: "Preparing…")
         case .active(let count): return String(localized: "On for \(count) words")
         case .failed: return String(localized: "Unavailable, replacements still work")

@@ -1115,6 +1115,34 @@
         }
       }
     },
+    "Beta": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bêta"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
@@ -2851,6 +2879,34 @@
         }
       }
     },
+    "Names in the window you dictate into. Never passwords, nothing saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen im Fenster, in das du diktierst. Nie Passwörter, nichts gespeichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les noms de la fenêtre dans laquelle vous dictez. Jamais de mots de passe, rien n’est enregistré."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I nomi nella finestra in cui detti. Mai le password, nulla viene salvato."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres de la ventana en la que dictas. Nunca contraseñas, nada se guarda."
+          }
+        }
+      }
+    },
     "No dictations yet": {
       "localizations": {
         "de": {
@@ -3137,6 +3193,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "On for words on screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An für Wörter auf dem Bildschirm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé pour les mots à l’écran"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivo per le parole sullo schermo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado para las palabras de la pantalla"
           }
         }
       }
@@ -5545,6 +5629,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar esta carpeta"
+          }
+        }
+      }
+    },
+    "Use words on screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter auf dem Bildschirm nutzen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser les mots à l’écran"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa le parole sullo schermo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar las palabras de la pantalla"
           }
         }
       }
