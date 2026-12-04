@@ -120,7 +120,9 @@ private struct HeatmapView: View {
     let heatmap: StatsHeatmap
     var previewHoveredDay: Date?
 
-    @State private var hovered: StatsHeatmap.Day?
+    /// The date under the pointer; the day itself is looked up in the current heatmap, so a dictation
+    /// while pointing updates the line.
+    @State private var hoveredDate: Date?
 
     static let cell: CGFloat = 7
     static let gap: CGFloat = 2
@@ -128,10 +130,9 @@ private struct HeatmapView: View {
     private var gridWidth: CGFloat { CGFloat(heatmap.columns.count) * Self.step - Self.gap }
 
     private var shownDay: StatsHeatmap.Day? {
-        if let hovered { return hovered }
-        guard let previewHoveredDay else { return nil }
+        guard let date = hoveredDate ?? previewHoveredDay else { return nil }
         return heatmap.columns.flatMap { $0 }.compactMap { $0 }
-            .first { Calendar.current.isDate($0.date, inSameDayAs: previewHoveredDay) }
+            .first { Calendar.current.isDate($0.date, inSameDayAs: date) }
     }
 
     var body: some View {
@@ -164,8 +165,8 @@ private struct HeatmapView: View {
         .contentShape(Rectangle())
         .onContinuousHover { phase in
             switch phase {
-            case .active(let location): hovered = day(at: location)
-            case .ended: hovered = nil
+            case .active(let location): hoveredDate = day(at: location)?.date
+            case .ended: hoveredDate = nil
             }
         }
     }
