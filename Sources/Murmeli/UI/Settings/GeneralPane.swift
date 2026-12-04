@@ -89,10 +89,10 @@ struct GeneralPane: View {
         LabeledContent {
             if granted {
                 Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    .uiProbe("permissions.allowed")
+                    .uiProbe("permissions.allowed", item: "\(title)")
             } else {
                 Button("Allow…", action: action).buttonStyle(.borderedProminent)
-                    .uiProbe("permissions.allow")
+                    .uiProbe("permissions.allow", item: "\(title)")
             }
         } label: {
             DetailLabel(title: title, detail: detail)

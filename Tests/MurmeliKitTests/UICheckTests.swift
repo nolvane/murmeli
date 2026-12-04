@@ -48,7 +48,7 @@ struct UICheckTests {
             == ["settled after 520 ms, expected at most 400 ms"])
     }
 
-    @Test("Menu items: every expected title present in order passes; a missing or extra one fails")
+    @Test("Menu items: every expected title present in order passes, other items between are fine; a missing or misplaced one fails")
     func menuItems() {
         let expected = ["Start dictation", "Copy last dictation", "History", "Settings…"]
         #expect(UICheck.missingTitles(expected, in: ["Ready", "Start dictation", "Copy last dictation", "History",

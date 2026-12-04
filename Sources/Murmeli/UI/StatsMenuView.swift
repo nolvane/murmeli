@@ -21,7 +21,8 @@ struct StatsMenuView: View {
     /// Room between a figure and the thin line next to it.
     private static let lineGap: CGFloat = 10
 
-    /// The text width of one grid column at the view's own width: what a label must fit in (#43).
+    /// The text width of one grid column at the view's own width: what a label must fit in (#43). `demo
+    /// check` compares the laid-out columns with it.
     static var columnWidth: CGFloat {
         (width - leadingInset - trailingInset - 2 * lineGap - 1) / 2
     }
@@ -106,6 +107,7 @@ struct StatsMenuView: View {
         .padding(.top, top ? 0 : 7)
         .padding(.bottom, top ? 7 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .uiProbeWidth("stats.column", item: label.key)
     }
 
     private func row<Value: View>(_ title: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {

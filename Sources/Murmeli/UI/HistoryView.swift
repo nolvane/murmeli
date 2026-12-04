@@ -133,7 +133,7 @@ struct HistoryView: View {
             .help("Copy")
         }
         .padding(.vertical, 4)
-        .uiProbe(Self.rowIdentifier)
+        .uiProbe(Self.rowIdentifier, item: entry.id.uuidString)
         .contextMenu {
             Button("Copy") { copyEntry(entry) }
             Button("Delete", role: .destructive) { history.remove(entry.id) }

@@ -61,6 +61,8 @@ enum DemoCheck {
                 continue
             }
             let paneHeight = shown.fittingSize.height.rounded(.up)
+            // The outer form's scroll view sits at the top of every pane; lists inside a pane sit lower, so
+            // the smallest gap is the one that must be 0. A pane without a scroll view is covered by its height.
             let gaps = DemoMode.visibleScrollViewGaps(in: window)
             let toolbar = window.toolbar
             let total = (toolbar?.items ?? []).filter { $0.itemIdentifier != .flexibleSpace }.count
@@ -125,6 +127,9 @@ enum DemoCheck {
         DemoMode.keepAlive.append(contentsOf: [permissions, controller] as [AnyObject])
         controller.show(.general, activating: false)
         await pause(0.5)
+        // Behind everything first, as when System Settings was in front: the grant must bring it back.
+        controller.window?.orderBack(nil)
+        await pause(0.2)
         permissions.simulateAccessibilityGrant()
         await pause(0.5)
         if let window = controller.window {
@@ -217,6 +222,7 @@ enum DemoCheck {
                                                controller] as [AnyObject])
 
         let menu = NSMenu()
+        UIProbe.reset()
         controller.menuNeedsUpdate(menu)
         if !(menu.items.first?.view is NSHostingView<StatsMenuView>) {
             fail("menu", "statistics", "the first item is not the statistics")
@@ -238,13 +244,34 @@ enum DemoCheck {
             fail("menu", "statistics", String(format: "statistics %.0f pt wide in a %.0f pt menu",
                                               view.frame.width, menu.size.width))
         }
-        let font = NSFont.preferredFont(forTextStyle: .caption1)
-        var widths: [String: CGFloat] = [:]
-        for label in StatsMenuView.labels {
-            let text = String(localized: label)
-            widths[text] = (text as NSString).size(withAttributes: [.font: font]).width
+        // The columns as laid out: equally wide, and each label's natural width fits its column.
+        if let view = menu.items.first?.view {
+            // Laid out in a see-through window that takes no keyboard, at the width the menu gives it.
+            let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.alphaValue = 0
+            window.ignoresMouseEvents = true
+            window.contentView = view
+            window.orderFrontRegardless()
+            view.layoutSubtreeIfNeeded()
+            await pause(0.4)
+            window.orderOut(nil)
+            DemoMode.keepAlive.append(window)
         }
-        UICheck.labelFailures(widths, columnWidth: StatsMenuView.columnWidth).forEach { fail("menu", "statistics", $0) }
+        let columns = UIProbe.widths["stats.column"] ?? [:]
+        if columns.count != StatsMenuView.labels.count {
+            fail("menu", "statistics", "measured \(columns.count) of \(StatsMenuView.labels.count) columns")
+        } else if let narrowest = columns.values.min(), let widest = columns.values.max() {
+            if widest - narrowest > 1 {
+                fail("menu", "statistics", String(format: "columns %.0f to %.0f pt wide, expected equal", narrowest, widest))
+            }
+            let font = NSFont.preferredFont(forTextStyle: .caption1)
+            var widths: [String: CGFloat] = [:]
+            for label in StatsMenuView.labels {
+                let text = String(localized: label)
+                widths[text] = (text as NSString).size(withAttributes: [.font: font]).width
+            }
+            UICheck.labelFailures(widths, columnWidth: narrowest).forEach { fail("menu", "statistics", $0) }
+        }
 
         // History off and empty, and no dictations yet.
         settings.historyRetention = .off

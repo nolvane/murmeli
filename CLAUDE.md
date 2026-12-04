@@ -41,7 +41,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     picked by name and locale so any system language works, and the model (downloaded on first run).
     Then `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
     between them, the permissions section and the Accessibility grant, the history window and the menu)
-    in five languages, with throwaway settings and without taking the keyboard.
+    in five languages, with throwaway settings, without taking the keyboard except for one moment per
+    language when it simulates the Accessibility grant (the real `show()` activates the app).
   - release: adds signature, entitlement and bundle checks.
 - Runs on the Mac only: it builds and runs a macOS app and needs the speech model on disk.
 

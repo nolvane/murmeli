@@ -6,7 +6,8 @@ import SwiftUI
 ///
 /// Shows one overlay state or window on screen with sample data for a few seconds, for checking the
 /// design with real Liquid Glass (which offscreen previews cannot draw). Prints the window number for
-/// `screencapture -l`. Uses throwaway settings, never yours.
+/// `screencapture -l`. `check` runs the UI checks instead (`DemoCheck`, #44). Uses throwaway settings,
+/// never yours.
 @MainActor
 enum DemoMode {
     static var keepAlive: [AnyObject] = []
