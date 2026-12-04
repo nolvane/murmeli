@@ -106,8 +106,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             // Device pixels per point of the context this image is drawn into right now (1, 2, or a
             // scaled display's value); without a context, assume Retina.
             let scale = NSGraphicsContext.current.map { abs($0.cgContext.userSpaceToDeviceSpaceTransform.d) } ?? 2
+            let context = badge == nil ? nil : NSGraphicsContext.current?.cgContext
+            // A layer of its own, so cutting the gap clears only the icon, never what it is drawn onto.
+            context?.beginTransparencyLayer(auxiliaryInfo: nil)
             symbol.draw(in: StatusIconLayout.drawRect(symbol: symbolSize, canvas: canvas, scale: scale))
-            if let badge, let context = NSGraphicsContext.current?.cgContext {
+            if let badge, let context {
                 let rect = StatusIconLayout.badgeRect(canvas: canvas, scale: scale)
                 let gap = StatusIconLayout.badgeGap
                 context.saveGState()
@@ -121,6 +124,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 badge.draw(in: CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2,
                                       width: size.width, height: size.height))
             }
+            context?.endTransparencyLayer()
             return true
         }
         image.isTemplate = template
