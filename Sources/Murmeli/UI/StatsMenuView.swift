@@ -115,7 +115,7 @@ struct StatsMenuView: View {
     /// width, so a long hint wraps instead of setting the menu's width as a title would (#41).
     @MainActor
     static func hintItem(lines: [String]) -> NSMenuItem {
-        hostedItem(
+        let item = hostedItem(
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(lines, id: \.self) { line in
                     Text(verbatim: line).fixedSize(horizontal: false, vertical: true)
@@ -128,6 +128,9 @@ struct StatsMenuView: View {
             .padding(.vertical, 2)
             .frame(minWidth: width, maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine))
+        // No title: a menu sizes itself to its titles, which would bring the width back. VoiceOver reads the
+        // view, whose lines form one accessibility element.
+        return item
     }
 
     /// The menu stretches the view to its own width (autoresizing), so the hosting view must not report a
