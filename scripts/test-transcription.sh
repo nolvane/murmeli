@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end test of the speech pipeline: generates speech with macOS voices in English, German,
-# French and Italian, runs it through the built app (`Murmeli transcribe`) and checks the words.
+# French, Italian and Spanish, runs it through the built app (`Murmeli transcribe`) and checks the words.
 # Needs build/Murmeli.app (scripts/build-app.sh) and, on the first run, internet access to
 # download the speech model (~600 MB).
 set -euo pipefail
@@ -60,6 +60,7 @@ ANNA="$(voice Anna de_DE)"
 FLO="$(voice Flo fr_FR)"
 ALICE="$(voice Alice it_IT)"
 EDDY="$(voice Eddy de_DE)"
+MONICA="$(voice Mónica es_ES)"
 
 # voice | text | words that must appear (lowercase, comma separated)
 cases=(
@@ -127,6 +128,38 @@ boost_case() {
 boost_case "boost names" "Ich treffe Herrn Brönnimann morgen in Wädenswil." "Brönnimann morgen in Wädenswil" ""
 boost_case "boost keeps other words" "Wäre das vielleicht besser geeignet?" "geeignet" "gemerged"
 boost_case "boost keeps similar words" "Kannst du den Pull Request mergen?" "mergen" "gemerged"
+
+# Screen words (#37): special words of the window you dictate into are boosted for one dictation, the
+# way `--screen-text` picks them from a text. A misheard name comes out as written on screen; a similar
+# name on screen never replaces an ordinary word that was said clearly, in any of the five languages.
+screen_case() {
+  local label=$1 voice=$2 text=$3 screen=$4 must=$5 languages=${6:-}
+  say -v "$voice" -o "$work/screen.aiff" "$text"
+  printf '%s\n' "$screen" >"$work/screen.txt"
+  local result
+  result="$("$BIN" transcribe "$work/screen.aiff" --screen-text "$work/screen.txt" ${languages:+--languages "$languages"})"
+  if [[ "$result" == *"$must"* ]]; then
+    echo "ok   $label: $result"
+  else
+    echo "FAIL $label: expected '$must' in: $result"
+    failures=$((failures + 1))
+  fi
+}
+screen_case "screen names (EN)" "$DANIEL" "Please forward the invoice to Siobhan Nakamura at Quorvex." \
+  "From: Siobhan Nakamura. Subject: Invoice for the Quorvex project. Reply Forward Archive" "at Quorvex"
+screen_case "screen names (DE)" "$ANNA" "Ich habe mit Herrn Schwizgebel über die Firma Tavolix gesprochen." \
+  "Von: Beat Schwizgebel. Betreff: Rechnung der Firma Tavolix. Guten Tag Frau Oberholzer, die Grösse passt." \
+  "Schwizgebel über die Firma Tavolix" de-CH,en
+screen_case "screen keeps words (EN)" "$DANIEL" "Please send me the report by Friday." \
+  "Meeting with Fraiday Consulting and Reportix about the Sendr app" "send me the report by Friday"
+screen_case "screen keeps words (DE)" "$ANNA" "Wäre das vielleicht besser geeignet?" \
+  "Projekt Geeignix, Kontakt Bessa GmbH, Vielleichta AG" "vielleicht besser geeignet"
+screen_case "screen keeps words (FR)" "$FLO" "Bonjour, je voudrais réserver une table pour deux personnes ce soir." \
+  "Réservix, Tablo Studio, Personna SA, Bonjoura" "une table pour deux personnes"
+screen_case "screen keeps words (IT)" "$ALICE" "Buongiorno, vorrei prenotare un tavolo per due persone stasera." \
+  "Tavolix, Prenotax, Buongiornix, Stasira" "Buongiorno, vorrei prenotare un tavolo per due persone stasera"
+screen_case "screen keeps words (ES)" "$MONICA" "Quisiera reservar una mesa para dos personas esta noche." \
+  "Mesax, Reservix, Personix, Nochera" "una mesa para dos personas"
 
 # Languages: German (Switzerland) writes Swiss spelling; the same speech without it keeps "ß". A
 # Latin-only language list must not change what the model hears in normal speech.

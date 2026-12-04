@@ -92,7 +92,8 @@ final class TranscriptionEngine: ObservableObject {
     }
 
     private var asr: AsrManager?
-    private var ctcModels: CtcModels?
+    /// The keyword model, loaded once and shared by dictionary and screen words (#37).
+    private var keywordModelTask: Task<CtcModels, Error>?
     private var booster: VocabularyBoostingSession?
     private var pendingDictionary: UserDictionary?
     private var queueTail: Task<Void, Never>?
@@ -106,6 +107,9 @@ final class TranscriptionEngine: ObservableObject {
         case .idle, .failed: break
         default: return
         }
+        // FluidAudio logs vocabulary terms and replacements below error level (warnings also to stderr);
+        // with screen words those are words from other apps, which must never reach a log (#37, D-27).
+        AppLogger.minimumLevel = .error
         Self.moveModelsFromSharedFolder()
         // FluidAudio also takes the download address from the environment (REGISTRY_URL), which the
         // process that starts Murmeli could set. The models, the keyword model too, come from here only.
@@ -136,6 +140,7 @@ final class TranscriptionEngine: ObservableObject {
                 self.pendingDictionary = nil
                 updateVocabulary(pendingDictionary)
             }
+            if wantsKeywordModel { _ = try? await keywordModel() }
         } catch {
             Log.engine.error("Model failed to load: \(error.localizedDescription, privacy: .public)")
             state = .failed(error.localizedDescription)
@@ -182,13 +187,7 @@ final class TranscriptionEngine: ObservableObject {
         vocabularyTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let ctc: CtcModels
-                if let ctcModels {
-                    ctc = ctcModels
-                } else {
-                    ctc = try await CtcModels.downloadAndLoad(to: Self.keywordModelDirectory, variant: .ctc110m)
-                    ctcModels = ctc
-                }
+                let ctc = try await keywordModel()
                 let context = CustomVocabularyContext(terms: terms.map {
                     CustomVocabularyTerm(text: $0, aliases: aliases[$0])
                 })
@@ -208,11 +207,85 @@ final class TranscriptionEngine: ObservableObject {
         }
     }
 
+    /// Whether the keyword model is loaded, for the Dictionary pane's status with screen words.
+    @Published private(set) var keywordModelReady = false
+
+    /// Screen words need the keyword model even with an empty dictionary (#37): set while the setting is on,
+    /// it loads the model in the background once the speech model is ready.
+    var wantsKeywordModel = false {
+        didSet {
+            guard wantsKeywordModel, isReady else { return }
+            Task { _ = try? await keywordModel() }
+        }
+    }
+
+    /// The keyword model (Parakeet CTC 110M, ~100 MB), downloaded and loaded once. Only after `prepare()`
+    /// set the download address; a failed load is tried again on the next call.
+    private func keywordModel() async throws -> CtcModels {
+        guard isReady else { throw EngineError.notReady }
+        let task: Task<CtcModels, Error>
+        if let keywordModelTask {
+            task = keywordModelTask
+        } else {
+            task = Task { try await CtcModels.downloadAndLoad(to: Self.keywordModelDirectory, variant: .ctc110m) }
+            keywordModelTask = task
+        }
+        do {
+            let models = try await task.value
+            keywordModelReady = true
+            return models
+        } catch {
+            // Only the failed task is forgotten, never a newer one another caller started meanwhile.
+            if keywordModelTask == task { keywordModelTask = nil }
+            throw error
+        }
+    }
+
+    /// Screen words get a stricter similarity floor than dictionary words, so a word you said correctly
+    /// is harder to replace by something that was merely on screen (#37, D-27).
+    static let screenWordSimilarity: Float = 0.75
+
+    /// The booster of one dictation with the words on screen, and what it needs to undo a screen word that
+    /// replaced a known word (`ScreenVocabulary.keepingKnownWords`).
+    struct ScreenBoost: Sendable {
+        let session: VocabularyBoostingSession
+        let words: [String]
+        let dictionaryTerms: [String]
+        let isKnownWord: @Sendable (String) -> Bool
+    }
+
+    /// A booster for one dictation: the dictionary words plus the words on screen. `nil` without screen
+    /// words, before the keyword model is there, or if it fails; the dictation then uses the dictionary
+    /// booster. Logs counts and milliseconds only, never a word.
+    func screenBooster(words: [String], dictionary: UserDictionary,
+                       isKnownWord: @escaping @Sendable (String) -> Bool) async -> ScreenBoost? {
+        guard !words.isEmpty, isReady else { return nil }
+        let started = Date()
+        do {
+            let ctc = try await keywordModel()
+            let aliases = dictionary.aliasesByTerm
+            let terms = dictionary.boostTerms.map { CustomVocabularyTerm(text: $0, aliases: aliases[$0]) }
+                + words.map { CustomVocabularyTerm(text: $0, minSimilarity: Self.screenWordSimilarity) }
+            let session = try await VocabularyBoostingSession(
+                vocabulary: CustomVocabularyContext(terms: terms), ctcModels: ctc,
+                config: Self.boostingConfig, thresholds: Self.boostingThresholds)
+            Log.engine.info(
+                "Screen booster for \(words.count) words ready in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+            return ScreenBoost(session: session, words: words, dictionaryTerms: dictionary.boostTerms,
+                               isKnownWord: isKnownWord)
+        } catch {
+            Log.engine.error("Screen booster failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
     // MARK: - Transcription
 
     /// Transcribes 16 kHz mono audio. Calls run one after another, never interleaved.
     /// - Parameters:
     ///   - boost: Rescore dictionary words with the keyword model (skipped for live previews).
+    ///   - screen: The booster of this dictation with the words on screen, used instead of the dictionary
+    ///     booster when `boost` is on; a screen word that replaced a known word is undone.
     ///   - script: Hold the model to one alphabet, so a short word never comes out in Cyrillic or Greek
     ///     letters when you only speak languages written in Latin ones. The model cannot be held to one
     ///     language: FluidAudio's language hint filters by alphabet only.
@@ -220,9 +293,10 @@ final class TranscriptionEngine: ObservableObject {
     ///     `SpeechContext`): the clip is transcribed behind a short recorded sentence in that language,
     ///     and only the words after it are kept. If that loses the words, the plain result is used.
     func transcribe(_ samples: [Float], boost: Bool, script: SpeechScript? = nil,
-                    context: String? = nil) async throws -> String {
+                    context: String? = nil, screen: ScreenBoost? = nil) async throws -> String {
         guard let asr else { throw EngineError.notReady }
-        let booster = boost ? self.booster : nil
+        let screen = boost ? screen : nil
+        let booster = boost ? (screen?.session ?? self.booster) : nil
         let hint = script.map(Self.languageHint(for:))
         let lead = samples.count < Int(Self.sampleRate * Self.contextMaximumSeconds)
             ? context.flatMap(ContextClips.samples(for:)).map { $0 + [Float](repeating: 0, count: Int(Self.sampleRate * 0.25)) }
@@ -256,8 +330,14 @@ final class TranscriptionEngine: ObservableObject {
                 timings = result.tokenTimings ?? []
             }
             guard let booster, !timings.isEmpty else { return text }
-            let rescored = await booster.rescore(text: text, tokenTimings: timings, audioSamples: samples)
-            return rescored?.text ?? text
+            guard let rescored = await booster.rescore(text: text, tokenTimings: timings, audioSamples: samples)
+            else { return text }
+            guard let screen, rescored.wasModified else { return rescored.text }
+            return ScreenVocabulary.keepingKnownWords(
+                in: rescored.text,
+                replacements: rescored.replacements.filter(\.shouldReplace)
+                    .map { ($0.originalWord, $0.replacementWord ?? $0.originalWord) },
+                screenWords: screen.words, dictionary: screen.dictionaryTerms, isKnownWord: screen.isKnownWord)
         }
     }
 

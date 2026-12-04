@@ -15,6 +15,9 @@ All notable changes to Murmeli are listed here. The format follows
 - "How Murmeli works" in the menu bar menu and in Settings → About opens the guide on GitHub (#18).
 - Settings → Dictionary can keep the dictionary in a folder you choose, for example in iCloud Drive, to
   use the same dictionary on several Macs. The speech models and the history stay on the Mac (#27).
+- Words on screen (beta, off by default, Settings → Dictionary): names and terms in the window you
+  dictate into come out the way they are written there. Murmeli reads them while you speak, never from
+  password fields or password apps, and stores, logs and sends nothing of it (#37).
 
 ### Changed
 - Words per day are now kept for good instead of about a year, still only as counts (#24).
