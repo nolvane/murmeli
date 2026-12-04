@@ -79,7 +79,10 @@ if at_least release; then
   step "End-to-end dictation (push-to-talk, hands-free)"
   TEST_HOOKS=1 ./scripts/build-app.sh
   # The marker is in the test build and never in the app that ships (#45, D-28).
-  strings build/test/Murmeli.app/Contents/MacOS/Murmeli | grep -c MURMELI_TEST_HOOKS_ACTIVE >/dev/null
+  if ! strings build/test/Murmeli.app/Contents/MacOS/Murmeli | grep -c MURMELI_TEST_HOOKS_ACTIVE >/dev/null; then
+    echo "build/test/Murmeli.app has no test hooks marker, so the check below would prove nothing" >&2
+    exit 1
+  fi
   if strings build/Murmeli.app/Contents/MacOS/Murmeli | grep -c MURMELI_TEST_HOOKS_ACTIVE >/dev/null; then
     echo "build/Murmeli.app contains the test hooks" >&2
     exit 1

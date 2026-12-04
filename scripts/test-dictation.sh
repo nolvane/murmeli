@@ -71,6 +71,9 @@ owner_state() {
     defaults read "$OWNER_DOMAIN" "$key" 2>/dev/null | shasum -a 256 || true
   done
   if [ -d "$OWNER_HISTORY" ]; then find "$OWNER_HISTORY" -type f -exec shasum -a 256 {} + | sort; fi
+  local folder
+  folder="$(defaults read "$OWNER_DOMAIN" dictionaryFolder 2>/dev/null || echo "$HOME/Library/Application Support/Murmeli")"
+  if [ -f "$folder/Dictionary.txt" ]; then shasum -a 256 "$folder/Dictionary.txt"; fi
 }
 before="$(owner_state)"
 

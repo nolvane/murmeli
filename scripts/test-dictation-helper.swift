@@ -77,12 +77,32 @@ case "hold":
     post(flagsChanged(down: false))
 
 case "toggle":
-    let flags = CGEventFlags([.maskControl, .maskAlternate, .maskShift])
+    // As a keyboard sends it: left Control, Option and Shift go down one after another, F19 is pressed with
+    // all three held, then they come up. Left keys, so the right Control of push-to-talk is never touched.
+    let modifiers: [(key: CGKeyCode, flag: CGEventFlags, deviceBit: UInt64)] = [
+        (59, .maskControl, 0x0001), (58, .maskAlternate, 0x0020), (56, .maskShift, 0x0002),
+    ]
+    var flags: UInt64 = 0
+    func modifier(_ key: CGKeyCode) {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true)
+        event?.type = .flagsChanged
+        event?.flags = CGEventFlags(rawValue: flags)
+        post(event)
+        Thread.sleep(forTimeInterval: 0.03)
+    }
+    for entry in modifiers {
+        flags |= entry.flag.rawValue | entry.deviceBit
+        modifier(entry.key)
+    }
     for down in [true, false] {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: f19KeyCode, keyDown: down)
-        event?.flags = flags
+        event?.flags = CGEventFlags(rawValue: flags)
         post(event)
         Thread.sleep(forTimeInterval: 0.05)
+    }
+    for entry in modifiers.reversed() {
+        flags &= ~(entry.flag.rawValue | entry.deviceBit)
+        modifier(entry.key)
     }
 
 case "frontmost":
