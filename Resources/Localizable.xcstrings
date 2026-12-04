@@ -183,6 +183,24 @@
     },
     "%lld dictations": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dictation"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dictations"
+                }
+              }
+            }
+          }
+        },
         "de": {
           "variations": {
             "plural": {

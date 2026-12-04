@@ -21,14 +21,14 @@ public struct DictationStats: Codable, Equatable, Sendable {
     public static let typingWordsPerMinuteRange = 10...250
     public init() {}
 
-    /// Statistics saved before `dictationsByDay` existed load with every count kept: a missing key must
-    /// not fail the whole decoding, which would start the statistics from zero.
+    /// Statistics saved before `dictationsByDay` existed load with every count kept: that key alone may be
+    /// missing, since failing the whole decoding would start the statistics from zero.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        totalWords = try container.decodeIfPresent(Int.self, forKey: .totalWords) ?? 0
-        totalDictations = try container.decodeIfPresent(Int.self, forKey: .totalDictations) ?? 0
-        totalSpeakingSeconds = try container.decodeIfPresent(Double.self, forKey: .totalSpeakingSeconds) ?? 0
-        wordsByDay = try container.decodeIfPresent([String: Int].self, forKey: .wordsByDay) ?? [:]
+        totalWords = try container.decode(Int.self, forKey: .totalWords)
+        totalDictations = try container.decode(Int.self, forKey: .totalDictations)
+        totalSpeakingSeconds = try container.decode(Double.self, forKey: .totalSpeakingSeconds)
+        wordsByDay = try container.decode([String: Int].self, forKey: .wordsByDay)
         dictationsByDay = try container.decodeIfPresent([String: Int].self, forKey: .dictationsByDay) ?? [:]
         since = try container.decodeIfPresent(Date.self, forKey: .since)
     }

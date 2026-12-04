@@ -157,8 +157,6 @@ enum PreviewRenderer {
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 
-    /// About 13 months of made-up dictations, recorded oldest first so `since` lies more than a year back:
-    /// busy weekdays, quiet weekends, a holiday gap. The same every time.
     /// The most recent day with a dictation, to show the heatmap with the pointer on it.
     static func lastActiveDay(_ stats: DictationStats) -> Date? {
         let calendar = Calendar.current
@@ -166,6 +164,8 @@ enum PreviewRenderer {
             .first { stats.wordsByDay[DictationStats.dayKey($0, calendar: calendar)] != nil }
     }
 
+    /// About 13 months of made-up dictations, recorded oldest first so `since` lies more than a year back:
+    /// busy weekdays, quiet weekends, a holiday gap. The same every time.
     static func yearOfStats(now: Date = Date()) -> DictationStats {
         var stats = DictationStats()
         let calendar = Calendar.current
