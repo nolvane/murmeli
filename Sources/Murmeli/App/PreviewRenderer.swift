@@ -64,6 +64,10 @@ enum PreviewRenderer {
             .background(Color(nsColor: .windowBackgroundColor))
         render(menuStats, size: NSHostingView(rootView: menuStats).fittingSize,
                to: folder.appendingPathComponent("menu-stats.png"))
+        // The real menu is often wider than the view (a long shortcut hint); the columns must still line up.
+        let wideSize = NSHostingView(rootView: menuStats).fittingSize
+        render(menuStats.frame(width: 380), size: NSSize(width: 380, height: wideSize.height),
+               to: folder.appendingPathComponent("menu-stats-wide.png"))
         let yearStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.year"))
         yearStats.showForPreview(Self.yearOfStats())
         let appSettings = AppSettings(defaults: defaults)

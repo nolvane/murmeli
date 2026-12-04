@@ -36,6 +36,8 @@ All notable changes to Murmeli are listed here. The format follows
 - Without a microphone, every press of the shortcut says "No microphone found." right away, before the
   pill and the start sound, instead of only the first time; a microphone that sends no sound at all is
   named too (#33).
+- The three figures at the top of the menu bar menu line up with the rows below them, with even gaps,
+  also when the menu is wider (#34).
 
 ## [1.0.0] - 2026-11-29
 
