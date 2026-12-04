@@ -62,12 +62,31 @@ enum PreviewRenderer {
         stats.showForPreview(sample)
         let menuStats = StatsMenuView(stats: sample, typingWordsPerMinute: DictationStats.defaultTypingWordsPerMinute)
             .background(Color(nsColor: .windowBackgroundColor))
-        render(menuStats, size: NSHostingView(rootView: menuStats).fittingSize,
+        render(menuStats, size: Self.menuSize(menuStats),
                to: folder.appendingPathComponent("menu-stats.png"))
-        // The real menu is often wider than the view (a long shortcut hint); the columns must still line up.
-        let wideSize = NSHostingView(rootView: menuStats).fittingSize
-        render(menuStats.frame(width: 380), size: NSSize(width: 380, height: wideSize.height),
+        // The real menu can be wider than the view (a long status line while the model loads); the
+        // columns must still line up.
+        render(menuStats.frame(width: 380), size: Self.menuSize(menuStats.frame(width: 380), width: 380),
                to: folder.appendingPathComponent("menu-stats-wide.png"))
+        // Dark mode, the empty state and long figures (#41).
+        let darkStats = StatsMenuView(stats: sample, typingWordsPerMinute: DictationStats.defaultTypingWordsPerMinute)
+            .background(Color(white: 0.17))
+            .environment(\.colorScheme, .dark)
+        render(darkStats, size: Self.menuSize(darkStats),
+               to: folder.appendingPathComponent("menu-stats-dark.png"))
+        let emptyStats = StatsMenuView(stats: DictationStats(), typingWordsPerMinute: DictationStats.defaultTypingWordsPerMinute)
+            .background(Color(nsColor: .windowBackgroundColor))
+        render(emptyStats, size: Self.menuSize(emptyStats),
+               to: folder.appendingPathComponent("menu-stats-empty.png"))
+        var long = DictationStats()
+        for day in 0..<365 {
+            long.record(text: Array(repeating: "Wort", count: 340).joined(separator: " "), speakingSeconds: 150,
+                        at: Date().addingTimeInterval(-Double(day) * 86_400))
+        }
+        let longStats = StatsMenuView(stats: long, typingWordsPerMinute: 20)
+            .background(Color(nsColor: .windowBackgroundColor))
+        render(longStats, size: Self.menuSize(longStats),
+               to: folder.appendingPathComponent("menu-stats-long.png"))
         // At Retina scale, as most menu bars draw it, whatever display this runs on.
         let icons = ImageRenderer(content: Self.menuBarIcons())
         icons.scale = 2
@@ -162,6 +181,15 @@ enum PreviewRenderer {
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+
+    /// The size the menu gives the statistics: its fixed width, the height that fits at that width
+    /// (as `StatsMenuView.menuItem` measures it).
+    static func menuSize<V: View>(_ view: V, width: CGFloat? = nil) -> NSSize {
+        let width = width ?? StatsMenuView.width
+        let height = NSHostingController(rootView: view)
+            .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        return NSSize(width: width, height: height.rounded(.up))
     }
 
     /// The menu bar icon in each state, on a light and a dark strip, tinted as the menu bar tints a

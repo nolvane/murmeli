@@ -196,7 +196,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         menu.addItem(disabledItem(statusLine, bold: true))
-        if let hint = shortcutHint { menu.addItem(disabledItem(hint, bold: false)) }
+        // One line per shortcut, wrapping at the statistics' width, so the hint never sets the menu's width (#41).
+        let hint = shortcutHintLines
+        if !hint.isEmpty { menu.addItem(StatsMenuView.hintItem(lines: hint)) }
         if let version = updater.availableVersion {
             let update = NSMenuItem(title: String(localized: "Update to version \(version)…"),
                                     action: #selector(checkForUpdates), keyEquivalent: "")
@@ -299,11 +301,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
     }
 
-    private var shortcutHint: String? {
-        var parts: [String] = []
-        if let pushToTalk = settings.pushToTalk { parts.append(String(localized: "Hold \(KeyNames.display(pushToTalk)) to talk")) }
-        if let toggle = settings.toggle { parts.append(String(localized: "\(KeyNames.display(toggle)) to start or stop")) }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    private var shortcutHintLines: [String] {
+        var lines: [String] = []
+        if let pushToTalk = settings.pushToTalk { lines.append(String(localized: "Hold \(KeyNames.display(pushToTalk)) to talk")) }
+        if let toggle = settings.toggle { lines.append(String(localized: "\(KeyNames.display(toggle)) to start or stop")) }
+        return lines
     }
 
     private func disabledItem(_ title: String, bold: Bool) -> NSMenuItem {
