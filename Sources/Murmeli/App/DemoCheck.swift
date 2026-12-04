@@ -23,6 +23,11 @@ enum DemoCheck {
 
     static func run(settings: AppSettings, defaults: UserDefaults, history: HistoryStore) {
         UIProbe.isRecording = true
+        // A check that hangs (a window that never appears) fails instead of holding Local CI up.
+        DemoMode.onMenuRunLoop(after: 120) {
+            fail("check", "-", "did not finish within 120 s")
+            finish()
+        }
         Task { @MainActor in
             // Windows are laid out and measured the same with the screen locked or the display asleep
             // (checked on 2026-12-04), so the check runs then too, as an agent's Local CI may.
