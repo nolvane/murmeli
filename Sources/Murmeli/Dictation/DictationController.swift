@@ -194,7 +194,8 @@ final class DictationController: ObservableObject {
             session += 1
             phase = .idle
             hotkeys.setEscapeActive(false)
-            overlay.showMessage(error.localizedDescription, symbol: "exclamationmark.triangle")
+            let symbol = (error as? RecorderError) == .noInputDevice ? "mic.slash" : "exclamationmark.triangle"
+            overlay.showMessage(error.localizedDescription, symbol: symbol)
             if settings.playSounds { Sounds.playError() }
             return
         }
