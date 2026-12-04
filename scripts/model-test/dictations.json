@@ -1,0 +1,260 @@
+{
+  "note": "Invented dictations for the rewrite model test (#38). Names, companies, places and numbers are made up. German is in Swiss spelling, as Murmeli outputs it with Swiss spelling on; a model that writes ß fails the check.",
+  "styles": {
+    "formal": "Rewrite the text in a formal, polite tone.",
+    "informal": "Rewrite the text in a relaxed, informal tone.",
+    "short": "Rewrite the text as short as possible without losing any fact."
+  },
+  "dictations": [
+    {
+      "id": "de-1",
+      "language": "de",
+      "kind": "message",
+      "text": "Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da.",
+      "keep": [
+        "Lukas",
+        "Olten",
+        "halb zehn"
+      ]
+    },
+    {
+      "id": "de-2",
+      "language": "de",
+      "kind": "message",
+      "text": "Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüsse",
+      "keep": [
+        "Brunner",
+        "40",
+        "15. Januar"
+      ]
+    },
+    {
+      "id": "de-3",
+      "language": "de",
+      "kind": "message",
+      "text": "Die Sitzung ist auf Donnerstag verschoben, gleiche Zeit, gleicher Raum. Bitte bringt die Zahlen vom dritten Quartal mit, die sind ziemlich gross geworden.",
+      "keep": [
+        "Donnerstag",
+        "dritten Quartal"
+      ]
+    },
+    {
+      "id": "de-4",
+      "language": "de",
+      "kind": "question",
+      "text": "Weisst du, ob die Baustelle an der Bahnhofstrasse schon fertig ist? Ich muss morgen dort parkieren.",
+      "keep": [
+        "Bahnhofstrasse",
+        "morgen"
+      ]
+    },
+    {
+      "id": "de-5",
+      "language": "de",
+      "kind": "command",
+      "text": "Schreib mir bitte eine Zusammenfassung vom Bericht und schick sie an das ganze Team.",
+      "keep": [
+        "Team"
+      ]
+    },
+    {
+      "id": "de-6",
+      "language": "de",
+      "kind": "message",
+      "text": "Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super.",
+      "keep": [
+        "3'500",
+        "Gasser",
+        "Wil"
+      ]
+    },
+    {
+      "id": "fr-1",
+      "language": "fr",
+      "kind": "message",
+      "text": "Bonjour Claire, je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?",
+      "keep": [
+        "Claire",
+        "mardi",
+        "mercredi"
+      ]
+    },
+    {
+      "id": "fr-2",
+      "language": "fr",
+      "kind": "message",
+      "text": "Merci pour votre message. La livraison des 25 chaises est prévue pour le 3 février, entre 8 heures et midi.",
+      "keep": [
+        "25",
+        "3 février"
+      ]
+    },
+    {
+      "id": "fr-3",
+      "language": "fr",
+      "kind": "message",
+      "text": "Salut, j'ai fini la présentation, elle est sur le serveur dans le dossier projets. Dis-moi si tu veux que je change quelque chose.",
+      "keep": [
+        "serveur"
+      ]
+    },
+    {
+      "id": "fr-4",
+      "language": "fr",
+      "kind": "question",
+      "text": "Tu sais à quelle heure ferme la boulangerie Martin le samedi ? Je voudrais commander un gâteau pour dimanche.",
+      "keep": [
+        "Martin",
+        "samedi",
+        "dimanche"
+      ]
+    },
+    {
+      "id": "fr-5",
+      "language": "fr",
+      "kind": "command",
+      "text": "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir.",
+      "keep": [
+        "Favre"
+      ]
+    },
+    {
+      "id": "fr-6",
+      "language": "fr",
+      "kind": "message",
+      "text": "Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ 2000 francs. Je propose de demander une deuxième offre.",
+      "keep": [
+        "Rochat",
+        "12'800",
+        "2000"
+      ]
+    },
+    {
+      "id": "it-1",
+      "language": "it",
+      "kind": "message",
+      "text": "Ciao Marco, ti confermo la cena di venerdì alle otto da Bellini. Porto io il vino, tu pensa al dolce.",
+      "keep": [
+        "Marco",
+        "venerdì",
+        "Bellini"
+      ]
+    },
+    {
+      "id": "it-2",
+      "language": "it",
+      "kind": "message",
+      "text": "Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo.",
+      "keep": [
+        "Conti",
+        "20 marzo"
+      ]
+    },
+    {
+      "id": "it-3",
+      "language": "it",
+      "kind": "message",
+      "text": "Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore?",
+      "keep": [
+        "gennaio",
+        "tre",
+        "lunedì"
+      ]
+    },
+    {
+      "id": "it-4",
+      "language": "it",
+      "kind": "question",
+      "text": "Sai se il treno delle sette per Lugano parte dal binario quattro anche domani?",
+      "keep": [
+        "sette",
+        "Lugano",
+        "quattro"
+      ]
+    },
+    {
+      "id": "it-5",
+      "language": "it",
+      "kind": "command",
+      "text": "Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina.",
+      "keep": [
+        "domani"
+      ]
+    },
+    {
+      "id": "it-6",
+      "language": "it",
+      "kind": "message",
+      "text": "La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del 5 per cento.",
+      "keep": [
+        "Moretti",
+        "60",
+        "aprile",
+        "5"
+      ]
+    },
+    {
+      "id": "en-1",
+      "language": "en",
+      "kind": "message",
+      "text": "Hi Sam, I'm running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can.",
+      "keep": [
+        "Sam",
+        "ten minutes"
+      ]
+    },
+    {
+      "id": "en-2",
+      "language": "en",
+      "kind": "message",
+      "text": "Thanks for the quick reply. We'd like to order 12 licences starting on the 1st of March, and we need the invoice in Swiss francs.",
+      "keep": [
+        "12",
+        "1st of March",
+        "Swiss francs"
+      ]
+    },
+    {
+      "id": "en-3",
+      "language": "en",
+      "kind": "message",
+      "text": "The new version is on the test server now. I fixed the login problem but the export is still slow, so I'll look at that tomorrow.",
+      "keep": [
+        "test server",
+        "login",
+        "export"
+      ]
+    },
+    {
+      "id": "en-4",
+      "language": "en",
+      "kind": "question",
+      "text": "Do you know if the meeting room on the third floor is free on Thursday afternoon?",
+      "keep": [
+        "third floor",
+        "Thursday"
+      ]
+    },
+    {
+      "id": "en-5",
+      "language": "en",
+      "kind": "command",
+      "text": "Write a short summary of the project status and send it to Priya before Friday.",
+      "keep": [
+        "Priya",
+        "Friday"
+      ]
+    },
+    {
+      "id": "en-6",
+      "language": "en",
+      "kind": "message",
+      "text": "The quote from Halden Systems came in at 8,400 francs, which is about 900 more than we planned. Let's ask them whether they can drop the setup fee.",
+      "keep": [
+        "Halden Systems",
+        "8,400",
+        "900"
+      ]
+    }
+  ]
+}
