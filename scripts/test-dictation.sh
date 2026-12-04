@@ -3,7 +3,7 @@
 # scripts/build-app.sh), dictates a spoken English clip through the push-to-talk and the hands-free
 # shortcut, and checks that the words land in a text field of another app and the clipboard comes back.
 # No microphone, no key pressed by a person; throwaway settings, history and dictionary. The owner's
-# settings, history and clipboard are checked to be unchanged afterwards.
+# settings and history are checked to be unchanged afterwards, and the clipboard is put back.
 #
 # One-time setup (docs/releasing.md): Accessibility for "Murmeli Test" (build/test/Murmeli.app) and for the
 # app that runs the checks (it sends the keys). Needs an unlocked screen for about a minute.
@@ -22,7 +22,7 @@ fail() {
 }
 
 [ -d "$TEST_APP" ] || fail "missing $TEST_APP: run TEST_HOOKS=1 scripts/build-app.sh first"
-if codesign -dv "$TEST_APP" 2>&1 | grep -q "Signature=adhoc"; then
+if codesign -dv "$TEST_APP" 2>&1 | grep -c "Signature=adhoc" >/dev/null; then
   fail "the test build is signed ad hoc, so macOS forgets its Accessibility access: rebuild it with a signing identity"
 fi
 [ -d "$MODEL" ] || fail "the speech model is not on this Mac: start Murmeli once and let it download the model"
@@ -31,8 +31,11 @@ session="$(mktemp -d)"
 saved_clipboard=0
 app_pid=""
 target_pid=""
+hold_pid=""
 # Passed or failed: the test processes quit, the owner's clipboard comes back, the session folder goes.
 cleanup() {
+  # An interrupted hold must not leave Control down.
+  if [ -n "$hold_pid" ]; then kill "$hold_pid" 2>/dev/null || true; "$helper" hold 0 2>/dev/null || true; fi
   [ -n "$target_pid" ] && kill "$target_pid" 2>/dev/null || true
   [ -n "$app_pid" ] && kill "$app_pid" 2>/dev/null || true
   pkill -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" 2>/dev/null || true
@@ -55,10 +58,10 @@ cat >"$target_app/Contents/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>
 PLIST
-swiftc -O scripts/test-dictation-helper.swift -o "$helper" 2>/dev/null || fail "the key helper does not compile"
+swiftc -O scripts/test-dictation-helper.swift -o "$helper" || fail "the key helper does not compile"
 "$helper" preflight || fail "see above"
 "$helper" shortcuts || fail "see above"
-swiftc -O scripts/dictation-target.swift -o "$target" 2>/dev/null || fail "the text field window does not compile"
+swiftc -O scripts/dictation-target.swift -o "$target" || fail "the text field window does not compile"
 
 # The owner's data before: the settings that matter (read only), and the history's checksum.
 owner_state() {
@@ -109,7 +112,8 @@ fi
 grep -q "^shortcut unavailable" "$session/steps.log" && fail "another app owns the test shortcut Control-Option-Shift-F19"
 
 step="model ready"
-wait_step "model ready" 240 || fail "the speech model was not ready within 240 s (the first start of a new test build prepares it for the Neural Engine)"
+wait_step "model" 240 || fail "the speech model was not ready within 240 s (the first start of a new test build prepares it for the Neural Engine)"
+grep -q "^model failed" "$session/steps.log" && fail "the speech model could not be loaded"
 
 step="text field"
 open -n "$target_app" --args "$session/field.txt" 120
@@ -120,26 +124,29 @@ sleep 1
 
 # Runs one dictation with $1 (hold or toggle) and checks the text field and the clipboard.
 dictate() {
-  local how=$1 recordings transcriptions pastes hold_pid=""
+  local how=$1 recordings transcriptions pastes
   local speak
   speak="$(echo "$clip_seconds + 0.8" | bc)"
   recordings="$(steps "recording started")"
   transcriptions="$(steps "transcribed")"
   pastes="$(steps "pasted\|copied only")"
   "$helper" clipboard-mark "murmeli-test-marker"
+  step="$how: text field in front"
+  "$helper" frontmost io.github.nolvane.murmeli.test.target || fail "see above"
   step="$how: shortcut"
   if [ "$how" = hold ]; then
     "$helper" hold "$speak" &
     hold_pid=$!
   else
-    "$helper" toggle
+    "$helper" toggle || fail "the key helper failed"
   fi
   wait_step "recording started" 5 "$recordings" || fail "the shortcut did not start a recording within 5 s"
   if [ "$how" = hold ]; then
-    wait "$hold_pid"
+    wait "$hold_pid" || fail "the key helper failed"
+    hold_pid=""
   else
     sleep "$speak"
-    "$helper" toggle
+    "$helper" toggle || fail "the key helper failed"
   fi
   step="$how: transcription"
   wait_step "transcribed" 15 "$transcriptions" || fail "no transcription within 15 s after the release"
@@ -150,11 +157,16 @@ dictate() {
     "pasted without a text field") fail "the paste found no text field" ;;
   esac
   step="$how: text in the field"
-  sleep 0.5
-  local text
-  text="$(tr '[:upper:]' '[:lower:]' <"$session/field.txt")"
-  for word in "${expected[@]}"; do
-    [[ "$text" == *"$word"* ]] || fail "missing '$word' in the text field: $(cat "$session/field.txt")"
+  local text missing deadline=$((SECONDS + 3))
+  while :; do
+    text="$(tr '[:upper:]' '[:lower:]' <"$session/field.txt" 2>/dev/null || true)"
+    missing=""
+    for word in "${expected[@]}"; do
+      [[ " $text " =~ [^a-z]$word[^a-z] ]] || missing="$missing $word"
+    done
+    [ -z "$missing" ] && break
+    [ "$SECONDS" -lt "$deadline" ] || fail "missing$missing in the text field: $(cat "$session/field.txt" 2>/dev/null)"
+    sleep 0.2
   done
   step="$how: clipboard"
   "$helper" clipboard-wait "murmeli-test-marker" 3 || fail "see above"

@@ -24,9 +24,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     override init() {
-        var defaults = UserDefaults.standard
         #if MURMELI_TEST_HOOKS
-        if TestSession.from(CommandLine.arguments) != nil { defaults = ThrowawayDefaults.make(prefix: "murmeli.test") }
+        let defaults = TestSession.from(CommandLine.arguments) != nil
+            ? ThrowawayDefaults.make(prefix: "murmeli.test") : UserDefaults.standard
+        #else
+        let defaults = UserDefaults.standard
         #endif
         settings = AppSettings(defaults: defaults)
         stats = StatsStore(defaults: defaults)
@@ -123,7 +125,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A test session (#45): throwaway data, fixed test shortcuts, the clip instead of the microphone, no
     /// Settings window, and each step in the session's log.
     private func startTestSession(_ session: TestSession) {
-        session.log("started \(TestSession.marker)")
         session.log(AXIsProcessTrusted() ? "accessibility trusted" : "accessibility missing")
         settings.spokenLanguages = ["en"]
         settings.playSounds = false
@@ -139,6 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dictation.onStep = { step in session.log(step) }
         finishLaunching(showSettings: false)
         session.log(hotkeys.unavailable.isEmpty ? "shortcuts registered" : "shortcut unavailable")
+        // Last, so the harness reads the lines above as soon as it sees this one.
+        session.log("started \(TestSession.marker)")
         engine.$state
             .first { $0 == .ready || { if case .failed = $0 { return true } else { return false } }($0) }
             .sink { state in session.log(state == .ready ? "model ready" : "model failed") }

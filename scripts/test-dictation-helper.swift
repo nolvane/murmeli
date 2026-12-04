@@ -5,6 +5,7 @@
 //   shortcuts                  fails if the installed Murmeli uses a test shortcut (reads its settings only)
 //   hold <seconds>             holds right Control (push-to-talk) for that long
 //   toggle                     presses Control-Option-Shift-F19 (hands-free) once
+//   frontmost <bundle id>      fails unless that app is in front
 //   clipboard-save <folder>    saves every item of the clipboard
 //   clipboard-restore <folder> puts the saved items back
 //   clipboard-mark <text>      puts a marker text on the clipboard
@@ -83,6 +84,11 @@ case "toggle":
         post(event)
         Thread.sleep(forTimeInterval: 0.05)
     }
+
+case "frontmost":
+    guard arguments.count > 1 else { fail("usage: frontmost <bundle id>") }
+    let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none"
+    if front != arguments[1] { fail("\(front) is in front instead of the test's text field.") }
 
 case "clipboard-save":
     guard arguments.count > 1 else { fail("usage: clipboard-save <folder>") }
