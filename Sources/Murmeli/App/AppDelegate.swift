@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // back while it is still open (a window the user closed stays closed).
         permissions.onAccessibilityGranted = { [unowned self] in
             hotkeys.reinstallMonitors()
-            if settingsWindow.window?.isVisible == true { settingsWindow.show() }
+            settingsWindow.accessibilityWasGranted()
         }
 
         Task { await engine.prepare() }

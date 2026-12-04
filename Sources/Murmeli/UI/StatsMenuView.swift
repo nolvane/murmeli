@@ -7,10 +7,25 @@ struct StatsMenuView: View {
     let stats: DictationStats
     let typingWordsPerMinute: Int
 
-    /// The narrowest the menu gets: about as wide as its items need in most languages, wide enough for
-    /// long figures in every language (#41). Fixed, so the empty-state sentence and the shortcut hint wrap
-    /// instead of widening the menu.
-    static let width: CGFloat = 240
+    /// The narrowest the menu gets: about as wide as its items need in most languages, and wide enough that
+    /// every figure's label fits on one line in its column, the longest being Spanish "Palabras por minuto"
+    /// (#41, #43). Fixed, so the empty-state sentence and the shortcut hint wrap instead of widening the menu.
+    static let width: CGFloat = 252
+
+    /// The labels of the four figures, in grid order. Also used by `demo check` (#44).
+    static let labels: [LocalizedStringResource] = ["Words dictated", "Time saved", "Words per minute", "Days in a row"]
+
+    /// The font of those labels.
+    static let labelFont = Font.caption
+
+    /// Room between a figure and the thin line next to it.
+    private static let lineGap: CGFloat = 10
+
+    /// The text width of one grid column at the view's own width: what a label must fit in (#43). `demo
+    /// check` compares the laid-out columns with it.
+    static var columnWidth: CGFloat {
+        (width - leadingInset - trailingInset - 2 * lineGap - 1) / 2
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -19,21 +34,29 @@ struct StatsMenuView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .uiProbe("stats.empty")
             } else {
-                // Four tiles in two rows, the left column where the row titles start and the right one
-                // where their values end, at any menu width (#34, #41).
-                Grid(horizontalSpacing: Self.tileGap, verticalSpacing: Self.tileGap) {
+                // Four figures in a grid with thin lines between the columns and the rows, the left column
+                // where the row titles start, both columns equally wide (#34, #43).
+                Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
-                        tile(stats.totalWords.formatted(), label: "Words dictated")
-                        tile(Self.duration(stats.timeSavedSeconds(typingWordsPerMinute: typingWordsPerMinute)),
-                             label: "Time saved")
+                        cell(stats.totalWords.formatted(), label: Self.labels[0], top: true)
+                            .padding(.trailing, Self.lineGap)
+                        Self.verticalLine
+                        cell(Self.duration(stats.timeSavedSeconds(typingWordsPerMinute: typingWordsPerMinute)),
+                             label: Self.labels[1], top: true)
+                            .padding(.leading, Self.lineGap)
                     }
+                    Divider().gridCellColumns(3)
                     GridRow {
-                        tile(stats.wordsPerMinute.map { $0.formatted() } ?? "…", label: "Words per minute")
-                        tile(stats.streakDays().formatted(), label: "Days in a row")
+                        cell(stats.wordsPerMinute.map { $0.formatted() } ?? "…", label: Self.labels[2], top: false)
+                            .padding(.trailing, Self.lineGap)
+                        Self.verticalLine
+                        cell(stats.streakDays().formatted(), label: Self.labels[3], top: false)
+                            .padding(.leading, Self.lineGap)
                     }
                 }
-                // Rows as tall as their tallest tile, without asking the menu for more height.
+                // Rows as tall as their content, without asking the menu for more height.
                 .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 4) {
                     row("Last 7 days") { Text("\(stats.wordsInLastWeek()) words") }
@@ -61,29 +84,30 @@ struct StatsMenuView: View {
         return 14
     }
 
-    private static let tileGap: CGFloat = 6
+    /// The thin line between the columns, in the system's separator colour, as tall as its row.
+    private static var verticalLine: some View {
+        Color(nsColor: .separatorColor)
+            .frame(width: 1)
+            .gridCellUnsizedAxes(.vertical)
+    }
 
-    /// A figure large with its label small below it, in a rounded box with the system's light grey fill
-    /// (owner's decision on #41); both tiles of a row are equally tall.
-    private func tile(_ value: String, label: LocalizedStringKey) -> some View {
+    /// A figure large with its label small below it, on one line each (#43).
+    private func cell(_ value: String, label: LocalizedStringResource, top: Bool) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: value)
                 .font(.system(.title3, design: .rounded).weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                // Shrinks only for a figure too wide for its tile, never for a label that wraps.
-                .fixedSize(horizontal: false, vertical: true)
             Text(label)
-                .font(.caption)
+                .font(Self.labelFont)
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .padding(.top, top ? 0 : 7)
+        .padding(.bottom, top ? 7 : 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .uiProbeWidth("stats.column", item: label.key)
     }
 
     private func row<Value: View>(_ title: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {

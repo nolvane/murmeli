@@ -9,9 +9,18 @@ struct HistoryView: View {
     let copy: (String) -> Void
     let openSettings: () -> Void
 
-    @State private var query = ""
+    @State private var query: String
     @State private var copiedID: DictationHistory.Entry.ID?
     @State private var confirmingClear = false
+
+    init(history: HistoryStore, settings: AppSettings, copy: @escaping (String) -> Void,
+         openSettings: @escaping () -> Void, initialQuery: String = "") {
+        self.history = history
+        self.settings = settings
+        self.copy = copy
+        self.openSettings = openSettings
+        _query = State(initialValue: initialQuery)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +58,12 @@ struct HistoryView: View {
         }
     }
 
+    /// What the history window reports to `demo check` (#44).
+    static let rowIdentifier = "history.row"
+    static let emptyIdentifier = "history.empty"
+    static let offIdentifier = "history.off"
+    static let noMatchIdentifier = "history.noMatch"
+
     // MARK: - List
 
     @ViewBuilder
@@ -64,15 +79,18 @@ struct HistoryView: View {
                     Button("Open Settings", action: openSettings)
                 }
                 .frame(maxHeight: .infinity)
+                .uiProbe(Self.offIdentifier)
             } else {
                 ContentUnavailableView(
                     "No dictations yet", systemImage: "clock",
                     description: Text("What you dictate appears here, so you can copy it again."))
                     .frame(maxHeight: .infinity)
+                    .uiProbe(Self.emptyIdentifier)
             }
         } else if entries.isEmpty {
             ContentUnavailableView.search(text: query)
                 .frame(maxHeight: .infinity)
+                .uiProbe(Self.noMatchIdentifier)
         } else {
             List {
                 ForEach(Self.days(of: entries), id: \.day) { group in
@@ -115,6 +133,7 @@ struct HistoryView: View {
             .help("Copy")
         }
         .padding(.vertical, 4)
+        .uiProbe(Self.rowIdentifier, item: entry.id.uuidString)
         .contextMenu {
             Button("Copy") { copyEntry(entry) }
             Button("Delete", role: .destructive) { history.remove(entry.id) }

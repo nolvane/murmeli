@@ -13,6 +13,8 @@ final class Permissions: ObservableObject {
     var onAccessibilityGranted: (() -> Void)?
 
     private var timer: Timer?
+    /// Fixed states that `refresh()` leaves alone (#44).
+    private var isPreview = false
 
     init() {
         refresh()
@@ -22,9 +24,23 @@ final class Permissions: ObservableObject {
         }
     }
 
+    /// Fixed states for `demo check` and previews, with no timer reading the real ones (#44).
+    init(preview microphone: AVAuthorizationStatus, accessibility: Bool) {
+        self.microphone = microphone
+        self.accessibility = accessibility
+        isPreview = true
+    }
+
+    /// For `demo check`: Accessibility becomes allowed, as if granted in System Settings (#44).
+    func simulateAccessibilityGrant() {
+        accessibility = true
+        onAccessibilityGranted?()
+    }
+
     var allGranted: Bool { microphone == .authorized && accessibility }
 
     func refresh() {
+        guard !isPreview else { return }
         let mic = AVCaptureDevice.authorizationStatus(for: .audio)
         if mic != microphone { microphone = mic }
         let trusted = AXIsProcessTrusted()

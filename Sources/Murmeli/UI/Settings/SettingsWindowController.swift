@@ -52,15 +52,28 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
     }
 
     func show(_ pane: Pane? = nil) {
+        show(pane, activating: true)
+    }
+
+    /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
+    func show(_ pane: Pane?, activating: Bool) {
         let opening = window == nil
         if opening { build() }
         if let pane { select(pane) }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        if activating {
+            NSApp.activate(ignoringOtherApps: true)
+            window?.makeKeyAndOrderFront(nil)
+        }
         // macOS may decline to activate a background app; the window should still come to the front.
-        if !NSApp.isActive { window?.orderFrontRegardless() }
+        if !activating || !NSApp.isActive { window?.orderFrontRegardless() }
         container?.refit()
         if opening { window?.center() }
+    }
+
+    /// D-19: allowing Accessibility in System Settings can leave the settings window on another desktop;
+    /// bring it back while it is still open (a window the user closed stays closed). Also run by `demo check`.
+    func accessibilityWasGranted() {
+        if window?.isVisible == true { show() }
     }
 
     /// The order before the statistics pane, when the last pane was stored as its index.

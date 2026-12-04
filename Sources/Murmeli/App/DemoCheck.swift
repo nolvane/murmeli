@@ -1,0 +1,335 @@
+import AppKit
+import MurmeliKit
+import SwiftUI
+
+/// `Murmeli demo check`: opens the settings, history and menu with sample data and checks them, as
+/// Local CI's UI checks (#44). Prints one line per failure (`FAIL <window> <pane> <language>: …`) and
+/// exits 1 on any failure, 0 when everything passed. Uses throwaway settings, never yours, and opens its
+/// windows without taking the keyboard, except for the moment it simulates an Accessibility grant.
+@MainActor
+enum DemoCheck {
+    private static var failures = 0
+    private static let language = Locale.preferredLanguages.first ?? "?"
+
+    /// Settling of one pane switch, measured on the owner's Mac (macOS 26) on 2026-12-04: about 250 ms with
+    /// the display awake (display-paced) and about 270 ms asleep (timer-paced). The limit doubles that, so a
+    /// busy Mac does not fail it while a switch that stalls or runs twice still does.
+    private static let switchLimitMs = 550.0
+
+    /// How long the height must rest before a change counts as a second resize. Frames come 18 to 28 ms
+    /// apart with the display asleep (measured on 2026-12-04) and can stall past 40 ms on a busy Mac; a
+    /// pane that resizes again after settling rests far longer than 100 ms.
+    private static let restLimit = 0.1
+
+    static func run(settings: AppSettings, defaults: UserDefaults, history: HistoryStore) {
+        UIProbe.isRecording = true
+        // A check that hangs (a window that never appears) fails instead of holding Local CI up.
+        DemoMode.onMenuRunLoop(after: 120) {
+            fail("check", "-", "did not finish within 120 s")
+            finish()
+        }
+        Task { @MainActor in
+            // Windows are laid out and measured the same with the screen locked or the display asleep
+            // (checked on 2026-12-04), so the check runs then too, as an agent's Local CI may.
+            let panes = DemoMode.samplePanes(settings: settings, history: history)
+            await checkPanes(defaults: defaults, makePane: panes)
+            await checkSwitching(defaults: defaults, makePane: panes)
+            await checkPermissions(settings: settings, defaults: defaults)
+            await checkHistory(settings: settings)
+            await checkMenu(settings: settings, defaults: defaults)
+            finish()
+        }
+    }
+
+    // MARK: - Settings
+
+    private static func checkPanes(defaults: UserDefaults,
+                                   makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
+        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        DemoMode.keepAlive.append(controller)
+        for pane in SettingsWindowController.Pane.allCases {
+            controller.show(pane, activating: false)
+            await pause(0.7)
+            guard let window = controller.window, let content = window.contentView,
+                  let screen = window.screen ?? NSScreen.main else {
+                fail("settings", pane.rawValue, "no window")
+                continue
+            }
+            // The pane on screen, measured where it is (a fresh measurement of a form gets extra room).
+            guard let shown = content.subviews.last(where: { !$0.isHidden && $0.alphaValue > 0.99 }) else {
+                fail("settings", pane.rawValue, "no pane shown")
+                continue
+            }
+            let paneHeight = shown.fittingSize.height.rounded(.up)
+            // The outer form's scroll view sits at the top of every pane; lists inside a pane sit lower, so
+            // the smallest gap is the one that must be 0. A pane without a scroll view is covered by its height.
+            let gaps = DemoMode.visibleScrollViewGaps(in: window)
+            let toolbar = window.toolbar
+            let total = (toolbar?.items ?? []).filter { $0.itemIdentifier != .flexibleSpace }.count
+            let visible = (toolbar?.visibleItems ?? []).filter { $0.itemIdentifier != .flexibleSpace }.count
+            let problems = UICheck.paneFailures(
+                contentHeight: content.frame.height, paneHeight: paneHeight, contentGap: gaps.min() ?? 0,
+                toolbarVisible: visible, toolbarTotal: total, window: window.frame, screen: screen.visibleFrame)
+            problems.forEach { fail("settings", pane.rawValue, $0) }
+        }
+        controller.window?.close()
+    }
+
+    private static func checkSwitching(defaults: UserDefaults,
+                                       makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
+        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        DemoMode.keepAlive.append(controller)
+        let results = await withCheckedContinuation { continuation in
+            DemoMode.measureSwitching(window: { controller.window },
+                                      show: { controller.show($0, activating: false) },
+                                      restLimit: restLimit) { results in
+                continuation.resume(returning: results)
+            }
+        }
+        if results.count < DemoMode.switchSteps.count {
+            fail("settings", "switching", "measured \(results.count) of \(DemoMode.switchSteps.count) switches")
+        }
+        for result in results {
+            UICheck.switchFailures(resizes: result.resizes, reversals: result.reversals, topMoved: result.topMoved,
+                                   settledMs: result.settledMs, limitMs: switchLimitMs)
+                .forEach { fail("settings", "switch to \(result.pane.rawValue)", $0) }
+        }
+        controller.window?.close()
+    }
+
+    // MARK: - Permissions (D-19)
+
+    private static func checkPermissions(settings: AppSettings, defaults: UserDefaults) async {
+        for granted in [false, true] {
+            UIProbe.reset()
+            let permissions = Permissions(preview: granted ? .authorized : .notDetermined, accessibility: granted)
+            let controller = SettingsWindowController(defaults: defaults) { _ in
+                AnyView(GeneralPane(settings: settings, permissions: permissions))
+            }
+            DemoMode.keepAlive.append(contentsOf: [permissions, controller] as [AnyObject])
+            controller.show(.general, activating: false)
+            await pause(0.7)
+            let shown = UIProbe.count("permissions.allowed"), requested = UIProbe.count("permissions.allow")
+            if granted ? (shown != 2 || requested != 0) : (shown != 0 || requested != 2) {
+                fail("settings", "permissions", "\(granted ? "allowed" : "not allowed"): "
+                     + "expected \(granted ? 2 : 0) × \"Allowed\" and \(granted ? 0 : 2) × \"Allow…\", "
+                     + "found \(shown) and \(requested)")
+            }
+            controller.window?.close()
+        }
+
+        // An open settings window comes back to the front after the grant; a closed one stays closed.
+        let permissions = Permissions(preview: .authorized, accessibility: false)
+        let controller = SettingsWindowController(defaults: defaults) { _ in
+            AnyView(GeneralPane(settings: settings, permissions: permissions))
+        }
+        permissions.onAccessibilityGranted = { controller.accessibilityWasGranted() }
+        DemoMode.keepAlive.append(contentsOf: [permissions, controller] as [AnyObject])
+        controller.show(.general, activating: false)
+        await pause(0.5)
+        // Behind another window of the app first, as when System Settings was in front: the grant must
+        // bring it back in front of that window.
+        let other = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80), styleMask: [.borderless],
+                             backing: .buffered, defer: false)
+        other.isReleasedWhenClosed = false
+        other.orderFrontRegardless()
+        controller.window?.order(.below, relativeTo: other.windowNumber)
+        DemoMode.keepAlive.append(other)
+        await pause(0.2)
+        if NSApp.orderedWindows.first(where: { $0.isVisible }) === controller.window {
+            fail("settings", "accessibility grant", "could not put the window behind another one before the grant")
+        }
+        permissions.simulateAccessibilityGrant()
+        await pause(0.5)
+        if let window = controller.window {
+            if !window.isVisible { fail("settings", "accessibility grant", "window not visible after the grant") }
+            if !window.isOnActiveSpace { fail("settings", "accessibility grant", "window not on the current desktop") }
+            if NSApp.orderedWindows.first(where: { $0.isVisible }) !== window {
+                fail("settings", "accessibility grant", "window not in front of the app's windows")
+            }
+            window.close()
+        }
+        other.close()
+        await pause(0.3)
+        let closedPermissions = Permissions(preview: .authorized, accessibility: false)
+        closedPermissions.onAccessibilityGranted = { controller.accessibilityWasGranted() }
+        DemoMode.keepAlive.append(closedPermissions)
+        closedPermissions.simulateAccessibilityGrant()
+        await pause(0.4)
+        if controller.window?.isVisible == true {
+            fail("settings", "accessibility grant", "a closed window opened again")
+            controller.window?.close()
+        }
+    }
+
+    // MARK: - History window
+
+    private static func checkHistory(settings: AppSettings) async {
+        let sample = DemoMode.sampleHistory()
+        let cases: [(name: String, history: DictationHistory, retention: HistoryRetention, query: String,
+                     identifier: String, rows: Int?)] = [
+            ("entries", sample, .week, "", HistoryView.rowIdentifier, sample.entries.count),
+            ("search", sample, .week, "Brot", HistoryView.rowIdentifier, sample.matching("Brot").count),
+            ("no match", sample, .week, "zzzz", HistoryView.noMatchIdentifier, nil),
+            ("empty", DictationHistory(entries: []), .week, "", HistoryView.emptyIdentifier, nil),
+            ("off", DictationHistory(entries: []), .off, "", HistoryView.offIdentifier, nil),
+        ]
+        let original = settings.historyRetention
+        for item in cases {
+            settings.historyRetention = item.retention
+            let store = HistoryStore(retention: .week, directory: nil)
+            store.showForPreview(item.history)
+            let controller = HostingWindowController(
+                title: String(localized: "History"), size: NSSize(width: 520, height: 560),
+                minimumSize: NSSize(width: 460, height: 360)
+            ) {
+                HistoryView(history: store, settings: settings, copy: { _ in }, openSettings: {},
+                            initialQuery: item.query)
+            }
+            DemoMode.keepAlive.append(contentsOf: [store, controller] as [AnyObject])
+            UIProbe.reset()
+            controller.show(activating: false)
+            await pause(0.8)
+            if let rows = item.rows {
+                let shown = UIProbe.count(HistoryView.rowIdentifier)
+                if shown != rows { fail("history", item.name, "expected \(rows) rows, found \(shown)") }
+            } else if UIProbe.count(item.identifier) == 0 {
+                fail("history", item.name, "expected \"\(item.identifier)\", shown: \(UIProbe.seen.keys.sorted())")
+            }
+            controller.window?.close()
+        }
+        settings.historyRetention = original
+    }
+
+    // MARK: - Menu
+
+    private static func checkMenu(settings: AppSettings, defaults: UserDefaults) async {
+        let engine = TranscriptionEngine()
+        engine.showStateForPreview(.ready)
+        let stats = StatsStore(defaults: defaults)
+        var sample = DictationStats()
+        for index in 0..<12 {
+            sample.record(text: Array(repeating: "Wort", count: 30).joined(separator: " "), speakingSeconds: 12,
+                          at: Date().addingTimeInterval(-Double(index) * 600))
+        }
+        stats.showForPreview(sample)
+        let history = HistoryStore(retention: .week, directory: nil)
+        history.showForPreview(DictationHistory(entries: (0..<12).map {
+            .init(date: Date().addingTimeInterval(-Double($0) * 300), text: "Diktat Nummer \($0 + 1)", appName: "Notes")
+        }))
+        let dictionaryStore = DictionaryStore(fileURL: FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-check-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt"))
+        let hotkeys = HotkeyManager()
+        let dictation = DictationController(
+            settings: settings, engine: engine, dictionaryStore: dictionaryStore,
+            permissions: Permissions(preview: .authorized, accessibility: true), hotkeys: hotkeys,
+            overlay: OverlayController(), stats: stats, history: history,
+            languageUsage: LanguageUsageStore(defaults: defaults))
+        let controller = StatusItemController(
+            settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
+            stats: stats, history: history, updater: Updater(preview: true), openSettings: {}, openHistory: {})
+        DemoMode.keepAlive.append(contentsOf: [engine, stats, history, dictionaryStore, hotkeys, dictation,
+                                               controller] as [AnyObject])
+
+        let menu = NSMenu()
+        UIProbe.reset()
+        controller.menuNeedsUpdate(menu)
+        if !(menu.items.first?.view is NSHostingView<StatsMenuView>) {
+            fail("menu", "statistics", "the first item is not the statistics")
+        }
+        let titles = menu.items.map(\.title)
+        UICheck.missingTitles([
+            String(localized: "Start dictation"), String(localized: "Copy last dictation"),
+            String(localized: "History"), String(localized: "Open dictionary…"),
+            String(localized: "How Murmeli works"), String(localized: "Settings…"),
+            String(localized: "Check for updates…"), String(localized: "Quit \(AppInfo.name)"),
+        ], in: titles).forEach { fail("menu", "items", $0) }
+        let entries = menu.items.first { $0.title == String(localized: "History") }?.submenu?.items
+            .filter { $0.action != nil && $0.representedObject is String }.count ?? 0
+        UICheck.countFailures("history entries", count: entries, atMost: 8).forEach { fail("menu", "history", $0) }
+        if entries == 0 { fail("menu", "history", "no history entries for 12 dictations") }
+
+        // The statistics never wider than the menu, and each figure's label on one line (#43).
+        if let view = menu.items.first?.view, menu.size.width + 0.5 < view.frame.width {
+            fail("menu", "statistics", String(format: "statistics %.0f pt wide in a %.0f pt menu",
+                                              view.frame.width, menu.size.width))
+        }
+        // The columns as laid out: equally wide, and each label's natural width fits its column.
+        if let view = menu.items.first?.view {
+            // Laid out in a see-through window that takes no keyboard, at the width the menu gives it.
+            let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.alphaValue = 0
+            window.ignoresMouseEvents = true
+            window.contentView = view
+            window.orderFrontRegardless()
+            view.layoutSubtreeIfNeeded()
+            await pause(0.4)
+            window.orderOut(nil)
+            DemoMode.keepAlive.append(window)
+        }
+        let columns = UIProbe.widths["stats.column"] ?? [:]
+        if columns.count != StatsMenuView.labels.count {
+            fail("menu", "statistics", "measured \(columns.count) of \(StatsMenuView.labels.count) columns")
+        } else if let narrowest = columns.values.min(), let widest = columns.values.max() {
+            if widest - narrowest > 1 {
+                fail("menu", "statistics", String(format: "columns %.0f to %.0f pt wide, expected equal", narrowest, widest))
+            }
+            let font = NSFont.preferredFont(forTextStyle: .caption1)
+            var widths: [String: CGFloat] = [:]
+            for label in StatsMenuView.labels {
+                let text = String(localized: label)
+                widths[text] = (text as NSString).size(withAttributes: [.font: font]).width
+            }
+            UICheck.labelFailures(widths, columnWidth: narrowest).forEach { fail("menu", "statistics", $0) }
+        }
+
+        // History off and empty, and no dictations yet.
+        let retention = settings.historyRetention
+        defer { settings.historyRetention = retention }
+        settings.historyRetention = .off
+        let emptyHistory = HistoryStore(retention: .off, directory: nil)
+        let emptyStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.empty"))
+        let emptyController = StatusItemController(
+            settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
+            stats: emptyStats, history: emptyHistory, updater: Updater(preview: true), openSettings: {},
+            openHistory: {})
+        DemoMode.keepAlive.append(contentsOf: [emptyHistory, emptyStats, emptyController] as [AnyObject])
+        let emptyMenu = NSMenu()
+        emptyController.menuNeedsUpdate(emptyMenu)
+        let submenuTitles = emptyMenu.items.first { $0.title == String(localized: "History") }?.submenu?.items
+            .map(\.title) ?? []
+        if !submenuTitles.contains(String(localized: "The history is off")) {
+            fail("menu", "history off", "expected \"\(String(localized: "The history is off"))\", found \(submenuTitles)")
+        }
+        UIProbe.reset()
+        if let view = emptyMenu.items.first?.view {
+            // Laid out in a window that is never shown, so the view appears without a menu taking the keyboard.
+            let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.contentView = view
+            view.layoutSubtreeIfNeeded()
+            await pause(0.3)
+            DemoMode.keepAlive.append(window)
+        }
+        if UIProbe.count("stats.empty") == 0 {
+            fail("menu", "no dictations", "the empty-state sentence did not appear")
+        }
+    }
+
+    // MARK: - Helpers
+
+    private static func fail(_ window: String, _ part: String, _ message: String) {
+        failures += 1
+        print("FAIL \(window) \(part) \(language): \(message)")
+        fflush(stdout)
+    }
+
+    private static func finish() -> Never {
+        print(failures == 0 ? "UI checks passed (\(language))" : "\(failures) UI check(s) failed (\(language))")
+        fflush(stdout)
+        exit(failures == 0 ? 0 : 1)
+    }
+
+    private static func pause(_ seconds: Double) async {
+        try? await Task.sleep(for: .seconds(seconds))
+    }
+}
