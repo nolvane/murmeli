@@ -7,8 +7,9 @@ struct StatsMenuView: View {
     let stats: DictationStats
     let typingWordsPerMinute: Int
 
-    /// Narrow enough that the statistics never set the menu's width, wide enough for long figures in
-    /// every language (#41). Fixed, so the empty-state sentence wraps instead of widening the menu.
+    /// The narrowest the menu gets: about as wide as its items need in most languages, wide enough for
+    /// long figures in every language (#41). Fixed, so the empty-state sentence and the shortcut hint wrap
+    /// instead of widening the menu.
     static let width: CGFloat = 240
 
     var body: some View {
