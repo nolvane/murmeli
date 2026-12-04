@@ -4485,30 +4485,30 @@
         }
       }
     },
-    "Rewrites what you dictate in the apps below, on your Mac, before it is pasted.": {
+    "Rewrites dictations in the apps below before pasting.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schreibt um, was du in den Apps unten diktierst, auf deinem Mac und bevor es eingefügt wird."
+            "value": "Schreibt Diktate in den Apps unten vor dem Einfügen um."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réécrit ce que vous dictez dans les apps ci-dessous, sur votre Mac, avant de le coller."
+            "value": "Réécrit les dictées dans les apps ci-dessous avant de les coller."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Riscrive ciò che detti nelle app qui sotto, sul tuo Mac, prima di incollarlo."
+            "value": "Riscrive i dettati nelle app qui sotto prima di incollarli."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reescribe lo que dictas en las apps de abajo, en tu Mac, antes de pegarlo."
+            "value": "Reescribe los dictados en las apps de abajo antes de pegarlos."
           }
         }
       }

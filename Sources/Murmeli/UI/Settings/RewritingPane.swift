@@ -18,7 +18,7 @@ struct RewritingPane: View {
             Section {
                 Toggle(isOn: enabled) {
                     DetailLabel(title: "Rewrite by app",
-                                detail: "Rewrites what you dictate in the apps below, on your Mac, before it is pasted.",
+                                detail: "Rewrites dictations in the apps below before pasting.",
                                 beta: true)
                 }
                 LabeledContent("Language model") { modelStatus }
