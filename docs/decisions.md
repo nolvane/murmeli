@@ -217,6 +217,11 @@ the running total, so it also counts days that version 1.x no longer kept per da
 color is the quarter of the shown active days it falls in, so it scales to your own usage. Neither the
 chosen period nor the heatmap is stored. The settings window now stores the last pane by name, since a
 new pane shifted the stored index.
+→ From 1.1.0 on, dictations per day are counted next to the words (`dictationsByDay`, counts only, #35).
+A day shows them only once it was counted in full: on an installation that had statistics before, the
+day of the update and older days show words only, so a day never reads "500 words, 1 dictation". Saved
+statistics without the new key load unchanged. The heatmap shows the day under the pointer at once in a
+line under it instead of a tooltip.
 
 ## D-24: A new installation starts with the languages of macOS
 A new installation takes the languages set in macOS as its spoken languages again, as 1.0.0 did (D-11):

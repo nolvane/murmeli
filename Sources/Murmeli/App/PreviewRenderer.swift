@@ -96,6 +96,8 @@ enum PreviewRenderer {
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
             ("settings-statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats))),
+            ("settings-statistics-hover", AnyView(StatisticsPane(settings: appSettings, stats: yearStats,
+                                                                 previewHoveredDay: Self.lastActiveDay(yearStats.stats)))),
             ("settings-statistics-empty", AnyView(StatisticsPane(settings: appSettings,
                                                                  stats: StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.empty"))))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
@@ -157,6 +159,13 @@ enum PreviewRenderer {
 
     /// About 13 months of made-up dictations, recorded oldest first so `since` lies more than a year back:
     /// busy weekdays, quiet weekends, a holiday gap. The same every time.
+    /// The most recent day with a dictation, to show the heatmap with the pointer on it.
+    static func lastActiveDay(_ stats: DictationStats) -> Date? {
+        let calendar = Calendar.current
+        return (0..<400).lazy.compactMap { calendar.date(byAdding: .day, value: -$0, to: Date()) }
+            .first { stats.wordsByDay[DictationStats.dayKey($0, calendar: calendar)] != nil }
+    }
+
     static func yearOfStats(now: Date = Date()) -> DictationStats {
         var stats = DictationStats()
         let calendar = Calendar.current

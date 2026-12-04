@@ -102,12 +102,55 @@ struct LongTermStatsTests {
         """
         let stats = try JSONDecoder().decode(DictationStats.self, from: Data(saved.utf8))
         #expect(stats.totalWords == 9)
+        #expect(stats.totalDictations == 3)
+        #expect(stats.totalSpeakingSeconds == 4.5)
+        #expect(stats.since == Date(timeIntervalSinceReferenceDate: 757382400))
         #expect(stats.wordsByDay == ["2025-01-02": 3, "2026-03-10": 6])
+        #expect(stats.dictationsByDay.isEmpty)
 
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(stats)) as? [String: Any]
         #expect(Set(encoded.map { Array($0.keys) } ?? [])
-                == ["totalWords", "totalDictations", "totalSpeakingSeconds", "wordsByDay", "since"])
+                == ["totalWords", "totalDictations", "totalSpeakingSeconds", "wordsByDay", "dictationsByDay", "since"])
         #expect(encoded?.values.allSatisfy { $0 is NSNumber || $0 is [String: Int] } == true)
+    }
+
+    @Test("Dictations are counted per day, and a dictation without words counts nothing")
+    func dictationsPerDay() {
+        var stats = DictationStats()
+        let c = calendar()
+        stats.record(text: "one two", speakingSeconds: 1, at: date(2026, 7, 1), calendar: c)
+        stats.record(text: "three", speakingSeconds: 1, at: date(2026, 7, 1, hour: 18), calendar: c)
+        stats.record(text: "four", speakingSeconds: 1, at: date(2026, 7, 2), calendar: c)
+        stats.record(text: "…", speakingSeconds: 1, at: date(2026, 7, 2), calendar: c)
+        #expect(stats.dictationsByDay == ["2026-07-01": 2, "2026-07-02": 1])
+        #expect(stats.wordsByDay == ["2026-07-01": 3, "2026-07-02": 1])
+    }
+
+    @Test("A heatmap day shows its dictations once they are counted for the whole day")
+    func heatmapDictations() throws {
+        let c = calendar()
+        // A new installation counts from its first dictation on.
+        let fresh = stats([(date(2026, 6, 29), 4), (date(2026, 6, 29, hour: 15), 2), (date(2026, 6, 30), 5)])
+        let freshMap = StatsHeatmap(stats: fresh, now: date(2026, 6, 30), calendar: c)
+        let freshDays = freshMap.columns.flatMap { $0 }.compactMap { $0 }
+        #expect(freshDays.first { c.isDate($0.date, inSameDayAs: date(2026, 6, 29)) }?.dictations == 2)
+        #expect(freshDays.first { c.isDate($0.date, inSameDayAs: date(2026, 6, 30)) }?.dictations == 1)
+
+        // Statistics from before the update: those days, and the day of the update itself, show words only.
+        let saved = """
+        {"totalWords":9,"totalDictations":3,"totalSpeakingSeconds":4.5,\
+        "wordsByDay":{"2026-06-27":3,"2026-06-28":6},"since":804000000}
+        """
+        var updated = try JSONDecoder().decode(DictationStats.self, from: Data(saved.utf8))
+        updated.record(text: "after the update", speakingSeconds: 1, at: date(2026, 6, 28, hour: 20), calendar: c)
+        updated.record(text: "next day", speakingSeconds: 1, at: date(2026, 6, 29), calendar: c)
+        let map = StatsHeatmap(stats: updated, now: date(2026, 6, 30), calendar: c)
+        let days = map.columns.flatMap { $0 }.compactMap { $0 }
+        func day(_ d: Int) -> StatsHeatmap.Day? { days.first { c.isDate($0.date, inSameDayAs: date(2026, 6, d)) } }
+        #expect(day(27)?.dictations == nil)
+        #expect(day(28)?.dictations == nil)
+        #expect(day(28)?.words == 9)
+        #expect(day(29)?.dictations == 1)
     }
 
     // MARK: - Heatmap
