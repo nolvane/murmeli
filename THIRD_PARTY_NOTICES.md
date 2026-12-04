@@ -23,6 +23,12 @@ https://sparkle-project.org
 Copyright © 2006-2013 Andy Matuschak and the other Sparkle authors. Licensed under the MIT License; it
 contains parts under their own licenses (bsdiff, sais-lite, ed25519 and others). See `LICENSES/Sparkle.txt`.
 
+### llama.cpp
+Runs the rewriting model (rewriting by app), embedded as `llama.framework`, the prebuilt framework of
+release b12992 (ggml included).
+https://github.com/ggml-org/llama.cpp
+Copyright (c) 2023-2026 The ggml authors. Licensed under the MIT License, see `LICENSES/llama.cpp-MIT.txt`.
+
 ## Models downloaded on first use
 
 The models are not part of this repository or the app bundle. Murmeli downloads them from
@@ -38,6 +44,11 @@ Hugging Face the first time it runs and keeps them on your Mac.
 ### Parakeet CTC 110M (dictionary word boosting, only downloaded when the dictionary has words)
 - Core ML conversion: https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml
 - License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
+### Qwen3.5 4B (rewriting by app, only downloaded when you turn it on)
+- 4-bit GGUF conversion: https://huggingface.co/unsloth/Qwen3.5-4B-GGUF (file `Qwen3.5-4B-Q4_K_M.gguf`)
+- Model: https://huggingface.co/Qwen/Qwen3.5-4B, by the Qwen team, Alibaba Cloud
+- License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0 (see `LICENSES/Apache-2.0.txt`)
 
 ## Speech clips in the app bundle
 

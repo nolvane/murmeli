@@ -47,7 +47,8 @@ closed list of sounds that are not words in any of these languages; corrections 
 between pauses plus a repeated first word or a like-for-like replacement (numbers, names). The rules
 prefer leaving a correction in over deleting meant words. A language model (Apple Intelligence on
 macOS 26+) would catch more corrections, but adds latency and can rewrite text; it can be added later
-as an optional pass behind the same delete-only guarantee.
+as an optional pass behind the same delete-only guarantee. → D-30 adds a local model, but only to
+rewrite dictations in apps you choose; fillers and corrections stay with these rules.
 
 ## D-8: String Catalogs, checked against the compiler's list of strings
 User-facing text is localized with String Catalogs (`Resources/*.xcstrings`), compiled into
@@ -154,6 +155,10 @@ instead of an alert over the app you are using. Homebrew starts with our own tap
   GitHub releases; the Homebrew cask lives in the public tap. Users need no account for either.
 - Apple's notary service checks every release before it is published. It receives the app, nothing
   about users.
+- Rewriting by app (D-30): llama.cpp (MIT, release b12992) is embedded as `llama.framework`, its license in
+  `LICENSES/`. The model Qwen3.5 4B (Apache 2.0, the 4-bit file of `unsloth/Qwen3.5-4B-GGUF`, Apache 2.0
+  as well) is downloaded from Hugging Face only after you turn rewriting on and confirm, and is not
+  redistributed; it is credited in `THIRD_PARTY_NOTICES.md`.
 
 ## D-18: Editing the dictionary in Settings, line by line
 Settings → Dictionary lists the words and the replacement rules and adds, changes and removes them,
@@ -342,5 +347,53 @@ say Apache 2.0, which allows a free, publicly distributed app, were tested at 4-
   MLX for Swift needs Xcode's separately downloaded Metal Toolchain to build its shaders and a bundled
   shader library, so it is not used.
 - **Swiss spelling** runs again on the rewritten text: the models write "ß".
-- **Model choice: open, the owner decides** after the report. Before phase 2 sets the timeout, the script
-  is rerun on an M1 Pro.
+- **Model choice**: Qwen3.5 4B, the owner's decision on #38 after both rounds (→ D-30). The script is still
+  to be rerun on an M1 Pro; the time limit in D-30 is set from this Mac until then.
+
+## D-30: Rewriting by app with Qwen3.5 4B and llama.cpp (#38)
+With "Rewrite by app" on (Settings → Rewriting, beta, off by default also after an update: owner's
+decision on #38), a dictation into an app with a rule is rewritten formal, informal or short before it
+is pasted. Only these three tested styles; free instructions wait for their own test (owner's decision).
+
+- **Model and runtime**: Qwen3.5 4B at 4 bit (D-29, owner's choice), the exact file of the model test,
+  pinned to one commit of `unsloth/Qwen3.5-4B-GGUF` with its size and SHA-256 (`ModelFile.rewriting`),
+  run with llama.cpp's prebuilt framework (D-29). Not Apple's Foundation Models: the issue rules them out,
+  and they need macOS 26 and Apple Intelligence. Not `llama-server` as a child process: a second
+  executable and a local port for nothing the framework can't do in the process.
+- **Download**: only from the confirmation after turning it on, into `Models` (D-15), as `.partial`,
+  checked against size and SHA-256, then moved into place; at launch only the size is checked.
+- **Prompt**: the guided prompt of D-29 in Qwen's ChatML with thinking off, exactly as llama.cpp renders
+  the model's template (`RewritePrompt`; a test keeps the examples equal to the model test's). Greedy, as
+  tested. Only German, French, Italian and English, the languages with worked examples.
+- **Fixed part cached**: Qwen3.5 is a hybrid model (3 of 4 layers recurrent), whose state can't be cut
+  back to a prefix, so the state right after the rules and examples is saved and restored when the next
+  prompt has the same fixed part. At the key press in an app with a rule, the model loads and processes
+  the fixed part for the rule's style and your most used language while you speak. Measured on this
+  Mac: 1.37 s → 0.95 s for the same dictation. The first use after an update also compiles the GPU
+  shaders (about 4 s once), which this warm-up hides behind speaking.
+- **Check after rewriting** (`RewriteCheck`): the dictation is pasted as it was when the result is empty,
+  wrapped (thinking, tags, Markdown, quotes), refuses, has a number missing or new (thousands separators
+  ignored), misses a name (the name tagger, plus capitalized words inside a sentence the spell checker
+  does not know), is in another language (4 words or more), is more than 1.5 times as long plus 20
+  characters, or lost the question mark. Numbers as words are not checked ("halb zehn" → "gegen zehn Uhr"
+  passed in the model test): a known gap. Dropped greeting names in short rewrites are sent back too, a
+  false alarm that only costs the rewrite.
+- **Time limit**: 4 s plus 25 ms per word, at most 12 s, waiting for the model included; at most twice the
+  dictation's tokens plus 32. A stop flag (time limit, screen lock) is checked after every token and by
+  llama.cpp's abort callback, and the result never waits for the model to stop.
+- **When it runs**: the rule of the front app at the key press, only if the same app is in front after the
+  transcript, Accessibility tells no password field has the focus, and the language has examples
+  (`RewriteDecision`). Never in Murmeli or the password apps of D-27. Apps without a rule take the path
+  of before, with no model call.
+- **Memory**: about 3 GB while loaded; unloaded after 10 minutes without a rewrite, when turned off, and
+  before the app quits (llama.cpp stops the process at exit while a model is loaded). Settings warns on
+  Macs with less than 16 GB.
+- **Privacy**: no dictated or rewritten text is logged (lengths, milliseconds and the reason only);
+  llama.cpp's own log is off. Statistics count the dictated words, the history keeps what was pasted.
+- **Overlay**: a rewriting state flows on from transcribing: a pink light with a wand, two waves weaving
+  with drifting colours, the style's name, and a band of colour sweeping over the transcript (shown only
+  with live preview on). Still with Reduce Motion.
+- **Measured** with `scripts/test-rewriting.sh` (Local CI merge) on 2026-12-04 on this Mac: the model
+  test's 72 rewrites, 65 pasted rewritten and 7 sent back by the check, median 0.93 s, slowest 1.83 s.
+  The script fails when a language gets fewer than 12 of 18 through or a sent-back result is not the
+  dictation. Not yet measured on an M1 Pro.

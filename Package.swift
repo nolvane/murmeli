@@ -27,14 +27,22 @@ let package = Package(
                 "MurmeliKit",
                 .product(name: "FluidAudio", package: "FluidAudio"),
                 .product(name: "Sparkle", package: "Sparkle"),
+                "llama",
             ],
             path: "Sources/Murmeli",
             linkerSettings: [
                 .linkedFramework("Carbon"),
                 .linkedFramework("ServiceManagement"),
-                // Sparkle.framework sits in Murmeli.app/Contents/Frameworks.
+                // Sparkle.framework and llama.framework sit in Murmeli.app/Contents/Frameworks.
                 .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"]),
             ]
+        ),
+        // llama.cpp (MIT) for rewriting by app (#38, D-30): its prebuilt framework, so `swift build` needs no
+        // Xcode or Metal Toolchain (D-6, D-29). Embedded in Murmeli.app/Contents/Frameworks.
+        .binaryTarget(
+            name: "llama",
+            url: "https://github.com/ggml-org/llama.cpp/releases/download/b12992/llama-b12992-xcframework.zip",
+            checksum: "ed81e30bf3737934162e366d50ad5e09eba5e589eccd5a77de7bd615045d6e2e"
         ),
         .testTarget(
             name: "MurmeliKitTests",

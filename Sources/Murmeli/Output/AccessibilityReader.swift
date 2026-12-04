@@ -29,6 +29,14 @@ enum AccessibilityReader {
         return AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
     }
 
+    /// Whether a secure text field (a password) has the keyboard focus (#38: nothing is rewritten then).
+    /// `true` when it can't be told, so the caller errs on the safe side. Blocks; call it off the main thread.
+    static func secureFieldHasFocus() -> Bool {
+        guard AXIsProcessTrusted() else { return true }
+        guard let focused = focusedElement() else { return false }
+        return isSecure(focused)
+    }
+
     // MARK: - Screen text (#37)
 
     struct Limits: Sendable {

@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let stats = StatsStore()
     private let languageUsage = LanguageUsageStore()
     private let updater = Updater()
+    private let rewriteModel = RewriteModel()
+    private var rewriter: LlamaRewriter!
     private var dictionaryStore: DictionaryStore!
     private var dictation: DictationController!
     private var statusItem: StatusItemController!
@@ -23,10 +25,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
         history = HistoryStore(retention: settings.historyRetention)
+        rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
-            languageUsage: languageUsage)
+            languageUsage: languageUsage, rewriting: .init(model: rewriteModel, rewriter: rewriter))
         settingsWindow = SettingsWindowController { [unowned self] pane in
             switch pane {
             case .general:
@@ -39,6 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
             case .dictionary:
                 AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore))
+            case .rewriting:
+                AnyView(RewritingPane(settings: settings, model: rewriteModel,
+                                      unloadModel: { [unowned self] in rewriter.unload() }))
             case .history:
                 AnyView(HistoryPane(settings: settings, history: history,
                                     openHistory: { [unowned self] in historyWindow.show() }))
@@ -92,6 +98,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow.show(.general)
         }
         Log.app.info("\(AppInfo.name, privacy: .public) \(AppInfo.version, privacy: .public) started")
+    }
+
+    /// llama.cpp stops the process at exit while a model is loaded, so the rewriting model goes first (#38).
+    func applicationWillTerminate(_ notification: Notification) {
+        rewriter?.unload()
     }
 
     /// Window state AppKit saves for Murmeli is only read back with secure coding.

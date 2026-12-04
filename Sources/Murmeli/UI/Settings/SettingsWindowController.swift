@@ -11,7 +11,7 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSToolbarDelegate {
 
     enum Pane: String, CaseIterable {
-        case general, dictation, statistics, languages, dictionary, history, about
+        case general, dictation, statistics, languages, dictionary, rewriting, history, about
 
         var title: String {
             switch self {
@@ -20,6 +20,7 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
             case .statistics: return String(localized: "Statistics")
             case .languages: return String(localized: "Languages")
             case .dictionary: return String(localized: "Dictionary")
+            case .rewriting: return String(localized: "Rewriting")
             case .history: return String(localized: "History")
             case .about: return String(localized: "About")
             }
@@ -32,6 +33,7 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
             case .statistics: return "chart.bar"
             case .languages: return "globe"
             case .dictionary: return "character.book.closed"
+            case .rewriting: return "wand.and.stars"
             case .history: return "clock.arrow.circlepath"
             case .about: return "info.circle"
             }

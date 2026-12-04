@@ -52,6 +52,9 @@ if at_least merge; then
   step "End-to-end transcription (EN, DE, FR, IT, dictionary)"
   ./scripts/test-transcription.sh
 
+  step "End-to-end rewriting (DE, FR, IT, EN)"
+  ./scripts/test-rewriting.sh
+
   step "UI checks (EN, DE, FR, IT, ES)"
   ./scripts/test-ui.sh
 fi
@@ -63,6 +66,9 @@ if at_least release; then
   codesign -d --entitlements - build/Murmeli.app 2>/dev/null | grep -q "com.apple.security.device.audio-input"
   test -f build/Murmeli.app/Contents/Resources/AppIcon.icns
   test -f build/Murmeli.app/Contents/Resources/THIRD_PARTY_NOTICES.md
+  # llama.cpp (#38): embedded, signed on its own, Apple Silicon only.
+  codesign --verify --strict build/Murmeli.app/Contents/Frameworks/llama.framework
+  test "$(lipo -archs build/Murmeli.app/Contents/Frameworks/llama.framework/Versions/A/llama)" = arm64
   for language in en de fr it es; do
     test -f "build/Murmeli.app/Contents/Resources/$language.lproj/InfoPlist.strings"
   done

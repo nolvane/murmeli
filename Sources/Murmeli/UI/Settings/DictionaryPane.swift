@@ -270,7 +270,7 @@ struct DictionaryPane: View {
     }
 }
 
-private struct SectionHeader: View {
+struct SectionHeader: View {
     let title: LocalizedStringKey
     let count: Int
 
@@ -307,7 +307,7 @@ private struct ReplacementRow: View {
     }
 }
 
-private struct AddRemoveButtons: View {
+struct AddRemoveButtons: View {
     let canRemove: Bool
     let add: () -> Void
     let remove: () -> Void
@@ -325,7 +325,7 @@ private struct AddRemoveButtons: View {
     }
 }
 
-private extension View {
+extension View {
     /// A bordered list that scrolls inside the pane (`scrollsInForm`), so a long dictionary never grows
     /// the settings window past the screen.
     func dictionaryList(isEmpty: Bool, emptyText: LocalizedStringKey) -> some View {
@@ -462,7 +462,7 @@ struct DictionaryEditor: View {
 /// more (decision on #14). Overlay scroll bars only show while scrolling, and `scrollIndicators(.visible)`
 /// does not change that on macOS, so a row sets its list's scroll view to the classic style; with
 /// `autohidesScrollers` the bar is gone again when everything fits.
-private struct PersistentScrollBar: NSViewRepresentable {
+struct PersistentScrollBar: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { Probe() }
     func updateNSView(_ nsView: NSView, context: Context) {}
 
