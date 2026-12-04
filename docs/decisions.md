@@ -243,3 +243,14 @@ sync; a file iCloud has not downloaded yet is asked for and loaded on a later re
 the menu bar waits. A folder that can't be reached keeps the last loaded dictionary (at launch the local
 one) and gets no template. The file's date is read from the file a link points to, so a symlinked
 dictionary also reloads when its target changes (D-18).
+
+## D-26: Check for a microphone before a dictation starts
+Before the pill and the start sound, Murmeli asks Core Audio which input it would record from
+(`InputDeviceChoice`): the microphone chosen in Settings if it can record, else the system default if it
+can, else none, and then it says "No microphone found." on every press instead of starting (#33). Before,
+only the audio engine's empty input format said so, which on a Mac without a microphone worked for the
+first press only. A device counts when it is alive and has an input channel, virtual ones included: the
+owner wants every device that can actually record to work and an error before recording otherwise. A
+listed device that still delivers not one sample is caught after the hold ("The microphone sends no
+sound") instead of vanishing. Each press logs the device count and the choice (category `audio`, no
+names), so a missing microphone shows in the log.

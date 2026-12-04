@@ -46,12 +46,16 @@ final class AudioRecorder: @unchecked Sendable {
 
         let engine = AVAudioEngine()
         let input = engine.inputNode
-        if let deviceUID, let deviceID = AudioDevices.deviceID(forUID: deviceUID), let unit = input.audioUnit {
-            var id = deviceID
-            let status = AudioUnitSetProperty(
-                unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
-                &id, UInt32(MemoryLayout<AudioDeviceID>.size))
-            if status != noErr { Log.audio.error("Could not select input device: \(status)") }
+        if let deviceUID {
+            // Unplugged between the key press and now: no silent switch to another device (#33).
+            guard let deviceID = AudioDevices.deviceID(forUID: deviceUID) else { throw RecorderError.noInputDevice }
+            if let unit = input.audioUnit {
+                var id = deviceID
+                let status = AudioUnitSetProperty(
+                    unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                    &id, UInt32(MemoryLayout<AudioDeviceID>.size))
+                if status != noErr { Log.audio.error("Could not select input device: \(status)") }
+            }
         }
 
         let format = input.outputFormat(forBus: 0)

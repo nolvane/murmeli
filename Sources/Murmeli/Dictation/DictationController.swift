@@ -45,6 +45,8 @@ final class DictationController: ObservableObject {
     private let maximumDuration: TimeInterval = 10 * 60
     /// A microphone that takes this long to start was cold, not just a short hold.
     private static let slowMicrophoneStart: TimeInterval = 0.25
+    /// How long a started microphone may deliver nothing at all before it counts as unable to record.
+    private static let silentMicrophoneWait: TimeInterval = 0.5
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
@@ -149,6 +151,17 @@ final class DictationController: ObservableObject {
             return
         }
 
+        // Before the pill and the start sound: with nothing that can record, say so on every press (D-26, #33).
+        let deviceUID: String?
+        switch AudioDevices.inputChoice(preferredUID: settings.microphoneUID) {
+        case .preferred(let uid): deviceUID = uid
+        case .systemDefault: deviceUID = nil
+        case .none:
+            overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
+            if settings.playSounds { Sounds.playError() }
+            return
+        }
+
         dictionaryStore.reload()
 
         // Feedback comes at the key press, before the microphone starts: after a long idle the audio
@@ -165,15 +178,17 @@ final class DictationController: ObservableObject {
         if settings.playSounds { Sounds.playStart() }
         // The next turn of the main loop, so the pill is drawn before the recorder blocks.
         DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated { self?.startRecorder(session: currentSession, pressed: pressed) }
+            MainActor.assumeIsolated {
+                self?.startRecorder(session: currentSession, pressed: pressed, deviceUID: deviceUID)
+            }
         }
     }
 
-    private func startRecorder(session startSession: Int, pressed: Date) {
+    private func startRecorder(session startSession: Int, pressed: Date, deviceUID: String?) {
         // Released, cancelled or locked before the microphone started: never leave it running.
         guard startSession == session, isRecording else { return }
         do {
-            try recorder.start(deviceUID: settings.microphoneUID)
+            try recorder.start(deviceUID: deviceUID)
         } catch {
             Log.audio.error("Recording failed: \(error.localizedDescription, privacy: .public)")
             session += 1
@@ -211,6 +226,11 @@ final class DictationController: ObservableObject {
                 Log.audio.notice(
                     "Dropped a \(duration, format: .fixed(precision: 2)) s hold with \(samples.count) samples: the microphone was not ready")
                 overlay.showMessage(String(localized: "The microphone was not ready. Try again"), symbol: "mic", duration: 1.6)
+            } else if samples.isEmpty, let delay = microphoneDelay, duration - delay >= Self.silentMicrophoneWait {
+                // The device is listed and started, yet not a single sample came: it can't record (#33).
+                Log.audio.notice("A started microphone delivered no audio in \(duration - delay, format: .fixed(precision: 2)) s")
+                overlay.showMessage(String(localized: "The microphone sends no sound"), symbol: "mic.slash")
+                if settings.playSounds { Sounds.playError() }
             } else {
                 overlay.hide()
             }

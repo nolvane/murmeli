@@ -33,6 +33,9 @@ All notable changes to Murmeli are listed here. The format follows
   fit, show a scroll bar then, and scroll to an entry you just added or changed (#18).
 - The menu bar icon is no longer cut off at the top and bottom on an external display, also while that
   display is the active one (#18, #21).
+- Without a microphone, every press of the shortcut says "No microphone found." right away, before the
+  pill and the start sound, instead of only the first time; a microphone that sends no sound at all is
+  named too (#33).
 
 ## [1.0.0] - 2026-11-29
 

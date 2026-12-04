@@ -4904,6 +4904,34 @@
         }
       }
     },
+    "The microphone sends no sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Mikrofon liefert keinen Ton"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le micro n'envoie aucun son"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il microfono non invia alcun suono"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El micrófono no envía sonido"
+          }
+        }
+      }
+    },
     "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.": {
       "localizations": {
         "de": {

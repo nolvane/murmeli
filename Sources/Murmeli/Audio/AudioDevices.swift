@@ -1,4 +1,5 @@
 import CoreAudio
+import MurmeliKit
 import Foundation
 
 struct AudioInputDevice: Identifiable, Hashable {
@@ -24,7 +25,46 @@ enum AudioDevices {
         inputDevices().first { $0.uid == uid }?.id
     }
 
+    /// Which input to record from, or `.none` when nothing can record (D-26). Only reads Core Audio
+    /// properties; the audio hardware is not started.
+    static func inputChoice(preferredUID: String?) -> InputDeviceChoice.Result {
+        let devices = allDeviceIDs().compactMap { id -> InputDeviceChoice.Device? in
+            guard let uid = stringProperty(id, kAudioDevicePropertyDeviceUID) else { return nil }
+            return InputDeviceChoice.Device(uid: uid, isAlive: isAlive(id), inputChannels: inputChannelCount(id))
+        }
+        let defaultUID = defaultInputDeviceID().flatMap { stringProperty($0, kAudioDevicePropertyDeviceUID) }
+        let choice = InputDeviceChoice.choose(preferredUID: preferredUID, defaultUID: defaultUID, devices: devices)
+        let recording = devices.filter(\.canRecord).count
+        Log.audio.notice(
+            "Input check: \(devices.count) devices, \(recording) can record, default \(defaultUID ?? "none", privacy: .public), chosen \(String(describing: choice), privacy: .public)")
+        return choice
+    }
+
     // MARK: - Core Audio plumbing
+
+    private static func defaultInputDeviceID() -> AudioDeviceID? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        var id = AudioDeviceID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id) == noErr,
+              id != kAudioObjectUnknown
+        else { return nil }
+        return id
+    }
+
+    private static func isAlive(_ id: AudioDeviceID) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceIsAlive,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        var alive: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &alive) == noErr else { return false }
+        return alive != 0
+    }
 
     private static func allDeviceIDs() -> [AudioDeviceID] {
         var address = AudioObjectPropertyAddress(
