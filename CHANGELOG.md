@@ -21,6 +21,8 @@ All notable changes to Murmeli are listed here. The format follows
 - Dictations per day are counted too, still only as counts. Pointing at a day in the Statistics
   heatmap shows its date, words and dictations right away under the heatmap, instead of a tooltip
   after a pause; days from before this version show words only (#35).
+- While the speech model downloads or is prepared, the menu bar keeps the Murmeli icon with a small
+  badge in its corner (an arrow while downloading, three dots while preparing) (#40).
 - The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error (#18).
 - A new installation assumes a typing speed of 60 words per minute for the time saved. Existing
   installations keep their setting (#18).

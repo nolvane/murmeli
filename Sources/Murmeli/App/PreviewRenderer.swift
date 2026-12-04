@@ -68,6 +68,13 @@ enum PreviewRenderer {
         let wideSize = NSHostingView(rootView: menuStats).fittingSize
         render(menuStats.frame(width: 380), size: NSSize(width: 380, height: wideSize.height),
                to: folder.appendingPathComponent("menu-stats-wide.png"))
+        // At Retina scale, as most menu bars draw it, whatever display this runs on.
+        let icons = ImageRenderer(content: Self.menuBarIcons())
+        icons.scale = 2
+        if let image = icons.nsImage, let tiff = image.tiffRepresentation,
+           let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: folder.appendingPathComponent("menubar-icons.png"))
+        }
         let yearStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.year"))
         yearStats.showForPreview(Self.yearOfStats())
         let appSettings = AppSettings(defaults: defaults)
@@ -155,6 +162,31 @@ enum PreviewRenderer {
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+
+    /// The menu bar icon in each state, on a light and a dark strip, tinted as the menu bar tints a
+    /// template image (#40).
+    static func menuBarIcons() -> some View {
+        let phases: [StatusIcon.Phase] = [.ready, .downloading, .preparing, .failed, .recording, .transcribing]
+        func strip(foreground: Color, background: Color) -> some View {
+            HStack(spacing: 18) {
+                ForEach(phases, id: \.self) { phase in
+                    let look = StatusIcon.look(for: phase)
+                    if let image = StatusItemController.iconImage(for: look) {
+                        Image(nsImage: image)
+                            .renderingMode(look.tintRed ? .original : .template)
+                            .foregroundStyle(foreground)
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 24)
+            .background(background)
+        }
+        return VStack(spacing: 0) {
+            strip(foreground: .black, background: Color(white: 0.93))
+            strip(foreground: .white, background: Color(white: 0.16))
+        }
     }
 
     /// The most recent day with a dictation, to show the heatmap with the pointer on it.

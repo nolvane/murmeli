@@ -24,4 +24,19 @@ public enum StatusIconLayout {
         let origin = CGPoint(x: snap((canvas.width - symbol.width) / 2), y: snap((canvas.height - symbol.height) / 2))
         return CGRect(origin: origin, size: symbol)
     }
+
+    /// Diameter of the badge circle in the bottom trailing corner while the model is not ready (#40).
+    public static let badgeDiameter: CGFloat = 8
+
+    /// Clear space cut around the badge, so it reads apart from the waveform.
+    public static let badgeGap: CGFloat = 1.5
+
+    /// The badge circle in the bottom trailing corner of the canvas, inside it and on the pixel grid of
+    /// `scale`. The canvas comes from the base symbol alone, so the badge never makes the icon bigger (D-22).
+    public static func badgeRect(canvas: CGSize, scale: CGFloat) -> CGRect {
+        let scale = scale > 0 && scale.isFinite ? scale : 1
+        func snapDown(_ value: CGFloat) -> CGFloat { (value * scale).rounded(.down) / scale }
+        let x = snapDown(max(0, canvas.width - badgeDiameter))
+        return CGRect(x: x, y: 0, width: badgeDiameter, height: badgeDiameter)
+    }
 }

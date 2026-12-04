@@ -207,6 +207,12 @@ or position, or the displays change, Murmeli sets the icon again and lays the bu
 these logs the sizes involved (category `statusItem`, numbers only), so the cause shows in the log if it
 still happens on a display we can't test here.
 
+→ #40: while the speech model is not ready, the icon keeps the waveform and carries a small badge in its
+bottom trailing corner (a download arrow while downloading, three dots while preparing) instead of a
+different symbol. SF Symbols has no waveform badge variant within 16 pt, so Murmeli draws the badge
+itself into the same canvas, with a gap cut around it; the canvas comes from the waveform alone, so the
+badge never makes the icon bigger (`StatusIcon`, `StatusIconLayout.badgeRect`).
+
 ## D-23: Long-term statistics in their own pane
 Settings has a Statistics pane (#23) with the words of a period and a heatmap of the last 53 weeks; the
 typing speed and reset moved there from Dictation. Words per day are now kept for good instead of about

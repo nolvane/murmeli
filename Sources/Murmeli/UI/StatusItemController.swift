@@ -60,32 +60,46 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     private func updateIcon() {
         guard let button = statusItem.button else { return }
-        let (symbol, tint): (String, NSColor?) = {
-            switch dictation.phase {
-            case .recording: return ("waveform.circle.fill", .systemRed)
-            case .transcribing: return ("waveform.circle", nil)
-            case .idle: break
-            }
-            switch engine.state {
-            case .ready: return ("waveform", nil)
-            case .failed: return ("exclamationmark.triangle", nil)
-            default: return ("arrow.down.circle", nil)
-            }
-        }()
+        button.image = Self.iconImage(for: StatusIcon.look(for: iconPhase))
+    }
 
-        // 13 pt keeps every state at 16 pt or less, like the system's own menu bar icons (#15).
-        var configuration = NSImage.SymbolConfiguration(pointSize: Self.iconPointSize, weight: .medium)
-        if let tint {
-            configuration = configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.white, tint]))
+    /// The dictation wins over the model's state; while the model is not ready, downloading gets its own
+    /// badge and everything else (waiting, loading, optimizing) the preparing badge (#40).
+    private var iconPhase: StatusIcon.Phase {
+        switch dictation.phase {
+        case .recording: return .recording
+        case .transcribing: return .transcribing
+        case .idle: break
         }
-        guard let symbolImage = NSImage(systemSymbolName: symbol, accessibilityDescription: AppInfo.name)?
-            .withSymbolConfiguration(configuration) else { return }
-        button.image = Self.canvasImage(for: symbolImage, template: tint == nil)
+        switch engine.state {
+        case .ready: return .ready
+        case .failed: return .failed
+        case .downloading: return .downloading
+        case .idle, .loading, .compiling: return .preparing
+        }
+    }
+
+    /// The icon for a look, drawn into the fixed canvas. Also used by `render-previews`.
+    static func iconImage(for look: StatusIcon.Look) -> NSImage? {
+        // 13 pt keeps every state at 16 pt or less, like the system's own menu bar icons (#15).
+        var configuration = NSImage.SymbolConfiguration(pointSize: iconPointSize, weight: .medium)
+        if look.tintRed {
+            configuration = configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.white, .systemRed]))
+        }
+        guard let symbolImage = NSImage(systemSymbolName: look.symbol, accessibilityDescription: AppInfo.name)?
+            .withSymbolConfiguration(configuration) else { return nil }
+        let badge = look.badge.flatMap {
+            NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil)?
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: iconPointSize, weight: .bold))
+        }
+        return canvasImage(for: symbolImage, badge: badge, template: !look.tintRed)
     }
 
     /// The symbol drawn into a fixed canvas, centered on the pixel grid of whatever it is drawn in, so the
     /// status item redraws it for each display instead of keeping a layout from another one (#20, D-22).
-    private static func canvasImage(for symbol: NSImage, template: Bool) -> NSImage {
+    /// A badge is drawn small into the bottom trailing corner, with a clear gap cut around it; the canvas
+    /// comes from the symbol alone, so the badge never makes the icon bigger (#40, D-22).
+    private static func canvasImage(for symbol: NSImage, badge: NSImage?, template: Bool) -> NSImage {
         let symbolSize = symbol.size
         let canvas = StatusIconLayout.canvasSize(symbol: symbolSize, thickness: NSStatusBar.system.thickness)
         let image = NSImage(size: canvas, flipped: false) { _ in
@@ -93,6 +107,16 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             // scaled display's value); without a context, assume Retina.
             let scale = NSGraphicsContext.current.map { abs($0.cgContext.userSpaceToDeviceSpaceTransform.d) } ?? 2
             symbol.draw(in: StatusIconLayout.drawRect(symbol: symbolSize, canvas: canvas, scale: scale))
+            if let badge, let context = NSGraphicsContext.current?.cgContext {
+                let rect = StatusIconLayout.badgeRect(canvas: canvas, scale: scale)
+                let gap = StatusIconLayout.badgeGap
+                context.saveGState()
+                context.setBlendMode(.clear)
+                context.fillEllipse(in: rect.insetBy(dx: -gap, dy: -gap))
+                context.restoreGState()
+                // The glyph is scaled into the badge circle, not drawn at its own (larger) size.
+                badge.draw(in: rect)
+            }
             return true
         }
         image.isTemplate = template
