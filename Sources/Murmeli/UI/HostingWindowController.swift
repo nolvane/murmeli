@@ -18,6 +18,11 @@ final class HostingWindowController<Content: View> {
     }
 
     func show() {
+        show(activating: true)
+    }
+
+    /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
+    func show(activating: Bool) {
         if window == nil {
             let hosting = NSHostingController(rootView: makeView())
             // Toolbar items and the search field declared in SwiftUI go into the window's toolbar.
@@ -32,7 +37,11 @@ final class HostingWindowController<Content: View> {
             window.center()
             self.window = window
         }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        if activating {
+            NSApp.activate(ignoringOtherApps: true)
+            window?.makeKeyAndOrderFront(nil)
+        } else {
+            window?.orderFrontRegardless()
+        }
     }
 }

@@ -4,7 +4,8 @@
 # check-weight: light
 #
 #   quick    secret scan, build with warnings as errors, translations, unit tests, app bundle
-#   merge    + end-to-end transcription in four languages (downloads the model once)
+#   merge    + end-to-end transcription in four languages (downloads the model once),
+#            UI checks of settings, history and menu in five languages
 #   release  + signature and bundle checks
 set -euo pipefail
 
@@ -50,6 +51,9 @@ step "App bundle"
 if at_least merge; then
   step "End-to-end transcription (EN, DE, FR, IT, dictionary)"
   ./scripts/test-transcription.sh
+
+  step "UI checks (EN, DE, FR, IT, ES)"
+  ./scripts/test-ui.sh
 fi
 
 if at_least release; then

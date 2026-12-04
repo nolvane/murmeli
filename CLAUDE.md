@@ -39,6 +39,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     French and Italian with macOS voices and checks the transcripts and the dictionary. Needs the
     voices Daniel (English, UK), Anna (German), Flo (French, France), Alice (Italian) and Eddy (German),
     picked by name and locale so any system language works, and the model (downloaded on first run).
+    Then `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
+    between them, the permissions section and the Accessibility grant, the history window and the menu)
+    in five languages, with throwaway settings and without taking the keyboard.
   - release: adds signature, entitlement and bundle checks.
 - Runs on the Mac only: it builds and runs a macOS app and needs the speech model on disk.
 

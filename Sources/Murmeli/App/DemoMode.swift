@@ -2,14 +2,14 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|settings-switch|history|menu> [seconds]`
+/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|settings-switch|history|menu|check> [seconds]`
 ///
 /// Shows one overlay state or window on screen with sample data for a few seconds, for checking the
 /// design with real Liquid Glass (which offscreen previews cannot draw). Prints the window number for
 /// `screencapture -l`. Uses throwaway settings, never yours.
 @MainActor
 enum DemoMode {
-    private static var keepAlive: [AnyObject] = []
+    static var keepAlive: [AnyObject] = []
 
     static func run(_ arguments: [String]) {
         guard arguments.count >= 2 else {
@@ -51,6 +51,10 @@ enum DemoMode {
             measureSwitching(window: { controller.window }, show: { controller.show($0) })
         } else if target == "menu" {
             showMenu(settings: settings, defaults: defaults, history: history)
+        } else if target == "check" {
+            // Exits by itself when every check has run (#44).
+            DemoCheck.run(settings: settings, defaults: defaults, history: history)
+            app.run()
         } else {
             FileHandle.standardError.write(Data("Unknown demo target \(target)\n".utf8))
             exit(2)
@@ -103,7 +107,7 @@ enum DemoMode {
     }
 
     /// The settings panes with sample data, for `settings-<pane>` and `settings-switch`.
-    private static func samplePanes(settings: AppSettings, history: HistoryStore) -> (SettingsWindowController.Pane) -> AnyView {
+    static func samplePanes(settings: AppSettings, history: HistoryStore) -> (SettingsWindowController.Pane) -> AnyView {
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.demo")
         let engine = TranscriptionEngine()
         engine.showStateForPreview(.ready)
@@ -134,17 +138,68 @@ enum DemoMode {
         }
     }
 
-    /// Opens the settings, switches through the panes (once with a second click right after the first) and
-    /// samples the window 120 times a second. Prints per switch how often the window changed size, when it
-    /// settled, whether its top edge moved, and how far the visible content sat from the top of the window.
+    /// One switch between settings panes, as measured by `measureSwitching`.
+    struct SwitchResult {
+        let pane: SettingsWindowController.Pane
+        let heightBefore: Double
+        let heightAfter: Double
+        let resizes: Int
+        let reversals: Int
+        let settledMs: Double
+        let topMoved: Double
+        let gaps: [Double]
+    }
+
+    /// The switches `measureSwitching` makes: once with a second click right after the first.
+    static let switchSteps: [(at: Double, pane: SettingsWindowController.Pane)] = [
+        (0.8, .dictation), (1.6, .languages), (2.4, .about), (3.2, .general),
+        (4.0, .history), (4.08, .languages), (5.0, .dictionary), (5.8, .general),
+    ]
+
+    /// How far the visible scroll views sit below the top of the window's content, in points.
+    static func visibleScrollViewGaps(in window: NSWindow) -> [Double] {
+        guard let content = window.contentView else { return [] }
+        let contentTop = content.convert(content.bounds, to: nil).maxY
+        var gaps: [Double] = []
+        func visit(_ view: NSView, alpha: CGFloat) {
+            let alpha = alpha * view.alphaValue
+            guard !view.isHidden, alpha > 0.05 else { return }
+            if let scroll = view as? NSScrollView {
+                gaps.append(Double(contentTop - scroll.convert(scroll.bounds, to: nil).maxY))
+                return
+            }
+            view.subviews.forEach { visit($0, alpha: alpha) }
+        }
+        visit(content, alpha: 1)
+        return gaps
+    }
+
+    /// Opens the settings, switches through the panes and samples the window 120 times a second, then
+    /// prints per switch how often the window changed size, when it settled, whether its top edge moved,
+    /// and how far the visible content sat from the top of the window.
     private static func measureSwitching(window: @escaping () -> NSWindow?,
                                          show: @escaping (SettingsWindowController.Pane) -> Void) {
-        typealias Pane = SettingsWindowController.Pane
+        measureSwitching(window: window, show: show) { results in
+            for result in results {
+                let gapText = result.gaps.isEmpty ? "no scroll view"
+                    : String(format: "%.0f...%.0f", result.gaps.min()!, result.gaps.max()!)
+                print(result.pane.rawValue.padding(toLength: 11, withPad: " ", startingAt: 0) + String(
+                    format: "height %4.0f -> %4.0f, %d resize(s), %d reversal(s), settled after %3.0f ms, top moved %.0f, content gap %@",
+                    result.heightBefore, result.heightAfter, result.resizes, result.reversals, result.settledMs,
+                    result.topMoved, gapText as NSString))
+            }
+            fflush(stdout)
+            exit(0)
+        }
+    }
+
+    /// The measurement behind `settings-switch` and `demo check`: the numbers per switch.
+    static func measureSwitching(window: @escaping () -> NSWindow?,
+                                 show: @escaping (SettingsWindowController.Pane) -> Void,
+                                 restLimit: Double = 0.04,
+                                 done: @escaping @MainActor ([SwitchResult]) -> Void) {
+        let steps = switchSteps
         show(.general)
-        let steps: [(at: Double, pane: Pane)] = [
-            (0.8, .dictation), (1.6, .languages), (2.4, .about), (3.2, .general),
-            (4.0, .history), (4.08, .languages), (5.0, .dictionary), (5.8, .general),
-        ]
         final class Sample { let time: Double; let height: Double; let top: Double; let gaps: [Double]
             init(_ time: Double, _ height: Double, _ top: Double, _ gaps: [Double]) {
                 self.time = time; self.height = height; self.top = top; self.gaps = gaps } }
@@ -152,23 +207,6 @@ enum DemoMode {
         final class Recorder: @unchecked Sendable { var samples: [Sample] = [] }
         let recorder = Recorder()
         let start = CACurrentMediaTime()
-
-        func visibleScrollViewGaps(in window: NSWindow) -> [Double] {
-            guard let content = window.contentView else { return [] }
-            let contentTop = content.convert(content.bounds, to: nil).maxY
-            var gaps: [Double] = []
-            func visit(_ view: NSView, alpha: CGFloat) {
-                let alpha = alpha * view.alphaValue
-                guard !view.isHidden, alpha > 0.05 else { return }
-                if let scroll = view as? NSScrollView {
-                    gaps.append(Double(contentTop - scroll.convert(scroll.bounds, to: nil).maxY))
-                    return
-                }
-                view.subviews.forEach { visit($0, alpha: alpha) }
-            }
-            visit(content, alpha: 1)
-            return gaps
-        }
 
         let sampler = Timer(timeInterval: 1.0 / 120, repeats: true) { _ in
             MainActor.assumeIsolated {
@@ -183,21 +221,26 @@ enum DemoMode {
             onMenuRunLoop(after: step.at) { show(step.pane) }
         }
         onMenuRunLoop(after: 6.8) {
+            sampler.invalidate()
             let samples = recorder.samples
-            guard let firstTop = samples.first(where: { $0.time >= 0.5 })?.top else { exit(1) }
+            guard let firstTop = samples.first(where: { $0.time >= 0.5 })?.top else {
+                done([])
+                return
+            }
             // A sleeping display gives no frames, so the animation then runs on its fallback timer.
             print(CGDisplayIsAsleep(CGMainDisplayID()) != 0 ? "display asleep: timer-paced" : "display awake: display-paced")
+            var results: [SwitchResult] = []
             for (index, step) in steps.enumerated() {
                 let end = index + 1 < steps.count ? steps[index + 1].at : 6.8
                 let window = samples.filter { $0.time >= step.at && $0.time < end }
                 guard let before = samples.last(where: { $0.time < step.at }), let last = window.last else { continue }
                 // One movement may skip a sample or two (frames and samples do not line up), so the height
-                // has to rest for more than 40 ms before the next change counts as a resize of its own.
+                // has to rest for longer than `restLimit` before the next change counts as a resize of its own.
                 var runs = 0, reversals = 0, lastChange = -1.0, previous = before.height, direction = 0.0
                 for sample in window {
                     let delta = sample.height - previous
                     if abs(delta) > 0.01 {
-                        if lastChange < 0 || sample.time - lastChange > 0.04 { runs += 1 }
+                        if lastChange < 0 || sample.time - lastChange > restLimit { runs += 1 }
                         if direction != 0, (delta > 0) != (direction > 0) { reversals += 1 }
                         direction = delta
                         lastChange = sample.time
@@ -205,16 +248,13 @@ enum DemoMode {
                     previous = sample.height
                 }
                 if lastChange < 0 { lastChange = step.at }
-                let topMoved = window.map { abs($0.top - firstTop) }.max() ?? 0
-                let gaps = window.flatMap(\.gaps)
-                let gapText = gaps.isEmpty ? "no scroll view" : String(format: "%.0f...%.0f", gaps.min()!, gaps.max()!)
-                print(step.pane.rawValue.padding(toLength: 11, withPad: " ", startingAt: 0) + String(
-                    format: "height %4.0f -> %4.0f, %d resize(s), %d reversal(s), settled after %3.0f ms, top moved %.0f, content gap %@",
-                             before.height, last.height, runs, reversals,
-                             (lastChange - step.at) * 1000, topMoved, gapText as NSString))
+                results.append(SwitchResult(
+                    pane: step.pane, heightBefore: before.height, heightAfter: last.height, resizes: runs,
+                    reversals: reversals, settledMs: (lastChange - step.at) * 1000,
+                    topMoved: window.map { abs($0.top - firstTop) }.max() ?? 0, gaps: window.flatMap(\.gaps)))
+
             }
-            fflush(stdout)
-            exit(0)
+            done(results)
         }
     }
 
@@ -268,7 +308,7 @@ enum DemoMode {
         }
     }
 
-    private static func onMenuRunLoop(after seconds: TimeInterval, _ action: @escaping @MainActor () -> Void) {
+    static func onMenuRunLoop(after seconds: TimeInterval, _ action: @escaping @MainActor () -> Void) {
         let timer = Timer(timeInterval: seconds, repeats: false) { _ in MainActor.assumeIsolated { action() } }
         RunLoop.main.add(timer, forMode: .common)
         RunLoop.main.add(timer, forMode: .eventTracking)
@@ -289,7 +329,7 @@ enum DemoMode {
         fflush(stdout)
     }
 
-    private static func sampleHistory() -> DictationHistory {
+    static func sampleHistory() -> DictationHistory {
         let now = Date()
         return DictationHistory(entries: [
             .init(date: now.addingTimeInterval(-4 * 60),

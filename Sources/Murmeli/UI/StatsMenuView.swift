@@ -33,6 +33,7 @@ struct StatsMenuView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .uiProbe("stats.empty")
             } else {
                 // Four figures in a grid with thin lines between the columns and the rows, the left column
                 // where the row titles start, both columns equally wide (#34, #43).
