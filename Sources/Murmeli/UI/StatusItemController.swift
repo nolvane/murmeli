@@ -114,8 +114,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 context.setBlendMode(.clear)
                 context.fillEllipse(in: rect.insetBy(dx: -gap, dy: -gap))
                 context.restoreGState()
-                // The glyph is scaled into the badge circle, not drawn at its own (larger) size.
-                badge.draw(in: rect)
+                // The glyph is scaled into the badge circle, not drawn at its own (larger) size, keeping its
+                // proportions.
+                let fit = min(rect.width / badge.size.width, rect.height / badge.size.height)
+                let size = CGSize(width: badge.size.width * fit, height: badge.size.height * fit)
+                badge.draw(in: CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2,
+                                      width: size.width, height: size.height))
             }
             return true
         }
