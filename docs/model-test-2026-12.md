@@ -20,7 +20,7 @@ there before phase 2 sets a timeout:
 | [Ministral 3 3B](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512) Q4_K_M | Apache 2.0 | 2.15 GB | 0.5 s | 0.79 s / 5.55 s | 2.6 GB | about 30 of 72 |
 
 These are the results with the language named in the prompt; a better prompt (next section) cuts the
-errors to about 3 (2B, which then mostly leaves the text as it was), 4 (4B) and 14 (Ministral).
+errors to 3 to 4 (2B, which then mostly leaves the text as it was), 4 to 6 (4B) and 14 to 17 (Ministral).
 Times are over every call. Load times are with the file in the disk
 cache; a first load after the download took 6.0 s (Ministral, first run) and 6.5 s (Qwen3.5 2B in the
 Swift test below). Memory counts the model file mapped into memory (macOS can drop and reload those pages
@@ -60,17 +60,24 @@ style (`scripts/model-test/examples.json`: a message, a question, a request, non
 
 | Model | Rewrite median / slowest | Serious errors when read | Left unchanged (formal / informal / short, of 24 each) |
 |---|---|---|---|
-| Qwen3.5 2B | 0.50 s / 0.99 s | about 3 of 72 | 9 / 22 / 16 |
-| Qwen3.5 4B | 1.07 s / 2.05 s | about 4 of 72 | 7 / 17 / 3 |
-| Ministral 3 3B | 0.62 s / 1.02 s | about 14 of 72 | 0 / 1 / 0 |
+| Qwen3.5 2B | 0.50 s / 0.99 s | 3 to 4 of 72 | 9 / 22 / 16 |
+| Qwen3.5 4B | 1.07 s / 2.05 s | 4 to 6 of 72 | 7 / 17 / 3 |
+| Ministral 3 3B | 0.62 s / 1.02 s | 14 to 17 of 72 | 0 / 1 / 0 |
 
 With the language prompt, unchanged outputs were 1 / 7 / 20 (2B), 0 / 10 / 5 (4B) and 0 / 0 / 0 (Ministral).
+The error counts are ranges because two readers counted borderline cases differently.
+
+Two things flatter or skew this round: in three examples the informal version is the question as it was,
+which may teach the models to copy (part of the many unchanged informal outputs), and some examples have
+the same shape as test items ("Tu sais si…", "Sai se…", "Hi Tom, thanks for…"). The examples are in
+`scripts/model-test/examples.json`, so the round can be rerun as it was.
 
 What I saw:
 - **Qwen3.5 4B**: fewer errors and no invented facts. Left: one refusal instead of a rewrite ("Non posso
   scrivere la risposta…", it-5 informal), a short version that changed the meaning ("Budget : environ 2000
   francs" for "over budget by about 2000", fr-6 short), a request dropped in a short version (it-5 short),
-  and "Let's ask them" turned into asking the reader (en-6 formal). It is more cautious: many informal
+  "Let's ask them" turned into asking the reader (en-6 formal), and in two more the meaning slipped (fr-3 short
+  dropped the offer to change something, it-3 formal "a lunedì" for "entro lunedì"). It is more cautious: many informal
   rewrites are the dictation as it was, which is right when it was informal already, but also a formal
   "Liebe Frau Brunner … Freundliche Grüsse" stayed as it was for informal (de-2), and one German formal
   rewrite kept "du" (de-4). Still "ß" in 5 German outputs. Slower (1.07 s median) because the examples make
@@ -78,8 +85,8 @@ What I saw:
   is cached, so most of that cost goes away. To measure in phase 2.
 - **Qwen3.5 2B**: the inventions are gone, but mostly because it barely rewrites: 47 of 72 outputs are the
   dictation unchanged, 22 of 24 for informal. What it does change is mostly right; twice it turned "write
-  the client" into "we write the client" (it-5).
-- **Ministral 3 3B**: now really applies the styles and is fastest, but still has serious errors: it refused
+  the client" into "we write the client" (it-5), and one French request came out ungrammatical (fr-5 informal).
+- **Ministral 3 3B**: now really applies the styles and is faster than the 4B, but still has serious errors: it refused
   or wrote nonsense for requests ("Je ne peux pas traduire ni transmettre ce message", "Non è richiesto",
   "I regret to inform you that I cannot fulfill this request"), answered a question ("Sì, il treno…"), and
   changed "halb zehn" to "18:30".

@@ -331,7 +331,8 @@ say Apache 2.0, which allows a free, publicly distributed app, were tested at 4-
   only listing the languages made every model switch language far more often. Thinking mode is off.
   A guided prompt (the dictation in tags and declared not addressed to the model, facts kept exactly,
   nothing added, three worked examples in the dictation's language and style) cut serious errors to
-  about 4 for the 4B, 3 for the 2B (which then leaves 47 of 72 texts unchanged) and 14 for Ministral.
+  4 to 6 for the 4B, 3 to 4 for the 2B (which then leaves 47 of 72 texts unchanged) and 14 to 17 for
+  Ministral.
   Phase 2 starts from the guided prompt.
 - **Check after rewriting**: no prompt made a model both rewrite boldly and never change a fact, so the
   app checks the result (numbers, names, dates and language kept, not much longer, no refusal) and pastes
