@@ -21,6 +21,10 @@ All notable changes to Murmeli are listed here. The format follows
 - Dictations per day are counted too, still only as counts. Pointing at a day in the Statistics
   heatmap shows its date, words and dictations right away under the heatmap, instead of a tooltip
   after a pause; days from before this version show words only (#35).
+- While the speech model downloads or is prepared, the menu bar keeps the Murmeli icon with a small
+  badge in its corner (an arrow while downloading, three dots while preparing) (#40).
+- The menu bar menu is narrower: its statistics are four tiles in two rows (words, time saved, words per
+  minute, days in a row), and the shortcut hint shows one line per shortcut instead of one long line (#41).
 - The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error (#18).
 - A new installation assumes a typing speed of 60 words per minute for the time saved. Existing
   installations keep their setting (#18).
@@ -39,8 +43,8 @@ All notable changes to Murmeli are listed here. The format follows
 - Without a microphone, every press of the shortcut says "No microphone found." right away, before the
   pill and the start sound, instead of only the first time; a microphone that sends no sound at all is
   named too (#33).
-- The three figures at the top of the menu bar menu line up with the rows below them, with even gaps,
-  also when the menu is wider (#34).
+- The figures at the top of the menu bar menu line up with the rows below them, also when the menu is
+  wider (#34).
 
 ## [1.0.0] - 2026-11-29
 

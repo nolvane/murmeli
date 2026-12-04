@@ -7,9 +7,9 @@ struct StatusIconLayoutTests {
 
     /// Sizes of the status symbols at 13 pt, measured on macOS 26: 16 × 16 for waveform,
     /// waveform.circle, waveform.circle.fill and arrow.down.circle, 17 × 15 for exclamationmark.triangle;
-    /// plus fractional ones as SF Symbols may report them on other systems.
+    /// on macOS 27 waveform measures 17 × 16; plus fractional ones as SF Symbols may report them on other systems.
     static let symbols: [CGSize] = [
-        CGSize(width: 16, height: 16), CGSize(width: 17, height: 15),
+        CGSize(width: 16, height: 16), CGSize(width: 17, height: 15), CGSize(width: 17, height: 16),
         CGSize(width: 15.6, height: 14.2), CGSize(width: 16.4, height: 15.5),
     ]
     static let scales: [CGFloat] = [1, 1.5, 2, 2.25]
@@ -60,4 +60,41 @@ struct StatusIconLayoutTests {
                                              canvas: CGSize(width: 16, height: 17), scale: 0)
         #expect(rect.minY == rect.minY.rounded())
     }
+
+    // MARK: - Badge (#40, D-22)
+
+    @Test("The badge sits in the bottom trailing corner, inside the canvas, at its own size",
+          arguments: symbols, scales)
+    func badgeInsideCanvas(symbol: CGSize, scale: CGFloat) {
+        let canvas = StatusIconLayout.canvasSize(symbol: symbol, thickness: Self.thickness)
+        let badge = StatusIconLayout.badgeRect(canvas: canvas, scale: scale)
+        #expect(badge.width == StatusIconLayout.badgeDiameter && badge.height == StatusIconLayout.badgeDiameter)
+        #expect(badge.minX >= 0 && badge.minY >= 0)
+        #expect(badge.maxX <= canvas.width + 0.0001 && badge.maxY <= canvas.height + 0.0001)
+        #expect(badge.midX > canvas.width / 2 && badge.midY < canvas.height / 2)
+        let x = badge.minX * scale, y = badge.minY * scale
+        #expect(abs(x - x.rounded()) < 0.0001)
+        #expect(abs(y - y.rounded()) < 0.0001)
+    }
+
+    @Test("The badge never makes the icon bigger: still at most 16 pt high for the 13 pt symbols",
+          arguments: symbols)
+    func badgeKeepsCanvas(symbol: CGSize) {
+        let canvas = StatusIconLayout.canvasSize(symbol: symbol, thickness: Self.thickness)
+        let badge = StatusIconLayout.badgeRect(canvas: canvas, scale: 2)
+        #expect(canvas.union(badge.size) == canvas)
+        #expect(badge.height <= 16)
+    }
+
+    @Test("A gap wider than the badge is cut around it")
+    func gapAroundBadge() {
+        let canvas = CGSize(width: 17, height: 18)
+        let cut = StatusIconLayout.badgeRect(canvas: canvas, scale: 2).insetBy(dx: -StatusIconLayout.badgeGap,
+                                                                                dy: -StatusIconLayout.badgeGap)
+        #expect(cut.width > StatusIconLayout.badgeDiameter)
+    }
+}
+
+private extension CGSize {
+    func union(_ other: CGSize) -> CGSize { CGSize(width: max(width, other.width), height: max(height, other.height)) }
 }
