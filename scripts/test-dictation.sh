@@ -41,7 +41,20 @@ cleanup() {
 }
 trap cleanup EXIT
 helper="$session/helper"
-target="$session/target"
+# The text field runs as a small app launched through LaunchServices, so macOS lets it come to the front.
+target_app="$session/Dictation Target.app"
+target="$target_app/Contents/MacOS/dictation-target"
+mkdir -p "$target_app/Contents/MacOS"
+cat >"$target_app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>dictation-target</string>
+  <key>CFBundleIdentifier</key><string>io.github.nolvane.murmeli.test.target</string>
+  <key>CFBundleName</key><string>Dictation Target</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>
+PLIST
 swiftc -O scripts/test-dictation-helper.swift -o "$helper" 2>/dev/null || fail "the key helper does not compile"
 "$helper" preflight || fail "see above"
 "$helper" shortcuts || fail "see above"
@@ -70,7 +83,11 @@ clip_seconds="$(afinfo "$session/clip.aiff" | awk '/estimated duration/ { print 
 expected=(quarterly report team friday)
 
 # Number of steps.log lines starting with $1.
-steps() { grep -c "^$1" "$session/steps.log" 2>/dev/null || true; }
+steps() {
+  local count
+  count="$(grep -c "^$1" "$session/steps.log" 2>/dev/null)" || true
+  echo "${count:-0}"
+}
 
 # Waits until steps.log has more than $3 (default 0) lines starting with $1, at most $2 seconds.
 wait_step() {
@@ -95,9 +112,11 @@ step="model ready"
 wait_step "model ready" 240 || fail "the speech model was not ready within 240 s (the first start of a new test build prepares it for the Neural Engine)"
 
 step="text field"
-"$target" "$session/field.txt" 120 &
-target_pid=$!
-sleep 1.5
+open -n "$target_app" --args "$session/field.txt" 120
+for _ in $(seq 1 25); do [ -f "$session/field.txt" ] && break; sleep 0.2; done
+[ -f "$session/field.txt" ] || fail "the text field window did not start"
+target_pid="$(pgrep -f "$target" | head -1 || true)"
+sleep 1
 
 # Runs one dictation with $1 (hold or toggle) and checks the text field and the clipboard.
 dictate() {
