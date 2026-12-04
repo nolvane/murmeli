@@ -18,7 +18,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
 - **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
   into are recognized the way they are written there. They are read while you speak, never from
-  password fields or password apps, and never saved.
+  password fields or known password apps, and never saved.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
   to download the speech model once and, if you allow it, to look for updates once a day.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
@@ -128,10 +128,13 @@ next column -> \t
   casing you write is always applied to exact matches.
 - **Words on screen** (Settings → Dictionary, beta): while you speak, Murmeli reads the text of the
   focused window through Accessibility and boosts up to 100 words that look like names or terms
-  (a capital inside, letters and digits, all capitals, or a capitalized word the spell checker does
-  not know). They only correct a word the spell checker does not know either, so "Quervex" becomes
-  "Quorvex" from your screen, but "Friday" never becomes "Fraiday". Whatever is not ready when you
-  let go is skipped, so it never slows a dictation down. Nothing read is stored, logged or sent.
+  (a capital inside, all capitals, a capitalized word the spell checker does not know or that macOS
+  recognizes as a name, or letters and digits). They only correct a word the spell checker does not
+  know either, so "Quervex" becomes "Quorvex" from your screen, but "Friday" never becomes "Fraiday".
+  Whatever is not ready when you let go is skipped, so it never slows a dictation down. Password
+  fields, and Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC, are never read. Nothing
+  read is stored, logged or sent; your dictation itself goes to the history as always. The small
+  keyword model (~100 MB) is downloaded once when you turn it on.
 - **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
   line-break command are removed. Spoken line and paragraph breaks ("new line", "neuer Absatz")

@@ -32,7 +32,8 @@ enum AccessibilityReader {
     // MARK: - Screen text (#37)
 
     struct Limits: Sendable {
-        /// Measured in D-27; a slow app or a huge page stops the walk, it never waits longer.
+        /// A slow app or a huge page stops the walk at the next element (each element can add up to two
+        /// timeouts), see D-27.
         var seconds = 0.3
         var elements = 1500
         var characters = 100_000
@@ -92,8 +93,9 @@ enum AccessibilityReader {
             if AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &value) == .success {
                 add(value as? String)
             }
-            if let children = list[4] as? [AXUIElement] {
-                queue.append(contentsOf: children)
+            // No more than can be visited: a huge list or table would otherwise queue every row.
+            if let children = list[4] as? [AXUIElement], queue.count < limits.elements {
+                queue.append(contentsOf: children.prefix(limits.elements - queue.count))
             }
         }
         return ScreenText(text: parts.joined(separator: "\n"), elements: head,

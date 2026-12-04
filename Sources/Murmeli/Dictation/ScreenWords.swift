@@ -9,7 +9,7 @@ enum ScreenWords {
     /// The spell checker is used from this one queue only.
     static let queue = DispatchQueue(label: "Murmeli.ScreenWords", qos: .userInitiated)
 
-    /// Spell-checker languages for the spoken languages: their base language (`de-CH` → `de`), all five
+    /// Spell-checker languages for the spoken languages (on `queue`, like every spell-checker call): their base language (`de-CH` → `de`), all five
     /// app languages when any language is allowed, always with English.
     static func spellLanguages(for spoken: [String]) -> [String] {
         let available = Set(NSSpellChecker.shared.availableLanguages)
@@ -40,13 +40,13 @@ enum ScreenWords {
     }
 
     /// Whether the spell checker knows a word in one of the spoken languages, for undoing a screen word that
-    /// replaced a known word. Runs on `queue`, which is idle by then: a screen booster exists only once the
-    /// screen words were picked there.
+    /// replaced a known word. Runs on `queue`, which is idle by then: a screen booster exists only once its
+    /// own block there has finished (after any earlier one), and no new dictation starts while one is
+    /// transcribed.
     static func knownWordCheck(spokenLanguages: [String]) -> @Sendable (String) -> Bool {
-        let languages = spellLanguages(for: spokenLanguages)
         return { word in
             queue.sync {
-                languages.contains { language in
+                spellLanguages(for: spokenLanguages).contains { language in
                     NSSpellChecker.shared.checkSpelling(of: word, startingAt: 0, language: language, wrap: false,
                                                         inSpellDocumentWithTag: 0, wordCount: nil).location == NSNotFound
                 }

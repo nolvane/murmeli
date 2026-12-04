@@ -274,7 +274,8 @@ from the key press on, on a background queue, and boosts its special words for t
 - **Reading**: breadth-first over the window's elements (values, titles, descriptions), within 0.3 s,
   1500 elements and 100,000 characters, 0.05 s per element. Secure text fields and everything inside them
   are skipped and their value is never asked for; nothing is read while a secure field has the focus, or
-  in Murmeli, Passwords, Keychain Access, 1Password or Bitwarden. Electron apps are asked to expose their
+  in Murmeli, Passwords, Keychain Access, 1Password, Bitwarden or KeePassXC. A revealed password in any other
+  app is plain text and could be read; strings shaped like keys are never picked (below). Electron apps are asked to expose their
   text, as for pasting (D-21).
 - **Which words** (`ScreenVocabulary`, owner's decision A: only words that look special, at most 100): a
   capital inside, letters and digits, all capitals that are not an ordinary word, or a capitalized word the
@@ -284,7 +285,8 @@ from the key press on, on a background queue, and boosts its special words for t
   "Firma" next to a name). "Accents" from decision A is read as an accented capitalized unknown word
   (`Brönnimann`); accented everyday words (`für`, `café`) are not taken. Strings shaped like keys, tokens,
   IBANs or order numbers (over 24 characters, more than 4 digits, no vowel, random mixes) never are.
-  Ordered by kind, then frequency.
+  Ordered by kind (capital inside or all capitals, then names, then letters with digits, since calendars
+  and tables are full of `10am`), then frequency.
 - **Boosting**: a second `VocabularyBoostingSession` with the dictionary and the screen words, built
   while you speak with the same config and thresholds (D-3); screen words get their own floor of 0.75.
   FluidAudio's size-based thresholds do not apply, since Murmeli sets the floor itself. The result is

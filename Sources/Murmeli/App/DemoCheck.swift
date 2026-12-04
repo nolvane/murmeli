@@ -369,15 +369,30 @@ enum DemoCheck {
         if !text.contains("Quorvex") { fail("screen text", "walk", "the visible name was not read") }
         if text.contains(secret) { fail("screen text", "secure field", "the password field was read") }
 
-        window.makeFirstResponder(password)
-        await pause(0.2)
+        // Through the app's focused window as in a dictation: read with the normal field focused (so a nil
+        // below means the secure focus stopped it, not a lookup that failed), nothing with the password field.
         let processID = ProcessInfo.processInfo.processIdentifier
-        let focusedSecure: Bool = await withCheckedContinuation { continuation in
-            ScreenWords.queue.async {
-                continuation.resume(returning: AccessibilityReader.screenText(processID: processID) == nil)
+        func readFocused() async -> String? {
+            await withCheckedContinuation { continuation in
+                ScreenWords.queue.async {
+                    continuation.resume(returning: AccessibilityReader.screenText(processID: processID)?.text)
+                }
             }
         }
-        if !focusedSecure { fail("screen text", "secure focus", "a window was read while a password field had the focus") }
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(field)
+        await pause(0.2)
+        guard await readFocused()?.contains("Quorvex") == true else {
+            fail("screen text", "focused window", "the focused window was not read with a normal field focused")
+            return
+        }
+        window.makeFirstResponder(password)
+        await pause(0.2)
+        if await readFocused() != nil {
+            fail("screen text", "secure focus", "a window was read while a password field had the focus")
+        }
+        // The text of a password field is never exposed by AppKit anyway; skipping secure fields and what is
+        // inside them is covered by the unit tests of `ScreenTextPolicy`.
     }
 
     // MARK: - Helpers

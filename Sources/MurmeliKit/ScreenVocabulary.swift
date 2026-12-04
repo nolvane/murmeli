@@ -8,12 +8,14 @@ public enum ScreenVocabulary {
     /// At most this many words per dictation (owner's decision on #37).
     public static let limit = 100
 
-    /// Why a word was taken; words that look special by their shape come first.
+    /// Why a word was taken, best first.
     enum Kind: Int, Comparable {
-        /// A capital inside (`iPhone`, `FluidAudio`), letters and digits (`GPT4o`), or all capitals (`NASA`).
+        /// A capital inside (`iPhone`, `FluidAudio`) or all capitals (`UBS`).
         case shape
         /// Capitalized and unknown to the spell checker, or tagged as a name (`Brönnimann`, `Siobhan`).
         case name
+        /// Letters and digits (`GPT4o`); last, because calendars and tables are full of `10am` or `3rd`.
+        case digits
 
         static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
     }
@@ -97,7 +99,7 @@ public enum ScreenVocabulary {
         let hasLower = letters.contains(where: \.isLowercase)
         let hasUpper = letters.contains(where: \.isUppercase)
 
-        if hasDigit { return .shape }
+        if hasDigit { return .digits }
         if hasCapitalInside(word) { return .shape }
         if hasUpper, !hasLower {
             // An abbreviation, not an ordinary word in capitals (a heading such as "SETTINGS").
@@ -215,6 +217,7 @@ public enum ScreenTextPolicy {
         "com.1password.1password",
         "com.agilebits.onepassword7",
         "com.bitwarden.desktop",
+        "org.keepassxc.keepassxc",
     ]
 
     /// Whether the window of an app may be read.

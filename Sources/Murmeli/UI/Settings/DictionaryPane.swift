@@ -261,8 +261,8 @@ struct DictionaryPane: View {
     private var vocabularyStatus: String {
         switch engine.vocabularyState {
         case .off:
-            return settings.useScreenWords ? String(localized: "On for words on screen")
-                : String(localized: "Add words to turn it on")
+            guard settings.useScreenWords else { return String(localized: "Add words to turn it on") }
+            return engine.keywordModelReady ? String(localized: "On for words on screen") : String(localized: "Preparing…")
         case .loading: return String(localized: "Preparing…")
         case .active(let count): return String(localized: "On for \(count) words")
         case .failed: return String(localized: "Unavailable, replacements still work")

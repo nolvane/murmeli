@@ -207,6 +207,9 @@ final class TranscriptionEngine: ObservableObject {
         }
     }
 
+    /// Whether the keyword model is loaded, for the Dictionary pane's status with screen words.
+    @Published private(set) var keywordModelReady = false
+
     /// Screen words need the keyword model even with an empty dictionary (#37): set while the setting is on,
     /// it loads the model in the background once the speech model is ready.
     var wantsKeywordModel = false {
@@ -220,15 +223,20 @@ final class TranscriptionEngine: ObservableObject {
     /// set the download address; a failed load is tried again on the next call.
     private func keywordModel() async throws -> CtcModels {
         guard isReady else { throw EngineError.notReady }
+        let task: Task<CtcModels, Error>
         if let keywordModelTask {
-            do { return try await keywordModelTask.value } catch { self.keywordModelTask = nil; throw error }
+            task = keywordModelTask
+        } else {
+            task = Task { try await CtcModels.downloadAndLoad(to: Self.keywordModelDirectory, variant: .ctc110m) }
+            keywordModelTask = task
         }
-        let task = Task { try await CtcModels.downloadAndLoad(to: Self.keywordModelDirectory, variant: .ctc110m) }
-        keywordModelTask = task
         do {
-            return try await task.value
+            let models = try await task.value
+            keywordModelReady = true
+            return models
         } catch {
-            keywordModelTask = nil
+            // Only the failed task is forgotten, never a newer one another caller started meanwhile.
+            if keywordModelTask == task { keywordModelTask = nil }
             throw error
         }
     }

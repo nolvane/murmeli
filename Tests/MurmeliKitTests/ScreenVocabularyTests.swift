@@ -119,6 +119,13 @@ struct ScreenVocabularyTests {
             "a kept occurrence is skipped for the next replacement by the same word")
     }
 
+    @Test("Times and ordinals with digits never push names out")
+    func digitsLast() {
+        let calendar = (1...12).map { "\($0)am \($0)pm" }.joined(separator: " ") + " 3rd 2nd Quorvex"
+        let words = Self.candidates(calendar, limit: 3)
+        #expect(words.first == "Quorvex", "\(words)")
+    }
+
     @Test("Murmeli, password apps and secure text fields are never read")
     func policy() {
         #expect(ScreenTextPolicy.mayRead(bundleID: "com.apple.mail", ownBundleID: "io.github.nolvane.murmeli"))
