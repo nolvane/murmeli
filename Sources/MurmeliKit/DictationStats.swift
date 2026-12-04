@@ -8,6 +8,8 @@ public struct DictationStats: Codable, Equatable, Sendable {
     public private(set) var totalSpeakingSeconds: Double = 0
     /// Words per day, keyed by "yyyy-MM-dd" in the calendar's time zone, kept for good (D-23).
     public private(set) var wordsByDay: [String: Int] = [:]
+    /// Dictations per day, keyed like `wordsByDay`, counted from version 1.1.0 on (#35, D-23).
+    public private(set) var dictationsByDay: [String: Int] = [:]
     public private(set) var since: Date?
 
     /// Typing speed used to estimate the time saved until you set your own (D-20). A large typing study
@@ -18,6 +20,18 @@ public struct DictationStats: Codable, Equatable, Sendable {
     public static let legacyTypingWordsPerMinute = 40
     public static let typingWordsPerMinuteRange = 10...250
     public init() {}
+
+    /// Statistics saved before `dictationsByDay` existed load with every count kept: that key alone may be
+    /// missing, since failing the whole decoding would start the statistics from zero.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        totalWords = try container.decode(Int.self, forKey: .totalWords)
+        totalDictations = try container.decode(Int.self, forKey: .totalDictations)
+        totalSpeakingSeconds = try container.decode(Double.self, forKey: .totalSpeakingSeconds)
+        wordsByDay = try container.decode([String: Int].self, forKey: .wordsByDay)
+        dictationsByDay = try container.decodeIfPresent([String: Int].self, forKey: .dictationsByDay) ?? [:]
+        since = try container.decodeIfPresent(Date.self, forKey: .since)
+    }
 
     public static func wordCount(of text: String) -> Int {
         text.split(whereSeparator: { $0.isWhitespace || $0.isNewline })
@@ -35,6 +49,15 @@ public struct DictationStats: Codable, Equatable, Sendable {
         since = since ?? date
         let key = Self.dayKey(date, calendar: calendar)
         wordsByDay[key, default: 0] += words
+        dictationsByDay[key, default: 0] += 1
+    }
+
+    /// Whether `dictationsByDay` holds every dictation of this day: true from the first full day it was
+    /// counted on, and for every day if it was counted from the very first dictation.
+    public func countsAllDictations(on key: String, calendar: Calendar = .current) -> Bool {
+        guard let first = dictationsByDay.keys.min() else { return false }
+        if let since, Self.dayKey(since, calendar: calendar) == first { return key >= first }
+        return key > first
     }
 
     /// Words per minute while speaking, `nil` until there is enough to say something.
@@ -79,7 +102,7 @@ public struct DictationStats: Codable, Equatable, Sendable {
         return streak
     }
 
-    static func dayKey(_ date: Date, calendar: Calendar) -> String {
+    public static func dayKey(_ date: Date, calendar: Calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }

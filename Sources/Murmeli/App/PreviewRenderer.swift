@@ -64,6 +64,10 @@ enum PreviewRenderer {
             .background(Color(nsColor: .windowBackgroundColor))
         render(menuStats, size: NSHostingView(rootView: menuStats).fittingSize,
                to: folder.appendingPathComponent("menu-stats.png"))
+        // The real menu is often wider than the view (a long shortcut hint); the columns must still line up.
+        let wideSize = NSHostingView(rootView: menuStats).fittingSize
+        render(menuStats.frame(width: 380), size: NSSize(width: 380, height: wideSize.height),
+               to: folder.appendingPathComponent("menu-stats-wide.png"))
         let yearStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.year"))
         yearStats.showForPreview(Self.yearOfStats())
         let appSettings = AppSettings(defaults: defaults)
@@ -92,6 +96,8 @@ enum PreviewRenderer {
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
             ("settings-statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats))),
+            ("settings-statistics-hover", AnyView(StatisticsPane(settings: appSettings, stats: yearStats,
+                                                                 previewHoveredDay: Self.lastActiveDay(yearStats.stats)))),
             ("settings-statistics-empty", AnyView(StatisticsPane(settings: appSettings,
                                                                  stats: StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.empty"))))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
@@ -149,6 +155,13 @@ enum PreviewRenderer {
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+
+    /// The most recent day with a dictation, to show the heatmap with the pointer on it.
+    static func lastActiveDay(_ stats: DictationStats) -> Date? {
+        let calendar = Calendar.current
+        return (0..<400).lazy.compactMap { calendar.date(byAdding: .day, value: -$0, to: Date()) }
+            .first { stats.wordsByDay[DictationStats.dayKey($0, calendar: calendar)] != nil }
     }
 
     /// About 13 months of made-up dictations, recorded oldest first so `since` lies more than a year back:

@@ -6,6 +6,8 @@ import SwiftUI
 struct StatisticsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
+    /// A day shown as if the pointer were on it, for the previews.
+    var previewHoveredDay: Date?
 
     @State private var period: StatsPeriod = .week
     @State private var confirmingStatsReset = false
@@ -73,7 +75,7 @@ struct StatisticsPane: View {
 
     private var activitySection: some View {
         Section("Activity") {
-            HeatmapView(heatmap: StatsHeatmap(stats: stats.stats))
+            HeatmapView(heatmap: StatsHeatmap(stats: stats.stats), previewHoveredDay: previewHoveredDay)
                 .frame(maxWidth: .infinity)
         }
     }
@@ -112,36 +114,68 @@ struct StatisticsPane: View {
     }
 }
 
-/// One square per day, a column per week, with month names above and a legend below.
+/// One square per day, a column per week, with month names above, and below the legend and the day the
+/// pointer is on, shown at once (#35).
 private struct HeatmapView: View {
     let heatmap: StatsHeatmap
+    var previewHoveredDay: Date?
+
+    /// The date under the pointer; the day itself is looked up in the current heatmap, so a dictation
+    /// while pointing updates the line.
+    @State private var hoveredDate: Date?
 
     static let cell: CGFloat = 7
     static let gap: CGFloat = 2
     private static var step: CGFloat { cell + gap }
+    private var gridWidth: CGFloat { CGFloat(heatmap.columns.count) * Self.step - Self.gap }
+
+    private var shownDay: StatsHeatmap.Day? {
+        guard let date = hoveredDate ?? previewHoveredDay else { return nil }
+        return heatmap.columns.flatMap { $0 }.compactMap { $0 }
+            .first { Calendar.current.isDate($0.date, inSameDayAs: date) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             monthLabels
-            HStack(alignment: .top, spacing: Self.gap) {
-                ForEach(heatmap.columns.indices, id: \.self) { index in
-                    VStack(spacing: Self.gap) {
-                        ForEach(0..<7, id: \.self) { row in
-                            if let day = heatmap.columns[index][row] {
-                                square(level: day.level)
-                                    .help(Self.description(of: day))
-                                    .accessibilityElement()
-                                    .accessibilityLabel(Self.description(of: day))
-                            } else {
-                                Color.clear.frame(width: Self.cell, height: Self.cell)
-                            }
+            grid
+            footer
+        }
+        .fixedSize()
+    }
+
+    private var grid: some View {
+        HStack(alignment: .top, spacing: Self.gap) {
+            ForEach(heatmap.columns.indices, id: \.self) { index in
+                VStack(spacing: Self.gap) {
+                    ForEach(0..<7, id: \.self) { row in
+                        if let day = heatmap.columns[index][row] {
+                            square(level: day.level, outlined: day.date == shownDay?.date)
+                                .accessibilityElement()
+                                .accessibilityLabel(Self.description(of: day))
+                        } else {
+                            Color.clear.frame(width: Self.cell, height: Self.cell)
                         }
                     }
                 }
             }
-            legend
         }
-        .fixedSize()
+        // One hover area over the whole grid, gaps included, so moving from square to square never
+        // clears the line in between.
+        .contentShape(Rectangle())
+        .onContinuousHover { phase in
+            switch phase {
+            case .active(let location): hoveredDate = day(at: location)?.date
+            case .ended: hoveredDate = nil
+            }
+        }
+    }
+
+    private func day(at location: CGPoint) -> StatsHeatmap.Day? {
+        guard !heatmap.columns.isEmpty else { return nil }
+        let column = min(max(Int(location.x / Self.step), 0), heatmap.columns.count - 1)
+        let row = min(max(Int(location.y / Self.step), 0), 6)
+        return heatmap.columns[column][row]
     }
 
     /// Month names over the week that holds each month's first day, leaving out one that would run into
@@ -153,7 +187,7 @@ private struct HeatmapView: View {
             shown.append(month)
         }
         return ZStack(alignment: .topLeading) {
-            Color.clear.frame(width: CGFloat(heatmap.columns.count) * Self.step - Self.gap, height: 12)
+            Color.clear.frame(width: gridWidth, height: 12)
             ForEach(shown, id: \.column) { month in
                 Text(month.date.formatted(.dateTime.month(.abbreviated)))
                     .font(.caption2)
@@ -165,29 +199,53 @@ private struct HeatmapView: View {
         .accessibilityHidden(true)
     }
 
+    /// The hovered day on the left, the legend on the right, as wide as the grid and one line high
+    /// whether or not a day is hovered.
+    private var footer: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: shownDay.map(Self.description(of:)) ?? " ")
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            legend.fixedSize()
+        }
+        .font(.caption2)
+        .frame(width: gridWidth)
+        .accessibilityHidden(true)
+    }
+
     private var legend: some View {
         HStack(spacing: Self.gap) {
-            Spacer()
             Text("Less").padding(.trailing, 2)
             ForEach(0...StatsHeatmap.levels, id: \.self) { square(level: $0) }
             Text("More").padding(.leading, 2)
         }
-        .font(.caption2)
         .foregroundStyle(.secondary)
-        .accessibilityHidden(true)
     }
 
-    private func square(level: Int) -> some View {
+    private func square(level: Int, outlined: Bool = false) -> some View {
         RoundedRectangle(cornerRadius: 1.5)
             .fill(level == 0 ? Color.primary.opacity(0.08)
                              : Color.accentColor.opacity(0.25 + 0.75 * Double(level - 1) / Double(StatsHeatmap.levels - 1)))
+            .overlay {
+                if outlined {
+                    RoundedRectangle(cornerRadius: 2).stroke(Color.primary.opacity(0.85), lineWidth: 1).padding(-1)
+                }
+            }
             .frame(width: Self.cell, height: Self.cell)
     }
 
     private static func description(of day: StatsHeatmap.Day) -> String {
-        // The count as its own string keeps its plural forms; the pair only sets the punctuation.
+        // Each count as its own string keeps its plural forms; the pattern only sets the punctuation.
+        let date = day.date.formatted(date: .long, time: .omitted)
         let words = String(localized: "\(day.words) words")
-        return String(localized: "\(day.date.formatted(date: .long, time: .omitted)): \(words)",
-                      comment: "A day in the statistics heatmap: its date and how many words were dictated")
+        guard let dictations = day.dictations, day.words > 0 else {
+            return String(localized: "\(date): \(words)",
+                          comment: "A day in the statistics heatmap: its date and how many words were dictated")
+        }
+        let count = String(localized: "\(dictations) dictations")
+        return String(localized: "\(date): \(words), \(count)",
+                      comment: "A day in the statistics heatmap: its date, how many words and how many dictations")
     }
 }

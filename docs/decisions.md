@@ -217,6 +217,11 @@ the running total, so it also counts days that version 1.x no longer kept per da
 color is the quarter of the shown active days it falls in, so it scales to your own usage. Neither the
 chosen period nor the heatmap is stored. The settings window now stores the last pane by name, since a
 new pane shifted the stored index.
+→ From 1.1.0 on, dictations per day are counted next to the words (`dictationsByDay`, counts only, #35).
+A day shows them only once it was counted in full: on an installation that had statistics before, the
+day of the update and older days show words only, so a day never reads "500 words, 1 dictation". Saved
+statistics without the new key load unchanged. The heatmap shows the day under the pointer at once in a
+line under it instead of a tooltip.
 
 ## D-24: A new installation starts with the languages of macOS
 A new installation takes the languages set in macOS as its spoken languages again, as 1.0.0 did (D-11):
@@ -243,3 +248,14 @@ sync; a file iCloud has not downloaded yet is asked for and loaded on a later re
 the menu bar waits. A folder that can't be reached keeps the last loaded dictionary (at launch the local
 one) and gets no template. The file's date is read from the file a link points to, so a symlinked
 dictionary also reloads when its target changes (D-18).
+
+## D-26: Check for a microphone before a dictation starts
+Before the pill and the start sound, Murmeli asks Core Audio which input it would record from
+(`InputDeviceChoice`): the microphone chosen in Settings if it can record, else the system default if it
+can, else none, and then it says "No microphone found." on every press instead of starting (#33). Before,
+only the audio engine's empty input format said so, which on a Mac without a microphone worked for the
+first press only. A device counts when it is alive and has an input channel, virtual ones included: the
+owner wants every device that can actually record to work and an error before recording otherwise. A
+listed device that still delivers not one sample is caught after the hold ("The microphone sends no
+sound") instead of vanishing. Each press logs the device count and the choice (category `audio`, no
+names), so a missing microphone shows in the log.

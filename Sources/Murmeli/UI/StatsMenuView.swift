@@ -17,11 +17,16 @@ struct StatsMenuView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
+                // Equal gaps, the first figure where the row titles start and the last where their values
+                // end, at any menu width (#34).
                 HStack(alignment: .top, spacing: 0) {
-                    tile(stats.totalWords.formatted(), label: "Words dictated")
+                    tile(stats.totalWords.formatted(), label: "Words dictated", alignment: .leading)
+                    Spacer(minLength: Self.tileGap)
                     tile(Self.duration(stats.timeSavedSeconds(typingWordsPerMinute: typingWordsPerMinute)),
-                         label: "Time saved")
-                    tile(stats.wordsPerMinute.map { $0.formatted() } ?? "…", label: "Words per minute")
+                         label: "Time saved", alignment: .leading)
+                    Spacer(minLength: Self.tileGap)
+                    tile(stats.wordsPerMinute.map { $0.formatted() } ?? "…", label: "Words per minute",
+                         alignment: .trailing)
                 }
                 VStack(spacing: 4) {
                     row("Last 7 days") { Text("\(stats.wordsInLastWeek()) words") }
@@ -50,8 +55,10 @@ struct StatsMenuView: View {
         return 14
     }
 
-    private func tile(_ value: String, label: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+    private static let tileGap: CGFloat = 12
+
+    private func tile(_ value: String, label: LocalizedStringKey, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 1) {
             Text(verbatim: value)
                 .font(.system(.title2, design: .rounded).weight(.semibold))
                 .monospacedDigit()
@@ -61,9 +68,9 @@ struct StatsMenuView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+                .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func row<Value: View>(_ title: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {

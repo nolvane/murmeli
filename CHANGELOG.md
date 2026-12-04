@@ -18,6 +18,9 @@ All notable changes to Murmeli are listed here. The format follows
 
 ### Changed
 - Words per day are now kept for good instead of about a year, still only as counts (#24).
+- Dictations per day are counted too, still only as counts. Pointing at a day in the Statistics
+  heatmap shows its date, words and dictations right away under the heatmap, instead of a tooltip
+  after a pause; days from before this version show words only (#35).
 - The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error (#18).
 - A new installation assumes a typing speed of 60 words per minute for the time saved. Existing
   installations keep their setting (#18).
@@ -33,6 +36,11 @@ All notable changes to Murmeli are listed here. The format follows
   fit, show a scroll bar then, and scroll to an entry you just added or changed (#18).
 - The menu bar icon is no longer cut off at the top and bottom on an external display, also while that
   display is the active one (#18, #21).
+- Without a microphone, every press of the shortcut says "No microphone found." right away, before the
+  pill and the start sound, instead of only the first time; a microphone that sends no sound at all is
+  named too (#33).
+- The three figures at the top of the menu bar menu line up with the rows below them, with even gaps,
+  also when the menu is wider (#34).
 
 ## [1.0.0] - 2026-11-29
 

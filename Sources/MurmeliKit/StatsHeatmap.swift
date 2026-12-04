@@ -6,6 +6,8 @@ public struct StatsHeatmap: Sendable {
     public struct Day: Equatable, Sendable {
         public let date: Date
         public let words: Int
+        /// The day's dictations, `nil` for a day from before they were counted (#35).
+        public let dictations: Int?
         /// 0 without dictation, else 1 to 4: the quarter of the shown active days this day falls in.
         public let level: Int
     }
@@ -39,11 +41,18 @@ public struct StatsHeatmap: Sendable {
         }
 
         func words(_ date: Date) -> Int { stats.wordsByDay[DictationStats.dayKey(date, calendar: calendar)] ?? 0 }
+        func dictations(_ date: Date) -> Int? {
+            let key = DictationStats.dayKey(date, calendar: calendar)
+            return stats.countsAllDictations(on: key, calendar: calendar) ? stats.dictationsByDay[key] ?? 0 : nil
+        }
         let active = dates.flatMap { $0 }.compactMap { $0 }.map(words).filter { $0 > 0 }.sorted()
 
         columns = dates.map { column in
             column.map { date in
-                date.map { Day(date: $0, words: words($0), level: Self.level(of: words($0), among: active)) }
+                date.map {
+                    Day(date: $0, words: words($0), dictations: dictations($0),
+                        level: Self.level(of: words($0), among: active))
+                }
             }
         }
         months = dates.enumerated().compactMap { index, column in
