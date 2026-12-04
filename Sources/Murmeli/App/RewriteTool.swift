@@ -61,7 +61,7 @@ enum RewriteTool {
         }
 
         let rewriter = LlamaRewriter(modelURL: modelURL)
-        defer { rewriter.unload() }
+        defer { rewriter.unload(wait: true) }
         rewriter.prepare()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

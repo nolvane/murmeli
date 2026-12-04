@@ -2,8 +2,8 @@ import Foundation
 import llama
 import os
 
-/// Set from any thread to stop a rewrite under way: checked after every token, and by llama.cpp between
-/// the steps of processing a prompt.
+/// Set from any thread to stop a rewrite under way: checked after every token and between chunks of the
+/// prompt (llama.cpp's abort callback only works on the CPU, and the model runs on the GPU).
 final class StopFlag: Sendable {
     private let state = OSAllocatedUnfairLock(initialState: false)
     var isSet: Bool { state.withLock { $0 } }
@@ -32,8 +32,10 @@ final class LlamaEngine {
     /// so the state after the fixed part is saved and restored instead (D-30).
     private var prefixTokens: [llama_token] = []
     private var prefixState: [UInt8] = []
-    /// The stop flag of the rewrite under way, read by llama.cpp's abort callback.
+    /// The stop flag of the rewrite under way.
     private var activeStop: StopFlag?
+    /// Prompt tokens per step: small enough that a stop takes effect within a fraction of a second.
+    private static let chunkSize = 256
     private let batch: OpaquePointer
     /// The position of the next token in the context.
     private var position: Int32 = 0
@@ -61,10 +63,6 @@ final class LlamaEngine {
         self.context = context
         self.batch = batch
         vocab = llama_model_get_vocab(model)
-        llama_set_abort_callback(context, { data in
-            guard let data else { return false }
-            return Unmanaged<LlamaEngine>.fromOpaque(data).takeUnretainedValue().activeStop?.isSet ?? false
-        }, Unmanaged.passUnretained(self).toOpaque())
     }
 
     deinit {
@@ -137,9 +135,10 @@ final class LlamaEngine {
 
     /// Feeds tokens to the model in batches; the logits of the last one are kept for sampling.
     private func decode(_ tokens: [llama_token]) throws {
-        let batchSize = Int(llama_n_batch(context))
+        let batchSize = min(Self.chunkSize, Int(llama_n_batch(context)))
         var start = 0
         while start < tokens.count {
+            if start > 0, activeStop?.isSet == true { throw CancellationError() }
             let count = min(batchSize, tokens.count - start)
             llama_batch_ext_clear(batch)
             for offset in 0..<count {
@@ -149,9 +148,7 @@ final class LlamaEngine {
                 _ = llama_batch_ext_set_pos(batch, index, &tokenPosition)
                 _ = llama_batch_ext_set_output_logits(batch, index, start + offset == tokens.count - 1)
             }
-            let result = llama_process(context, LLAMA_PROCESS_TYPE_DECODE, batch)
-            // 2: stopped by the abort callback.
-            guard result == 0 else { throw result == 2 ? CancellationError() : EngineError.decodeFailed }
+            guard llama_process(context, LLAMA_PROCESS_TYPE_DECODE, batch) == 0 else { throw EngineError.decodeFailed }
             position += Int32(count)
             start += count
         }

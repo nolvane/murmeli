@@ -21,10 +21,20 @@ with open(sys.argv[2], "w") as out:
     # A first line wakes the GPU: the first use of a new build compiles its shaders, longer than the limit.
     out.write(json.dumps({"id": "warm-up", "text": "Kannst du mir bitte die Unterlagen schicken?", "language": "de",
                           "style": "formal", "swiss": True}) + "\n")
-    for item in dictations:
+    def line(item, style, suffix=""):
+        return json.dumps({"id": f'{item["id"]}-{style}{suffix}', "text": item["text"], "language": item["language"],
+                           "style": style, "swiss": item["language"] == "de"}, ensure_ascii=False) + "\n"
+    # Grouped by language and style, as in use: within a group the model's saved state after the fixed part
+    # of the prompt is restored instead of computed (D-30).
+    for language in ("de", "fr", "it", "en"):
         for style in ("formal", "informal", "short"):
-            out.write(json.dumps({"id": f'{item["id"]}-{style}', "text": item["text"], "language": item["language"],
-                                  "style": style, "swiss": item["language"] == "de"}, ensure_ascii=False) + "\n")
+            for item in dictations:
+                if item["language"] == language:
+                    out.write(line(item, style))
+    # Then four of them again, each after another fixed part, so computed afresh: the result must match.
+    for language, style in (("de", "formal"), ("fr", "informal"), ("it", "short"), ("en", "formal")):
+        item = [d for d in dictations if d["language"] == language][1]
+        out.write(line(item, style, "-again"))
 PY
 
 if [ -n "${MURMELI_REWRITE_MODEL:-}" ]; then
@@ -36,10 +46,16 @@ fi
 python3 -I - "$work/input.jsonl" "$work/output.jsonl" <<'PY'
 import collections, json, statistics, sys
 inputs = {item["id"]: item for item in map(json.loads, open(sys.argv[1]))}
-outputs = [json.loads(line) for line in open(sys.argv[2]) if json.loads(line)["id"] != "warm-up"]
+everything = {out["id"]: out for out in map(json.loads, open(sys.argv[2]))}
+outputs = [out for key, out in everything.items() if key != "warm-up" and not key.endswith("-again")]
 failures = []
-if len(outputs) != len(inputs) - 1:
-    failures.append(f"{len(outputs)} results for {len(inputs) - 1} dictations")
+if len(everything) != len(inputs):
+    failures.append(f"{len(everything)} results for {len(inputs)} lines")
+for key, again in everything.items():
+    if key.endswith("-again"):
+        first = everything.get(key.removesuffix("-again"), {})
+        if (first.get("outcome"), first.get("result")) != (again["outcome"], again["result"]):
+            failures.append(f"{key}: a restored state gave another result than a fresh one")
 rewritten = collections.Counter()
 for out in outputs:
     item = inputs[out["id"]]

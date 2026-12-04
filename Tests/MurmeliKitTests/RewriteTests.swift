@@ -225,6 +225,27 @@ struct RewriteTests {
         #expect(RewriteFlow.Outcome.rewritten("b").text(original: "a") == "b")
     }
 
+    @Test("Cancelling the caller (screen lock) returns at once and cancels the model's work")
+    func cancelled() async {
+        let started = ContinuousClock.now
+        let workCancelled = Flag()
+        let task = Task {
+            await RewriteFlow.firstOf(limit: .seconds(10)) {
+                await withTaskCancellationHandler {
+                    try? await Task.sleep(for: .seconds(5))
+                } onCancel: { workCancelled.set() }
+                return "late"
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(50))
+        task.cancel()
+        let result = await task.value
+        #expect(result == nil)
+        #expect(ContinuousClock.now - started < .seconds(2))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(workCancelled.isSet)
+    }
+
     @Test("Time and length limits grow with the dictation and stay bounded")
     func limits() {
         #expect(RewriteFlow.timeLimit(words: 0) == .seconds(4))
@@ -261,7 +282,8 @@ struct ModelFileTests {
         let model = ModelFile.rewriting
         #expect(model.url.absoluteString.contains("/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/"))
         #expect(model.size == 2_740_937_888)
-        #expect(model.sha256.count == 64)
+        #expect(model.sha256.count == 64 && model.sha256.allSatisfy { $0.isHexDigit && !$0.isUppercase })
+        #expect(model.name == model.url.lastPathComponent)
     }
 
     @Test("A prompt splits before the dictation's turn")
@@ -306,4 +328,11 @@ struct RewriteDecisionTests {
         #expect(RewriteDecision.skip(pressedApp: mail, currentApp: mail, secureFieldFocused: false, language: nil)
                 == .unsupportedLanguage)
     }
+}
+
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isSet: Bool { lock.withLock { value } }
+    func set() { lock.withLock { value = true } }
 }

@@ -102,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// llama.cpp stops the process at exit while a model is loaded, so the rewriting model goes first (#38).
     func applicationWillTerminate(_ notification: Notification) {
-        rewriter?.unload()
+        rewriter?.unload(wait: true)
     }
 
     /// Window state AppKit saves for Murmeli is only read back with secure coding.

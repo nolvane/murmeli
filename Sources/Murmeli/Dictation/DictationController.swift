@@ -305,8 +305,9 @@ final class DictationController: ObservableObject {
         else { return }
         rewriteTarget = (bundleID, style)
         let spoken = settings.spokenLanguages.map(SpeechLanguages.baseCode)
-        let likely = SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage)
-            ?? languageUsage.usage.mostUsed(among: settings.spokenLanguages)
+        let likely = [SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage),
+                      languageUsage.usage.mostUsed(among: settings.spokenLanguages)]
+            .compactMap { $0 }.first { RewritePrompt.supports($0) }
             ?? spoken.first(where: RewritePrompt.supports)
         rewriting.rewriter.prepare(fixedPart: likely.flatMap { RewritePrompt.fixedPart(language: $0, style: style) })
     }
@@ -338,6 +339,11 @@ final class DictationController: ObservableObject {
         let outcome = await task.value
         cancelRewrite = nil
         let milliseconds = Date().timeIntervalSince(started) * 1000
+        // The rule was for the app at the key press: switched away meanwhile, the dictation goes as it was.
+        if case .rewritten = outcome, NSWorkspace.shared.frontmostApplication?.bundleIdentifier != target.bundleID {
+            Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherApp), privacy: .public) while rewriting")
+            return cleaned.text
+        }
         switch outcome {
         case .rewritten(let text):
             Log.engine.info(

@@ -379,14 +379,19 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   passed in the model test): a known gap. Dropped greeting names in short rewrites are sent back too, a
   false alarm that only costs the rewrite.
 - **Time limit**: 4 s plus 25 ms per word, at most 12 s, waiting for the model included; at most twice the
-  dictation's tokens plus 32. A stop flag (time limit, screen lock) is checked after every token and by
-  llama.cpp's abort callback, and the result never waits for the model to stop.
+  dictation's tokens plus 32. A stop flag (time limit, screen lock) is checked after every token and
+  between prompt chunks of 256 tokens (llama.cpp's abort callback only works on the CPU), and the result
+  never waits for the model to stop. While a dictation is rewritten the shortcuts wait, as during
+  transcription, at most for the time limit.
 - **When it runs**: the rule of the front app at the key press, only if the same app is in front after the
-  transcript, Accessibility tells no password field has the focus, and the language has examples
-  (`RewriteDecision`). Never in Murmeli or the password apps of D-27. Apps without a rule take the path
+  transcript and still after the rewrite, no password field has the focus, and the language has examples
+  (`RewriteDecision`). Without Accessibility nothing is rewritten; a focus an app doesn't report counts
+  as not secure, since macOS's own password fields (used by browsers too) always report themselves and
+  many apps report no focus at all. Never in Murmeli or the password apps of D-27. Apps without a rule take the path
   of before, with no model call.
 - **Memory**: about 3 GB while loaded; unloaded after 10 minutes without a rewrite, when turned off, and
-  before the app quits (llama.cpp stops the process at exit while a model is loaded). Settings warns on
+  before the app quits (llama.cpp stops the process at exit while a model is loaded; only quitting waits
+  for it). Settings warns on
   Macs with less than 16 GB.
 - **Privacy**: no dictated or rewritten text is logged (lengths, milliseconds and the reason only);
   llama.cpp's own log is off. Statistics count the dictated words, the history keeps what was pasted.
@@ -394,6 +399,8 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   with drifting colours, the style's name, and a band of colour sweeping over the transcript (shown only
   with live preview on). Still with Reduce Motion.
 - **Measured** with `scripts/test-rewriting.sh` (Local CI merge) on 2026-12-04 on this Mac: the model
-  test's 72 rewrites, 65 pasted rewritten and 7 sent back by the check, median 0.93 s, slowest 1.83 s.
+  test's 72 rewrites grouped by language and style as in use, 65 pasted rewritten and 7 sent back by the
+  check, median 0.69 s, slowest 1.60 s (0.93 s and 1.83 s when every rewrite computes the fixed part).
+  Four results computed afresh match those from a restored state.
   The script fails when a language gets fewer than 12 of 18 through or a sent-back result is not the
   dictation. Not yet measured on an M1 Pro.

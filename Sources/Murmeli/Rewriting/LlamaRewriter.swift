@@ -69,16 +69,18 @@ final class LlamaRewriter: @unchecked Sendable {
         }
     }
 
-    /// Frees the model now: when the feature is turned off, the model removed, or the app quits (llama.cpp
-    /// stops the process at exit while a model is loaded). Stops a rewrite under way first.
-    func unload() {
+    /// Frees the model: when the feature is turned off or the model removed, in the background; when the
+    /// app quits, waiting for it (llama.cpp stops the process at exit while a model is loaded), at most one
+    /// step of a rewrite under way, which is stopped first. A file being removed stays readable until then.
+    func unload(wait: Bool = false) {
         current.withLock { $0?.set() }
-        queue.sync {
+        let work = { [self] in
             unloadTimer?.cancel()
             unloadTimer = nil
             if engine != nil { Log.engine.info("Rewriting model unloaded") }
             engine = nil
         }
+        if wait { queue.sync(execute: work) } else { queue.async(execute: work) }
     }
 
     private func loadIfNeeded() throws -> LlamaEngine {
