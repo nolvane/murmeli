@@ -19,6 +19,9 @@ final class DictationController: ObservableObject {
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var lastTranscript: String?
+    /// Steps of a dictation for the end-to-end test (#45): recording, transcribed, paste outcome. Unset in
+    /// normal use; never the dictated text.
+    var onStep: ((String) -> Void)?
 
     private let settings: AppSettings
     private let engine: TranscriptionEngine
@@ -29,8 +32,10 @@ final class DictationController: ObservableObject {
     private let stats: StatsStore
     private let history: HistoryStore
     private let languageUsage: LanguageUsageStore
-    private let recorder = AudioRecorder()
+    private let recorder: AudioCapturing
     private let inserter = TextInserter()
+    /// Off only in a test session (#45), which records from a clip instead of a microphone.
+    private let checksMicrophone: Bool
 
     private var recordingStarted = Date.distantPast
     /// How long the microphone took to start for the current dictation, `nil` while it is starting.
@@ -53,7 +58,10 @@ final class DictationController: ObservableObject {
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
-         history: HistoryStore, languageUsage: LanguageUsageStore) {
+         history: HistoryStore, languageUsage: LanguageUsageStore, recorder: AudioCapturing = AudioRecorder(),
+         checksMicrophone: Bool = true) {
+        self.recorder = recorder
+        self.checksMicrophone = checksMicrophone
         self.settings = settings
         self.engine = engine
         self.dictionaryStore = dictionaryStore
@@ -142,28 +150,30 @@ final class DictationController: ObservableObject {
             return
         }
 
-        switch permissions.microphone {
-        case .authorized:
-            break
-        case .notDetermined:
-            Task { await permissions.requestMicrophone() }
-            overlay.showMessage(String(localized: "Allow microphone access, then try again"), symbol: "mic")
-            return
-        default:
-            overlay.showMessage(String(localized: "Microphone access is off. Turn it on in System Settings"), symbol: "mic.slash")
-            permissions.openMicrophoneSettings()
-            return
-        }
-
         // Before the pill and the start sound: with nothing that can record, say so on every press (D-26, #33).
-        let deviceUID: String?
-        switch AudioDevices.inputChoice(preferredUID: settings.microphoneUID) {
-        case .preferred(let uid): deviceUID = uid
-        case .systemDefault: deviceUID = nil
-        case .none:
-            overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
-            if settings.playSounds { Sounds.playError() }
-            return
+        var deviceUID: String?
+        if checksMicrophone {
+            switch permissions.microphone {
+            case .authorized:
+                break
+            case .notDetermined:
+                Task { await permissions.requestMicrophone() }
+                overlay.showMessage(String(localized: "Allow microphone access, then try again"), symbol: "mic")
+                return
+            default:
+                overlay.showMessage(String(localized: "Microphone access is off. Turn it on in System Settings"), symbol: "mic.slash")
+                permissions.openMicrophoneSettings()
+                return
+            }
+
+            switch AudioDevices.inputChoice(preferredUID: settings.microphoneUID) {
+            case .preferred(let uid): deviceUID = uid
+            case .systemDefault: deviceUID = nil
+            case .none:
+                overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
+                if settings.playSounds { Sounds.playError() }
+                return
+            }
         }
 
         dictionaryStore.reload()
@@ -207,6 +217,7 @@ final class DictationController: ObservableObject {
         }
         let delay = Date().timeIntervalSince(pressed)
         microphoneDelay = delay
+        onStep?("recording started")
         Log.audio.notice("Microphone started \(delay * 1000, format: .fixed(precision: 0)) ms after the key press")
         startPreview()
     }
@@ -266,6 +277,7 @@ final class DictationController: ObservableObject {
                 let text = clean(raw, learnLanguage: true)
                 Log.engine.info(
                     "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+                onStep?("transcribed \(text.split(separator: " ").count) words")
                 deliver(text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
@@ -355,10 +367,13 @@ final class DictationController: ObservableObject {
         switch inserter.insert(text, smartSpacing: settings.smartSpacing, capitalize: settings.capitalizeSentenceStart,
                                 restoreClipboard: settings.restoreClipboard) {
         case .pasted:
+            onStep?("pasted")
             overlay.showDone()
         case .pastedAndKept:
+            onStep?("pasted without a text field")
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste"), symbol: "doc.on.clipboard", duration: 2.5)
         case .copiedOnly:
+            onStep?("copied only: no Accessibility")
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste (allow Accessibility to paste automatically)"),
                                 symbol: "doc.on.clipboard", duration: 4)
         }

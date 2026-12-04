@@ -4,13 +4,13 @@ import Combine
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let settings = AppSettings()
+    private let settings: AppSettings
     private let engine = TranscriptionEngine()
     private let permissions = Permissions()
     private let hotkeys = HotkeyManager()
     private let overlay = OverlayController()
-    private let stats = StatsStore()
-    private let languageUsage = LanguageUsageStore()
+    private let stats: StatsStore
+    private let languageUsage: LanguageUsageStore
     private let updater = Updater()
     private var dictionaryStore: DictionaryStore!
     private var dictation: DictationController!
@@ -19,14 +19,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController!
     private var historyWindow: HostingWindowController<HistoryView>!
     private var cancellables: Set<AnyCancellable> = []
+    #if MURMELI_TEST_HOOKS
+    private let testSession = TestSession.from(CommandLine.arguments)
+    #endif
+
+    override init() {
+        var defaults = UserDefaults.standard
+        #if MURMELI_TEST_HOOKS
+        if TestSession.from(CommandLine.arguments) != nil { defaults = ThrowawayDefaults.make(prefix: "murmeli.test") }
+        #endif
+        settings = AppSettings(defaults: defaults)
+        stats = StatsStore(defaults: defaults)
+        languageUsage = LanguageUsageStore(defaults: defaults)
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if MURMELI_TEST_HOOKS
+        if let testSession {
+            startTestSession(testSession)
+            return
+        }
+        #endif
         dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
         history = HistoryStore(retention: settings.historyRetention)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
             languageUsage: languageUsage)
+        finishLaunching()
+    }
+
+    /// Everything after the stores and the dictation flow exist, shared with a test session.
+    private func finishLaunching(showSettings: Bool = true) {
         settingsWindow = SettingsWindowController { [unowned self] pane in
             switch pane {
             case .general:
@@ -88,11 +113,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Task { await engine.prepare() }
 
-        if settings.isFirstLaunch || !permissions.allGranted {
+        if showSettings, settings.isFirstLaunch || !permissions.allGranted {
             settingsWindow.show(.general)
         }
         Log.app.info("\(AppInfo.name, privacy: .public) \(AppInfo.version, privacy: .public) started")
     }
+
+    #if MURMELI_TEST_HOOKS
+    /// A test session (#45): throwaway data, fixed test shortcuts, the clip instead of the microphone, no
+    /// Settings window, and each step in the session's log.
+    private func startTestSession(_ session: TestSession) {
+        session.log("started \(TestSession.marker)")
+        session.log(AXIsProcessTrusted() ? "accessibility trusted" : "accessibility missing")
+        settings.spokenLanguages = ["en"]
+        settings.playSounds = false
+        settings.historyRetention = .week
+        settings.pushToTalk = TestSession.pushToTalk
+        settings.toggle = TestSession.toggle
+        dictionaryStore = DictionaryStore(fileURL: session.dictionaryURL)
+        history = HistoryStore(retention: .week, directory: nil)
+        dictation = DictationController(
+            settings: settings, engine: engine, dictionaryStore: dictionaryStore,
+            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
+            languageUsage: languageUsage, recorder: FileAudioSource(clipURL: session.clipURL), checksMicrophone: false)
+        dictation.onStep = { step in session.log(step) }
+        finishLaunching(showSettings: false)
+        session.log(hotkeys.unavailable.isEmpty ? "shortcuts registered" : "shortcut unavailable")
+        engine.$state
+            .first { $0 == .ready || { if case .failed = $0 { return true } else { return false } }($0) }
+            .sink { state in session.log(state == .ready ? "model ready" : "model failed") }
+            .store(in: &cancellables)
+    }
+    #endif
 
     /// Window state AppKit saves for Murmeli is only read back with secure coding.
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {

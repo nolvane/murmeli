@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# End-to-end test of the dictation flow (#45, D-28): starts the test build (TEST_HOOKS=1
+# scripts/build-app.sh), dictates a spoken English clip through the push-to-talk and the hands-free
+# shortcut, and checks that the words land in a text field of another app and the clipboard comes back.
+# No microphone, no key pressed by a person; throwaway settings, history and dictionary. The owner's
+# settings, history and clipboard are checked to be unchanged afterwards.
+#
+# One-time setup (docs/releasing.md): Accessibility for "Murmeli Test" (build/test/Murmeli.app) and for the
+# app that runs the checks (it sends the keys). Needs an unlocked screen for about a minute.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+TEST_APP="build/test/Murmeli.app"
+MODEL="$HOME/Library/Application Support/Murmeli/Models/parakeet-ultra"
+OWNER_DOMAIN="io.github.nolvane.murmeli"
+OWNER_HISTORY="$HOME/Library/Application Support/Murmeli/History"
+
+step="preconditions"
+fail() {
+  echo "FAIL dictation test, step \"$step\": $1" >&2
+  exit 1
+}
+
+[ -d "$TEST_APP" ] || fail "missing $TEST_APP: run TEST_HOOKS=1 scripts/build-app.sh first"
+if codesign -dv "$TEST_APP" 2>&1 | grep -q "Signature=adhoc"; then
+  fail "the test build is signed ad hoc, so macOS forgets its Accessibility access: rebuild it with a signing identity"
+fi
+[ -d "$MODEL" ] || fail "the speech model is not on this Mac: start Murmeli once and let it download the model"
+
+session="$(mktemp -d)"
+saved_clipboard=0
+app_pid=""
+target_pid=""
+# Passed or failed: the test processes quit, the owner's clipboard comes back, the session folder goes.
+cleanup() {
+  [ -n "$target_pid" ] && kill "$target_pid" 2>/dev/null || true
+  [ -n "$app_pid" ] && kill "$app_pid" 2>/dev/null || true
+  pkill -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" 2>/dev/null || true
+  [ "$saved_clipboard" = 1 ] && "$helper" clipboard-restore "$session/clipboard" 2>/dev/null || true
+  rm -rf "$session"
+}
+trap cleanup EXIT
+helper="$session/helper"
+target="$session/target"
+swiftc -O scripts/test-dictation-helper.swift -o "$helper" 2>/dev/null || fail "the key helper does not compile"
+"$helper" preflight || fail "see above"
+"$helper" shortcuts || fail "see above"
+swiftc -O scripts/dictation-target.swift -o "$target" 2>/dev/null || fail "the text field window does not compile"
+
+# The owner's data before: the settings that matter (read only), and the history's checksum.
+owner_state() {
+  local key
+  for key in shortcut.pushToTalk shortcut.toggle spokenLanguages historyRetention dictionaryFolder stats languageUsage; do
+    printf '%s ' "$key"
+    defaults read "$OWNER_DOMAIN" "$key" 2>/dev/null | shasum -a 256 || true
+  done
+  if [ -d "$OWNER_HISTORY" ]; then find "$OWNER_HISTORY" -type f -exec shasum -a 256 {} + | sort; fi
+}
+before="$(owner_state)"
+
+"$helper" clipboard-save "$session/clipboard"
+saved_clipboard=1
+
+# The clip: Daniel (English, UK), picked by name and locale.
+# shellcheck source=scripts/voices.sh
+source scripts/voices.sh
+DANIEL="$(voice Daniel en_GB)"
+say -v "$DANIEL" -o "$session/clip.aiff" "Please send the quarterly report to the whole team by Friday."
+clip_seconds="$(afinfo "$session/clip.aiff" | awk '/estimated duration/ { print $3 }')"
+expected=(quarterly report team friday)
+
+# Number of steps.log lines starting with $1.
+steps() { grep -c "^$1" "$session/steps.log" 2>/dev/null || true; }
+
+# Waits until steps.log has more than $3 (default 0) lines starting with $1, at most $2 seconds.
+wait_step() {
+  local deadline=$((SECONDS + $2))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    [ "$(steps "$1")" -gt "${3:-0}" ] && return 0
+    sleep 0.2
+  done
+  return 1
+}
+
+step="app start"
+open -n "$TEST_APP" --args --test-session "$session"
+wait_step "started" 20 || fail "the test build did not start within 20 s"
+app_pid="$(pgrep -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" | head -1 || true)"
+if grep -q "^accessibility missing" "$session/steps.log"; then
+  fail "Murmeli Test has no Accessibility access: allow it once in System Settings → Privacy & Security → Accessibility"
+fi
+grep -q "^shortcut unavailable" "$session/steps.log" && fail "another app owns the test shortcut Control-Option-Shift-F19"
+
+step="model ready"
+wait_step "model ready" 240 || fail "the speech model was not ready within 240 s (the first start of a new test build prepares it for the Neural Engine)"
+
+step="text field"
+"$target" "$session/field.txt" 120 &
+target_pid=$!
+sleep 1.5
+
+# Runs one dictation with $1 (hold or toggle) and checks the text field and the clipboard.
+dictate() {
+  local how=$1 recordings transcriptions pastes hold_pid=""
+  local speak
+  speak="$(echo "$clip_seconds + 0.8" | bc)"
+  recordings="$(steps "recording started")"
+  transcriptions="$(steps "transcribed")"
+  pastes="$(steps "pasted\|copied only")"
+  "$helper" clipboard-mark "murmeli-test-marker"
+  step="$how: shortcut"
+  if [ "$how" = hold ]; then
+    "$helper" hold "$speak" &
+    hold_pid=$!
+  else
+    "$helper" toggle
+  fi
+  wait_step "recording started" 5 "$recordings" || fail "the shortcut did not start a recording within 5 s"
+  if [ "$how" = hold ]; then
+    wait "$hold_pid"
+  else
+    sleep "$speak"
+    "$helper" toggle
+  fi
+  step="$how: transcription"
+  wait_step "transcribed" 15 "$transcriptions" || fail "no transcription within 15 s after the release"
+  step="$how: paste"
+  wait_step "pasted\|copied only" 5 "$pastes" || fail "nothing was pasted within 5 s"
+  case "$(tail -1 "$session/steps.log")" in
+    "copied only"*) fail "the text was only copied: Murmeli Test has no Accessibility access" ;;
+    "pasted without a text field") fail "the paste found no text field" ;;
+  esac
+  step="$how: text in the field"
+  sleep 0.5
+  local text
+  text="$(tr '[:upper:]' '[:lower:]' <"$session/field.txt")"
+  for word in "${expected[@]}"; do
+    [[ "$text" == *"$word"* ]] || fail "missing '$word' in the text field: $(cat "$session/field.txt")"
+  done
+  step="$how: clipboard"
+  "$helper" clipboard-wait "murmeli-test-marker" 3 || fail "see above"
+  echo "ok   $how: $(cat "$session/field.txt")"
+  rm -f "$session/field.txt"
+  sleep 0.6
+}
+
+dictate hold
+dictate toggle
+
+step="owner's data"
+[ "$(owner_state)" = "$before" ] || fail "the owner's settings or history changed during the test"
+echo "All dictation checks passed"

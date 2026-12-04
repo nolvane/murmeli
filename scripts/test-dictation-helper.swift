@@ -1,0 +1,138 @@
+// Helper of scripts/test-dictation.sh (#45, D-28): posts the test shortcuts, keeps the clipboard, checks
+// what the test needs. Compiled once with swiftc by the harness, so compiling never disturbs a hold.
+//
+//   preflight                  fails with what to fix if the screen is locked or keys cannot be posted
+//   shortcuts                  fails if the installed Murmeli uses a test shortcut (reads its settings only)
+//   hold <seconds>             holds right Control (push-to-talk) for that long
+//   toggle                     presses Control-Option-Shift-F19 (hands-free) once
+//   clipboard-save <folder>    saves every item of the clipboard
+//   clipboard-restore <folder> puts the saved items back
+//   clipboard-mark <text>      puts a marker text on the clipboard
+//   clipboard-wait <text> <s>  waits until the clipboard holds that text again (the restore after a paste)
+import AppKit
+import CoreGraphics
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+
+/// The test shortcuts of `TestSession`: right Control, and Control-Option-Shift-F19.
+let rightControlKeyCode: CGKeyCode = 62
+let rightControlDeviceBit: UInt64 = 0x2000
+let f19KeyCode: CGKeyCode = 80
+
+func post(_ event: CGEvent?) {
+    event?.post(tap: .cghidEventTap)
+}
+
+func flagsChanged(down: Bool) -> CGEvent? {
+    let event = CGEvent(keyboardEventSource: nil, virtualKey: rightControlKeyCode, keyDown: down)
+    event?.type = .flagsChanged
+    event?.flags = down ? CGEventFlags(rawValue: CGEventFlags.maskControl.rawValue | rightControlDeviceBit) : []
+    return event
+}
+
+func installedShortcuts() -> [String: Any] {
+    guard let domain = UserDefaults(suiteName: "io.github.nolvane.murmeli") else { return [:] }
+    var result: [String: Any] = [:]
+    for key in ["shortcut.pushToTalk", "shortcut.toggle"] {
+        guard let data = domain.data(forKey: key), !data.isEmpty,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+        result[key] = object
+    }
+    return result
+}
+
+switch arguments.first {
+case "preflight":
+    let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+    if session?["CGSSessionScreenIsLocked"] as? Bool == true {
+        fail("The screen is locked. Unlock the Mac and run the test again; it types into a window.")
+    }
+    if !CGPreflightPostEventAccess() {
+        fail("This app may not send keystrokes. Allow it once in System Settings → Privacy & Security → "
+            + "Accessibility for the app that runs the checks (Terminal or Claude), then run the test again.")
+    }
+
+case "shortcuts":
+    let modifiers = (1 << 17) | (1 << 18) | (1 << 19)
+    for (key, value) in installedShortcuts() {
+        guard let shortcut = value as? [String: Any], let keyCode = shortcut["keyCode"] as? Int else { continue }
+        let kind = shortcut["kind"] as? String
+        let flags = shortcut["modifiers"] as? Int ?? 0
+        if (kind == "modifierKey" && keyCode == Int(rightControlKeyCode))
+            || (kind == "keyCombo" && keyCode == Int(f19KeyCode) && flags == modifiers) {
+            fail("The installed Murmeli uses a test shortcut (\(key)): it would dictate too. Change it in its settings.")
+        }
+    }
+
+case "hold":
+    guard arguments.count > 1, let seconds = Double(arguments[1]) else { fail("usage: hold <seconds>") }
+    post(flagsChanged(down: true))
+    Thread.sleep(forTimeInterval: seconds)
+    post(flagsChanged(down: false))
+
+case "toggle":
+    let flags = CGEventFlags([.maskControl, .maskAlternate, .maskShift])
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: f19KeyCode, keyDown: down)
+        event?.flags = flags
+        post(event)
+        Thread.sleep(forTimeInterval: 0.05)
+    }
+
+case "clipboard-save":
+    guard arguments.count > 1 else { fail("usage: clipboard-save <folder>") }
+    let folder = URL(fileURLWithPath: arguments[1], isDirectory: true)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    var items: [[String: String]] = []
+    for (index, item) in (NSPasteboard.general.pasteboardItems ?? []).enumerated() {
+        var types: [String: String] = [:]
+        for (typeIndex, type) in item.types.enumerated() {
+            guard let data = item.data(forType: type) else { continue }
+            let name = "item\(index)-\(typeIndex).data"
+            try? data.write(to: folder.appendingPathComponent(name))
+            types[type.rawValue] = name
+        }
+        items.append(types)
+    }
+    let index = try? JSONSerialization.data(withJSONObject: items)
+    try? index?.write(to: folder.appendingPathComponent("clipboard.json"))
+
+case "clipboard-restore":
+    guard arguments.count > 1 else { fail("usage: clipboard-restore <folder>") }
+    let folder = URL(fileURLWithPath: arguments[1], isDirectory: true)
+    guard let data = try? Data(contentsOf: folder.appendingPathComponent("clipboard.json")),
+          let items = try? JSONSerialization.jsonObject(with: data) as? [[String: String]] else { exit(0) }
+    let restored = items.map { types -> NSPasteboardItem in
+        let item = NSPasteboardItem()
+        for (type, name) in types {
+            if let data = try? Data(contentsOf: folder.appendingPathComponent(name)) {
+                item.setData(data, forType: NSPasteboard.PasteboardType(type))
+            }
+        }
+        return item
+    }
+    NSPasteboard.general.clearContents()
+    if !restored.isEmpty { NSPasteboard.general.writeObjects(restored) }
+
+case "clipboard-mark":
+    guard arguments.count > 1 else { fail("usage: clipboard-mark <text>") }
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(arguments[1], forType: .string)
+
+case "clipboard-wait":
+    guard arguments.count > 2, let seconds = Double(arguments[2]) else { fail("usage: clipboard-wait <text> <seconds>") }
+    let deadline = Date().addingTimeInterval(seconds)
+    while Date() < deadline {
+        if NSPasteboard.general.string(forType: .string) == arguments[1] { exit(0) }
+        Thread.sleep(forTimeInterval: 0.1)
+    }
+    fail("The clipboard was not put back after the paste within \(Int(seconds)) s.")
+
+default:
+    fail("usage: test-dictation-helper preflight|shortcuts|hold|toggle|clipboard-save|clipboard-restore|clipboard-mark|clipboard-wait")
+}

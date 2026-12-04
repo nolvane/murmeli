@@ -8,14 +8,29 @@
 # RELEASE=1 builds what scripts/make-release.sh ships: signed with a Developer ID with a secure
 # timestamp, and carrying the public key of packaging/sparkle-public-key.txt, so it can update itself.
 # Other builds have no key and never check for updates.
+#
+# TEST_HOOKS=1 builds the test build of the end-to-end dictation test (#45, D-28) into build/test/: compiled
+# with MURMELI_TEST_HOOKS in its own scratch path, bundle identifier io.github.nolvane.murmeli.test and the
+# name "Murmeli Test", so its permissions and settings never touch an installed copy. It needs a stable
+# signature (Apple Development or Developer ID); ad hoc would lose the Accessibility grant on every rebuild.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 APP_NAME="Murmeli"
 BUILD_DIR="build"
-APP="$BUILD_DIR/$APP_NAME.app"
 CONFIGURATION="${CONFIGURATION:-release}"
 RELEASE="${RELEASE:-0}"
+TEST_HOOKS="${TEST_HOOKS:-0}"
+swift_flags=()
+if [ "$TEST_HOOKS" = 1 ]; then
+  if [ "$RELEASE" = 1 ]; then
+    echo "TEST_HOOKS=1 and RELEASE=1 together: a release never contains the test hooks." >&2
+    exit 1
+  fi
+  BUILD_DIR="build/test"
+  swift_flags=(--scratch-path .build/test-hooks -Xswiftc -DMURMELI_TEST_HOOKS)
+fi
+APP="$BUILD_DIR/$APP_NAME.app"
 
 # shellcheck source=scripts/signing.sh
 source scripts/signing.sh
@@ -27,6 +42,14 @@ elif [ -n "${SIGN_IDENTITY:-}" ]; then
   resolve_identity "$SIGN_IDENTITY"
 else
   resolve_identity "Apple Development:" 2>/dev/null || true
+  if [ "$TEST_HOOKS" = 1 ] && [ -z "$identity_hash" ]; then
+    resolve_identity "Developer ID Application:" 2>/dev/null || true
+  fi
+fi
+if [ "$TEST_HOOKS" = 1 ] && [ -z "$identity_hash" ]; then
+  echo "The test build needs a stable signature: an Apple Development or Developer ID identity in the keychain," >&2
+  echo "or SIGN_IDENTITY. Signed ad hoc, macOS would forget its Accessibility access after every rebuild." >&2
+  exit 1
 fi
 if [ "$RELEASE" = 1 ]; then
   case "$identity_name" in
@@ -40,8 +63,8 @@ if [ "$RELEASE" = 1 ]; then
 fi
 
 echo "==> Compiling ($CONFIGURATION)"
-swift build -c "$CONFIGURATION" --arch arm64 --product "$APP_NAME"
-BIN_DIR="$(swift build -c "$CONFIGURATION" --arch arm64 --show-bin-path)"
+swift build -c "$CONFIGURATION" --arch arm64 --product "$APP_NAME" ${swift_flags[@]+"${swift_flags[@]}"}
+BIN_DIR="$(swift build -c "$CONFIGURATION" --arch arm64 --show-bin-path ${swift_flags[@]+"${swift_flags[@]}"})"
 
 echo "==> Assembling $APP"
 rm -rf "$APP"
@@ -61,6 +84,12 @@ SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 ditto "$BIN_DIR/Sparkle.framework" "$SPARKLE"
 rm -rf "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/XPCServices"
 
+if [ "$TEST_HOOKS" = 1 ]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.nolvane.murmeli.test" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleName Murmeli Test" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$APP/Contents/Info.plist" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Murmeli Test" "$APP/Contents/Info.plist"
+fi
 if [ -n "${VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 fi

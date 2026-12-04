@@ -14,10 +14,21 @@ enum RecorderError: LocalizedError {
     }
 }
 
+/// What the dictation flow records from: the microphone, or a clip in a test build (#45).
+protocol AudioCapturing: AnyObject {
+    var onLevel: ((Float) -> Void)? { get set }
+    var onInterrupted: (() -> Void)? { get set }
+    var isRecording: Bool { get }
+    var sampleCount: Int { get }
+    func start(deviceUID: String?) throws
+    @discardableResult func stop() -> [Float]
+    func snapshot() -> [Float]
+}
+
 /// Captures the microphone and keeps it as 16 kHz mono Float32, the format the speech model expects.
 ///
 /// The engine runs only while recording, so the microphone indicator is only on while you dictate.
-final class AudioRecorder: @unchecked Sendable {
+final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     static let sampleRate: Double = 16_000
 
     /// Normalised input level 0...1, delivered on the main queue about 45 times a second.
