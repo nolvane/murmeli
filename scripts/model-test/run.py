@@ -12,6 +12,7 @@ echo the prompts) stay in <out>; only the report is meant for the repository.
 import argparse
 import datetime
 import json
+import math
 import os
 import platform
 import re
@@ -102,12 +103,16 @@ class Server:
         self.flags = command[3:]
         started = time.monotonic()
         self.process = subprocess.Popen(command, stdout=self.log, stderr=subprocess.STDOUT)
-        while not healthy(self.port):
-            if self.process.poll() is not None:
-                raise RuntimeError(f"llama-server ended while loading, see {log_path}")
-            if time.monotonic() - started > 300:
-                raise RuntimeError("llama-server did not load the model within 300 s")
-            time.sleep(0.05)
+        try:
+            while not healthy(self.port):
+                if self.process.poll() is not None:
+                    raise RuntimeError(f"llama-server ended while loading, see {log_path}")
+                if time.monotonic() - started > 300:
+                    raise RuntimeError("llama-server did not load the model within 300 s")
+                time.sleep(0.05)
+        except BaseException:
+            self.kill()
+            raise
         self.load_seconds = time.monotonic() - started
         self.rss_peak_mb = 0
         self.polling = True
@@ -125,12 +130,24 @@ class Server:
                 self.rss_peak_mb = max(self.rss_peak_mb, int(out) // 1024)
             time.sleep(0.2)
 
+    def kill(self):
+        pid = self.server_pid()
+        if pid:
+            os.kill(int(pid), signal.SIGKILL)
+        self.process.kill()
+        self.process.wait()
+        self.log.close()
+
     def stop(self):
         self.polling = False
         pid = self.server_pid()
         if pid:
             os.kill(int(pid), signal.SIGINT)
-        self.process.wait(timeout=60)
+        try:
+            self.process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            self.kill()
+            raise
         self.log.close()
         text = open(self.log.name).read()
         footprint = re.search(r"(\d+)\s+peak memory footprint", text)
@@ -191,7 +208,7 @@ def checks(dictation, output, language):
     missing = [k for k in dictation["keep"] if k.lower() not in text.lower()]
     if missing:
         found.append("missing " + ", ".join(missing))
-    if PREAMBLE.match(text) or text[:1] in "\"«„“'" or "**" in text or text.startswith("#"):
+    if PREAMBLE.match(text) or (text[:1] and text[0] in "\"«„“'") or "**" in text or text.startswith("#"):
         found.append("wrapped")
     if dictation["kind"] == "question" and "?" not in text:
         found.append("question lost")
@@ -217,6 +234,23 @@ def run_model(path, data, out_dir, language_binary, prompt):
             print(f"   {dictation['id']}", flush=True)
     finally:
         memory = server.stop()
+    result = {
+        "model": name,
+        "prompt": prompt,
+        "system_prompt": PROMPTS[prompt],
+        "file_gb": round(os.path.getsize(path) / 1e9, 2),
+        "flags": server.flags,
+        "load_s": round(server.load_seconds, 2),
+        "memory": memory,
+        "rows": rows,
+    }
+    evaluate(result, data, language_binary)
+    return result
+
+
+def evaluate(result, data, language_binary):
+    """Medians, checks and the timing summary; also used to rebuild a report from saved results."""
+    rows = result["rows"]
     by_id = {d["id"]: d for d in data["dictations"]}
     detected = languages([r["runs"][0]["text"] for r in rows], language_binary)
     for row, language in zip(rows, detected):
@@ -227,18 +261,13 @@ def run_model(path, data, out_dir, language_binary, prompt):
         row["prompt_ms"] = statistics.median(r["prompt_ms"] or 0 for r in row["runs"])
         row["language"] = language
         row["checks"] = checks(by_id[row["id"]], row["runs"][0], language)
-    walls = [r["wall_s"] for r in rows]
-    return {
-        "model": name,
-        "prompt": prompt,
-        "system_prompt": PROMPTS[prompt],
-        "file_gb": round(os.path.getsize(path) / 1e9, 2),
-        "flags": server.flags,
-        "load_s": round(server.load_seconds, 2),
-        "memory": memory,
-        "rewrite_s": {"median": round(statistics.median(walls), 2), "p90": round(sorted(walls)[int(0.9 * len(walls)) - 1], 2),
-                      "max": round(max(walls), 2)},
-        "rows": rows,
+    # Over every call, not over the per-rewrite medians, so the maximum is the slowest single rewrite.
+    walls = sorted(run["wall_s"] for row in rows for run in row["runs"])
+    result["rewrite_s"] = {
+        "calls": len(walls),
+        "median": round(statistics.median(walls), 2),
+        "p90": round(walls[math.ceil(0.9 * len(walls)) - 1], 2),
+        "max": round(walls[-1], 2),
     }
 
 
@@ -248,8 +277,13 @@ def report(info, results, data):
         "",
         f"Machine: {info['machine']['chip']}, {info['machine']['memory_gb']} GB, macOS "
         f"{info['machine']['macos']}; {info['machine']['llama_cpp']}. Context {CONTEXT}, all layers on the GPU, "
-        f"temperature 0, seed {SEED}, prompt cache off, thinking off, {REPEATS} runs per rewrite (median). "
+        f"temperature 0, seed {SEED}, prompt cache off, thinking off, {REPEATS} runs per rewrite. "
+        f"{info['input_languages']} "
         f"Prompt `{results[0]['prompt']}`: {results[0]['system_prompt']}",
+        "",
+        "Rewrite times are over every call (median, 90th percentile, slowest). Peak resident counts the model "
+        "file mapped into memory, which macOS can drop and reload under pressure; peak footprint is what "
+        "macOS counts against the process besides it.",
         "",
         "| Model | Download | Load | Rewrite median | p90 | Max | Peak resident (model included) | Peak footprint | Outputs with a flag |",
         "|---|---|---|---|---|---|---|---|---|",
@@ -274,8 +308,9 @@ def report(info, results, data):
         "",
         "Automatic checks: empty, thinking text, ß in German, language (NLLanguageRecognizer), longer than 1.5 times "
         "the input, a name, number or date of the input missing, quotes, Markdown or a preamble, a question no longer a "
-        "question, a request possibly carried out, cut off. Whether the meaning is kept and the style fits is judged "
-        "by reading the outputs below.",
+        "question, a request possibly carried out (only when twice as long), cut off. They miss short answers and "
+        "requests carried out in a few words, and flag harmless differences (12 800 for 12'800); whether the "
+        "meaning is kept and the style fits is judged by reading the outputs below.",
         "",
         "## Outputs",
     ]
@@ -298,6 +333,8 @@ def main():
     parser.add_argument("--models", required=True, help="folder with the .gguf files")
     parser.add_argument("--out", required=True, help="results folder (outside the repository)")
     parser.add_argument("--only", nargs="*", help="model file names without .gguf")
+    parser.add_argument("--rereport", action="store_true",
+                        help="rebuild checks and report from the saved results of --prompt, without running models")
     parser.add_argument("--prompt", choices=sorted(PROMPTS), default="language",
                         help="generic: the languages listed; language: the dictation's language named (default)")
     args = parser.parse_args()
@@ -310,6 +347,26 @@ def main():
 
     language_binary = os.path.join(out_dir, "language")
     subprocess.run(["swiftc", "-O", "-o", language_binary, os.path.join(HERE, "language.swift")], check=True)
+
+    # The language prompt names the dictation's language; Murmeli would take it from the recognizer.
+    inputs = languages([d["text"] for d in data["dictations"]], language_binary)
+    wrong = [d["id"] for d, language in zip(data["dictations"], inputs) if language != d["language"]]
+    info["input_languages"] = (
+        f"NLLanguageRecognizer recognized the language of all {len(inputs)} inputs." if not wrong
+        else f"NLLanguageRecognizer got the language of these inputs wrong: {', '.join(wrong)}."
+    )
+
+    if args.rereport:
+        results = []
+        for name in sorted(f for f in os.listdir(out_dir) if f.endswith(".json")):
+            result = json.load(open(os.path.join(out_dir, name)))
+            evaluate(result, data, language_binary)
+            json.dump(result, open(os.path.join(out_dir, name), "w"), indent=2, ensure_ascii=False)
+            results.append(result)
+        info["machine"] = results[0]["machine"]
+        open(os.path.join(out_dir, "report.md"), "w").write(report(info, results, data))
+        print(os.path.join(out_dir, "report.md"))
+        return
 
     paths = sorted(os.path.join(args.models, f) for f in os.listdir(args.models) if f.endswith(".gguf"))
     if args.only:

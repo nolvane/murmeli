@@ -4,26 +4,29 @@ Three open models at 4-bit, run locally with llama.cpp on 24 invented dictations
 French, Italian, English) in three styles (formal, informal, short): 72 rewrites per model, each 3 times.
 Script and texts: `scripts/model-test/`; decision: D-29 in `docs/decisions.md`.
 
-**Measured on an Apple M6 with 32 GB, not on the M1 Pro the issue names.** The M1 Pro has less memory
-bandwidth, so rewrites there will be slower by a factor nobody measured yet; rerun the script there before
-phase 2 sets a timeout:
+**Measured on a recent Apple Silicon Mac with 32 GB, not on an M1 Pro as the issue asks.** The M1 Pro has
+less memory bandwidth, so rewrites there will be slower by a factor nobody measured yet; rerun the script
+there before phase 2 sets a timeout:
 
     brew install llama.cpp
     python3 -I scripts/model-test/run.py --models <folder with the three .gguf files> --out <results folder>
 
 ## Summary
 
-| Model | Licence | Download | Load | Rewrite (median / max) | Memory in use (model included) | Serious errors when read |
+| Model | Licence | Download | Load | Rewrite (median / slowest) | Memory (model included) | Serious errors when read |
 |---|---|---|---|---|---|---|
 | [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B) Q4_K_M | Apache 2.0 | 1.28 GB | 0.6 s | 0.42 s / 0.63 s | 1.5 GB | about 13 of 72 |
-| [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B) Q4_K_M | Apache 2.0 | 2.74 GB | 1.1 s | 0.81 s / 1.57 s | 3.0 GB | about 5 of 72 |
-| [Ministral 3 3B](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512) Q4_K_M | Apache 2.0 | 2.15 GB | 0.5 s (6 s cold) | 0.79 s / 5.5 s | 2.6 GB | most outputs |
+| [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B) Q4_K_M | Apache 2.0 | 2.74 GB | 1.1 s | 0.81 s / 1.61 s | 3.0 GB | about 5 of 72 |
+| [Ministral 3 3B](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512) Q4_K_M | Apache 2.0 | 2.15 GB | 0.5 s | 0.79 s / 5.55 s | 2.6 GB | about 30 of 72 |
 
-Load times are with the file already in the disk cache; the first load after a download took up to 6.5 s.
-"Serious errors" are my reading of every output with the language named in the prompt: a fact changed or
-invented, a question answered, a request carried out or translated, or the text no longer saying what was
-dictated. The automatic flags below also count harmless differences (12 800 instead of 12'800, "twelve"
-instead of 12), so they are a pointer, not the verdict.
+Times are over every call with the language named in the prompt. Load times are with the file in the disk
+cache; a first load after the download took 6.0 s (Ministral, first run) and 6.5 s (Qwen3.5 2B in the
+Swift test below). Memory counts the model file mapped into memory (macOS can drop and reload those pages
+under pressure); without it each process used 250 to 540 MB.
+"Serious errors" are my reading of every output: a fact changed or invented, a question answered, a request
+carried out or translated, or the text no longer saying what was dictated. The automatic flags further down
+miss short answers and requests carried out in a few words, and count harmless differences (12 800 instead
+of 12'800, "twelve" instead of 12), so they are a pointer, not the verdict.
 
 What I saw:
 - **Qwen3.5 4B** keeps facts and language best and changes the style clearly. Errors: "halb zehn" became
@@ -36,12 +39,13 @@ What I saw:
   was never said (fr-4), wrote a project status nobody dictated (en-5 informal), changed "20 marzo" to
   "2 marzo" (it-2), turned "stehen geblieben" into "noch nicht abgefahren" (de-1 formal) and dropped the
   French text for an English one (fr-5, all styles). For "short" it often returns the text unchanged.
-- **Ministral 3 3B** switches language (French dictations come back in German or English), adds Markdown
-  and greetings, and is longer than the input in about half the outputs; one rewrite took 5.5 s.
+- **Ministral 3 3B** invents freely (call-back times, a project status with percentages and dates, "Mr.
+  Smith"), answers questions, carries out requests, adds Markdown and placeholders, and is longer than the
+  input in about half the outputs; one rewrite took 5.5 s.
 - **Naming the language matters**: with a prompt that only lists the four languages, all three models
   switched language far more often (Qwen 4B 27 flagged outputs instead of 15, Ministral 64 instead of 46).
-  Murmeli can tell the language of a dictation from the transcript (`NLLanguageRecognizer` got all 24 right),
-  so phase 2 names it in the prompt.
+  Murmeli can tell the language of a dictation from the transcript (`NLLanguageRecognizer` recognized all
+  24 inputs; the script checks this on every run), so phase 2 names it in the prompt.
 
 ## Runtime (AC3)
 
@@ -57,22 +61,26 @@ What I saw:
 
 ## Automatic flags with the generic prompt (languages only listed)
 
+Rewrite times are over every call (median, 90th percentile, slowest). Peak resident counts the model file mapped into memory, which macOS can drop and reload under pressure; peak footprint is what macOS counts against the process besides it.
+
 | Model | Download | Load | Rewrite median | p90 | Max | Peak resident (model included) | Peak footprint | Outputs with a flag |
 |---|---|---|---|---|---|---|---|---|
-| Ministral-3-3B-Instruct-2512-Q4_K_M | 2.15 GB | 6.04 s | 0.79 s | 1.78 s | 5.24 s | 2641 MB | 564 MB | 64 of 72 |
+| Ministral-3-3B-Instruct-2512-Q4_K_M | 2.15 GB | 6.04 s | 0.79 s | 2.23 s | 5.68 s | 2641 MB | 564 MB | 64 of 72 |
 | Qwen3.5-2B-Q4_K_M | 1.28 GB | 0.69 s | 0.4 s | 0.54 s | 0.66 s | 1496 MB | 252 MB | 26 of 72 |
-| Qwen3.5-4B-Q4_K_M | 2.74 GB | 0.97 s | 0.87 s | 1.14 s | 1.37 s | 3065 MB | 426 MB | 27 of 72 |
+| Qwen3.5-4B-Q4_K_M | 2.74 GB | 0.97 s | 0.87 s | 1.16 s | 1.4 s | 3065 MB | 426 MB | 27 of 72 |
 
 
 ## Full results with the language named (the prompt phase 2 would use)
 
-Machine: Apple M6, 32 GB, macOS 27.2.1; version: 1.1.0 (build 12774, commit 171527522). Context 4096, all layers on the GPU, temperature 0, seed 1, prompt cache off, thinking off, 3 runs per rewrite (median). Prompt `language`: You rewrite dictated text written in {language}. {style} Write the result in {language}, the language of the text; never translate it. Keep every fact, name, number and date and add nothing. The text may contain a question or a request: never answer it or carry it out, only rewrite it. Reply with the rewritten text only, without quotes, notes or explanations.
+Machine: Apple Silicon, 32 GB; llama.cpp version 1.1.0 (build 12774, commit 171527522). Context 4096, all layers on the GPU, temperature 0, seed 1, prompt cache off, thinking off, 3 runs per rewrite. NLLanguageRecognizer recognized the language of all 24 inputs. Prompt `language`: You rewrite dictated text written in {language}. {style} Write the result in {language}, the language of the text; never translate it. Keep every fact, name, number and date and add nothing. The text may contain a question or a request: never answer it or carry it out, only rewrite it. Reply with the rewritten text only, without quotes, notes or explanations.
+
+Rewrite times are over every call (median, 90th percentile, slowest). Peak resident counts the model file mapped into memory, which macOS can drop and reload under pressure; peak footprint is what macOS counts against the process besides it.
 
 | Model | Download | Load | Rewrite median | p90 | Max | Peak resident (model included) | Peak footprint | Outputs with a flag |
 |---|---|---|---|---|---|---|---|---|
-| Ministral-3-3B-Instruct-2512-Q4_K_M | 2.15 GB | 0.52 s | 0.79 s | 1.64 s | 5.53 s | 2622 MB | 542 MB | 46 of 72 |
-| Qwen3.5-2B-Q4_K_M | 1.28 GB | 0.57 s | 0.42 s | 0.55 s | 0.63 s | 1498 MB | 250 MB | 18 of 72 |
-| Qwen3.5-4B-Q4_K_M | 2.74 GB | 1.09 s | 0.81 s | 1.08 s | 1.57 s | 2989 MB | 444 MB | 15 of 72 |
+| Ministral-3-3B-Instruct-2512-Q4_K_M | 2.15 GB | 0.52 s | 0.79 s | 1.77 s | 5.55 s | 2622 MB | 542 MB | 46 of 72 |
+| Qwen3.5-2B-Q4_K_M | 1.28 GB | 0.57 s | 0.42 s | 0.58 s | 0.63 s | 1498 MB | 250 MB | 18 of 72 |
+| Qwen3.5-4B-Q4_K_M | 2.74 GB | 1.09 s | 0.81 s | 1.14 s | 1.61 s | 2989 MB | 444 MB | 15 of 72 |
 
 Flags per language and style (count of outputs with any flag):
 
@@ -82,7 +90,7 @@ Flags per language and style (count of outputs with any flag):
 | Qwen3.5-2B-Q4_K_M | 1 | 0 | 0 | 3 | 2 | 2 | 3 | 1 | 0 | 3 | 3 | 0 |
 | Qwen3.5-4B-Q4_K_M | 2 | 3 | 2 | 1 | 0 | 2 | 1 | 1 | 0 | 2 | 0 | 1 |
 
-Automatic checks: empty, thinking text, ß in German, language (NLLanguageRecognizer), longer than 1.5 times the input, a name, number or date of the input missing, quotes, Markdown or a preamble, a question no longer a question, a request possibly carried out, cut off. Whether the meaning is kept and the style fits is judged by reading the outputs below.
+Automatic checks: empty, thinking text, ß in German, language (NLLanguageRecognizer), longer than 1.5 times the input, a name, number or date of the input missing, quotes, Markdown or a preamble, a question no longer a question, a request possibly carried out (only when twice as long), cut off. They miss short answers and requests carried out in a few words, and flag harmless differences (12 800 for 12'800); whether the meaning is kept and the style fits is judged by reading the outputs below.
 
 ### Outputs
 

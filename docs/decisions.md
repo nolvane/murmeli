@@ -318,15 +318,15 @@ from the key press on, on a background queue, and boosts its special words for t
 Rewriting dictations per app (#38) needs a local language model. Three models whose official model cards
 say Apache 2.0, which allows a free, publicly distributed app, were tested at 4-bit with llama.cpp on
 24 invented dictations in four languages and three styles (`scripts/model-test/`, report in
-`docs/model-test-2026-12.md`, measured on an Apple M6, not yet on an M1 Pro):
+`docs/model-test-2026-12.md`, measured on a recent Apple Silicon Mac, not yet on an M1 Pro):
 [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B),
 [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B) and
 [Ministral 3 3B](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512).
 
 - **Quality**: Qwen3.5 4B kept facts and language best (about 5 serious errors in 72 rewrites, against
-  about 13 for the 2B, which invents facts, and most outputs for Ministral, which switches language).
-- **Speed and size** on the M6: 2B 0.4 s per rewrite, 1.3 GB download, 1.5 GB memory in use; 4B 0.8 s,
-  2.7 GB, 3.0 GB; Ministral 0.8 s (up to 5.5 s), 2.2 GB, 2.6 GB.
+  about 13 for the 2B and about 30 for Ministral, which both invent facts and answer questions).
+- **Speed and size** on that Mac: 2B 0.4 s per rewrite, 1.3 GB download, 1.5 GB memory with the
+  model; 4B 0.8 s, 2.7 GB, 3.0 GB; Ministral 0.8 s (up to 5.5 s), 2.2 GB, 2.6 GB.
 - **Prompt**: the dictation's language is named in the prompt (Murmeli recognizes it from the transcript);
   only listing the languages made every model switch language far more often. Thinking mode is off.
 - **Runtime**: llama.cpp (MIT), through its prebuilt XCFramework as a binary target: it builds with
