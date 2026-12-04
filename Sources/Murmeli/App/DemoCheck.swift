@@ -127,9 +127,18 @@ enum DemoCheck {
         DemoMode.keepAlive.append(contentsOf: [permissions, controller] as [AnyObject])
         controller.show(.general, activating: false)
         await pause(0.5)
-        // Behind everything first, as when System Settings was in front: the grant must bring it back.
-        controller.window?.orderBack(nil)
+        // Behind another window of the app first, as when System Settings was in front: the grant must
+        // bring it back in front of that window.
+        let other = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80), styleMask: [.borderless],
+                             backing: .buffered, defer: false)
+        other.isReleasedWhenClosed = false
+        other.orderFrontRegardless()
+        controller.window?.order(.below, relativeTo: other.windowNumber)
+        DemoMode.keepAlive.append(other)
         await pause(0.2)
+        if NSApp.orderedWindows.first(where: { $0.isVisible }) === controller.window {
+            fail("settings", "accessibility grant", "could not put the window behind another one before the grant")
+        }
         permissions.simulateAccessibilityGrant()
         await pause(0.5)
         if let window = controller.window {
@@ -140,6 +149,7 @@ enum DemoCheck {
             }
             window.close()
         }
+        other.close()
         await pause(0.3)
         let closedPermissions = Permissions(preview: .authorized, accessibility: false)
         closedPermissions.onAccessibilityGranted = { controller.accessibilityWasGranted() }
@@ -274,6 +284,8 @@ enum DemoCheck {
         }
 
         // History off and empty, and no dictations yet.
+        let retention = settings.historyRetention
+        defer { settings.historyRetention = retention }
         settings.historyRetention = .off
         let emptyHistory = HistoryStore(retention: .off, directory: nil)
         let emptyStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.empty"))

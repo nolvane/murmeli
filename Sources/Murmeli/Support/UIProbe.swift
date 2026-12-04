@@ -35,7 +35,12 @@ extension View {
     }
 
     /// Reports this view's laid-out width to `demo check`; does nothing in normal use.
+    @ViewBuilder
     func uiProbeWidth(_ mark: String, item: String) -> some View {
+        if UIProbe.isRecording { probedWidth(mark, item: item) } else { self }
+    }
+
+    private func probedWidth(_ mark: String, item: String) -> some View {
         background(GeometryReader { geometry in
             Color.clear
                 .onAppear { UIProbe.measured(mark, item: item, width: geometry.size.width) }
