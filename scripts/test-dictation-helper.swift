@@ -1,5 +1,8 @@
 // Helper of scripts/test-dictation.sh (#45, D-28): posts the test shortcuts, keeps the clipboard, checks
-// what the test needs. Compiled once with swiftc by the harness, so compiling never disturbs a hold.
+// what the test needs. The key commands (preflight, hold, toggle) run inside "Murmeli Test Keys.app", which
+// `TEST_HOOKS=1 scripts/build-app.sh` builds from this file and signs, launched through LaunchServices so
+// macOS asks that app for the Accessibility grant, not whatever runs the checks. The other commands run as a
+// plain binary the harness compiles. A command that succeeds prints "ok" (`open` passes no exit status).
 //
 //   preflight                  fails with what to fix if the screen is locked or keys cannot be posted
 //   shortcuts                  fails if the installed Murmeli uses a test shortcut (reads its settings only)
@@ -54,8 +57,8 @@ case "preflight":
         fail("The screen is locked. Unlock the Mac and run the test again; it types into a window.")
     }
     if !CGPreflightPostEventAccess() {
-        fail("This app may not send keystrokes. Allow it once in System Settings → Privacy & Security → "
-            + "Accessibility for the app that runs the checks (Terminal or Claude), then run the test again.")
+        fail("Murmeli Test Keys may not send keystrokes. Allow it once in System Settings → Privacy & Security → "
+            + "Accessibility (build/test/Murmeli Test Keys.app), then run the test again.")
     }
 
 case "shortcuts":
@@ -162,3 +165,5 @@ case "clipboard-wait":
 default:
     fail("usage: test-dictation-helper preflight|shortcuts|hold|toggle|clipboard-save|clipboard-restore|clipboard-mark|clipboard-wait")
 }
+
+print("ok")

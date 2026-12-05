@@ -5,12 +5,14 @@
 # No microphone, no key pressed by a person; throwaway settings, history and dictionary. The owner's
 # settings and history are checked to be unchanged afterwards, and the clipboard is put back.
 #
-# One-time setup (docs/releasing.md): Accessibility for "Murmeli Test" (build/test/Murmeli.app) and for the
-# app that runs the checks (it sends the keys). Needs an unlocked screen for about a minute.
+# One-time setup (docs/releasing.md): Accessibility for "Murmeli Test" (build/test/Murmeli.app) and for
+# "Murmeli Test Keys" (build/test/Murmeli Test Keys.app), which sends the keys. Needs an unlocked screen for
+# about a minute.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 TEST_APP="build/test/Murmeli.app"
+KEYS_APP="build/test/Murmeli Test Keys.app"
 MODEL="$HOME/Library/Application Support/Murmeli/Models/parakeet-ultra"
 OWNER_DOMAIN="io.github.nolvane.murmeli"
 OWNER_HISTORY="$HOME/Library/Application Support/Murmeli/History"
@@ -21,10 +23,12 @@ fail() {
   exit 1
 }
 
-[ -d "$TEST_APP" ] || fail "missing $TEST_APP: run TEST_HOOKS=1 scripts/build-app.sh first"
-if codesign -dv "$TEST_APP" 2>&1 | grep -c "Signature=adhoc" >/dev/null; then
-  fail "the test build is signed ad hoc, so macOS forgets its Accessibility access: rebuild it with a signing identity"
-fi
+for app in "$TEST_APP" "$KEYS_APP"; do
+  [ -d "$app" ] || fail "missing $app: run TEST_HOOKS=1 scripts/build-app.sh first"
+  if codesign -dv "$app" 2>&1 | grep -c "Signature=adhoc" >/dev/null; then
+    fail "$app is signed ad hoc, so macOS forgets its Accessibility access: rebuild it with a signing identity"
+  fi
+done
 [ -d "$MODEL" ] || fail "the speech model is not on this Mac: start Murmeli once and let it download the model"
 
 session="$(mktemp -d)"
@@ -35,7 +39,7 @@ hold_pid=""
 # Passed or failed: the test processes quit, the owner's clipboard comes back, the session folder goes.
 cleanup() {
   # An interrupted hold must not leave Control down.
-  if [ -n "$hold_pid" ]; then kill "$hold_pid" 2>/dev/null || true; "$helper" hold 0 2>/dev/null || true; fi
+  if [ -n "$hold_pid" ]; then kill "$hold_pid" 2>/dev/null || true; keys hold 0 2>/dev/null || true; fi
   [ -n "$target_pid" ] && kill "$target_pid" 2>/dev/null || true
   [ -n "$app_pid" ] && kill "$app_pid" 2>/dev/null || true
   pkill -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" 2>/dev/null || true
@@ -44,6 +48,16 @@ cleanup() {
 }
 trap cleanup EXIT
 helper="$session/helper"
+# Runs a key command in the signed key app, so macOS asks that app for the grant to post keys. It succeeds
+# when the app printed "ok"; otherwise its message goes to stderr.
+keys() {
+  local out
+  out="$(mktemp "$session/keys.XXXXXX")"
+  open -W -n -g "$KEYS_APP" --stdout "$out.out" --stderr "$out.err" --args "$@" || return 1
+  if grep -qx "ok" "$out.out" 2>/dev/null; then return 0; fi
+  cat "$out.err" >&2 2>/dev/null || true
+  return 1
+}
 # The text field runs as a small app launched through LaunchServices, so macOS lets it come to the front.
 target_app="$session/Dictation Target.app"
 target="$target_app/Contents/MacOS/dictation-target"
@@ -59,19 +73,7 @@ cat >"$target_app/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 swiftc -O scripts/test-dictation-helper.swift -o "$helper" || fail "the key helper does not compile"
-if ! "$helper" preflight; then
-  # macOS asks the app the checks run under: the nearest app bundle among the parent processes. Claude Code
-  # runs its own versioned bundle, so its grant has to be given again after each update; Terminal's stays.
-  pid=$PPID
-  while [ "${pid:-1}" -gt 1 ]; do
-    command="$(ps -o comm= -p "$pid")"
-    case "$command" in
-      *.app/Contents/MacOS/*) echo "That app here: ${command%%.app/Contents/MacOS/*}.app" >&2; break ;;
-    esac
-    pid="$(ps -o ppid= -p "$pid" | tr -d ' ')"
-  done
-  fail "see above"
-fi
+keys preflight || fail "see above"
 "$helper" shortcuts || fail "see above"
 swiftc -O scripts/dictation-target.swift -o "$target" || fail "the text field window does not compile"
 
@@ -150,10 +152,10 @@ dictate() {
   "$helper" frontmost io.github.nolvane.murmeli.test.target || fail "see above"
   step="$how: shortcut"
   if [ "$how" = hold ]; then
-    "$helper" hold "$speak" &
+    keys hold "$speak" &
     hold_pid=$!
   else
-    "$helper" toggle || fail "the key helper failed"
+    keys toggle || fail "the key helper failed"
   fi
   wait_step "recording started" 5 "$recordings" || fail "the shortcut did not start a recording within 5 s"
   if [ "$how" = hold ]; then
@@ -161,7 +163,7 @@ dictate() {
     hold_pid=""
   else
     sleep "$speak"
-    "$helper" toggle || fail "the key helper failed"
+    keys toggle || fail "the key helper failed"
   fi
   step="$how: transcription"
   wait_step "transcribed" 15 "$transcriptions" || fail "no transcription within 15 s after the release"

@@ -13,6 +13,7 @@
 # with MURMELI_TEST_HOOKS in its own scratch path, bundle identifier io.github.nolvane.murmeli.test and the
 # name "Murmeli Test", so its permissions and settings never touch an installed copy. It needs a stable
 # signature (Apple Development or Developer ID); ad hoc would lose the Accessibility grant on every rebuild.
+# Next to it, "Murmeli Test Keys.app" sends the test's keystrokes.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -134,3 +135,28 @@ sign --entitlements "$entitlements" "$APP"
 
 codesign --verify --deep --strict "$APP"
 echo "==> Built $APP"
+
+if [ "$TEST_HOOKS" = 1 ]; then
+  # The end-to-end test's keystrokes come from a signed app of their own, launched through LaunchServices, so
+  # macOS asks it for the Accessibility grant, which then outlives rebuilds and updates of whatever runs the
+  # checks (#45, D-28).
+  KEYS="$BUILD_DIR/Murmeli Test Keys.app"
+  rm -rf "$KEYS"
+  mkdir -p "$KEYS/Contents/MacOS"
+  swiftc -O scripts/test-dictation-helper.swift -o "$KEYS/Contents/MacOS/murmeli-test-keys"
+  cat >"$KEYS/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>murmeli-test-keys</string>
+  <key>CFBundleIdentifier</key><string>io.github.nolvane.murmeli.test.keys</string>
+  <key>CFBundleName</key><string>Murmeli Test Keys</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>LSUIElement</key><true/>
+</dict></plist>
+PLIST
+  sign "$KEYS"
+  codesign --verify --strict "$KEYS"
+  echo "==> Built $KEYS"
+fi

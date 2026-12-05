@@ -344,7 +344,10 @@ user would and checks the whole flow: shortcut, recording, transcription, paste 
   names the step that failed.
 - **From outside, not XCUITest** (no Xcode project, D-6): a compiled helper posts the shortcuts as key
   events (right Control as `flagsChanged` with its device bit), keeps the owner's clipboard and checks the
-  restore after the paste (D-4); a small window with one text field is the other app.
+  restore after the paste (D-4); a small window with one text field is the other app. The key events come
+  from "Murmeli Test Keys.app", that helper built and signed like the test build and launched with `open`:
+  macOS grants posting keys to the app that launched a process, and the versioned bundle an agent runs in
+  changes with every update, so its grant would not last; the key app's grant lasts like the test build's.
 - **The owner's data**: the settings that matter (shortcuts, languages, retention, dictionary folder,
   statistics, language use) and the History files are compared by checksum before and after, not the
   whole settings file, which a running installed copy may write on its own; the owner's dictionary file

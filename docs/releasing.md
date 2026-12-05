@@ -32,11 +32,9 @@ nothing; publishing is done by hand, as below.
 5. **End-to-end dictation test** (Local CI's release stage, #45). Build the test build once with
    `TEST_HOOKS=1 scripts/build-app.sh` (signed with your Apple Development or Developer ID identity; it
    refuses ad hoc). Then in System Settings → Privacy & Security → Accessibility allow "Murmeli Test"
-   (`build/test/Murmeli.app`, add it with +) and the app that runs the checks, which sends the test's
-   keystrokes (Terminal; when an agent runs them, Claude Code's own `claude.app` under
-   `~/Library/Application Support/Claude/claude-code/<version>/`, which the test names when it is missing).
-   The test build's grant stays across rebuilds as long as the signing identity stays; Terminal's stays too,
-   while Claude Code's has to be given again after each of its updates. The test uses right Control and Control-Option-Shift-F19, so your
+   (`build/test/Murmeli.app`, add it with +) and "Murmeli Test Keys" (`build/test/Murmeli Test Keys.app`),
+   which sends the test's keystrokes. Both grants stay across rebuilds as long as the signing identity
+   stays, whether Terminal or an agent runs the checks. The test uses right Control and Control-Option-Shift-F19, so your
    installed Murmeli must not use those; it takes the keyboard for about a minute.
 
 ## Each release
