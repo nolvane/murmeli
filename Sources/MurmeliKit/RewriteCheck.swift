@@ -105,7 +105,8 @@ public enum RewriteCheck {
         "en": ["warning", "careful", "caution", "beware", "watch out", "danger", "dangerous"],
         "fr": ["attention", "prudence", "prudent", "prudente", "avertissement", "méfiez-vous", "méfie-toi", "danger",
                "dangereux", "dangereuse"],
-        "it": ["attenzione", "prudenza", "prudente", "avviso", "occhio", "pericolo", "pericoloso", "pericolosa",
+        // Not "avviso": "a mio avviso" means "in my opinion".
+        "it": ["attenzione", "prudenza", "prudente", "occhio", "pericolo", "pericoloso", "pericolosa",
                "attento", "attenta", "attenti"],
     ]
 

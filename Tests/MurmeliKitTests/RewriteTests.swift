@@ -160,6 +160,7 @@ struct RewriteTests {
         #expect(check("Tu sais si le magasin ouvre dimanche ?", "Le magasin ouvre dimanche ?", "fr") == nil)
         #expect(check("Sai se il negozio apre domenica?", "Il negozio apre domenica?", "it") == nil)
         #expect(check("Weisst du, ob der Laden am Sonntag offen hat?", "Hat der Laden am Sonntag offen?", "de") == nil)
+        #expect(check("A mio avviso il prezzo è troppo alto.", "Il prezzo è troppo alto.", "it") == nil)
         // "attente" is French for waiting, not an Italian warning.
         #expect(check("Merci pour votre attente.", "Merci de votre patience.", "fr") == nil)
     }
