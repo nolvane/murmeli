@@ -40,6 +40,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it
   must leave alone.
 - Statistics store counts only, never dictated text.
+- A change to what the app reads, stores, logs or sends, or a new download or network request, updates
+  `SECURITY.md` ("What Murmeli does with your data") and the README's privacy statements in the same
+  pull request (#52).
 
 ## Local CI
 - `scripts/check.sh` (stages quick, merge, release; light, no simulator).
