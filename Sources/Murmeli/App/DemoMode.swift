@@ -49,7 +49,7 @@ enum DemoMode {
         } else if target == "settings-switch" {
             let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
             keepAlive.append(controller)
-            measureSwitching(window: { controller.window }, show: { controller.show($0) })
+            measureSwitching(window: { controller.window }, show: { controller.show($0, activating: false) })
         } else if target == "menu" {
             showMenu(settings: settings, defaults: defaults, history: history)
         } else if target == "check" {
