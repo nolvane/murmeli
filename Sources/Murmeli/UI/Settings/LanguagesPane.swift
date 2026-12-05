@@ -9,6 +9,7 @@ struct LanguagesPane: View {
     @ObservedObject var languageUsage: LanguageUsageStore
 
     var body: some View {
+        let addable = SpeechLanguages.addable(chosen: settings.spokenLanguages, name: Self.name(of:))
         SettingsPane {
             Section {
                 if settings.spokenLanguages.isEmpty {
@@ -50,8 +51,8 @@ struct LanguagesPane: View {
                 }
                 HStack {
                     Menu("Add language") {
-                        ForEach(addable, id: \.self) { code in
-                            Button(Self.name(of: code)) { add(code) }
+                        ForEach(addable, id: \.code) { language in
+                            Button(language.name) { add(language.code) }
                         }
                     }
                     .fixedSize()
@@ -82,7 +83,8 @@ struct LanguagesPane: View {
                     Button("Show model files") {
                         NSWorkspace.shared.activateFileViewerSelecting([TranscriptionEngine.modelDirectory])
                     }
-                    .disabled(!TranscriptionEngine.isModelDownloaded)
+                    // Not the static check: it walks the model's files on disk, on every evaluation (#59).
+                    .disabled(!engine.modelOnDisk)
                     Spacer()
                 }
             } header: {
@@ -96,14 +98,6 @@ struct LanguagesPane: View {
     }
 
     // MARK: - Languages
-
-    /// German appears once; its spelling is chosen in its row.
-    private var addable: [String] {
-        let chosen = Set(settings.spokenLanguages.map(SpeechLanguages.baseCode))
-        return SpeechLanguages.all
-            .filter { $0 != SpeechLanguages.swissGerman && !chosen.contains(SpeechLanguages.baseCode($0)) }
-            .sorted { Self.name(of: $0).localizedStandardCompare(Self.name(of: $1)) == .orderedAscending }
-    }
 
     /// German starts with Swiss spelling on a Mac set to Switzerland.
     private func add(_ code: String) {
@@ -148,9 +142,12 @@ struct LanguagesPane: View {
         return "\(Self.name(of: SpeechLanguages.baseCode(code))) · \(share.formatted(.percent.precision(.fractionLength(0))))"
     }
 
+    /// The interface language does not change while the app runs.
+    private static let interfaceLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+
     /// The language's name in the interface language, such as "Deutsch (Schweiz)".
     static func name(of code: String) -> String {
-        let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        let locale = interfaceLocale
         let name = locale.localizedString(forIdentifier: code) ?? code
         return name.prefix(1).capitalized(with: locale) + name.dropFirst()
     }

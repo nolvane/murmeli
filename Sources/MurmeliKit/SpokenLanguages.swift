@@ -21,6 +21,22 @@ public enum SpeechLanguages {
         "pl", "cs", "sk", "sl", "hr", "hu", "ro", "mt", "el", "bg", "ru", "uk",
     ]
 
+    public struct Named: Equatable, Sendable {
+        public let code: String
+        public let name: String
+    }
+
+    /// The languages "Add language" offers, sorted by name: German once (its spelling is chosen in its
+    /// row), none already chosen. Each name is looked up once; the menu showed the pane slowly when it
+    /// looked names up in every comparison (#59).
+    public static func addable(chosen: [String], name: (String) -> String) -> [Named] {
+        let bases = Set(chosen.map(baseCode))
+        return all
+            .filter { $0 != swissGerman && !bases.contains(baseCode($0)) }
+            .map { Named(code: $0, name: name($0)) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     /// "de" for "de-CH".
     public static func baseCode(_ code: String) -> String {
         String(code.prefix { $0 != "-" && $0 != "_" }).lowercased()

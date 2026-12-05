@@ -47,6 +47,9 @@ final class TranscriptionEngine: ObservableObject {
     static var modelSummary: String { String(localized: "25 European languages, detected automatically") }
 
     @Published private(set) var state: State = .idle
+    /// Whether the speech model's files are on disk, for "Show model files". Kept here so Settings does
+    /// not walk the model folder on every evaluation (#59).
+    @Published private(set) var modelOnDisk = false
     @Published private(set) var vocabularyState: VocabularyState = .off
 
     var isReady: Bool { state == .ready }
@@ -114,7 +117,8 @@ final class TranscriptionEngine: ObservableObject {
         // FluidAudio also takes the download address from the environment (REGISTRY_URL), which the
         // process that starts Murmeli could set. The models, the keyword model too, come from here only.
         ModelRegistry.baseURL = "https://huggingface.co"
-        state = Self.isModelDownloaded ? .loading : .downloading(0)
+        modelOnDisk = Self.isModelDownloaded
+        state = modelOnDisk ? .loading : .downloading(0)
 
         do {
             let started = Date()
@@ -123,6 +127,7 @@ final class TranscriptionEngine: ObservableObject {
             ) { [weak self] progress in
                 Task { @MainActor in self?.handle(progress) }
             }
+            modelOnDisk = true
             state = .loading
             let manager = AsrManager(config: .default)
             try await manager.loadModels(models)
@@ -144,6 +149,8 @@ final class TranscriptionEngine: ObservableObject {
         } catch {
             Log.engine.error("Model failed to load: \(error.localizedDescription, privacy: .public)")
             state = .failed(error.localizedDescription)
+            // A model that downloaded but failed to load still has its files to show.
+            modelOnDisk = Self.isModelDownloaded
         }
     }
 
@@ -156,12 +163,17 @@ final class TranscriptionEngine: ObservableObject {
             state = .downloading(progress.fractionCompleted)
         case .compiling:
             state = .compiling
+            modelOnDisk = true
         }
     }
 
     /// Only for `render-previews`.
     func showStateForPreview(_ state: State) {
         self.state = state
+        switch state {
+        case .idle, .downloading: modelOnDisk = false
+        default: modelOnDisk = true
+        }
     }
 
     // MARK: - Vocabulary

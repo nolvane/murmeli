@@ -157,7 +157,10 @@ enum DemoCheck {
                                                   limitMs: switchLimitMs)
             failures.forEach { fail("settings", "switch to \(result.label)", $0) }
             // The heights show whether the window went back and forth or one sample was off (#54).
-            if !failures.isEmpty { print("     height path of the switch to \(result.label): \(result.path)") }
+            if !failures.isEmpty {
+                print("     height path of the switch to \(result.label): \(result.path)")
+                print(String(format: "     showing the pane held the main thread %.0f ms", result.blockedMs))
+            }
         }
         controller.window?.close()
     }
