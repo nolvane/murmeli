@@ -89,10 +89,20 @@ public struct DictationStats: Codable, Equatable, Sendable {
         return max(0, Double(words) * 60 / speed - speakingSeconds)
     }
 
-    /// Speaking seconds of one day: as counted, or for a day from before 1.2.0 its words at the average
-    /// speaking speed (D-34).
-    func speakingSeconds(onDay key: String) -> Double {
-        if let seconds = speakingSecondsByDay[key] { return seconds }
+    /// The first day whose speaking seconds were counted in full: the first counted day if counting began
+    /// with the very first dictation, else the day after it, since the day of the update also holds words
+    /// from before it (D-34). `nil` while nothing was counted.
+    func firstFullSecondsDay(calendar: Calendar) -> String? {
+        guard let first = speakingSecondsByDay.keys.min() else { return nil }
+        if let since, Self.dayKey(since, calendar: calendar) == first { return first }
+        // With no later day yet, a key that sorts after `first` and before any later day ("~" follows digits).
+        return speakingSecondsByDay.keys.filter { $0 > first }.min() ?? "\(first)~"
+    }
+
+    /// Speaking seconds of one day: as counted from its first full day on, otherwise its words at the
+    /// average speaking speed (D-34).
+    func speakingSeconds(onDay key: String, firstFullDay: String?) -> Double {
+        if let firstFullDay, key >= firstFullDay, let seconds = speakingSecondsByDay[key] { return seconds }
         guard let words = wordsByDay[key], totalWords > 0 else { return 0 }
         return Double(words) * totalSpeakingSeconds / Double(totalWords)
     }

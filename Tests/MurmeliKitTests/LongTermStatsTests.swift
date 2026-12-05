@@ -163,12 +163,31 @@ struct LongTermStatsTests {
         let now = date(2026, 6, 30)
         #expect(stats.speakingSeconds(in: .week, now: now, calendar: c) == 200)
         #expect(stats.wordsPerMinute(in: .week, now: now, calendar: c) == 120)
+        // The day of the update also holds words from before it, so it stays an estimate as a whole: 2000
+        // words that morning and 100 in 20 s after the update must not read as 2100 words in 20 s.
         stats.record(text: Array(repeating: "w", count: 100).joined(separator: " "), speakingSeconds: 20,
                      at: now, calendar: c)
-        // Today is counted as spoken; the old day keeps its estimate at the new average (700 words in 320 s).
-        let week = stats.speakingSeconds(in: .week, now: now, calendar: c)
-        #expect(abs(week - (20 + 400 * 320.0 / 700)) < 0.001)
-        #expect(stats.speakingSeconds(in: .allTime, now: now, calendar: c) == 320)
+        let average = 320.0 / 700
+        #expect(abs(stats.speakingSeconds(in: .week, now: now, calendar: c) - 500 * average) < 0.001)
+        // From the next day on, the counted seconds hold (800 words in 340 s now).
+        let tomorrow = date(2026, 7, 1)
+        stats.record(text: Array(repeating: "w", count: 100).joined(separator: " "), speakingSeconds: 20,
+                     at: tomorrow, calendar: c)
+        let week = stats.speakingSeconds(in: .week, now: tomorrow, calendar: c)
+        #expect(abs(week - (20 + 500 * 340.0 / 800)) < 0.001)
+        #expect(stats.speakingSeconds(in: .allTime, now: tomorrow, calendar: c) == 340)
+    }
+
+    @Test("Statistics counted from the very first dictation use the counted seconds from the first day")
+    func periodSpeedCountedFromStart() {
+        let c = calendar()
+        var stats = DictationStats()
+        let now = date(2026, 6, 30)
+        stats.record(text: Array(repeating: "w", count: 100).joined(separator: " "), speakingSeconds: 50,
+                     at: now, calendar: c)
+        stats.record(text: Array(repeating: "w", count: 100).joined(separator: " "), speakingSeconds: 10,
+                     at: now, calendar: c)
+        #expect(stats.speakingSeconds(in: .week, now: now, calendar: c) == 60)
     }
 
     @Test("Dictations are counted per day, and a dictation without words counts nothing")

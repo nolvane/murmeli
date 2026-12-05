@@ -509,4 +509,8 @@ have words but no seconds, so their speaking time is estimated at the overall av
 (`totalSpeakingSeconds / totalWords`); a period that reaches back before the update is therefore an
 estimate, and "All time" uses the running totals as before. Days with dictation instead of dictations per
 period, because dictations per day are only counted from 1.1.0 on and would be too low for older periods.
+The day of the update also holds words from before it, so it is estimated as a whole; counted seconds
+hold from the next day on, or from the first day if counting began with the first dictation. "Days with
+dictation" for All time counts the days kept per day, so on an installation from 1.0.0 it can miss days
+that version no longer kept, while the words of All time are the running total.
 Saved statistics without the new key load unchanged.

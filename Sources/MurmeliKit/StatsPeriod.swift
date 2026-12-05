@@ -29,7 +29,9 @@ extension DictationStats {
     /// Speaking seconds in the period; days from before 1.2.0 are estimated (D-34).
     public func speakingSeconds(in period: StatsPeriod, now: Date = Date(), calendar: Calendar = .current) -> Double {
         guard let days = period.days else { return totalSpeakingSeconds }
-        return dayKeys(inLastDays: days, now: now, calendar: calendar).reduce(0) { $0 + speakingSeconds(onDay: $1) }
+        let firstFullDay = firstFullSecondsDay(calendar: calendar)
+        return dayKeys(inLastDays: days, now: now, calendar: calendar)
+            .reduce(0) { $0 + speakingSeconds(onDay: $1, firstFullDay: firstFullDay) }
     }
 
     /// Words per minute in the period, `nil` below 10 seconds of speaking.
