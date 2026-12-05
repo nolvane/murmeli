@@ -60,9 +60,9 @@ SYSTEM_GUIDED = (
     "only, without the tags, quotes or Markdown."
 )
 GUIDED_STYLES = {
-    "formal": "Style: formal and polite, with the polite form of address (Sie, vous, Lei; a polite tone in English).",
+    "formal": "Style: formal and polite, with the polite form of address in every pronoun and verb (Sie können, vous pouvez, Lei può, passi pure; a polite tone in English).",
     "informal": "Style: relaxed and informal, with the familiar form of address (du, tu).",
-    "short": "Style: as short as possible: drop greetings, filler words and repetitions, and keep every fact, warning and condition and the form of address of the dictation.",
+    "short": "Style: as short as possible: drop greetings, filler words and repetitions, and keep every fact, warning and condition and the form of address of the dictation. A question stays a question; never turn it into an instruction.",
 }
 LANGUAGE_NAMES = {"de": "German", "fr": "French", "it": "Italian", "en": "English"}
 PROMPTS = {"generic": SYSTEM, "language": SYSTEM_LANGUAGE, "guided": SYSTEM_GUIDED}

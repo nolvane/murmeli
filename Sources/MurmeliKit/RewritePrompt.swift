@@ -28,11 +28,11 @@ public enum RewritePrompt {
     static func styleText(_ style: RewriteStyle) -> String {
         switch style {
         case .formal:
-            return "Style: formal and polite, with the polite form of address (Sie, vous, Lei; a polite tone in English)."
+            return "Style: formal and polite, with the polite form of address in every pronoun and verb (Sie können, vous pouvez, Lei può, passi pure; a polite tone in English)."
         case .informal:
             return "Style: relaxed and informal, with the familiar form of address (du, tu)."
         case .short:
-            return "Style: as short as possible: drop greetings, filler words and repetitions, and keep every fact, warning and condition and the form of address of the dictation."
+            return "Style: as short as possible: drop greetings, filler words and repetitions, and keep every fact, warning and condition and the form of address of the dictation. A question stays a question; never turn it into an instruction."
         }
     }
 
@@ -134,7 +134,7 @@ public enum RewritePrompt {
             Example(text: "Puoi mandare il contratto a Ferrari entro giovedì alle dieci?",
                     formal: "Potrebbe inviare il contratto a Ferrari entro giovedì alle dieci?",
                     informal: "Riesci a mandare il contratto a Ferrari entro giovedì alle dieci?",
-                    short: "Mandi il contratto a Ferrari entro giovedì alle dieci?"),
+                    short: "Puoi mandare il contratto a Ferrari entro giovedì alle dieci?"),
         ],
         "en": [
             Example(text: "Hi Tom, thanks for sending the slides, they look great. See you on Monday!",

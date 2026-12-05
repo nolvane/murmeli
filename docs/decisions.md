@@ -404,8 +404,9 @@ is pasted. Only these three tested styles; free instructions wait for their own 
 - **Prompt**: the guided prompt of D-29 in Qwen's ChatML with thinking off, exactly as llama.cpp renders
   the model's template (`RewritePrompt`; tests keep the rules, style texts and examples equal to the model
   test's). Greedy, as tested. Only German, French, Italian and English, the languages with worked examples.
-  Since #57 the rules also ask to keep every warning and condition, the short style to keep the form of
-  address, and every short example keeps a question a question (D-32).
+  Since #57 the rules also ask to keep every warning and condition, the formal style to use the polite
+  form in every pronoun and verb, the short style to keep the form of address and never to turn a question
+  into an instruction, and every short example keeps a question a question (D-32).
 - **Fixed part cached**: Qwen3.5 is a hybrid model (3 of 4 layers recurrent), whose state can't be cut
   back to a prefix, so the state right after the rules and examples is saved and restored when the next
   prompt has the same fixed part. At the key press in an app with a rule, the model loads and processes
@@ -448,8 +449,8 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   Four results computed afresh match those from a restored state.
   The script fails when a language gets fewer than 12 of 18 through or a sent-back result is not the
   dictation. Not yet measured on an M1 Pro. On 2026-12-05 (#57), with seven dictations per language (one
-  with a warning and a condition): 70 of 84 with the old prompt and the new check, 79 of 84 with the new
-  rules, median 0.74 s (D-32).
+  with a warning and a condition): 70 of 84 with the old prompt and the new check, 78 of 84 with the new
+  rules, median 0.83 s (D-32).
 
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
@@ -482,4 +483,7 @@ condition, or a wrong form of address before the merge (CLAUDE.md). It compares 
 greedy decoding gives the same text on one Mac, but another Mac or llama.cpp version may change a word,
 which alone should not fail. A line that ran out of time runs once more before it counts. `--record`
 writes a new baseline only when nothing got worse. The first baseline was recorded with the new check and
-dictations and the old prompt (70 of 84), then the new rules (79 of 84) became the baseline.
+dictations and the old prompt (70 of 84). A first version of the new rules reached 79 of 84, but the
+fresh reader found two serious errors in Italian (formal kept "tu", short turned a question into an
+instruction); the final rules fix both and reach 78 of 84, at least as many per language and style as the
+old prompt. The owner approved recording that baseline in place of the 79 (2026-12-05).
