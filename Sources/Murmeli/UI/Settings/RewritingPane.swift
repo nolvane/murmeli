@@ -22,6 +22,10 @@ struct RewritingPane: View {
                                 beta: true)
                 }
                 LabeledContent("Language model") { modelStatus }
+                Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below and freed after 10 minutes without a rewrite.",
+                      systemImage: "memorychip")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if !model.hasComfortableMemory {
                     Label("This Mac has less than 16 GB of memory. Rewriting may slow it down.",
                           systemImage: "exclamationmark.triangle")
@@ -197,16 +201,27 @@ private struct TemplateRow: View {
                 .resizable()
                 .frame(width: 18, height: 18)
             Text(verbatim: template.appName)
-            Spacer()
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
             Picker("Style", selection: $template.style) {
                 ForEach(RewriteStyle.allCases, id: \.self) { style in
                     Text(style.title).tag(style)
                 }
             }
             .labelsHidden()
-            .fixedSize()
+            .frame(width: Self.styleWidth)
         }
     }
+
+    /// As wide as the popup needs for the longest style name: the list's cells don't keep a popup's own width,
+    /// so after removing an app a row could show only "F" (#55). The same width in every row keeps them lined up.
+    private static let styleWidth: CGFloat = {
+        let popup = NSPopUpButton(frame: .zero, pullsDown: false)
+        popup.addItems(withTitles: RewriteStyle.allCases.map(\.title))
+        popup.sizeToFit()
+        return popup.frame.width.rounded(.up)
+    }()
 
     private static func icon(for bundleID: String) -> NSImage {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {

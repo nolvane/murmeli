@@ -134,8 +134,17 @@ enum DemoMode {
         // Sample rules, and a model folder of its own, so nothing real is read or downloaded.
         let rewriteModel = RewriteModel(folder: dictionaryURL.deletingLastPathComponent())
         if settings.appTemplates.isEmpty {
-            settings.appTemplates = [AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal),
-                                     AppTemplate(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack", style: .informal)]
+            // Enough apps for the list to scroll, one with a long name, every style (#55).
+            settings.appTemplates = [
+                AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal),
+                AppTemplate(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack", style: .informal),
+                AppTemplate(bundleID: "com.apple.Notes", appName: "Notes", style: .formal),
+                AppTemplate(bundleID: "com.apple.MobileSMS", appName: "Messages", style: .short),
+                AppTemplate(bundleID: "com.microsoft.teams2", appName: "Microsoft Teams", style: .formal),
+                AppTemplate(bundleID: "com.example.long", appName: "A sample app with a very long name for the list",
+                            style: .informal),
+                AppTemplate(bundleID: "com.apple.iWork.Pages", appName: "Pages", style: .formal),
+            ]
         }
         keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys, updater,
                                       rewriteModel] as [AnyObject])

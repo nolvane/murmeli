@@ -7004,6 +7004,34 @@
           }
         }
       }
+    },
+    "Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below and freed after 10 minutes without a rewrite.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Umschreiben belegt etwa 3 GB Arbeitsspeicher. Das Modell wird geladen, wenn du in einer App unten das Tastenkürzel drückst, und nach 10 Minuten ohne Umschreiben wieder freigegeben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reescritura usa unos 3 GB de memoria. El modelo se carga cuando pulsas el atajo en una app de abajo y se libera tras 10 minutos sin reescribir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réécriture utilise environ 3 Go de mémoire. Le modèle est chargé quand vous appuyez sur le raccourci dans une app ci-dessous et libéré après 10 minutes sans réécriture."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riscrittura usa circa 3 GB di memoria. Il modello viene caricato quando premi la scorciatoia in un'app qui sotto e liberato dopo 10 minuti senza riscritture."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
