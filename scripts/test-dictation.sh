@@ -20,6 +20,10 @@ OWNER_HISTORY="$HOME/Library/Application Support/Murmeli/History"
 step="preconditions"
 fail() {
   echo "FAIL dictation test, step \"$step\": $1" >&2
+  if [ -s "${session:-}/steps.log" ]; then
+    echo "Steps of Murmeli Test:" >&2
+    sed 's/^/  /' "$session/steps.log" >&2
+  fi
   exit 1
 }
 
@@ -51,11 +55,17 @@ helper="$session/helper"
 # Runs a key command in the signed key app, so macOS asks that app for the grant to post keys. It succeeds
 # when the app printed "ok"; otherwise its message goes to stderr.
 keys() {
-  local out
+  local out timeout=10
+  [ "$1" = hold ] && timeout="$(echo "${2:-0} + 10" | bc | cut -d. -f1)"
   out="$(mktemp "$session/keys.XXXXXX")"
-  open -W -n -g "$KEYS_APP" --stdout "$out.out" --stderr "$out.err" --args "$@" || return 1
-  if grep -qx "ok" "$out.out" 2>/dev/null; then return 0; fi
-  cat "$out.err" >&2 2>/dev/null || true
+  open -n -g "$KEYS_APP" --stdout "$out.out" --stderr "$out.err" --args "$@" || return 1
+  local deadline=$((SECONDS + timeout))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    grep -qx "ok" "$out.out" 2>/dev/null && return 0
+    if [ -s "$out.err" ]; then cat "$out.err" >&2; return 1; fi
+    sleep 0.1
+  done
+  echo "Murmeli Test Keys did not answer within $timeout s." >&2
   return 1
 }
 # The text field runs as a small app launched through LaunchServices, so macOS lets it come to the front.
@@ -182,7 +192,10 @@ dictate() {
       [[ " $text " =~ [^a-z]$word[^a-z] ]] || missing="$missing $word"
     done
     [ -z "$missing" ] && break
-    [ "$SECONDS" -lt "$deadline" ] || fail "missing$missing in the text field: $(cat "$session/field.txt" 2>/dev/null)"
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      "$helper" frontmost io.github.nolvane.murmeli.test.target 2>&1 | sed 's/^/In front: /' >&2 || true
+      fail "missing$missing in the text field: $(cat "$session/field.txt" 2>/dev/null)"
+    fi
     sleep 0.2
   done
   step="$how: clipboard"

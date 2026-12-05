@@ -99,7 +99,8 @@ case "toggle":
     }
     for down in [true, false] {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: f19KeyCode, keyDown: down)
-        event?.flags = CGEventFlags(rawValue: flags)
+        // A keyboard marks its function keys with the fn flag; without it macOS matches no hot key.
+        event?.flags = CGEventFlags(rawValue: flags | CGEventFlags.maskSecondaryFn.rawValue)
         post(event)
         Thread.sleep(forTimeInterval: 0.05)
     }
@@ -166,4 +167,5 @@ default:
     fail("usage: test-dictation-helper preflight|shortcuts|hold|toggle|clipboard-save|clipboard-restore|clipboard-mark|clipboard-wait")
 }
 
-print("ok")
+// Only the key app reports this way; the plain binary answers with its exit status.
+if Bundle.main.bundleIdentifier != nil { print("ok") }

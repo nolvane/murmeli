@@ -153,7 +153,7 @@ if [ "$TEST_HOOKS" = 1 ]; then
   <key>CFBundleName</key><string>Murmeli Test Keys</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>LSUIElement</key><true/>
+  <key>LSBackgroundOnly</key><true/>
 </dict></plist>
 PLIST
   sign "$KEYS"

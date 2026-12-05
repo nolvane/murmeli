@@ -25,23 +25,47 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
         window.title = "Murmeli dictation test"
         field.frame = NSRect(x: 16, y: 24, width: 488, height: 28)
         field.delegate = self
+        // ⌘V reaches a text field through the Edit menu's key equivalent; without a menu it does nothing.
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let editItem = NSMenuItem()
+        editItem.submenu = edit
+        let menu = NSMenu()
+        menu.addItem(NSMenuItem())
+        menu.addItem(editItem)
+        NSApp.mainMenu = menu
         window.contentView?.addSubview(field)
         try? Data().write(to: output)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(field)
-        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in self?.clearIfAsked() }
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+            self?.clearIfAsked()
+            self?.writeIfChanged()
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + limit) { NSApp.terminate(nil) }
     }
 
     func controlTextDidChange(_ notification: Notification) {
-        try? Data(field.stringValue.utf8).write(to: output)
+        written = field.stringValue
+        try? Data(written.utf8).write(to: output)
+    }
+
+    /// Text that arrived without a change notification (set through Accessibility) is written too.
+    private var written = ""
+    private func writeIfChanged() {
+        let text = (field.currentEditor()?.string) ?? field.stringValue
+        guard text != written, FileManager.default.fileExists(atPath: output.path) else { return }
+        written = text
+        try? Data(text.utf8).write(to: output)
     }
 
     /// The harness removes the file to clear the field between two cases.
     private func clearIfAsked() {
         guard !FileManager.default.fileExists(atPath: output.path) else { return }
         field.stringValue = ""
+        written = ""
         try? Data().write(to: output)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
