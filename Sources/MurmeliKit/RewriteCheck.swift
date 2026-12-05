@@ -15,6 +15,10 @@ public enum RewriteCheck {
         case refusal
         /// A number is missing or new ("halb zehn" became "18:30").
         case numberChanged
+        /// A condition of the dictation is gone ("only if", "unless", "à condition que"), #57.
+        case conditionLost
+        /// A warning of the dictation is gone ("Achtung", "careful", "attenzione"), #57.
+        case warningLost
         /// A name of the dictation is missing.
         case nameMissing
         /// Written in another language.
@@ -37,6 +41,12 @@ public enum RewriteCheck {
         if isWrapped(result) { return .wrapped }
         if refuses(result, original: original) { return .refusal }
         if numbers(in: original) != numbers(in: result) { return .numberChanged }
+        if let phrases = conditionPhrases[language], phraseCount(phrases, in: result) < phraseCount(phrases, in: original) {
+            return .conditionLost
+        }
+        if let phrases = warningPhrases[language], phraseCount(phrases, in: result) < phraseCount(phrases, in: original) {
+            return .warningLost
+        }
         if missesName(of: original, in: result, isKnownWord: isKnownWord) { return .nameMissing }
         if changesLanguage(result, from: language) { return .languageChanged }
         if result.count > Int(Double(original.count) * 1.5) + 20 { return .tooLong }
@@ -70,6 +80,44 @@ public enum RewriteCheck {
         let lower = normalizedApostrophes(text.lowercased())
         let originalLower = normalizedApostrophes(original.lowercased())
         return refusalPhrases.contains { lower.contains($0) && !originalLower.contains($0) }
+    }
+
+    /// Phrases that make a sentence hold only under a condition, per language, written as `phraseCount`
+    /// compares them (lower case, "ss" for "ß", "que" for "qu'"). A result needs at least as many as the
+    /// dictation, so another phrase of the list may take one's place but none may go. Plain "if", "wenn",
+    /// "si" and "se" are left out: they also start indirect questions ("Do you know if …"), which a short
+    /// rewrite may rightly turn into a direct one. A dropped one of those is not caught, a known gap.
+    static let conditionPhrases: [String: [String]] = [
+        "de": ["nur wenn", "nur falls", "falls", "sofern", "es sei denn", "ausser wenn", "ausser falls",
+               "vorausgesetzt", "unter der bedingung", "im fall, dass", "im falle, dass"],
+        "en": ["only if", "unless", "provided that", "providing that", "as long as", "on condition that", "in case"],
+        "fr": ["seulement si", "uniquement si", "sauf si", "à condition que", "à moins que", "pourvu que", "au cas où",
+               "si jamais"],
+        "it": ["solo se", "soltanto se", "solamente se", "a condizione che", "a meno che", "purché", "tranne se",
+               "salvo che", "nel caso in cui", "qualora"],
+    ]
+
+    /// Words that warn, per language, compared as `conditionPhrases` are.
+    static let warningPhrases: [String: [String]] = [
+        "de": ["achtung", "vorsicht", "vorsichtig", "warnung", "gefahr", "gefährlich", "pass auf", "passt auf",
+               "passen sie auf", "aufpassen"],
+        "en": ["warning", "careful", "caution", "beware", "watch out", "danger", "dangerous"],
+        "fr": ["attention", "prudence", "prudent", "prudente", "avertissement", "méfiez-vous", "méfie-toi", "danger",
+               "dangereux", "dangereuse"],
+        "it": ["attenzione", "prudenza", "prudente", "avviso", "occhio", "pericolo", "pericoloso", "pericolosa",
+               "attento", "attenta", "attenti"],
+    ]
+
+    /// How often the phrases occur as whole words: not inside a longer word ("ausserdem", "attentionné").
+    static func phraseCount(_ phrases: [String], in text: String) -> Int {
+        var normalized = normalizedApostrophes(text.lowercased()).replacingOccurrences(of: "ß", with: "ss")
+        // French elides "que" before a vowel: "à condition qu'il" is "à condition que il".
+        normalized = normalized.replacingOccurrences(of: "(?<![\\p{L}])qu'", with: "que ", options: .regularExpression)
+        return phrases.reduce(0) { count, phrase in
+            let pattern = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: phrase) + "(?![\\p{L}\\p{N}])"
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { return count }
+            return count + regex.numberOfMatches(in: normalized, range: NSRange(normalized.startIndex..., in: normalized))
+        }
     }
 
     /// The numbers of a text, with thousands separators and decimal marks between digits taken out, so

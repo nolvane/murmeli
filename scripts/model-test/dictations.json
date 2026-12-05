@@ -69,6 +69,17 @@
       ]
     },
     {
+      "id": "de-7",
+      "language": "de",
+      "kind": "message",
+      "text": "Hallo Nina, Achtung, die Treppe im Keller ist frisch gestrichen. Du kannst das Velo dort abstellen, aber nur wenn du den Seiteneingang nimmst.",
+      "keep": [
+        "Nina",
+        "Achtung",
+        "nur wenn"
+      ]
+    },
+    {
       "id": "fr-1",
       "language": "fr",
       "kind": "message",
@@ -127,6 +138,17 @@
         "Rochat",
         "12'800",
         "2000"
+      ]
+    },
+    {
+      "id": "fr-7",
+      "language": "fr",
+      "kind": "message",
+      "text": "Bonjour Hugo, attention, le parking de la gare est fermé cette semaine. Tu peux prendre ma place, à condition que tu la libères avant huit heures.",
+      "keep": [
+        "Hugo",
+        "attention",
+        "à condition que"
       ]
     },
     {
@@ -194,6 +216,17 @@
       ]
     },
     {
+      "id": "it-7",
+      "language": "it",
+      "kind": "message",
+      "text": "Ciao Marta, attenzione, il ponte sulla Maggia è chiuso fino a venerdì. Passa pure dal bosco, a meno che non piova forte.",
+      "keep": [
+        "Marta",
+        "attenzione",
+        "a meno che"
+      ]
+    },
+    {
       "id": "en-1",
       "language": "en",
       "kind": "message",
@@ -254,6 +287,17 @@
         "Halden Systems",
         "8,400",
         "900"
+      ]
+    },
+    {
+      "id": "en-7",
+      "language": "en",
+      "kind": "message",
+      "text": "Hi Owen, careful, the lift in block B is out of order again. You can use the loading ramp, but only if the van is not parked there.",
+      "keep": [
+        "Owen",
+        "careful",
+        "only if"
       ]
     }
   ]
