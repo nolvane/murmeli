@@ -103,6 +103,12 @@ enum DemoCheck {
                     .forEach { fail("settings", "rewriting style \(moment)", $0) }
             }
         }
+        // The steps below change the demo's sample apps, of which it has seven.
+        guard settings.appTemplates.count >= 3 else {
+            fail("settings", "rewriting styles", "\(settings.appTemplates.count) sample apps, expected at least 3")
+            controller.window?.close()
+            return
+        }
         measure("as shown")
         let table = controller.window?.contentView.flatMap { descendants(of: $0).compactMap { $0 as? NSTableView }.first }
         table?.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
