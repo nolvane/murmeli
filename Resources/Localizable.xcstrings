@@ -751,34 +751,6 @@
         }
       }
     },
-    "All counts start again from zero.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Zahlen beginnen wieder bei null."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tous les compteurs repartent de zéro."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tutti i conteggi ripartono da zero."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todos los contadores vuelven a cero."
-          }
-        }
-      }
-    },
     "All languages": {
       "localizations": {
         "de": {
@@ -1083,6 +1055,63 @@
           "stringUnit": {
             "state": "translated",
             "value": "El audio nunca sale de tu Mac. Después de permitir Accesibilidad, Murmeli lo detecta en unos segundos."
+          }
+        }
+      }
+    },
+    "Day %lld with Murmeli": {
+      "comment": "Settings → Statistics: the day number since the first dictation, day 1 being that day",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag %lld mit Murmeli"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día %lld con Murmeli"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour %lld avec Murmeli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giorno %lld con Murmeli"
+          }
+        }
+      }
+    },
+    "Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation. Your typing speed stays as it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles beginnt wieder bei null: diktierte Wörter, gesparte Zeit, Wörter pro Minute, Tage mit Diktat, die Aktivität, Tage in Folge, die längste Serie und die Tage mit Murmeli, die mit deinem nächsten Diktat wieder bei Tag 1 beginnen. Dein Tipptempo bleibt, wie es ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo vuelve a cero: palabras dictadas, tiempo ahorrado, palabras por minuto, días con dictado, la actividad, días seguidos, la racha más larga y los días con Murmeli, que vuelven a empezar en el día 1 con tu próximo dictado. Tu velocidad de escritura se queda como está."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout repart de zéro : mots dictés, temps gagné, mots par minute, jours avec dictée, l’activité, jours d’affilée, la plus longue série et les jours avec Murmeli, qui recommencent au jour 1 avec votre prochaine dictée. Votre vitesse de frappe reste la même."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto riparte da zero: parole dettate, tempo risparmiato, parole al minuto, giorni con dettatura, l’attività, giorni di fila, la serie più lunga e i giorni con Murmeli, che ripartono dal giorno 1 con la tua prossima dettatura. La tua velocità di digitazione resta com’è."
           }
         }
       }
@@ -2959,6 +2988,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cargando el modelo de voz…"
+          }
+        }
+      }
+    },
+    "Longest run": {
+      "comment": "Settings → Statistics: the most days in a row with a dictation, ever",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Längste Serie"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racha más larga"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus longue série"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie più lunga"
           }
         }
       }

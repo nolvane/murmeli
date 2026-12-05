@@ -33,8 +33,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
   it, or not at all); it stays on your Mac and out of backups.
 - **Statistics**: words dictated, speaking speed and time saved in the last 30 days, and days in a
-  row, at the top of the menu bar menu, and in Settings the same figures for the last 7 days up to a year and a heatmap of
-  the days you dictated. Only counts are stored, never text.
+  row, at the top of the menu bar menu. In Settings, which day with Murmeli it is, your current and
+  longest run of days in a row, the same figures for the last 7 days up to a year, and a heatmap of the
+  days you dictated. Only counts are stored, never text.
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
   German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
 - **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,

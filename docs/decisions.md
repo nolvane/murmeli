@@ -535,3 +535,10 @@ hold from the next day on, or from the first day if counting began with the firs
 dictation" for All time counts the days kept per day, so on an installation from 1.0.0 it can miss days
 that version no longer kept, while the words of All time are the running total.
 Saved statistics without the new key load unchanged.
+
+Above the periods (#67): "Day N with Murmeli" since the first day, the current days in a row and the
+longest run, all computed from the days with words, so nothing new is stored. The first day is `since`, or
+the earliest day with words when that is earlier (statistics saved before `since` existed); "All time"
+appears from that day on. These replace the old "Since <date>" line under the figures, which repeated the
+same date. A reset clears them with everything else, and its confirmation lists what it clears; the typing
+speed stays.

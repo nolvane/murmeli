@@ -57,16 +57,9 @@ extension DictationStats {
     /// The periods worth showing: all time only once the data reaches back further than a year.
     public func availablePeriods(now: Date = Date(), calendar: Calendar = .current) -> [StatsPeriod] {
         let rolling = StatsPeriod.allCases.filter { $0 != .allTime }
-        guard let since, let year = StatsPeriod.year.days,
-              daysBetween(since, and: now, calendar: calendar) >= year else { return rolling }
+        guard let first = firstDay(calendar: calendar), let year = StatsPeriod.year.days,
+              daysBetween(first, and: now, calendar: calendar) >= year else { return rolling }
         return rolling + [.allTime]
-    }
-
-    /// When the data starts, if that is inside the period, so a total can say "since …".
-    public func dataStart(for period: StatsPeriod, now: Date = Date(), calendar: Calendar = .current) -> Date? {
-        guard let since else { return nil }
-        guard let days = period.days else { return since }
-        return daysBetween(since, and: now, calendar: calendar) < days ? since : nil
     }
 
     private func daysBetween(_ start: Date, and end: Date, calendar: Calendar) -> Int {

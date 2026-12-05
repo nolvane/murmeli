@@ -15,6 +15,8 @@ All notable changes to Murmeli are listed here. The format follows
 - Settings → Statistics shows the time saved, your words per minute and the days you dictated next to
   your words, for the period you choose. Speaking time is now counted per day; for days before this
   version it is estimated from your average speed.
+- Settings → Statistics starts with which day with Murmeli it is and since when, your days in a row
+  and your longest run. "Reset statistics…" first lists everything it sets back to zero (#67).
 
 ## [1.1.0] - 2026-12-02
 

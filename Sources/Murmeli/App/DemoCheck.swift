@@ -50,8 +50,13 @@ enum DemoCheck {
         let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
         DemoMode.keepAlive.append(controller)
         for pane in SettingsWindowController.Pane.allCases {
+            UIProbe.reset()
             controller.show(pane, activating: false)
             await pause(0.7)
+            // The sample statistics start a year ago, so the pane says since when (#67).
+            if pane == .statistics, UIProbe.count("stats.journey") != 1 {
+                fail("settings", pane.rawValue, "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
+            }
             guard let window = controller.window, let content = window.contentView,
                   let screen = window.screen ?? NSScreen.main else {
                 fail("settings", pane.rawValue, "no window")
