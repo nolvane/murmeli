@@ -6,6 +6,11 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The statistics at the top of the menu bar menu all count the last 30 days (words, time saved, words
+  per minute), with "Last 30 days" above them; days in a row still run up to today. The rows "Last 7
+  days" and "Dictations" are gone; every period is in Settings → Statistics (#69).
+
 ### Added
 - Settings → Statistics shows the time saved, your words per minute and the days you dictated next to
   your words, for the period you choose. Speaking time is now counted per day; for days before this

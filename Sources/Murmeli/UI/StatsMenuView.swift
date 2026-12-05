@@ -36,20 +36,25 @@ struct StatsMenuView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .uiProbe("stats.empty")
             } else {
+                // One period for every figure but the streak, which runs up to today (#69).
+                Text("Last 30 days")
+                    .font(Self.labelFont)
+                    .foregroundStyle(.secondary)
+                    .uiProbe("stats.period")
                 // Four figures in a grid with thin lines between the columns and the rows, the left column
                 // where the row titles start, both columns equally wide (#34, #43).
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
-                        cell(stats.totalWords.formatted(), label: Self.labels[0], top: true)
+                        cell(stats.words(in: .month).formatted(), label: Self.labels[0], top: true)
                             .padding(.trailing, Self.lineGap)
                         Self.verticalLine
-                        cell(Self.duration(stats.timeSavedSeconds(typingWordsPerMinute: typingWordsPerMinute)),
+                        cell(Self.duration(stats.timeSavedSeconds(in: .month, typingWordsPerMinute: typingWordsPerMinute)),
                              label: Self.labels[1], top: true)
                             .padding(.leading, Self.lineGap)
                     }
                     Divider().gridCellColumns(3)
                     GridRow {
-                        cell(stats.wordsPerMinute.map { $0.formatted() } ?? "…", label: Self.labels[2], top: false)
+                        cell(stats.wordsPerMinute(in: .month).map { $0.formatted() } ?? "…", label: Self.labels[2], top: false)
                             .padding(.trailing, Self.lineGap)
                         Self.verticalLine
                         cell(stats.streakDays().formatted(), label: Self.labels[3], top: false)
@@ -58,11 +63,6 @@ struct StatsMenuView: View {
                 }
                 // Rows as tall as their content, without asking the menu for more height.
                 .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 4) {
-                    row("Last 7 days") { Text("\(stats.wordsInLastWeek()) words") }
-                    row("Dictations") { Text(verbatim: stats.totalDictations.formatted()) }
-                }
-                .font(.callout)
             }
         }
         .padding(.leading, Self.leadingInset)
@@ -108,14 +108,6 @@ struct StatsMenuView: View {
         .padding(.bottom, top ? 7 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .uiProbeWidth("stats.column", item: label.key)
-    }
-
-    private func row<Value: View>(_ title: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            value().foregroundStyle(.secondary).monospacedDigit()
-        }
     }
 
     /// "1 h 5 min" in the user's language.

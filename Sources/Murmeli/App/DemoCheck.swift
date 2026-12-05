@@ -335,6 +335,10 @@ enum DemoCheck {
             window.orderOut(nil)
             DemoMode.keepAlive.append(window)
         }
+        // One period above the figures, the last 30 days (#69).
+        if UIProbe.count("stats.period") != 1 {
+            fail("menu", "statistics", "the period line appeared \(UIProbe.count("stats.period")) times, expected once")
+        }
         let columns = UIProbe.widths["stats.column"] ?? [:]
         if columns.count != StatsMenuView.labels.count {
             fail("menu", "statistics", "measured \(columns.count) of \(StatsMenuView.labels.count) columns")
@@ -380,6 +384,9 @@ enum DemoCheck {
         }
         if UIProbe.count("stats.empty") == 0 {
             fail("menu", "no dictations", "the empty-state sentence did not appear")
+        }
+        if UIProbe.count("stats.period") != 0 {
+            fail("menu", "no dictations", "the period line appeared without statistics")
         }
     }
 

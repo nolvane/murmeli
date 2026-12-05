@@ -228,7 +228,7 @@ badge never makes the icon bigger (`StatusIcon`, `StatusIconLayout.badgeRect`).
 Settings has a Statistics pane (#23) with the words of a period and a heatmap of the last 53 weeks; the
 typing speed and reset moved there from Dictation. Words per day are now kept for good instead of about
 a year: one short entry per day with a dictation, about 7 KB a year in `UserDefaults`, still counts only.
-The periods roll (the last 7, 30, 90, 182 or 365 days), like "Last 7 days" in the menu, so a fresh week
+The periods roll (the last 7, 30, 90, 182 or 365 days), like the menu's figures (the last 30 days since #69), so a fresh week
 never shows a near-zero number; "All time" appears once the data reaches back more than a year and is
 the running total, so it also counts days that version 1.x no longer kept per day. A heatmap day's
 color is the quarter of the shown active days it falls in, so it scales to your own usage. Neither the
@@ -523,7 +523,7 @@ without a prompt, and the owner unlocks it once per login (the script says how w
 the repository), and an App Store Connect API key in place of the app-specific password.
 
 ## D-34: Time saved and speed per period in the Statistics pane
-The Statistics pane shows four figures for the chosen period, as the menu bar menu does for all time:
+The Statistics pane shows four figures for the chosen period, as the menu bar menu does for the last 30 days (#69; all time before):
 words, time saved, words per minute and days with dictation. Speaking seconds are now kept per day
 (`speakingSecondsByDay`, one number per day with a dictation, counts only). Days recorded before that
 have words but no seconds, so their speaking time is estimated at the overall average speed

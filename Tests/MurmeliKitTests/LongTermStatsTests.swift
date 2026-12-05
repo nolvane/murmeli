@@ -47,7 +47,6 @@ struct LongTermStatsTests {
         #expect(sample.words(in: .quarter, now: now, calendar: c) == 31)
         #expect(sample.words(in: .halfYear, now: now, calendar: c) == 63)
         #expect(sample.words(in: .year, now: now, calendar: c) == 255)
-        #expect(sample.wordsInLastWeek(now: now, calendar: c) == 3)
     }
 
     @Test("A period longer than the data says from which date the data starts")
