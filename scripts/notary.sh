@@ -45,7 +45,7 @@ check_notary_credentials() {
         echo "The keychain that holds $NOTARY_PROFILE is locked. Log in to the Mac again or unlock it, then run this again." >&2
       fi ;;
     *)
-      first="$(printf '%s\n' "$out" | sed -n '/[^[:space:]]/{p;q;}' | sed -E 's/[^[:space:]]+@[^[:space:]]+/<redacted>/g')"
+      first="$(printf '%s\n' "$out" | sed -n '/[^[:space:]]/{p;q;}' | sed -E 's/[^[:space:]]+@[^[:space:]]+/<redacted>/g')" || first="(no output)"
       echo "notarytool could not check the credentials of $NOTARY_PROFILE: $first" >&2 ;;
   esac
   return 1
