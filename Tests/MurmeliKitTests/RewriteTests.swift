@@ -140,6 +140,7 @@ struct RewriteTests {
     func synonymsPass() {
         #expect(check("Du kannst kommen, falls du Zeit hast.", "Komm, sofern du Zeit hast.", "de") == nil)
         #expect(check("Achtung, der Hund ist bissig.", "Vorsicht, bissiger Hund.", "de") == nil)
+        #expect(check("Nimm den Schirm nur falls es regnet.", "Schirm nur wenn es regnet.", "de") == nil)
         #expect(check("Attention, c'est fragile.", "Prudence : fragile.", "fr") == nil)
         #expect(check("You can stay as long as you are quiet.", "Stay, provided that you are quiet.", "en") == nil)
     }

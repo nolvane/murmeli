@@ -88,8 +88,9 @@ public enum RewriteCheck {
     /// "si" and "se" are left out: they also start indirect questions ("Do you know if …"), which a short
     /// rewrite may rightly turn into a direct one. A dropped one of those is not caught, a known gap.
     static let conditionPhrases: [String: [String]] = [
-        "de": ["nur wenn", "nur falls", "falls", "sofern", "es sei denn", "ausser wenn", "ausser falls",
-               "vorausgesetzt", "unter der bedingung", "im fall, dass", "im falle, dass"],
+        // No phrase contains another ("nur falls" would count "falls" twice): "falls" covers "nur falls".
+        "de": ["nur wenn", "falls", "sofern", "es sei denn", "ausser wenn", "vorausgesetzt", "unter der bedingung",
+               "im fall, dass", "im falle, dass"],
         "en": ["only if", "unless", "provided that", "providing that", "as long as", "on condition that", "in case"],
         "fr": ["seulement si", "uniquement si", "sauf si", "à condition que", "à moins que", "pourvu que", "au cas où",
                "si jamais"],
