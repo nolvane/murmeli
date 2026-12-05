@@ -64,6 +64,10 @@ if at_least merge; then
   step "Test build (end-to-end dictation)"
   swift build -c release --arch arm64 --product Murmeli --scratch-path .build/test-hooks \
     -Xswiftc -warnings-as-errors -Xswiftc -DMURMELI_TEST_HOOKS
+  # The test's helpers too, which only the release stage builds and runs.
+  for helper in scripts/test-dictation-helper.swift scripts/dictation-target.swift; do
+    swiftc -typecheck -warnings-as-errors "$helper"
+  done
 fi
 
 if at_least release; then
