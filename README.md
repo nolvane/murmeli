@@ -140,6 +140,8 @@ next column -> \t
   are built in and need no rule.
 - Lines starting with `#` are comments.
 
+<p align="center"><img src="docs/settings-dictionary.png" width="540" alt="Settings, Dictionary: words and names, and replacements such as chat gpt to ChatGPT"></p>
+
 ### Words on screen
 
 Turn on Use words on screen in Settings → Dictionary (beta, off by default). While you speak, Murmeli
@@ -185,6 +187,8 @@ words and self-corrections) have an info button that explains them and links to 
 
 Time saved in the statistics compares speaking with typing at your typing speed.
 
+<p align="center"><img src="docs/settings-statistics.png" width="540" alt="Settings, Statistics: day 401 with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
+
 ## Rewriting
 
 Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps you list, in the style
@@ -202,6 +206,8 @@ the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing 
   took too long, your dictation is pasted as you said it. Numbers written as words ("half past nine")
   are not checked, so read a rewrite before you send it.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
+
+<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, and Mail formal, Messages informal and Notes short"></p>
 
 ## Languages
 
