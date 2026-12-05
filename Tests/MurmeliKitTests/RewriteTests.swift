@@ -169,6 +169,36 @@ struct RewriteTests {
                       "Achtung, wir brauchen 10 Stühle, falls alle kommen.", "de") == .numberChanged)
     }
 
+    @Test("The model test's rules and style texts are the app's, so its results speak for the app (#57)")
+    func promptMatchesModelTest() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("scripts/model-test/run.py")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        // The string literals between a Python name and the end of its value, joined as Python joins them.
+        func literals(after name: String, until end: String) throws -> String {
+            let start = try #require(source.range(of: name))
+            let stop = try #require(source.range(of: end, range: start.upperBound..<source.endIndex))
+            let block = String(source[start.upperBound..<stop.lowerBound])
+            let regex = try NSRegularExpression(pattern: #""((?:[^"\\]|\\.)*)""#)
+            return regex.matches(in: block, range: NSRange(block.startIndex..., in: block)).map {
+                String(block[Range($0.range(at: 1), in: block)!])
+            }.joined()
+        }
+        #expect(try literals(after: "SYSTEM_GUIDED = (", until: "\n)\n") == RewritePrompt.system)
+        for style in RewriteStyle.allCases {
+            #expect(try literals(after: "\"\(style.rawValue)\": ", until: ",\n") == RewritePrompt.styleText(style))
+        }
+    }
+
+    @Test("Every short example keeps a question a question, as the check asks (#57)")
+    func shortExamplesKeepQuestions() {
+        for examples in RewritePrompt.examples.values {
+            for example in examples where example.text.contains("?") {
+                #expect(example.short.contains("?"), "\(example.short)")
+            }
+        }
+    }
+
     // MARK: - Check after rewriting
 
     @Test("Good rewrites from the model test pass")
