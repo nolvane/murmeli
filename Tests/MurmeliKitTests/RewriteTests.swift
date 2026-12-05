@@ -184,6 +184,9 @@ struct RewriteTests {
         #expect(check("Bis Freitag brauche ich die Zahlen.", "Ich brauche die Zahlen am Freitag.", "de") == .deadlineLost)
         #expect(check("Schick mir z.B. bis Freitag die Zahlen.", "Schick mir am Freitag die Zahlen.", "de") == .deadlineLost)
         #expect(check("Abgabe: bis Freitag.", "Abgabe: Freitag.", "de") == .deadlineLost)
+        #expect(check("Mandami il file fino alle dieci.", "Mandami il file alle dieci.", "it") == .deadlineLost)
+        #expect(check("Rispondi prima del lunedì.", "Rispondi lunedì.", "it") == .deadlineLost)
+        #expect(check("Je reste jusqu'au 3 mars.", "Je reste le 3 mars.", "fr") == .deadlineLost)
         #expect(check("Schick es z.B. bis morgen.", "Schick es morgen.", "de") == .deadlineLost)
         #expect(check("Wir warten bis Montag und rufen dann bis Mittwoch zurück.",
                       "Wir warten bis Montag und rufen am Mittwoch zurück.", "de") == .deadlineLost)
@@ -202,6 +205,7 @@ struct RewriteTests {
         #expect(check("Danke für den Kuchen. Bis morgen!", "Danke für den Kuchen.", "de") == nil)
         #expect(check("Super. Bis bald!", "Super.", "de") == nil)
         #expect(check("Danke dir. Bis Montag um acht.", "Danke dir.", "de") == nil)
+        #expect(check("Treffpunkt um 8. Bis morgen!", "Treffpunkt um 8.", "de") == nil)
         #expect(check("Es kommen bis zu 20 Leute.", "Es kommen höchstens 20 Leute.", "de") == nil)
         #expect(check("Bisher hat niemand geantwortet.", "Niemand hat geantwortet.", "de") == nil)
         #expect(check("Prima di tutto, grazie mille.", "Grazie mille.", "it") == nil)

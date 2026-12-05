@@ -428,7 +428,7 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   others) than the dictation, in every style; another phrase of the same list may take one's place, and
   plain "if", "wenn", "si" and "se" are left out because they start indirect questions. Since #58 also when it has
   fewer deadline words ("bis", "spätestens", "before", "until", "avant", "d'ici", "entro", "fino a" and
-  others), not counting a farewell ("Bis morgen!", a sentence of its own after a word's full stop, "!" or
+  others, with the articulated forms "fino al", "prima del", "jusqu'au"), not counting a farewell ("Bis morgen!", a sentence of its own after a word's full stop, "!" or
   "?"), "bis zu" or "prima di tutto"; a hyphen joins words
   ("avant-hier" is not "avant"). Plain English "by" is not checked, and a deadline word used otherwise
   ("von 8 bis 10", the verb "entro") and reworded away is sent back, a false alarm. Recipients, who acts and

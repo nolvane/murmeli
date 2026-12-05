@@ -122,17 +122,19 @@ public enum RewriteCheck {
     static let deadlinePhrases: [String: [String]] = [
         "de": ["bis", "spätestens"],
         "en": ["before", "until", "no later than", "at the latest"],
-        "fr": ["avant", "d'ici", "au plus tard", "jusqu'à"],
-        "it": ["entro", "prima di", "fino a", "al più tardi"],
+        "fr": ["avant", "d'ici", "au plus tard", "jusqu'à", "jusqu'au", "jusqu'aux"],
+        // The articulated forms too: "fino al 15", "prima del lunedì" (the boundary keeps "fino a" from them).
+        "it": ["entro", "prima di", "prima del", "prima della", "prima delle", "prima dei", "prima degli",
+               "fino a", "fino al", "fino alla", "fino alle", "fino ai", "fino agli", "fino all", "al più tardi"],
     ]
 
     /// Uses of a deadline word that set no deadline, not counted: a farewell is a sentence of its own ("Bis
     /// morgen!", "Bis Montag um acht.", which the short style may drop; "Bis Freitag brauche ich …" is a
     /// deadline), "bis zu" is an amount, "prima di tutto" means "first of all".
     static let notDeadlines: [String: [String]] = [
-        // A farewell starts the text or follows "!", "?" or a word's full stop ("Kuchen."), not a colon or an
+        // A farewell starts the text or follows "!", "?" or the full stop of a word or number ("Kuchen.", "um 8."), not a colon or an
         // abbreviation ("Frist: bis Freitag.", "z.B. bis morgen." are deadlines).
-        "de": ["(?:^|[!?]\\s*|(?<=\\p{L}{3})\\.\\s+)[\"„“«(]?bis (?:bald|später|spaeter|dann|nachher|gleich|demnächst|morgen|übermorgen|"
+        "de": ["(?:^|[!?]\\s*|(?<=\\p{L}{3}|\\p{N})\\.\\s+)[\"„“«(]?bis (?:bald|später|spaeter|dann|nachher|gleich|demnächst|morgen|übermorgen|"
                + "nächste woche|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?: um [\\p{L}\\p{N}:.]+)?"
                + "\\s*(?:[!.]|$)",
                "(?<![\\p{L}\\p{N}-])bis zu(?![\\p{L}\\p{N}-])"],
