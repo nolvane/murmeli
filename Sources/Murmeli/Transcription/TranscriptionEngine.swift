@@ -298,9 +298,11 @@ final class TranscriptionEngine: ObservableObject {
         let screen = boost ? screen : nil
         let booster = boost ? (screen?.session ?? self.booster) : nil
         let hint = script.map(Self.languageHint(for:))
-        let lead = samples.count < Int(Self.sampleRate * Self.contextMaximumSeconds)
-            ? context.flatMap(ContextClips.samples(for:)).map { $0 + [Float](repeating: 0, count: Int(Self.sampleRate * 0.25)) }
-            : nil
+        var lead: [Float]?
+        if samples.count < Int(Self.sampleRate * Self.contextMaximumSeconds), let context,
+           let clip = await ContextClips.samples(for: context) {
+            lead = clip + [Float](repeating: 0, count: Int(Self.sampleRate * 0.25))
+        }
 
         return try await serialized {
             var text = ""

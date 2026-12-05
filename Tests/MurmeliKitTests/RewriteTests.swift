@@ -95,6 +95,112 @@ struct RewriteTests {
         }
     }
 
+    // MARK: - Warnings and conditions (#57)
+
+    private func check(_ original: String, _ rewritten: String, _ language: String) -> RewriteCheck.Failure? {
+        RewriteCheck.failure(original: original, rewritten: rewritten, language: language)
+    }
+
+    @Test("A rewrite that keeps every condition and warning passes, in all four languages")
+    func warningsAndConditionsKept() {
+        #expect(check("Achtung, die Türe klemmt. Komm nur rein, wenn das Licht grün ist.",
+                      "Achtung: Türe klemmt. Nur reinkommen, wenn das Licht grün ist.", "de") == nil)
+        #expect(check("Attention, le sol est glissant. Venez seulement si vous avez des chaussures fermées.",
+                      "Attention, sol glissant. Venez seulement si vous avez des chaussures fermées.", "fr") == nil)
+        #expect(check("Attenzione, il cane morde. Entra solo se il cancello è chiuso.",
+                      "Attenzione: il cane morde. Entra solo se il cancello è chiuso.", "it") == nil)
+        #expect(check("Be careful, the stairs are wet. Come in only if the light is green.",
+                      "Careful: wet stairs. Come in only if the light is green.", "en") == nil)
+    }
+
+    @Test("A rewrite that drops a condition is sent back, in every style and language")
+    func conditionDropped() {
+        #expect(check("Du kannst den Wagen nehmen, sofern du ihn bis Montag zurückbringst.",
+                      "Du kannst den Wagen nehmen und bis Montag zurückbringen.", "de") == .conditionLost)
+        #expect(check("We sign the contract unless the price goes up again.",
+                      "We sign the contract.", "en") == .conditionLost)
+        #expect(check("On part demain, à condition qu'il ne pleuve pas.",
+                      "On part demain.", "fr") == .conditionLost)
+        #expect(check("Partiamo domani, a meno che non piova.",
+                      "Partiamo domani.", "it") == .conditionLost)
+        #expect(check("Ich komme, ausser wenn es regnet.", "Ich komme.", "de") == .conditionLost)
+        #expect(check("Ich komme, außer wenn es regnet.", "Ich komme.", "de") == .conditionLost)
+    }
+
+    @Test("A rewrite that drops a warning is sent back")
+    func warningDropped() {
+        #expect(check("Achtung, das Geschirr ist heiss. Bitte stell es auf den Tisch.",
+                      "Bitte stell das heisse Geschirr auf den Tisch.", "de") == .warningLost)
+        #expect(check("Attention, la porte se ferme toute seule.", "La porte se ferme toute seule.", "fr") == .warningLost)
+        #expect(check("Attenzione, la strada è chiusa domani.", "La strada è chiusa domani.", "it") == .warningLost)
+        #expect(check("Careful, the file is the only copy.", "The file is the only copy.", "en") == .warningLost)
+    }
+
+    @Test("Another condition or warning of the same kind may take a dropped one's place")
+    func synonymsPass() {
+        #expect(check("Du kannst kommen, falls du Zeit hast.", "Komm, sofern du Zeit hast.", "de") == nil)
+        #expect(check("Achtung, der Hund ist bissig.", "Vorsicht, bissiger Hund.", "de") == nil)
+        #expect(check("Nimm den Schirm nur falls es regnet.", "Schirm nur wenn es regnet.", "de") == nil)
+        #expect(check("Attention, c'est fragile.", "Prudence : fragile.", "fr") == nil)
+        #expect(check("You can stay as long as you are quiet.", "Stay, provided that you are quiet.", "en") == nil)
+    }
+
+    @Test("Keeping only one of two conditions is sent back")
+    func oneOfTwoConditions() {
+        #expect(check("Nimm das Auto nur, wenn es trocken ist und sofern der Tank voll ist.",
+                      "Nimm das Auto nur, wenn es trocken ist.", "de") == .conditionLost)
+    }
+
+    @Test("Words that only contain a phrase and indirect questions without their if are left alone")
+    func leftAlone() {
+        #expect(check("Ausserdem brauchen wir mehr Stühle.", "Wir brauchen mehr Stühle.", "de") == nil)
+        #expect(check("Er ist sehr attentionné avec ses clients.", "Il est attentionné.", "fr") == nil)
+        #expect(check("Die Vorsichtsmassnahme gilt ab heute.", "Massnahme gilt ab heute.", "de") == nil)
+        #expect(check("Do you know if the shop opens on Sunday?", "Does the shop open on Sunday?", "en") == nil)
+        #expect(check("Tu sais si le magasin ouvre dimanche ?", "Le magasin ouvre dimanche ?", "fr") == nil)
+        #expect(check("Sai se il negozio apre domenica?", "Il negozio apre domenica?", "it") == nil)
+        #expect(check("Weisst du, ob der Laden am Sonntag offen hat?", "Hat der Laden am Sonntag offen?", "de") == nil)
+        #expect(check("A mio avviso il prezzo è troppo alto.", "Il prezzo è troppo alto.", "it") == nil)
+        // "attente" is French for waiting, not an Italian warning.
+        #expect(check("Merci pour votre attente.", "Merci de votre patience.", "fr") == nil)
+    }
+
+    @Test("A short rewrite with a missing or new number is still sent back as before")
+    func numbersStillChecked() {
+        #expect(check("Achtung, wir brauchen 12 Stühle, falls alle kommen.",
+                      "Achtung, wir brauchen 10 Stühle, falls alle kommen.", "de") == .numberChanged)
+    }
+
+    @Test("The model test's rules and style texts are the app's, so its results speak for the app (#57)")
+    func promptMatchesModelTest() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("scripts/model-test/run.py")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        // The string literals between a Python name and the end of its value, joined as Python joins them.
+        func literals(after name: String, until end: String) throws -> String {
+            let start = try #require(source.range(of: name))
+            let stop = try #require(source.range(of: end, range: start.upperBound..<source.endIndex))
+            let block = String(source[start.upperBound..<stop.lowerBound])
+            let regex = try NSRegularExpression(pattern: #""((?:[^"\\]|\\.)*)""#)
+            return regex.matches(in: block, range: NSRange(block.startIndex..., in: block)).map {
+                String(block[Range($0.range(at: 1), in: block)!])
+            }.joined()
+        }
+        #expect(try literals(after: "SYSTEM_GUIDED = (", until: "\n)\n") == RewritePrompt.system)
+        for style in RewriteStyle.allCases {
+            #expect(try literals(after: "\"\(style.rawValue)\": ", until: ",\n") == RewritePrompt.styleText(style))
+        }
+    }
+
+    @Test("Every short example keeps a question a question, as the check asks (#57)")
+    func shortExamplesKeepQuestions() {
+        for examples in RewritePrompt.examples.values {
+            for example in examples where example.text.contains("?") {
+                #expect(example.short.contains("?"), "\(example.short)")
+            }
+        }
+    }
+
     // MARK: - Check after rewriting
 
     @Test("Good rewrites from the model test pass")

@@ -402,8 +402,11 @@ is pasted. Only these three tested styles; free instructions wait for their own 
 - **Download**: only from the confirmation after turning it on, into `Models` (D-15), as `.partial`,
   checked against size and SHA-256, then moved into place; at launch only the size is checked.
 - **Prompt**: the guided prompt of D-29 in Qwen's ChatML with thinking off, exactly as llama.cpp renders
-  the model's template (`RewritePrompt`; a test keeps the examples equal to the model test's). Greedy, as
-  tested. Only German, French, Italian and English, the languages with worked examples.
+  the model's template (`RewritePrompt`; tests keep the rules, style texts and examples equal to the model
+  test's). Greedy, as tested. Only German, French, Italian and English, the languages with worked examples.
+  Since #57 the rules also ask to keep every warning and condition, the formal style to use the polite
+  form in every pronoun and verb, the short style to keep the form of address and never to turn a question
+  into an instruction, and every short example keeps a question a question (D-32).
 - **Fixed part cached**: Qwen3.5 is a hybrid model (3 of 4 layers recurrent), whose state can't be cut
   back to a prefix, so the state right after the rules and examples is saved and restored when the next
   prompt has the same fixed part. At the key press in an app with a rule, the model loads and processes
@@ -414,7 +417,10 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   wrapped (thinking, tags, Markdown, quotes), refuses, has a number missing or new (thousands separators
   ignored), misses a name (the name tagger, plus capitalized words inside a sentence the spell checker
   does not know), is in another language (4 words or more), is more than 1.5 times as long plus 20
-  characters, or lost the question mark. Numbers as words are not checked ("halb zehn" → "gegen zehn Uhr"
+  characters, or lost the question mark. Since #57 also when it has fewer conditions ("only if", "unless",
+  "à condition que", "a meno che" and others) or fewer warnings ("Achtung", "careful", "attenzione" and
+  others) than the dictation, in every style; another phrase of the same list may take one's place, and
+  plain "if", "wenn", "si" and "se" are left out because they start indirect questions. Numbers as words are not checked ("halb zehn" → "gegen zehn Uhr"
   passed in the model test): a known gap. Dropped greeting names in short rewrites are sent back too, a
   false alarm that only costs the rewrite.
 - **Time limit**: 4 s plus 25 ms per word, at most 12 s, waiting for the model included; at most twice the
@@ -430,8 +436,8 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   of before, with no model call.
 - **Memory**: about 3 GB while loaded; unloaded after 10 minutes without a rewrite, when turned off, and
   before the app quits (llama.cpp stops the process at exit while a model is loaded; only quitting waits
-  for it). Settings warns on
-  Macs with less than 16 GB.
+  for it). Settings says so on
+  every Mac (#55) and warns on Macs with less than 16 GB.
 - **Privacy**: no dictated or rewritten text is logged (lengths, milliseconds and the reason only);
   llama.cpp's own log is off. Statistics count the dictated words, the history keeps what was pasted.
 - **Overlay**: a rewriting state flows on from transcribing: a pink light with a wand, two waves weaving
@@ -442,4 +448,42 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   check, median 0.69 s, slowest 1.60 s (0.93 s and 1.83 s when every rewrite computes the fixed part).
   Four results computed afresh match those from a restored state.
   The script fails when a language gets fewer than 12 of 18 through or a sent-back result is not the
-  dictation. Not yet measured on an M1 Pro.
+  dictation. Not yet measured on an M1 Pro. On 2026-12-05 (#57), with seven dictations per language (one
+  with a warning and a condition): 70 of 84 with the old prompt and the new check, 78 of 84 with the new
+  rules, median 0.83 s (D-32).
+
+## D-31: The overlay keeps moving after you let go (#56)
+In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
+which also draws the pill: stopping the microphone before the pill changed, the wave switching from voice
+bars to the running wave in one frame, and before the checkmark the paste's Accessibility lookups (each up
+to 0.1 s while the other app answers) and the statistics and history being written.
+- The pill shows "transcribing" before the microphone stops; the stop sound stays after the stop, so it
+  never lands in the recording.
+- The wave, its colours and its opacity blend from one phase into the next over 0.3 s (`OverlayBlend`),
+  not with Reduce Motion, where the wave stands still.
+- The paste reads the focused field off the main thread (only plain values come back), then pastes on the
+  main thread in the same order as before; the checkmark shows before the statistics and history are
+  written. The context clips of short dictations are read and resampled off the main thread.
+- While rewriting the pill redraws at 60 Hz, as the slow waves need no more and the model uses the GPU.
+- The panel is put away once the collapse spring has come to rest (its settling time, about 0.85 s),
+  not after a fixed 0.4 s.
+- The app times what it does on the main thread at the release, the paste and the bookkeeping after it
+  (milliseconds only, logged at debug level). `scripts/test-dictation.sh` fails when one takes longer than
+  50 ms, three frames at 60 Hz. It plays a file with rewriting off, so the real microphone's stop and the
+  rewriting phase are covered by the changes above, not by this number. Whether it feels smooth is judged
+  on a test build.
+
+## D-32: Rewriting prompts may only get better (#57)
+The owner wants every change to the style prompts to be measured, and never merged when the result gets
+worse. `scripts/model-test/baseline.json` records, per language and style, how many of the test dictations
+were rewritten and how many the check sent back, and every result. `scripts/test-rewriting.sh` (Local CI
+merge) fails when a language and style rewrites fewer or sends more back than recorded, and prints every
+result that differs, so a fresh reader can read them for a changed fact, a lost warning, number or
+condition, or a wrong form of address before the merge (CLAUDE.md). It compares counts, not each line:
+greedy decoding gives the same text on one Mac, but another Mac or llama.cpp version may change a word,
+which alone should not fail. A line that ran out of time runs once more before it counts. `--record`
+writes a new baseline only when nothing got worse. The first baseline was recorded with the new check and
+dictations and the old prompt (70 of 84). A first version of the new rules reached 79 of 84, but the
+fresh reader found two serious errors in Italian (formal kept "tu", short turned a question into an
+instruction); the final rules fix both and reach 78 of 84, at least as many per language and style as the
+old prompt. The owner approved recording that baseline in place of the 79 (2026-12-05).

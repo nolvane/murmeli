@@ -1,3 +1,4 @@
+import MurmeliKit
 import SwiftUI
 
 /// The floating pill at the bottom of the screen, made of Liquid Glass: a recording light and a
@@ -25,8 +26,7 @@ struct OverlayView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, 18)
-        .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.74),
-                   value: model.phase)
+        .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : OverlayMotion.phaseAnimation, value: model.phase)
         .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.36, dampingFraction: 0.86),
                    value: showsPreview)
     }
@@ -41,6 +41,17 @@ extension OverlayModel.Phase {
     var isRewriting: Bool {
         if case .rewriting = self { return true }
         return false
+    }
+}
+
+/// The spring between the pill's phases, and how long it takes to come to rest, so the panel is put away only
+/// once the collapse after the checkmark has finished (#56).
+enum OverlayMotion {
+    static let phaseSpring = Spring(response: 0.42, dampingRatio: 0.74)
+    static let phaseAnimation = Animation.spring(phaseSpring)
+    /// Until the pill no longer moves visibly; the fades of Reduce Motion take 0.2 s.
+    static var collapseDuration: TimeInterval {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.25 : phaseSpring.settlingDuration
     }
 }
 
@@ -89,7 +100,9 @@ private struct Pill: View {
     @ObservedObject var model: OverlayModel
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 120.0, paused: model.reduceMotion)) { timeline in
+        // While rewriting the model shares the GPU, and the slow weaving wave needs no more than 60 frames (#56).
+        TimelineView(.animation(minimumInterval: model.phase.isRewriting ? 1.0 / 60.0 : 1.0 / 120.0,
+                                paused: model.reduceMotion)) { timeline in
             let time = model.reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
             let level = model.phase == .listening ? model.meter.smoothed : 0
 
@@ -102,6 +115,13 @@ private struct Pill: View {
             .frame(height: 44)
         }
         .fixedSize()
+    }
+
+    /// Where the wave comes from: the phase before and how long ago it changed. With Reduce Motion the
+    /// wave stands still, so it shows the new phase at once.
+    private func blend(at time: TimeInterval) -> Waveform.Blend {
+        Waveform.Blend(from: model.previousPhase,
+                       elapsed: model.reduceMotion ? .infinity : time - model.phaseChanged)
     }
 
     /// The pill shrinks to a circle around the checkmark when the text is in.
@@ -122,7 +142,7 @@ private struct Pill: View {
         case .rewriting(let style):
             // The wave weaves on, and the pill says what it is doing.
             HStack(spacing: 8) {
-                Waveform(time: time, history: model.meter.history, phase: model.phase)
+                Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
                     .frame(width: 84, height: 26)
                 Text(style)
                     .font(.system(size: 13, weight: .semibold))
@@ -132,7 +152,7 @@ private struct Pill: View {
             }
             .transition(.blurReplace.combined(with: .scale(0.8, anchor: .leading)))
         default:
-            Waveform(time: time, history: model.meter.history, phase: model.phase)
+            Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
                 .frame(width: 124, height: 26)
                 .transition(.blurReplace.combined(with: .scale(0.6, anchor: .leading)))
         }
@@ -215,6 +235,14 @@ private struct Waveform: View {
     let time: TimeInterval
     let history: [CGFloat]
     let phase: OverlayModel.Phase
+    /// The phase it comes from: each bar, the colours and the opacity blend over `OverlayBlend.duration`
+    /// instead of switching in one frame (#56).
+    var blend = Blend(from: .hidden, elapsed: .infinity)
+
+    struct Blend {
+        let from: OverlayModel.Phase
+        let elapsed: TimeInterval
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -228,29 +256,15 @@ private struct Waveform: View {
             let gradient = Gradient(colors: [OverlayPalette.cyan, OverlayPalette.indigo, OverlayPalette.pink,
                                              OverlayPalette.indigo, OverlayPalette.cyan])
             // While rewriting the colours drift: the gradient slides back and forth under the bars.
-            let drift = phase.isRewriting ? CGFloat(sin(time * 1.6)) * size.width * 0.5 : 0
+            let drift = CGFloat(mixed { $0.isRewriting ? sin(time * 1.6) : 0 }) * size.width * 0.5
             let shading = GraphicsContext.Shading.linearGradient(
                 gradient, startPoint: CGPoint(x: drift, y: 0), endPoint: CGPoint(x: size.width + drift, y: 0))
 
             var path = Path()
             for index in 0..<count {
                 let distance = index < perSide ? perSide - 1 - index : index - perSide
-                let fromCentre = CGFloat(distance) / CGFloat(max(perSide - 1, 1))
-                let envelope = 0.35 + 0.65 * cos(fromCentre * .pi / 2)
-
-                let value: CGFloat
-                switch phase {
-                case .transcribing:
-                    value = 0.16 + 0.24 * CGFloat(0.5 + 0.5 * sin(time * 9 - Double(index) * 0.55))
-                case .rewriting:
-                    let first = 0.5 + 0.5 * sin(time * 4.2 - Double(index) * 0.42)
-                    let second = 0.5 + 0.5 * sin(time * 2.6 + Double(index) * 0.31)
-                    value = 0.14 + 0.62 * CGFloat(first * second) * envelope
-                default:
-                    let wobble = CGFloat(sin(time * 7 + Double(index) * 0.9)) * 0.06 * history[0]
-                    value = min(1, history[min(distance, perSide - 1)] * envelope * 1.15 + wobble)
-                }
-
+                let value = CGFloat(mixed { Double(Self.value(of: $0, index: index, distance: distance,
+                                                               perSide: perSide, time: time, history: history)) })
                 let height = max(minHeight, value * size.height)
                 let x = CGFloat(index) * (barWidth + spacing)
                 let rect = CGRect(x: x, y: midY - height / 2, width: barWidth, height: height)
@@ -258,7 +272,31 @@ private struct Waveform: View {
             }
             context.fill(path, with: shading)
         }
-        .opacity(phase == .transcribing ? 0.7 : 1)
+        .opacity(mixed { $0 == .transcribing ? 0.7 : 1 })
+    }
+
+    /// A value of the current phase, blended from the same value of the phase before.
+    private func mixed(_ value: (OverlayModel.Phase) -> Double) -> Double {
+        guard blend.elapsed < OverlayBlend.duration, blend.from != phase else { return value(phase) }
+        return OverlayBlend.mix(from: value(blend.from), to: value(phase), elapsed: blend.elapsed)
+    }
+
+    /// One bar's height (0 to 1) in a phase.
+    private static func value(of phase: OverlayModel.Phase, index: Int, distance: Int, perSide: Int,
+                              time: TimeInterval, history: [CGFloat]) -> CGFloat {
+        let fromCentre = CGFloat(distance) / CGFloat(max(perSide - 1, 1))
+        let envelope = 0.35 + 0.65 * cos(fromCentre * .pi / 2)
+        switch phase {
+        case .transcribing:
+            return 0.16 + 0.24 * CGFloat(0.5 + 0.5 * sin(time * 9 - Double(index) * 0.55))
+        case .rewriting:
+            let first = 0.5 + 0.5 * sin(time * 4.2 - Double(index) * 0.42)
+            let second = 0.5 + 0.5 * sin(time * 2.6 + Double(index) * 0.31)
+            return 0.14 + 0.62 * CGFloat(first * second) * envelope
+        default:
+            let wobble = CGFloat(sin(time * 7 + Double(index) * 0.9)) * 0.06 * history[0]
+            return min(1, history[min(distance, perSide - 1)] * envelope * 1.15 + wobble)
+        }
     }
 }
 

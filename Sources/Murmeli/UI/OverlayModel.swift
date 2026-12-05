@@ -15,7 +15,16 @@ final class OverlayModel: ObservableObject {
         case message(String, symbol: String)
     }
 
-    @Published var phase: Phase = .hidden
+    @Published var phase: Phase = .hidden {
+        didSet {
+            guard phase != oldValue else { return }
+            previousPhase = oldValue
+            phaseChanged = Date().timeIntervalSinceReferenceDate
+        }
+    }
+    /// The phase before this one and when it changed, so the wave blends from one into the other (#56).
+    private(set) var previousPhase: Phase = .hidden
+    private(set) var phaseChanged: TimeInterval = 0
     @Published var previewText = ""
 
     /// Updated ~45 times a second from the microphone. Not published: the overlay

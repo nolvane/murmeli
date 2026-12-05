@@ -22,7 +22,8 @@ All notable changes to Murmeli are listed here. The format follows
   rewritten formal, informal or short before they are pasted, in German, French, Italian and English,
   with Qwen3.5 4B running on the Mac through llama.cpp. The model (2.7 GB) is downloaded only after you
   turn it on and confirm. A rewrite that changes a number or a name, switches language or takes too
-  long is dropped and the dictation is pasted as it was (#38).
+  long is dropped and the dictation is pasted as it was (#38). A rewrite also keeps every warning and
+  condition ("Achtung", "only if", "à condition que"), or the dictation is pasted as it was (#57).
 
 ### Changed
 - Words per day are now kept for good instead of about a year, still only as counts (#24).
@@ -54,6 +55,8 @@ All notable changes to Murmeli are listed here. The format follows
   named too (#33).
 - The figures at the top of the menu bar menu line up with the rows below them, also when the menu is
   wider (#34).
+- The pill moves smoothly after you let go of the shortcut: it changes as you let go, its wave blends
+  into the next state, and it no longer stops while the text is pasted (#56).
 
 ## [1.0.0] - 2026-11-29
 

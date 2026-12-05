@@ -19,7 +19,7 @@ enum DemoCheck {
     /// How long the height must rest before a change counts as a second resize. Frames come 18 to 28 ms
     /// apart with the display asleep (measured on 2026-12-04) and can stall past 40 ms on a busy Mac; a
     /// pane that resizes again after settling rests far longer than 100 ms.
-    private static let restLimit = 0.1
+    static let restLimit = 0.1
 
     static func run(settings: AppSettings, defaults: UserDefaults, history: HistoryStore) {
         UIProbe.isRecording = true
@@ -33,6 +33,7 @@ enum DemoCheck {
             // (checked on 2026-12-04), so the check runs then too, as an agent's Local CI may.
             let panes = DemoMode.samplePanes(settings: settings, history: history)
             await checkPanes(defaults: defaults, makePane: panes)
+            await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
             await checkSwitching(defaults: defaults, makePane: panes)
             await checkPermissions(settings: settings, defaults: defaults)
             await checkHistory(settings: settings)
@@ -76,6 +77,66 @@ enum DemoCheck {
         controller.window?.close()
     }
 
+    /// The style pickers in Settings → Rewriting show their whole title in every row (#55): as shown, after
+    /// selecting a row, after changing a style and scrolled to the end of the list.
+    private static func checkRewritingStyles(settings: AppSettings, defaults: UserDefaults,
+                                             makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
+        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        DemoMode.keepAlive.append(controller)
+        controller.show(.rewriting, activating: false)
+        await pause(0.7)
+        func measure(_ moment: String) {
+            guard let content = controller.window?.contentView,
+                  let table = descendants(of: content).compactMap({ $0 as? NSTableView }).first else {
+                fail("settings", "rewriting styles", "no apps list")
+                return
+            }
+            let popups = descendants(of: table).compactMap { $0 as? NSPopUpButton }.filter { !$0.isHidden }
+            if popups.isEmpty { fail("settings", "rewriting styles", "no style picker \(moment)") }
+            for popup in popups {
+                // The title's own width against the room the popup gives it next to its arrows.
+                guard let cell = popup.cell as? NSPopUpButtonCell else { continue }
+                let title = popup.titleOfSelectedItem ?? "?"
+                let needed = (title as NSString).size(withAttributes: [.font: cell.font ?? NSFont.systemFont(ofSize: 0)]).width
+                let room = cell.titleRect(forBounds: popup.bounds).width
+                UICheck.labelFailures([title: needed], columnWidth: room)
+                    .forEach { fail("settings", "rewriting style \(moment)", $0) }
+            }
+        }
+        // The steps below change the demo's sample apps, of which it has seven.
+        guard settings.appTemplates.count >= 3 else {
+            fail("settings", "rewriting styles", "\(settings.appTemplates.count) sample apps, expected at least 3")
+            controller.window?.close()
+            return
+        }
+        measure("as shown")
+        let table = controller.window?.contentView.flatMap { descendants(of: $0).compactMap { $0 as? NSTableView }.first }
+        table?.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+        await pause(0.4)
+        measure("after selecting a row")
+        settings.appTemplates[0].style = .short
+        settings.appTemplates[2].style = .informal
+        await pause(0.4)
+        measure("after changing a style")
+        if let table { table.scrollRowToVisible(table.numberOfRows - 1) }
+        await pause(0.4)
+        measure("scrolled to the end")
+        // As when you add an app: the new row comes last and is selected (the report of #55).
+        settings.appTemplates.append(AppTemplate(bundleID: "com.apple.TextEdit", appName: "TextEdit", style: .formal))
+        await pause(0.2)
+        if let table { table.selectRowIndexes(IndexSet(integer: table.numberOfRows - 1), byExtendingSelection: false) }
+        await pause(0.4)
+        measure("after adding an app")
+        settings.appTemplates.remove(at: 1)
+        await pause(0.4)
+        measure("after removing an app")
+        controller.window?.close()
+    }
+
+    private static func descendants(of view: NSView) -> [NSView] {
+        view.subviews + view.subviews.flatMap(descendants(of:))
+    }
+
     private static func checkSwitching(defaults: UserDefaults,
                                        makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
         let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
@@ -91,9 +152,12 @@ enum DemoCheck {
             fail("settings", "switching", "measured \(results.count) of \(DemoMode.switchSteps.count) switches")
         }
         for result in results {
-            UICheck.switchFailures(resizes: result.resizes, reversals: result.reversals, topMoved: result.topMoved,
-                                   settledMs: result.settledMs, limitMs: switchLimitMs)
-                .forEach { fail("settings", "switch to \(result.pane.rawValue)", $0) }
+            let failures = UICheck.switchFailures(resizes: result.resizes, reversals: result.reversals,
+                                                  topMoved: result.topMoved, settledMs: result.settledMs,
+                                                  limitMs: switchLimitMs)
+            failures.forEach { fail("settings", "switch to \(result.label)", $0) }
+            // The heights show whether the window went back and forth or one sample was off (#54).
+            if !failures.isEmpty { print("     height path of the switch to \(result.label): \(result.path)") }
         }
         controller.window?.close()
     }

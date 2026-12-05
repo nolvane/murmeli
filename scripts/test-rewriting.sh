@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# End-to-end test of rewriting by app (#38, D-30): runs the model test's 24 invented dictations in German,
-# French, Italian and English through the built app (`Murmeli rewrite`) in every style, with the real
-# model, the time limit and the check after rewriting, as a dictation does.
+# End-to-end test of rewriting by app (#38, D-30): runs the model test's invented dictations (seven per
+# language) in German, French, Italian and English through the built app (`Murmeli rewrite`) in every style,
+# with the real model, the time limit and the check after rewriting, as a dictation does.
+# It must not do worse than the recorded baseline (#57, D-32): per language and style, no fewer rewrites and
+# no more results sent back by the check than in scripts/model-test/baseline.json. Every result that differs
+# from the baseline is printed, for reading. `--record` writes a new baseline, only when nothing got worse.
 # Needs build/Murmeli.app (scripts/build-app.sh) and the rewriting model; the first run downloads it
 # (2.7 GB) into Murmeli's folder, as turning the feature on does. MURMELI_REWRITE_MODEL=<file.gguf> uses
 # another copy of the same file instead.
@@ -9,10 +12,25 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
+BASELINE="scripts/model-test/baseline.json"
 [ -x "$BIN" ] || { echo "Missing $BIN, run scripts/build-app.sh first" >&2; exit 1; }
+record=0
+case "${1:-}" in
+  "") ;;
+  --record) record=1 ;;
+  *) echo "usage: $0 [--record]" >&2; exit 2 ;;
+esac
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+
+rewrite() {
+  if [ -n "${MURMELI_REWRITE_MODEL:-}" ]; then
+    "$BIN" rewrite --input "$1" --model "$MURMELI_REWRITE_MODEL" > "$2"
+  else
+    "$BIN" rewrite --input "$1" --download > "$2"
+  fi
+}
 
 python3 -I - scripts/model-test/dictations.json "$work/input.jsonl" <<'PY'
 import json, sys
@@ -37,17 +55,33 @@ with open(sys.argv[2], "w") as out:
         out.write(line(item, style, "-again"))
 PY
 
-if [ -n "${MURMELI_REWRITE_MODEL:-}" ]; then
-  "$BIN" rewrite --input "$work/input.jsonl" --model "$MURMELI_REWRITE_MODEL" > "$work/output.jsonl"
+rewrite "$work/input.jsonl" "$work/output.jsonl"
+
+# A time limit depends on how busy the Mac is: lines that ran out of time run once more before they count.
+python3 -I - "$work/input.jsonl" "$work/output.jsonl" "$work/retry.jsonl" <<'PY'
+import json, sys
+inputs = {item["id"]: item for item in map(json.loads, open(sys.argv[1]))}
+timed_out = [out["id"] for out in map(json.loads, open(sys.argv[2]))
+             if out["outcome"] == "timedOut" and out["id"] != "warm-up" and not out["id"].endswith("-again")]
+with open(sys.argv[3], "w") as retry:
+    if timed_out:
+        retry.write(json.dumps(inputs["warm-up"], ensure_ascii=False) + "\n")
+        for key in timed_out:
+            retry.write(json.dumps(inputs[key], ensure_ascii=False) + "\n")
+        print(f"Running {len(timed_out)} timed-out line(s) once more")
+PY
+if [ -s "$work/retry.jsonl" ]; then
+  rewrite "$work/retry.jsonl" "$work/retried.jsonl"
 else
-  "$BIN" rewrite --input "$work/input.jsonl" --download > "$work/output.jsonl"
+  : > "$work/retried.jsonl"
 fi
 
-python3 -I - "$work/input.jsonl" "$work/output.jsonl" <<'PY'
-import collections, json, statistics, sys
+python3 -I - "$work/input.jsonl" "$work/output.jsonl" "$work/retried.jsonl" "$BASELINE" "$record" <<'PY'
+import collections, datetime, json, os, statistics, sys
 inputs = {item["id"]: item for item in map(json.loads, open(sys.argv[1]))}
 everything = {out["id"]: out for out in map(json.loads, open(sys.argv[2]))}
-outputs = [out for key, out in everything.items() if key != "warm-up" and not key.endswith("-again")]
+retried = {out["id"]: out for out in map(json.loads, open(sys.argv[3])) if out["id"] != "warm-up"}
+baseline_path, record = sys.argv[4], sys.argv[5] == "1"
 failures = []
 if len(everything) != len(inputs):
     failures.append(f"{len(everything)} results for {len(inputs)} lines")
@@ -59,24 +93,90 @@ for key, again in everything.items():
             print(f"Not compared, timed out: {key}")
         elif (first.get("outcome"), first.get("result")) != (again["outcome"], again["result"]):
             failures.append(f"{key}: a restored state gave another result than a fresh one")
-rewritten = collections.Counter()
+everything.update(retried)
+outputs = [out for key, out in everything.items() if key != "warm-up" and not key.endswith("-again")]
+
+STYLES = ("formal", "informal", "short")
+LANGUAGES = ("de", "fr", "it", "en")
+counts = {language: {style: {"rewritten": 0, "sentBack": 0, "timedOut": 0} for style in STYLES}
+          for language in LANGUAGES}
+per_language = collections.Counter()
 for out in outputs:
     item = inputs[out["id"]]
+    cell = counts[item["language"]][item["style"]]
     if out["outcome"] == "rewritten":
-        rewritten[item["language"]] += 1
-    elif out["result"] != item["text"]:
+        cell["rewritten"] += 1
+        per_language[item["language"]] += 1
+    elif out["outcome"] == "timedOut":
+        cell["timedOut"] += 1
+    else:
+        cell["sentBack"] += 1
+    if out["outcome"] != "rewritten" and out["result"] != item["text"]:
         failures.append(f'{out["id"]}: not rewritten ({out["outcome"]}) but the text changed')
     if item["swiss"] and "ß" in out["result"]:
         failures.append(f'{out["id"]}: ß with Swiss spelling')
-# The check may send a rewrite back, but most must come through: 65 of 72 did on 2026-12-04, at least 15
-# of 18 per language. Below 12 of 18 in a language, a change of model or runtime rewrites far less and fails.
-for language in ("de", "fr", "it", "en"):
-    if rewritten[language] < 12:
-        failures.append(f"{language}: only {rewritten[language]} of 18 rewritten")
+# Most must come through whatever the baseline says: two thirds per language.
+for language in LANGUAGES:
+    total = sum(1 for out in outputs if inputs[out["id"]]["language"] == language)
+    if per_language[language] * 3 < total * 2:
+        failures.append(f"{language}: only {per_language[language]} of {total} rewritten")
+    for style in STYLES:
+        if counts[language][style]["timedOut"]:
+            failures.append(f'{language} {style}: {counts[language][style]["timedOut"]} timed out twice')
+
+# Against the baseline: never fewer rewritten, never more sent back by the check, per language and style.
+results = {out["id"]: {"outcome": out["outcome"], "result": out["result"]} for out in outputs}
+baseline = json.load(open(baseline_path)) if os.path.exists(baseline_path) else None
+worse = []
+if baseline is None:
+    worse.append(f"no baseline in {baseline_path}: record one with --record")
+else:
+    for language in LANGUAGES:
+        for style in STYLES:
+            now, then = counts[language][style], baseline["counts"].get(language, {}).get(style)
+            if then is None:
+                worse.append(f"{language} {style}: not in the baseline")
+                continue
+            if now["rewritten"] < then["rewritten"]:
+                worse.append(f'{language} {style}: {now["rewritten"]} rewritten, baseline {then["rewritten"]}')
+            if now["sentBack"] > then["sentBack"]:
+                worse.append(f'{language} {style}: {now["sentBack"]} sent back by the check, baseline {then["sentBack"]}')
+    changed = 0
+    for key in sorted(results):
+        old = baseline["results"].get(key)
+        if old != results[key]:
+            changed += 1
+            before = f'{old["outcome"]}: {old["result"]}' if old else "not in the baseline"
+            print(f"Changed {key}\n  before {before}\n  now    {results[key]['outcome']}: {results[key]['result']}")
+    print(f"{changed} of {len(results)} results differ from the baseline of {baseline.get('recorded', '?')}")
+
 times = [out["ms"] for out in outputs]
-print(f"Rewritten {sum(rewritten.values())} of {len(outputs)} ({dict(rewritten)}), "
+print(f"Rewritten {sum(per_language.values())} of {len(outputs)} ({dict(per_language)}), "
       f"median {statistics.median(times):.0f} ms, slowest {max(times)} ms")
-for failure in failures:
+for language in LANGUAGES:
+    print(f"  {language}: " + ", ".join(f'{style} {counts[language][style]["rewritten"]} rewritten '
+                                         f'{counts[language][style]["sentBack"]} sent back' for style in STYLES))
+
+if record:
+    # The first baseline is whatever passes the other checks; after that it may only get better.
+    if failures or (worse and baseline is not None):
+        for failure in failures + worse:
+            print("FAIL", failure)
+        print("Baseline not recorded: it may only get better.")
+        sys.exit(1)
+    for styles in counts.values():
+        for cell in styles.values():
+            del cell["timedOut"]
+    with open(baseline_path, "w") as file:
+        json.dump({"note": "Rewriting results of scripts/test-rewriting.sh that later runs must not fall below "
+                           "(#57, D-32). Recorded with --record, only when nothing got worse.",
+                   "recorded": datetime.date.today().isoformat(), "counts": counts, "results": results},
+                  file, ensure_ascii=False, indent=2)
+        file.write("\n")
+    print(f"Baseline recorded in {baseline_path}")
+    sys.exit(0)
+
+for failure in failures + worse:
     print("FAIL", failure)
-sys.exit(1 if failures else 0)
+sys.exit(1 if failures or worse else 0)
 PY

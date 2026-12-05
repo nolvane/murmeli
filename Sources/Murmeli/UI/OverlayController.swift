@@ -52,8 +52,8 @@ final class OverlayController {
         hideTask?.cancel()
         model.phase = .hidden
         model.previewText = ""
-        // Let the collapse animation finish before the panel goes away.
-        hideTask = after(0.4) { [weak self] in
+        // Let the collapse animation come to rest before the panel goes away (#56).
+        hideTask = after(OverlayMotion.collapseDuration) { [weak self] in
             guard let self, self.model.phase == .hidden else { return }
             self.panel?.orderOut(nil)
         }
