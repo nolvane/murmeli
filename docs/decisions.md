@@ -500,3 +500,13 @@ lock: an empty password would let any process of the user read the Apple Account
 without a prompt, and the owner unlocks it once per login (the script says how when it is locked). Without
 `NOTARY_KEYCHAIN` nothing changes. Not decided here: why the profiles disappeared (no cause was found in
 the repository), and an App Store Connect API key in place of the app-specific password.
+
+## D-34: Time saved and speed per period in the Statistics pane
+The Statistics pane shows four figures for the chosen period, as the menu bar menu does for all time:
+words, time saved, words per minute and days with dictation. Speaking seconds are now kept per day
+(`speakingSecondsByDay`, one number per day with a dictation, counts only). Days recorded before that
+have words but no seconds, so their speaking time is estimated at the overall average speed
+(`totalSpeakingSeconds / totalWords`); a period that reaches back before the update is therefore an
+estimate, and "All time" uses the running totals as before. Days with dictation instead of dictations per
+period, because dictations per day are only counted from 1.1.0 on and would be too low for older periods.
+Saved statistics without the new key load unchanged.

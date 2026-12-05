@@ -107,11 +107,68 @@ struct LongTermStatsTests {
         #expect(stats.since == Date(timeIntervalSinceReferenceDate: 757382400))
         #expect(stats.wordsByDay == ["2025-01-02": 3, "2026-03-10": 6])
         #expect(stats.dictationsByDay.isEmpty)
+        #expect(stats.speakingSecondsByDay.isEmpty)
 
         let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(stats)) as? [String: Any]
         #expect(Set(encoded.map { Array($0.keys) } ?? [])
-                == ["totalWords", "totalDictations", "totalSpeakingSeconds", "wordsByDay", "dictationsByDay", "since"])
-        #expect(encoded?.values.allSatisfy { $0 is NSNumber || $0 is [String: Int] } == true)
+                == ["totalWords", "totalDictations", "totalSpeakingSeconds", "wordsByDay", "dictationsByDay",
+                    "speakingSecondsByDay", "since"])
+        #expect(encoded?.values.allSatisfy { $0 is NSNumber || $0 is [String: NSNumber] } == true)
+    }
+
+    // MARK: - Speed and time saved per period (D-34)
+
+    @Test("Words per minute, time saved and active days follow the period")
+    func periodSpeed() {
+        let c = calendar()
+        var stats = DictationStats()
+        // 20 days back: 300 words in 300 s (60 per minute); 2 days back: 120 words in 30 s (240 per minute).
+        stats.record(text: Array(repeating: "w", count: 300).joined(separator: " "), speakingSeconds: 300,
+                     at: date(2026, 6, 10), calendar: c)
+        stats.record(text: Array(repeating: "w", count: 120).joined(separator: " "), speakingSeconds: 30,
+                     at: date(2026, 6, 28), calendar: c)
+        let now = date(2026, 6, 30)
+        #expect(stats.wordsPerMinute(in: .week, now: now, calendar: c) == 240)
+        #expect(stats.wordsPerMinute(in: .month, now: now, calendar: c) == 76)
+        #expect(stats.wordsPerMinute(in: .allTime, now: now, calendar: c) == stats.wordsPerMinute)
+        // 120 words typed at 60 per minute take 120 s; spoken in 30 s.
+        #expect(stats.timeSavedSeconds(in: .week, typingWordsPerMinute: 60, now: now, calendar: c) == 90)
+        // The slow day took as long to speak as to type at 60, so the month saves no more than the week.
+        #expect(stats.timeSavedSeconds(in: .month, typingWordsPerMinute: 60, now: now, calendar: c) == 90)
+        #expect(stats.activeDays(in: .week, now: now, calendar: c) == 1)
+        #expect(stats.activeDays(in: .month, now: now, calendar: c) == 2)
+    }
+
+    @Test("A period with too little speaking has no words per minute, and an empty one saves nothing")
+    func periodSpeedEmpty() {
+        let c = calendar()
+        var stats = DictationStats()
+        stats.record(text: "one two three", speakingSeconds: 2, at: date(2026, 6, 1), calendar: c)
+        let now = date(2026, 6, 30)
+        #expect(stats.wordsPerMinute(in: .week, now: now, calendar: c) == nil)
+        #expect(stats.wordsPerMinute(in: .month, now: now, calendar: c) == nil)
+        #expect(stats.timeSavedSeconds(in: .week, typingWordsPerMinute: 60, now: now, calendar: c) == 0)
+        #expect(stats.activeDays(in: .week, now: now, calendar: c) == 0)
+    }
+
+    @Test("Days saved before speaking time was kept per day are estimated at the average speed")
+    func periodSpeedEstimated() throws {
+        // 1.1.0 statistics: 600 words in 300 s over two days, no speaking time per day.
+        let saved = """
+        {"totalWords":600,"totalDictations":2,"totalSpeakingSeconds":300,\
+        "wordsByDay":{"2026-06-20":200,"2026-06-29":400},"since":803563200}
+        """
+        var stats = try JSONDecoder().decode(DictationStats.self, from: Data(saved.utf8))
+        let c = calendar()
+        let now = date(2026, 6, 30)
+        #expect(stats.speakingSeconds(in: .week, now: now, calendar: c) == 200)
+        #expect(stats.wordsPerMinute(in: .week, now: now, calendar: c) == 120)
+        stats.record(text: Array(repeating: "w", count: 100).joined(separator: " "), speakingSeconds: 20,
+                     at: now, calendar: c)
+        // Today is counted as spoken; the old day keeps its estimate at the new average (700 words in 320 s).
+        let week = stats.speakingSeconds(in: .week, now: now, calendar: c)
+        #expect(abs(week - (20 + 400 * 320.0 / 700)) < 0.001)
+        #expect(stats.speakingSeconds(in: .allTime, now: now, calendar: c) == 320)
     }
 
     @Test("Dictations are counted per day, and a dictation without words counts nothing")

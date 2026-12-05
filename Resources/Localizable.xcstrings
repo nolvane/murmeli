@@ -5941,34 +5941,6 @@
         }
       }
     },
-    "Time saved in the menu bar menu compares speaking with typing at your typing speed. Only counts are stored, never what you said.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die gesparte Zeit im Menü in der Menüleiste vergleicht Sprechen mit Tippen in deinem Tipptempo. Gespeichert werden nur Zahlen, nie was du gesagt hast."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le temps gagné, dans le menu de la barre des menus, compare la dictée à la frappe à votre vitesse. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il tempo risparmiato, nel menu della barra dei menu, confronta la dettatura con la digitazione alla tua velocità. Vengono salvati solo numeri, mai ciò che hai detto."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El tiempo ahorrado, en el menú de la barra de menús, compara dictar con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
-          }
-        }
-      }
-    },
     "To hear you while you dictate": {
       "localizations": {
         "de": {
@@ -7029,6 +7001,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "La riscrittura usa circa 3 GB di memoria. Il modello viene caricato quando premi la scorciatoia in un'app qui sotto e liberato dopo 10 minuti senza riscritture."
+          }
+        }
+      }
+    },
+    "Overview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersicht"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aperçu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panoramica"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen"
+          }
+        }
+      }
+    },
+    "Days with dictation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tage mit Diktat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jours avec dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giorni con dettatura"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días con dictado"
+          }
+        }
+      }
+    },
+    "Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gesparte Zeit vergleicht Sprechen mit Tippen in deinem Tipptempo. Gespeichert werden nur Zahlen, nie was du gesagt hast."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le temps gagné compare la dictée à la frappe à votre vitesse. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tempo risparmiato confronta la dettatura con la digitazione alla tua velocità. Vengono salvati solo numeri, mai ciò che hai detto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tiempo ahorrado compara dictar con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
           }
         }
       }
