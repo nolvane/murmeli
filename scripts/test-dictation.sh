@@ -59,7 +59,19 @@ cat >"$target_app/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 swiftc -O scripts/test-dictation-helper.swift -o "$helper" || fail "the key helper does not compile"
-"$helper" preflight || fail "see above"
+if ! "$helper" preflight; then
+  # macOS asks the app the checks run under: the nearest app bundle among the parent processes. Claude Code
+  # runs its own versioned bundle, so its grant has to be given again after each update; Terminal's stays.
+  pid=$PPID
+  while [ "${pid:-1}" -gt 1 ]; do
+    command="$(ps -o comm= -p "$pid")"
+    case "$command" in
+      *.app/Contents/MacOS/*) echo "That app here: ${command%%.app/Contents/MacOS/*}.app" >&2; break ;;
+    esac
+    pid="$(ps -o ppid= -p "$pid" | tr -d ' ')"
+  done
+  fail "see above"
+fi
 "$helper" shortcuts || fail "see above"
 swiftc -O scripts/dictation-target.swift -o "$target" || fail "the text field window does not compile"
 
