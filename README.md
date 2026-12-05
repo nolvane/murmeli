@@ -279,6 +279,14 @@ Transcribe a file with the same pipeline as the app, useful for testing and benc
 build/Murmeli.app/Contents/MacOS/Murmeli transcribe recording.wav --dictionary my-dictionary.txt --runs 3
 ```
 
+Test the whole dictation flow (shortcut, recording, paste) with a test build that records from a spoken
+clip instead of the microphone; it needs the one-time setup in `docs/releasing.md`:
+
+```bash
+TEST_HOOKS=1 scripts/build-app.sh
+scripts/test-dictation.sh
+```
+
 Render the overlay states and the settings window to PNG files:
 
 ```bash

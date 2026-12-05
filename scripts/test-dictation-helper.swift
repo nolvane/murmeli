@@ -1,0 +1,171 @@
+// Helper of scripts/test-dictation.sh (#45, D-28): posts the test shortcuts, keeps the clipboard, checks
+// what the test needs. The key commands (preflight, hold, toggle) run inside "Murmeli Test Keys.app", which
+// `TEST_HOOKS=1 scripts/build-app.sh` builds from this file and signs, launched through LaunchServices so
+// macOS asks that app for the Accessibility grant, not whatever runs the checks. The other commands run as a
+// plain binary the harness compiles. A command that succeeds prints "ok" (`open` passes no exit status).
+//
+//   preflight                  fails with what to fix if the screen is locked or keys cannot be posted
+//   shortcuts                  fails if the installed Murmeli uses a test shortcut (reads its settings only)
+//   hold <seconds>             holds right Control (push-to-talk) for that long
+//   toggle                     presses Control-Option-Shift-F19 (hands-free) once
+//   frontmost <bundle id>      fails unless that app is in front
+//   clipboard-save <folder>    saves every item of the clipboard
+//   clipboard-restore <folder> puts the saved items back
+//   clipboard-mark <text>      puts a marker text on the clipboard
+//   clipboard-wait <text> <s>  waits until the clipboard holds that text again (the restore after a paste)
+import AppKit
+import CoreGraphics
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+
+/// The test shortcuts of `TestSession`: right Control, and Control-Option-Shift-F19.
+let rightControlKeyCode: CGKeyCode = 62
+let rightControlDeviceBit: UInt64 = 0x2000
+let f19KeyCode: CGKeyCode = 80
+
+func post(_ event: CGEvent?) {
+    event?.post(tap: .cghidEventTap)
+}
+
+func flagsChanged(down: Bool) -> CGEvent? {
+    let event = CGEvent(keyboardEventSource: nil, virtualKey: rightControlKeyCode, keyDown: down)
+    event?.type = .flagsChanged
+    event?.flags = down ? CGEventFlags(rawValue: CGEventFlags.maskControl.rawValue | rightControlDeviceBit) : []
+    return event
+}
+
+func installedShortcuts() -> [String: Any] {
+    guard let domain = UserDefaults(suiteName: "io.github.nolvane.murmeli") else { return [:] }
+    var result: [String: Any] = [:]
+    for key in ["shortcut.pushToTalk", "shortcut.toggle"] {
+        guard let data = domain.data(forKey: key), !data.isEmpty,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+        result[key] = object
+    }
+    return result
+}
+
+switch arguments.first {
+case "preflight":
+    let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+    if session?["CGSSessionScreenIsLocked"] as? Bool == true {
+        fail("The screen is locked. Unlock the Mac and run the test again; it types into a window.")
+    }
+    if !CGPreflightPostEventAccess() {
+        fail("Murmeli Test Keys may not send keystrokes. Allow it once in System Settings → Privacy & Security → "
+            + "Accessibility (build/test/Murmeli Test Keys.app), then run the test again.")
+    }
+
+case "shortcuts":
+    let modifiers = (1 << 17) | (1 << 18) | (1 << 19)
+    for (key, value) in installedShortcuts() {
+        guard let shortcut = value as? [String: Any], let keyCode = shortcut["keyCode"] as? Int else { continue }
+        let kind = shortcut["kind"] as? String
+        let flags = shortcut["modifiers"] as? Int ?? 0
+        if (kind == "modifierKey" && keyCode == Int(rightControlKeyCode))
+            || (kind == "keyCombo" && keyCode == Int(f19KeyCode) && flags == modifiers) {
+            fail("The installed Murmeli uses a test shortcut (\(key)): it would dictate too. Change it in its settings.")
+        }
+    }
+
+case "hold":
+    guard arguments.count > 1, let seconds = Double(arguments[1]) else { fail("usage: hold <seconds>") }
+    post(flagsChanged(down: true))
+    Thread.sleep(forTimeInterval: seconds)
+    post(flagsChanged(down: false))
+
+case "toggle":
+    // As a keyboard sends it: left Control, Option and Shift go down one after another, F19 is pressed with
+    // all three held, then they come up. Left keys, so the right Control of push-to-talk is never touched.
+    let modifiers: [(key: CGKeyCode, flag: CGEventFlags, deviceBit: UInt64)] = [
+        (59, .maskControl, 0x0001), (58, .maskAlternate, 0x0020), (56, .maskShift, 0x0002),
+    ]
+    var flags: UInt64 = 0
+    func modifier(_ key: CGKeyCode) {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true)
+        event?.type = .flagsChanged
+        event?.flags = CGEventFlags(rawValue: flags)
+        post(event)
+        Thread.sleep(forTimeInterval: 0.03)
+    }
+    for entry in modifiers {
+        flags |= entry.flag.rawValue | entry.deviceBit
+        modifier(entry.key)
+    }
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: f19KeyCode, keyDown: down)
+        // A keyboard marks its function keys with the fn flag; without it macOS matches no hot key.
+        event?.flags = CGEventFlags(rawValue: flags | CGEventFlags.maskSecondaryFn.rawValue)
+        post(event)
+        Thread.sleep(forTimeInterval: 0.05)
+    }
+    for entry in modifiers.reversed() {
+        flags &= ~(entry.flag.rawValue | entry.deviceBit)
+        modifier(entry.key)
+    }
+
+case "frontmost":
+    guard arguments.count > 1 else { fail("usage: frontmost <bundle id>") }
+    let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none"
+    if front != arguments[1] { fail("\(front) is in front instead of the test's text field.") }
+
+case "clipboard-save":
+    guard arguments.count > 1 else { fail("usage: clipboard-save <folder>") }
+    let folder = URL(fileURLWithPath: arguments[1], isDirectory: true)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    var items: [[String: String]] = []
+    for (index, item) in (NSPasteboard.general.pasteboardItems ?? []).enumerated() {
+        var types: [String: String] = [:]
+        for (typeIndex, type) in item.types.enumerated() {
+            guard let data = item.data(forType: type) else { continue }
+            let name = "item\(index)-\(typeIndex).data"
+            try? data.write(to: folder.appendingPathComponent(name))
+            types[type.rawValue] = name
+        }
+        items.append(types)
+    }
+    let index = try? JSONSerialization.data(withJSONObject: items)
+    try? index?.write(to: folder.appendingPathComponent("clipboard.json"))
+
+case "clipboard-restore":
+    guard arguments.count > 1 else { fail("usage: clipboard-restore <folder>") }
+    let folder = URL(fileURLWithPath: arguments[1], isDirectory: true)
+    guard let data = try? Data(contentsOf: folder.appendingPathComponent("clipboard.json")),
+          let items = try? JSONSerialization.jsonObject(with: data) as? [[String: String]] else { exit(0) }
+    let restored = items.map { types -> NSPasteboardItem in
+        let item = NSPasteboardItem()
+        for (type, name) in types {
+            if let data = try? Data(contentsOf: folder.appendingPathComponent(name)) {
+                item.setData(data, forType: NSPasteboard.PasteboardType(type))
+            }
+        }
+        return item
+    }
+    NSPasteboard.general.clearContents()
+    if !restored.isEmpty { NSPasteboard.general.writeObjects(restored) }
+
+case "clipboard-mark":
+    guard arguments.count > 1 else { fail("usage: clipboard-mark <text>") }
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(arguments[1], forType: .string)
+
+case "clipboard-wait":
+    guard arguments.count > 2, let seconds = Double(arguments[2]) else { fail("usage: clipboard-wait <text> <seconds>") }
+    let deadline = Date().addingTimeInterval(seconds)
+    while Date() < deadline {
+        if NSPasteboard.general.string(forType: .string) == arguments[1] { exit(0) }
+        Thread.sleep(forTimeInterval: 0.1)
+    }
+    fail("The clipboard was not put back after the paste within \(Int(seconds)) s.")
+
+default:
+    fail("usage: test-dictation-helper preflight|shortcuts|hold|toggle|clipboard-save|clipboard-restore|clipboard-mark|clipboard-wait")
+}
+
+// Only the key app reports this way; the plain binary answers with its exit status.
+if Bundle.main.bundleIdentifier != nil { print("ok") }

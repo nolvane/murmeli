@@ -4,13 +4,13 @@ import Combine
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let settings = AppSettings()
+    private let settings: AppSettings
     private let engine = TranscriptionEngine()
     private let permissions = Permissions()
     private let hotkeys = HotkeyManager()
     private let overlay = OverlayController()
-    private let stats = StatsStore()
-    private let languageUsage = LanguageUsageStore()
+    private let stats: StatsStore
+    private let languageUsage: LanguageUsageStore
     private let updater = Updater()
     private let rewriteModel = RewriteModel()
     private var rewriter: LlamaRewriter!
@@ -21,8 +21,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController!
     private var historyWindow: HostingWindowController<HistoryView>!
     private var cancellables: Set<AnyCancellable> = []
+    #if MURMELI_TEST_HOOKS
+    private let testSession = TestSession.from(CommandLine.arguments)
+    #endif
+
+    override init() {
+        #if MURMELI_TEST_HOOKS
+        let defaults = TestSession.from(CommandLine.arguments) != nil
+            ? ThrowawayDefaults.make(prefix: "murmeli.test") : UserDefaults.standard
+        #else
+        let defaults = UserDefaults.standard
+        #endif
+        settings = AppSettings(defaults: defaults)
+        stats = StatsStore(defaults: defaults)
+        languageUsage = LanguageUsageStore(defaults: defaults)
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if MURMELI_TEST_HOOKS
+        if let testSession {
+            startTestSession(testSession)
+            return
+        }
+        #endif
         dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
         history = HistoryStore(retention: settings.historyRetention)
         rewriter = LlamaRewriter(modelURL: rewriteModel.url)
@@ -30,6 +52,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
             languageUsage: languageUsage, rewriting: .init(model: rewriteModel, rewriter: rewriter))
+        finishLaunching()
+    }
+
+    /// Everything after the stores and the dictation flow exist, shared with a test session.
+    private func finishLaunching(showSettings: Bool = true) {
         settingsWindow = SettingsWindowController { [unowned self] pane in
             switch pane {
             case .general:
@@ -94,11 +121,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Task { await engine.prepare() }
 
-        if settings.isFirstLaunch || !permissions.allGranted {
+        if showSettings, settings.isFirstLaunch || !permissions.allGranted {
             settingsWindow.show(.general)
         }
         Log.app.info("\(AppInfo.name, privacy: .public) \(AppInfo.version, privacy: .public) started")
     }
+
+    #if MURMELI_TEST_HOOKS
+    /// A test session (#45): throwaway data, fixed test shortcuts, the clip instead of the microphone, no
+    /// Settings window, and each step in the session's log.
+    private func startTestSession(_ session: TestSession) {
+        // Rewriting is off in the throwaway settings; the rewriter exists so quitting can unload it (#38).
+        rewriter = LlamaRewriter(modelURL: rewriteModel.url)
+        session.log(AXIsProcessTrusted() ? "accessibility trusted" : "accessibility missing")
+        settings.spokenLanguages = ["en"]
+        settings.playSounds = false
+        settings.historyRetention = .week
+        settings.pushToTalk = TestSession.pushToTalk
+        settings.toggle = TestSession.toggle
+        dictionaryStore = DictionaryStore(fileURL: session.dictionaryURL)
+        history = HistoryStore(retention: .week, directory: nil)
+        dictation = DictationController(
+            settings: settings, engine: engine, dictionaryStore: dictionaryStore,
+            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
+            languageUsage: languageUsage, recorder: FileAudioSource(clipURL: session.clipURL), checksMicrophone: false)
+        dictation.onStep = { step in session.log(step) }
+        finishLaunching(showSettings: false)
+        session.log(hotkeys.unavailable.isEmpty ? "shortcuts registered" : "shortcut unavailable")
+        // Last, so the harness reads the lines above as soon as it sees this one.
+        session.log("started \(TestSession.marker)")
+        engine.$state
+            .first { $0 == .ready || { if case .failed = $0 { return true } else { return false } }($0) }
+            .sink { state in session.log(state == .ready ? "model ready" : "model failed") }
+            .store(in: &cancellables)
+    }
+    #endif
 
     /// llama.cpp stops the process at exit while a model is loaded, so the rewriting model goes first (#38).
     func applicationWillTerminate(_ notification: Notification) {

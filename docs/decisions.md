@@ -325,6 +325,39 @@ from the key press on, on a background queue, and boosts its special words for t
   German, French, Italian and Spanish (new voice Mónica); `demo check` walks a test window with a password
   field when the build has Accessibility (the end-to-end setup of #45), else it says it skipped.
 
+## D-28: The end-to-end dictation test drives a test build from outside
+`scripts/test-dictation.sh` (Local CI's release stage, owner's decision on #39) starts the real app as a
+user would and checks the whole flow: shortcut, recording, transcription, paste into another app (#45).
+
+- **Test build**: `TEST_HOOKS=1 scripts/build-app.sh` compiles `MURMELI_TEST_HOOKS` into
+  `build/test/Murmeli.app` in its own scratch path, with the bundle identifier
+  `io.github.nolvane.murmeli.test` and the name "Murmeli Test", so its Accessibility grant and its
+  settings never touch an installed copy. It refuses `RELEASE=1` and an ad hoc signature (macOS would
+  forget the grant on every rebuild). The release stage checks that the marker of the hooks is in the
+  test build and not in `build/Murmeli.app`; the merge stage compiles the test build so the hooks cannot
+  break unnoticed.
+- **Test session** (`--test-session <folder>`, test builds only): throwaway settings, an in-memory history,
+  a dictionary in the folder, English, test shortcuts unlike the defaults (right Control; Control-Option-
+  Shift-F19), no Settings window, the microphone permission and device check (D-26) skipped, and the clip
+  `clip.aiff` played in real time instead of the microphone (`FileAudioSource` behind `AudioCapturing`).
+  Each step goes to `steps.log` (no dictated text); the harness waits on those lines with time limits and
+  names the step that failed.
+- **From outside, not XCUITest** (no Xcode project, D-6): a compiled helper posts the shortcuts as key
+  events (right Control as `flagsChanged` with its device bit), keeps the owner's clipboard and checks the
+  restore after the paste (D-4); a small window with one text field is the other app. The key events come
+  from "Murmeli Test Keys.app", that helper built and signed like the test build and launched with `open`:
+  macOS grants posting keys to the app that launched a process, and the versioned bundle an agent runs in
+  changes with every update, so its grant would not last; the key app's grant lasts like the test build's.
+- **The owner's data**: the settings that matter (shortcuts, languages, retention, dictionary folder,
+  statistics, language use) and the History files are compared by checksum before and after, not the
+  whole settings file, which a running installed copy may write on its own; the owner's dictionary file
+  too. That the installed copy keeps its Accessibility grant follows from the separate bundle identifier,
+  and that it does not dictate along from the check, before any key is sent, that it uses neither test
+  shortcut.
+- **Needs** an unlocked screen and a one-time Accessibility grant for the test build and for the app that
+  runs Local CI (`docs/releasing.md`); without them it fails at once with what to fix. The first start of a
+  new test build prepares the model for about a minute.
+
 ## D-29: Rewriting by app: the model test (phase 1 of #38)
 Rewriting dictations per app (#38) needs a local language model. Three models whose official model cards
 say Apache 2.0, which allows a free, publicly distributed app, were tested at 4-bit with llama.cpp on

@@ -4,9 +4,10 @@
 # check-weight: light
 #
 #   quick    secret scan, build with warnings as errors, translations, unit tests, app bundle
-#   merge    + end-to-end transcription in four languages (downloads the model once),
-#            UI checks of settings, history and menu in five languages
-#   release  + signature and bundle checks
+#   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
+#            UI checks of settings, history and menu in five languages, the test build compiles
+#   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test
+#            (needs an unlocked screen and the one-time setup in docs/releasing.md)
 set -euo pipefail
 
 stage=merge
@@ -49,7 +50,7 @@ step "App bundle"
 ./scripts/build-app.sh
 
 if at_least merge; then
-  step "End-to-end transcription (EN, DE, FR, IT, dictionary)"
+  step "End-to-end transcription (EN, DE, FR, IT, ES, dictionary, screen words)"
   ./scripts/test-transcription.sh
 
   step "End-to-end rewriting (DE, FR, IT, EN)"
@@ -57,6 +58,16 @@ if at_least merge; then
 
   step "UI checks (EN, DE, FR, IT, ES)"
   ./scripts/test-ui.sh
+
+  # The test hooks are never in the normal build, so compile them here (#45): they cannot break unnoticed
+  # between releases.
+  step "Test build (end-to-end dictation)"
+  swift build -c release --arch arm64 --product Murmeli --scratch-path .build/test-hooks \
+    -Xswiftc -warnings-as-errors -Xswiftc -DMURMELI_TEST_HOOKS
+  # The test's helpers too, which only the release stage builds and runs.
+  for helper in scripts/test-dictation-helper.swift scripts/dictation-target.swift; do
+    swiftc -typecheck -warnings-as-errors "$helper"
+  done
 fi
 
 if at_least release; then
@@ -74,6 +85,19 @@ if at_least release; then
   done
   # The app ships to everyone: no path of the Mac it was built on, which names the account.
   scripts/check-build-paths.sh build/Murmeli.app/Contents/MacOS/Murmeli
+
+  step "End-to-end dictation (push-to-talk, hands-free)"
+  TEST_HOOKS=1 ./scripts/build-app.sh
+  # The marker is in the test build and never in the app that ships (#45, D-28).
+  if ! strings build/test/Murmeli.app/Contents/MacOS/Murmeli | grep -c MURMELI_TEST_HOOKS_ACTIVE >/dev/null; then
+    echo "build/test/Murmeli.app has no test hooks marker, so the check below would prove nothing" >&2
+    exit 1
+  fi
+  if strings build/Murmeli.app/Contents/MacOS/Murmeli | grep -c MURMELI_TEST_HOOKS_ACTIVE >/dev/null; then
+    echo "build/Murmeli.app contains the test hooks" >&2
+    exit 1
+  fi
+  ./scripts/test-dictation.sh
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"

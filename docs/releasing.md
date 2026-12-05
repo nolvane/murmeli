@@ -29,6 +29,13 @@ nothing; publishing is done by hand, as below.
    lost, a new key can only be rolled out in a disk image signed with the same Developer ID.
 4. **Homebrew tap.** A public repository `nolvane/homebrew-tap` with the cask in `Casks/murmeli.rb`;
    `brew install --cask nolvane/tap/murmeli` then finds it.
+5. **End-to-end dictation test** (Local CI's release stage, #45). Build the test build once with
+   `TEST_HOOKS=1 scripts/build-app.sh` (signed with your Apple Development or Developer ID identity; it
+   refuses ad hoc). Then in System Settings → Privacy & Security → Accessibility allow "Murmeli Test"
+   (`build/test/Murmeli.app`, add it with +) and "Murmeli Test Keys" (`build/test/Murmeli Test Keys.app`),
+   which sends the test's keystrokes. Both grants stay across rebuilds as long as the signing identity
+   stays, whether Terminal or an agent runs the checks. The test uses right Control and Control-Option-Shift-F19, so your
+   installed Murmeli must not use those; it takes the keyboard for about a minute.
 
 ## Each release
 
