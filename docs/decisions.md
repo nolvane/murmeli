@@ -487,3 +487,16 @@ dictations and the old prompt (70 of 84). A first version of the new rules reach
 fresh reader found two serious errors in Italian (formal kept "tu", short turned a question into an
 instruction); the final rules fix both and reach 78 of 84, at least as many per language and style as the
 old prompt. The owner approved recording that baseline in place of the 79 (2026-12-05).
+
+## D-33: Notarization credentials live in an own keychain, and the release script says why they fail (#62)
+`notarytool store-credentials` saves a profile in the keychain `notarytool` picks by itself (the data
+protection keychain, which the `security` tool cannot see). Profiles reported as lost there stopped the
+1.1.0 test build several times, and the release script reported every failure of `notarytool history` as
+"no credentials", so a password Apple rejects (HTTP 401), a locked keychain and a network error looked
+like a lost profile. The script now tells these apart (`scripts/notary.sh`, tested against a fake
+`notarytool` by `scripts/test-notary.sh`), and `NOTARY_KEYCHAIN` points every `notarytool` call at a
+keychain file made for the profile (`docs/releasing.md`). That keychain has a password and no automatic
+lock: an empty password would let any process of the user read the Apple Account's app-specific password
+without a prompt, and the owner unlocks it once per login (the script says how when it is locked). Without
+`NOTARY_KEYCHAIN` nothing changes. Not decided here: why the profiles disappeared (no cause was found in
+the repository), and an App Store Connect API key in place of the app-specific password.

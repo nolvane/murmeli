@@ -3,7 +3,8 @@
 # check-stages: quick merge release
 # check-weight: light
 #
-#   quick    secret scan, build with warnings as errors, translations, unit tests, app bundle
+#   quick    secret scan, build with warnings as errors, translations, unit tests, the release script's
+#            notarization check (fake notarytool), app bundle
 #   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
 #            UI checks of settings, history and menu in five languages, the test build compiles
 #   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test
@@ -45,6 +46,9 @@ swift scripts/check-translations.swift Resources/Localizable.xcstrings "$strings
 
 step "Unit tests"
 swift test
+
+step "Notarization check of the release script"
+./scripts/test-notary.sh
 
 step "App bundle"
 ./scripts/build-app.sh

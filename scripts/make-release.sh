@@ -10,7 +10,9 @@
 #
 # A release needs, once per Mac (docs/releasing.md):
 #   - a "Developer ID Application" certificate in the keychain
-#   - notarization credentials saved with `xcrun notarytool store-credentials murmeli-notary`
+#   - notarization credentials saved with `xcrun notarytool store-credentials murmeli-notary`, by default
+#     in the keychain notarytool picks; NOTARY_PROFILE names another profile, NOTARY_KEYCHAIN (an absolute
+#     path) a keychain file made for it, which is the lasting way (docs/releasing.md)
 #   - Sparkle's private key in the keychain, its public key in packaging/sparkle-public-key.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -38,6 +40,8 @@ fi
 
 REPO="nolvane/murmeli"
 NOTARY_PROFILE="${NOTARY_PROFILE:-murmeli-notary}"
+# shellcheck source=scripts/notary.sh
+source scripts/notary.sh
 SPARKLE_BIN=".build/artifacts/sparkle/Sparkle/bin"
 DIST="dist"
 UPDATES="$DIST/updates"  # Sparkle's archive folder: the latest disk image and appcast.xml
@@ -60,10 +64,7 @@ else
     exit 1
   fi
   identity="$identity_hash"
-  if ! xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" > /dev/null 2>&1; then
-    echo "No notarization credentials named $NOTARY_PROFILE (docs/releasing.md)." >&2
-    exit 1
-  fi
+  check_notary_credentials || exit 1
   if [ -n "$(git status --porcelain)" ]; then
     echo "Commit everything first: a release is built from a clean checkout." >&2
     exit 1
@@ -80,10 +81,10 @@ notarize() {
     upload="$work/$(basename "$file").zip"
     ditto -c -k --keepParent "$file" "$upload"
   fi
-  xcrun notarytool submit "$upload" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json > "$result"
+  xcrun notarytool submit "$upload" "${notary_args[@]}" --wait --output-format json > "$result"
   if [ "$(plutil -extract status raw "$result")" != "Accepted" ]; then
     echo "Notarization of $file failed. Details:" >&2
-    xcrun notarytool log "$(plutil -extract id raw "$result")" --keychain-profile "$NOTARY_PROFILE" >&2
+    xcrun notarytool log "$(plutil -extract id raw "$result")" "${notary_args[@]}" >&2
     exit 1
   fi
   xcrun stapler staple "$file"
