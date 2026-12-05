@@ -126,10 +126,16 @@ public enum RewriteCheck {
         "it": ["entro", "prima di", "fino a", "al più tardi"],
     ]
 
-    /// Uses of a deadline word that set no deadline, not counted: a farewell starts its sentence ("Bis
-    /// morgen!", which the short style may drop), "bis zu" is an amount, "prima di tutto" means "first of all".
+    /// Uses of a deadline word that set no deadline, not counted: a farewell is a sentence of its own ("Bis
+    /// morgen!", "Bis Montag um acht.", which the short style may drop; "Bis Freitag brauche ich …" is a
+    /// deadline), "bis zu" is an amount, "prima di tutto" means "first of all".
     static let notDeadlines: [String: [String]] = [
-        "de": ["(?:^|[.!?:;]\\s*)[\"„“«(]?bis(?![\\p{L}\\p{N}-])", "(?<![\\p{L}\\p{N}-])bis zu(?![\\p{L}\\p{N}-])"],
+        // A farewell starts the text or follows "!", "?" or a word's full stop ("Kuchen."), not a colon or an
+        // abbreviation ("Frist: bis Freitag.", "z.B. bis morgen." are deadlines).
+        "de": ["(?:^|[!?]\\s*|(?<=\\p{L}{3})\\.\\s+)[\"„“«(]?bis (?:bald|später|spaeter|dann|nachher|gleich|demnächst|morgen|übermorgen|"
+               + "nächste woche|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?: um [\\p{L}\\p{N}:.]+)?"
+               + "\\s*(?:[!.]|$)",
+               "(?<![\\p{L}\\p{N}-])bis zu(?![\\p{L}\\p{N}-])"],
         "it": ["(?<![\\p{L}\\p{N}-])prima di tutto(?![\\p{L}\\p{N}-])"],
     ]
 

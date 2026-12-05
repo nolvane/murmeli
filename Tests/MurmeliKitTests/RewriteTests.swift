@@ -181,6 +181,10 @@ struct RewriteTests {
                       "Kannst du die Rechnung am Freitag bezahlen?", "de") == .deadlineLost)
         #expect(check("Envoie-moi le rapport d'ici mardi.", "Envoie-moi le rapport mardi.", "fr") == .deadlineLost)
         #expect(check("Finish the draft no later than Monday.", "Finish the draft on Monday.", "en") == .deadlineLost)
+        #expect(check("Bis Freitag brauche ich die Zahlen.", "Ich brauche die Zahlen am Freitag.", "de") == .deadlineLost)
+        #expect(check("Schick mir z.B. bis Freitag die Zahlen.", "Schick mir am Freitag die Zahlen.", "de") == .deadlineLost)
+        #expect(check("Abgabe: bis Freitag.", "Abgabe: Freitag.", "de") == .deadlineLost)
+        #expect(check("Schick es z.B. bis morgen.", "Schick es morgen.", "de") == .deadlineLost)
         #expect(check("Wir warten bis Montag und rufen dann bis Mittwoch zurück.",
                       "Wir warten bis Montag und rufen am Mittwoch zurück.", "de") == .deadlineLost)
     }
@@ -197,6 +201,7 @@ struct RewriteTests {
         // A farewell starts its sentence; the short style may drop it.
         #expect(check("Danke für den Kuchen. Bis morgen!", "Danke für den Kuchen.", "de") == nil)
         #expect(check("Super. Bis bald!", "Super.", "de") == nil)
+        #expect(check("Danke dir. Bis Montag um acht.", "Danke dir.", "de") == nil)
         #expect(check("Es kommen bis zu 20 Leute.", "Es kommen höchstens 20 Leute.", "de") == nil)
         #expect(check("Bisher hat niemand geantwortet.", "Niemand hat geantwortet.", "de") == nil)
         #expect(check("Prima di tutto, grazie mille.", "Grazie mille.", "it") == nil)

@@ -32,7 +32,7 @@ public enum RewritePrompt {
         case .informal:
             return "Style: relaxed and informal, with the familiar form of address (du, tu)."
         case .short:
-            return "Style: shorter than the dictation: drop filler words, repetitions and sign-offs, and keep the greeting with the name of the person you write to, every fact, warning, condition and deadline and the form of address of the dictation. A question stays a question; never turn it into an instruction."
+            return "Style: shorter than the dictation: drop filler words, repetitions and sign-offs, and keep the greeting with the name of the person you write to, every fact (also small words like about, also and already), every warning, condition and deadline and the form of address of the dictation. A question stays a question; never turn it into an instruction."
         }
     }
 
