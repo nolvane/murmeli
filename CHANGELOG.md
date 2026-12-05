@@ -6,6 +6,11 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Settings → Statistics shows the time saved, your words per minute and the days you dictated next to
+  your words, for the period you choose. Speaking time is now counted per day; for days before this
+  version it is estimated from your average speed.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added

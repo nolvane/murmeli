@@ -1,8 +1,8 @@
 import MurmeliKit
 import SwiftUI
 
-/// Long-term statistics: words per period, a heatmap of the last year, and the typing speed and reset
-/// that belong to them (D-23).
+/// Long-term statistics: words, time saved, speed and active days per period (D-34), a heatmap of the last
+/// year, and the typing speed and reset that belong to them (D-23).
 struct StatisticsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
@@ -34,8 +34,8 @@ struct StatisticsPane: View {
     }
 
     private var wordsSection: some View {
-        Section("Words dictated") {
-            VStack(alignment: .leading, spacing: 10) {
+        Section("Overview") {
+            VStack(alignment: .leading, spacing: 12) {
                 // Bound to the period shown, so a choice that is gone (all time after a reset) never
                 // leaves the picker without a selection.
                 Picker("Period", selection: Binding(get: { shownPeriod }, set: { period = $0 })) {
@@ -45,19 +45,47 @@ struct StatisticsPane: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                HStack(alignment: .firstTextBaseline) {
-                    Text("\(stats.stats.words(in: shownPeriod)) words")
-                        .font(.system(.title2, design: .rounded).weight(.semibold))
-                        .monospacedDigit()
-                    Spacer()
-                    if let start = stats.stats.dataStart(for: shownPeriod) {
-                        Text("Since \(start.formatted(date: .long, time: .omitted))")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
+                figures
+                if let start = stats.stats.dataStart(for: shownPeriod) {
+                    Text("Since \(start.formatted(date: .long, time: .omitted))")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
+    }
+
+    /// Four figures of the chosen period, in two rows like the menu bar menu (D-34).
+    private var figures: some View {
+        let data = stats.stats
+        let period = shownPeriod
+        return Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
+            GridRow {
+                figure(data.words(in: period).formatted(), label: "Words dictated")
+                figure(StatsMenuView.duration(data.timeSavedSeconds(in: period,
+                                                                    typingWordsPerMinute: settings.typingWordsPerMinute)),
+                       label: "Time saved")
+            }
+            GridRow {
+                figure(data.wordsPerMinute(in: period).map { $0.formatted() } ?? "…", label: "Words per minute")
+                figure(data.activeDays(in: period).formatted(), label: "Days with dictation")
+            }
+        }
+    }
+
+    private func figure(_ value: String, label: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: value)
+                .font(.system(.title2, design: .rounded).weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+            Text(label)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private static func title(of period: StatsPeriod) -> LocalizedStringKey {
@@ -103,7 +131,7 @@ struct StatisticsPane: View {
                     .disabled(stats.stats.totalWords == 0)
             }
         } footer: {
-            Text("Time saved in the menu bar menu compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
+            Text("Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
                 .settingsFootnote()
         }
         .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
