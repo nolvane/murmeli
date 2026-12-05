@@ -55,7 +55,7 @@ expect "AC3 locked, names the keychain" 1 "$kc"
 expect "AC3 locked, names the command" 1 "security unlock-keychain"
 
 run_check 1 "Error: The login.keychain-db is locked." ""
-expect "locked without NOTARY_KEYCHAIN" 1 "login keychain"
+expect "locked without NOTARY_KEYCHAIN" 1 "holds demo-profile is locked"
 
 run_check 0 "unused" "$work/missing.keychain-db"
 expect "AC4 keychain file missing" 1 "does not exist"
@@ -64,7 +64,8 @@ if [ -s "$work/calls" ]; then fail "AC4: notarytool must not run for a missing k
 run_check 0 "unused" "relative/path.keychain-db"
 expect "NOTARY_KEYCHAIN must be absolute" 1 "absolute"
 
-run_check 1 "Error: The Internet connection appears to be offline.
+run_check 1 "
+Error: The Internet connection appears to be offline.
 second line that must stay hidden" ""
 expect "AC5 other error shows the first line" 1 "The Internet connection appears to be offline" "second line"
 expect "AC5 not the credentials message" 1 "could not check" "was not found"
@@ -74,12 +75,12 @@ expect "AC8 no Apple Account in the output" 1 "could not check" "anne@example.or
 
 run_check 0 "Successfully received submission history." "$kc"
 expect "AC6 works with a keychain" 0 ""
-grep -qx -- "notarytool history --keychain-profile demo-profile --keychain $kc" "$work/calls" \
+grep -qxF -- "notarytool history --keychain-profile demo-profile --keychain $kc" "$work/calls" \
   || fail "AC6: the check must pass the profile and the keychain: $(cat "$work/calls")"
 
 run_check 0 "Successfully received submission history." ""
 expect "AC7 works without a keychain" 0 ""
-grep -qx -- "notarytool history --keychain-profile demo-profile" "$work/calls" \
+grep -qxF -- "notarytool history --keychain-profile demo-profile" "$work/calls" \
   || fail "AC7: without NOTARY_KEYCHAIN the call is exactly as before: $(cat "$work/calls")"
 
 # AC6: the submit and log calls use the same arguments, and no call names the profile on its own.

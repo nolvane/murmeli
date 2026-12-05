@@ -7,7 +7,7 @@
 # notary_args: the arguments that say where the credentials are. Use them in every notarytool call.
 # check_notary_credentials: stops the script, saying why, when notarytool cannot use the profile. It tells
 # apart a profile that is not there, a password Apple rejects, a locked keychain and anything else, which a
-# bare "history" check cannot (D-33). notarytool's output is never printed in full: its first line only,
+# bare "history" check cannot (D-33). notarytool's output is never printed in full: its first non-empty line,
 # with anything that looks like an email address hidden.
 notary_args=(--keychain-profile "$NOTARY_PROFILE")
 if [ -n "${NOTARY_KEYCHAIN-}" ]; then
@@ -42,10 +42,10 @@ check_notary_credentials() {
         echo "The keychain $NOTARY_KEYCHAIN is locked. Unlock it, then run this again:" >&2
         echo "  security unlock-keychain \"$NOTARY_KEYCHAIN\"" >&2
       else
-        echo "The login keychain is locked. Unlock the Mac or the keychain, then run this again." >&2
+        echo "The keychain that holds $NOTARY_PROFILE is locked. Log in to the Mac again or unlock it, then run this again." >&2
       fi ;;
     *)
-      first="$(printf '%s\n' "$out" | sed -n '1p' | sed -E 's/[^[:space:]]+@[^[:space:]]+/<redacted>/g')"
+      first="$(printf '%s\n' "$out" | sed -n '/[^[:space:]]/{p;q;}' | sed -E 's/[^[:space:]]+@[^[:space:]]+/<redacted>/g')"
       echo "notarytool could not check the credentials of $NOTARY_PROFILE: $first" >&2 ;;
   esac
   return 1
