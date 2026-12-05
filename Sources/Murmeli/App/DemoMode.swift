@@ -175,6 +175,8 @@ enum DemoMode {
         let resizes: Int
         let reversals: Int
         let settledMs: Double
+        /// How long showing the pane held the main thread before the window could move (#59).
+        let blockedMs: Double
         let topMoved: Double
         let gaps: [Double]
     }
@@ -214,8 +216,8 @@ enum DemoMode {
                 let gapText = result.gaps.isEmpty ? "no scroll view"
                     : String(format: "%.0f...%.0f", result.gaps.min()!, result.gaps.max()!)
                 print(result.label.padding(toLength: max(11, result.label.count + 1), withPad: " ", startingAt: 0) + String(
-                    format: "height %4.0f -> %4.0f, %d resize(s), %d reversal(s), settled after %3.0f ms, top moved %.0f, content gap %@",
-                    result.heightBefore, result.heightAfter, result.resizes, result.reversals, result.settledMs,
+                    format: "height %4.0f -> %4.0f, %d resize(s), %d reversal(s), settled after %3.0f ms, blocked %3.0f ms, top moved %.0f, content gap %@",
+                    result.heightBefore, result.heightAfter, result.resizes, result.reversals, result.settledMs, result.blockedMs,
                     result.topMoved, gapText as NSString))
             }
             fflush(stdout)
@@ -238,6 +240,8 @@ enum DemoMode {
             var samples: [Sample] = []
             /// When each switch really ran: a run loop timer can fire late on a busy main thread (#54).
             var started: [Int: Double] = [:]
+            /// When `show` returned: the main thread was busy in between (#59).
+            var returned: [Int: Double] = [:]
         }
         let recorder = Recorder()
         let start = CACurrentMediaTime()
@@ -255,6 +259,7 @@ enum DemoMode {
             onMenuRunLoop(after: step.at) {
                 recorder.started[index] = CACurrentMediaTime() - start
                 show(step.pane)
+                recorder.returned[index] = CACurrentMediaTime() - start
             }
         }
         onMenuRunLoop(after: 6.8) {
@@ -283,6 +288,7 @@ enum DemoMode {
                     path: UICheck.heightPath(heights.filter { $0.time >= began && $0.time < end }, from: began),
                     heightBefore: movement.heightBefore, heightAfter: movement.heightAfter,
                     resizes: movement.resizes, reversals: movement.reversals, settledMs: movement.settledMs,
+                    blockedMs: ((recorder.returned[index] ?? began) - began) * 1000,
                     topMoved: window.map { abs($0.top - firstTop) }.max() ?? 0, gaps: window.flatMap(\.gaps)))
             }
             done(results)

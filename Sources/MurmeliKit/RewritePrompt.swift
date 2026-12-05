@@ -21,18 +21,18 @@ public enum RewritePrompt {
         + "{language}; never translate it. Keep every fact, name, number, date and time exactly as dictated: do "
         + "not round, convert or add any. Keep every warning (such as Achtung, attention, careful) and every "
         + "condition (such as only if, unless, à condition que, a meno che). Keep a question a question and a "
-        + "request a request. Add no greeting, "
+        + "request a request. Keep every deadline and the person something is for or goes to. Keep who does what: a proposal by the writer (such as let's) stays a proposal by the writer, never a request or an order to the reader. Add no greeting, "
         + "sign-off, placeholder, note or sentence that is not in the dictation. Reply with the rewritten text "
         + "only, without the tags, quotes or Markdown."
 
     static func styleText(_ style: RewriteStyle) -> String {
         switch style {
         case .formal:
-            return "Style: formal and polite, with the polite form of address in every pronoun and verb (Sie können, vous pouvez, Lei può, passi pure; a polite tone in English)."
+            return "Style: formal and polite, with the polite form of address in every pronoun and verb that addresses the reader (Sie können, vous pouvez, Lei può, passi pure; a polite tone in English): a familiar form becomes the polite one (Weisst du becomes Wissen Sie). Pronouns for other people stay as dictated, a man stays a man (gli, lo, ihm, lui)."
         case .informal:
             return "Style: relaxed and informal, with the familiar form of address (du, tu)."
         case .short:
-            return "Style: as short as possible: drop greetings, filler words and repetitions, and keep every fact, warning and condition and the form of address of the dictation. A question stays a question; never turn it into an instruction."
+            return "Style: shorter than the dictation: drop filler words, repetitions and sign-offs, and keep the greeting with the name of the person you write to, every fact (also small words like about, also and already), every warning, condition and deadline and the form of address of the dictation. A question stays a question; never turn it into an instruction."
         }
     }
 
@@ -106,7 +106,7 @@ public enum RewritePrompt {
             Example(text: "Kannst du bitte die Rechnung von Meier über 240 Franken bis Freitag bezahlen?",
                     formal: "Könnten Sie bitte die Rechnung von Meier über 240 Franken bis Freitag bezahlen?",
                     informal: "Kannst du die Rechnung von Meier über 240 Franken bis Freitag zahlen?",
-                    short: "Kannst du die Rechnung von Meier über 240 Franken bis Freitag bezahlen?"),
+                    short: "Kannst du Meiers Rechnung über 240 Franken bis Freitag zahlen?"),
         ],
         "fr": [
             Example(text: "Bonjour Paul, merci pour les photos du week-end, elles sont superbes. À jeudi !",
@@ -120,7 +120,7 @@ public enum RewritePrompt {
             Example(text: "Peux-tu réserver une table pour six personnes à 19 heures chez Dubois ?",
                     formal: "Pourriez-vous réserver une table pour six personnes à 19 heures chez Dubois ?",
                     informal: "Tu peux réserver une table pour six chez Dubois à 19 heures ?",
-                    short: "Peux-tu réserver une table pour six à 19 heures chez Dubois ?"),
+                    short: "Tu réserves pour six à 19 heures chez Dubois ?"),
         ],
         "it": [
             Example(text: "Ciao Giulia, grazie per i biglietti del concerto, sono perfetti. Ci vediamo sabato!",
@@ -131,16 +131,16 @@ public enum RewritePrompt {
                     formal: "Sa se la farmacia in piazza è aperta stasera?",
                     informal: "Sai se la farmacia in piazza è aperta stasera?",
                     short: "La farmacia in piazza è aperta stasera?"),
-            Example(text: "Puoi mandare il contratto a Ferrari entro giovedì alle dieci?",
-                    formal: "Potrebbe inviare il contratto a Ferrari entro giovedì alle dieci?",
-                    informal: "Riesci a mandare il contratto a Ferrari entro giovedì alle dieci?",
+            Example(text: "Senti, puoi mandare per favore il contratto a Ferrari entro giovedì alle dieci?",
+                    formal: "Potrebbe inviare per favore il contratto a Ferrari entro giovedì alle dieci?",
+                    informal: "Senti, riesci a mandare il contratto a Ferrari entro giovedì alle dieci?",
                     short: "Puoi mandare il contratto a Ferrari entro giovedì alle dieci?"),
         ],
         "en": [
-            Example(text: "Hi Tom, thanks for sending the slides, they look great. See you on Monday!",
-                    formal: "Hello Tom, thank you for sending the slides; they look excellent. I look forward to seeing you on Monday.",
-                    informal: "Hey Tom, thanks for the slides, they look awesome. See you Monday!",
-                    short: "Thanks for the slides, Tom, they look great. See you Monday!"),
+            Example(text: "Hi Tom, thanks for sending the slides, they look great. Let's go through them together on Monday!",
+                    formal: "Hello Tom, thank you for sending the slides; they look excellent. Let us go through them together on Monday.",
+                    informal: "Hey Tom, thanks for the slides, they look awesome. Let's go through them together Monday!",
+                    short: "Thanks for the slides, Tom, they look great. Let's go through them Monday!"),
             Example(text: "Do you know if the post office is open on Saturday morning?",
                     formal: "Would you know whether the post office is open on Saturday morning?",
                     informal: "Know if the post office is open Saturday morning?",
@@ -148,7 +148,7 @@ public enum RewritePrompt {
             Example(text: "Can you book a room for four people at the Lindenhof for the 12th of May?",
                     formal: "Could you please book a room for four people at the Lindenhof for the 12th of May?",
                     informal: "Can you grab a room for four at the Lindenhof for the 12th of May?",
-                    short: "Can you book a room for four at the Lindenhof for the 12th of May?"),
+                    short: "Can you book a room for four at the Lindenhof on 12 May?"),
         ],
     ]
 }

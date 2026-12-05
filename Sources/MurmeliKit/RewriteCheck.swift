@@ -19,6 +19,8 @@ public enum RewriteCheck {
         case conditionLost
         /// A warning of the dictation is gone ("Achtung", "careful", "attenzione"), #57.
         case warningLost
+        /// A deadline of the dictation is gone ("entro lunedì" became "a lunedì"), #58.
+        case deadlineLost
         /// A name of the dictation is missing.
         case nameMissing
         /// Written in another language.
@@ -46,6 +48,9 @@ public enum RewriteCheck {
         }
         if let phrases = warningPhrases[language], phraseCount(phrases, in: result) < phraseCount(phrases, in: original) {
             return .warningLost
+        }
+        if deadlineCount(in: result, language: language) < deadlineCount(in: original, language: language) {
+            return .deadlineLost
         }
         if missesName(of: original, in: result, isKnownWord: isKnownWord) { return .nameMissing }
         if changesLanguage(result, from: language) { return .languageChanged }
@@ -110,16 +115,58 @@ public enum RewriteCheck {
                "attento", "attenta", "attenti"],
     ]
 
-    /// How often the phrases occur as whole words: not inside a longer word ("ausserdem", "attentionné").
-    static func phraseCount(_ phrases: [String], in text: String) -> Int {
-        var normalized = normalizedApostrophes(text.lowercased()).replacingOccurrences(of: "ß", with: "ss")
-        // French elides "que" before a vowel: "à condition qu'il" is "à condition que il".
-        normalized = normalized.replacingOccurrences(of: "(?<![\\p{L}])qu'", with: "que ", options: .regularExpression)
-        return phrases.reduce(0) { count, phrase in
-            let pattern = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: phrase) + "(?![\\p{L}\\p{N}])"
+    /// Words that set a deadline, per language, compared as `conditionPhrases` are (#58). A result needs at
+    /// least as many as the dictation. Plain English "by" is left out (too common), a known gap as plain "if"
+    /// is. A word used otherwise ("von 8 bis 10", the verb "entro") and reworded away is a false alarm that
+    /// only costs the rewrite.
+    static let deadlinePhrases: [String: [String]] = [
+        "de": ["bis", "spätestens"],
+        "en": ["before", "until", "no later than", "at the latest"],
+        "fr": ["avant", "d'ici", "au plus tard", "jusqu'à", "jusqu'au", "jusqu'aux"],
+        // The articulated forms too: "fino al 15", "prima del lunedì" (the boundary keeps "fino a" from them).
+        "it": ["entro", "prima di", "prima del", "prima della", "prima delle", "prima dei", "prima degli",
+               "fino a", "fino al", "fino alla", "fino alle", "fino ai", "fino agli", "fino all", "al più tardi"],
+    ]
+
+    /// Uses of a deadline word that set no deadline, not counted: a farewell is a sentence of its own ("Bis
+    /// morgen!", "Bis Montag um acht.", which the short style may drop; "Bis Freitag brauche ich …" is a
+    /// deadline), "bis zu" is an amount, "prima di tutto" means "first of all".
+    static let notDeadlines: [String: [String]] = [
+        // A farewell starts the text or follows "!", "?" or the full stop of a word or number ("Kuchen.", "um 8."), not a colon or an
+        // abbreviation ("Frist: bis Freitag.", "z.B. bis morgen." are deadlines).
+        "de": ["(?:^|[!?]\\s*|(?<=\\p{L}{3}|\\p{N})\\.\\s+)[\"„“«(]?bis (?:bald|später|spaeter|dann|nachher|gleich|demnächst|morgen|übermorgen|"
+               + "nächste woche|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?: um [\\p{L}\\p{N}:.]+)?"
+               + "\\s*(?:[!.]|$)",
+               "(?<![\\p{L}\\p{N}-])bis zu(?![\\p{L}\\p{N}-])"],
+        "it": ["(?<![\\p{L}\\p{N}-])prima di tutto(?![\\p{L}\\p{N}-])"],
+    ]
+
+    static func deadlineCount(in text: String, language: String) -> Int {
+        guard let phrases = deadlinePhrases[language] else { return 0 }
+        let normalized = normalizedForPhrases(text)
+        let others = (notDeadlines[language] ?? []).reduce(0) { count, pattern in
             guard let regex = try? NSRegularExpression(pattern: pattern) else { return count }
             return count + regex.numberOfMatches(in: normalized, range: NSRange(normalized.startIndex..., in: normalized))
         }
+        return max(0, phraseCount(phrases, in: text) - others)
+    }
+
+    /// How often the phrases occur as whole words: not inside a longer word ("ausserdem", "attentionné") or a
+    /// word joined by a hyphen ("avant-hier").
+    static func phraseCount(_ phrases: [String], in text: String) -> Int {
+        let normalized = normalizedForPhrases(text)
+        return phrases.reduce(0) { count, phrase in
+            let pattern = "(?<![\\p{L}\\p{N}-])" + NSRegularExpression.escapedPattern(for: phrase) + "(?![\\p{L}\\p{N}-])"
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { return count }
+            return count + regex.numberOfMatches(in: normalized, range: NSRange(normalized.startIndex..., in: normalized))
+        }
+    }
+
+    /// Lower case, straight apostrophes, "ss" for "ß", and "que" for French "qu'": "à condition qu'il" is
+    /// "à condition que il".
+    private static func normalizedForPhrases(_ text: String) -> String {
+        normalizedApostrophes(text.lowercased()).replacingOccurrences(of: "ß", with: "ss")
+            .replacingOccurrences(of: "(?<![\\p{L}])qu'", with: "que ", options: .regularExpression)
     }
 
     /// The numbers of a text, with thousands separators and decimal marks between digits taken out, so

@@ -45,6 +45,10 @@ All notable changes to Murmeli are listed here. The format follows
   installations keep their setting (#18).
 
 ### Fixed
+- Rewriting (beta): the formal style turns "du" into "Sie" and keeps pronouns for other people, every
+  style keeps deadlines, the person something is for and proposals by the writer ("Let's ask them"), and
+  short rewrites keep small words such as "about". A rewrite that drops a deadline ("bis", "entro",
+  "before") is not used (#58).
 - A dictionary file that is a link to another file reloads when that file changes (#27).
 - The first press of a single-key shortcut after Murmeli was idle starts a dictation again. The pill
   and the start sound now come at the key press, and if the microphone was not ready in time, Murmeli

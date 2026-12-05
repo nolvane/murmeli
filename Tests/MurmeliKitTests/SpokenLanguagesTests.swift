@@ -5,6 +5,36 @@ import Testing
 @Suite("Spoken languages", .timeLimit(.minutes(1)))
 struct SpokenLanguagesTests {
 
+    /// The menu's list as the pane built it before #59: names looked up again in every comparison.
+    private func oldAddable(chosen: [String], name: (String) -> String) -> [String] {
+        let bases = Set(chosen.map(SpeechLanguages.baseCode))
+        return SpeechLanguages.all
+            .filter { $0 != SpeechLanguages.swissGerman && !bases.contains(SpeechLanguages.baseCode($0)) }
+            .sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending }
+    }
+
+    @Test("\"Add language\" lists the same languages in the same order, each name looked up once (#59)")
+    func addable() {
+        for identifier in ["en", "de", "fr", "it", "es"] {
+            let locale = Locale(identifier: identifier)
+            var lookups = 0
+            let name: (String) -> String = { code in
+                lookups += 1
+                return locale.localizedString(forIdentifier: code) ?? code
+            }
+            for chosen in [[], ["de-CH"], ["de", "en", "fr"], ["it", "es", "ru"]] {
+                let expected = oldAddable(chosen: chosen, name: { locale.localizedString(forIdentifier: $0) ?? $0 })
+                lookups = 0
+                let list = SpeechLanguages.addable(chosen: chosen, name: name)
+                #expect(list.map(\.code) == expected, "\(identifier) \(chosen)")
+                #expect(lookups == expected.count)
+                #expect(list.filter { SpeechLanguages.baseCode($0.code) == "de" }.count == (chosen.contains { $0.hasPrefix("de") } ? 0 : 1))
+            }
+        }
+        #expect(SpeechLanguages.addable(chosen: SpeechLanguages.all, name: { $0 }).isEmpty)
+    }
+
+
     @Test("Swiss spelling writes ss for ß and an apostrophe between thousands")
     func swissSpelling() {
         #expect(SwissSpelling.apply("Das ist ein großer Spaß.") == "Das ist ein grosser Spass.")

@@ -23,6 +23,8 @@ enum RewriteTool {
         let outcome: String
         let result: String
         let ms: Int
+        /// What the model wrote, when the check sent it back: for reading the model test (#58). Test data only.
+        let model: String?
     }
 
     static func run(_ arguments: [String]) async -> Int32 {
@@ -65,19 +67,28 @@ enum RewriteTool {
         rewriter.prepare()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        final class Written: @unchecked Sendable { var text: String? }
         for item in items {
             let started = Date()
+            let written = Written()
             let outcome = await RewriteFlow.run(
                 item.text, language: item.language, style: item.style, swissSpelling: item.swiss ?? false,
                 isKnownWord: ScreenWords.knownWordCheck(spokenLanguages: item.language.map { [$0] } ?? [])
-            ) { prompt in try await rewriter.rewrite(prompt) }
+            ) { prompt in
+                let text = try await rewriter.rewrite(prompt)
+                written.text = text
+                return text
+            }
             let name: String
+            var model: String?
             switch outcome {
             case .rewritten: name = "rewritten"
-            case .original(let reason): name = String(describing: reason)
+            case .original(let reason):
+                name = String(describing: reason)
+                if case .check = reason { model = written.text }
             }
             let line = Line(id: item.id, outcome: name, result: outcome.text(original: item.text),
-                            ms: Int(Date().timeIntervalSince(started) * 1000))
+                            ms: Int(Date().timeIntervalSince(started) * 1000), model: model)
             if let json = try? encoder.encode(line), let string = String(data: json, encoding: .utf8) {
                 print(string)
                 fflush(stdout)

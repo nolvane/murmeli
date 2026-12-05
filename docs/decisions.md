@@ -407,6 +407,12 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   Since #57 the rules also ask to keep every warning and condition, the formal style to use the polite
   form in every pronoun and verb, the short style to keep the form of address and never to turn a question
   into an instruction, and every short example keeps a question a question (D-32).
+  Since #58 the rules also ask to keep every deadline, the person something is for, and who does what (a
+  proposal by the writer stays one); the formal style turns a familiar form into the polite one and leaves
+  pronouns for other people as dictated; the short style must be shorter but keeps the greeting's name and
+  every fact down to small words ("about", "also", "already"), and its third worked example in each
+  language actually shortens; the first English example holds a proposal
+  by the writer ("Let's").
 - **Fixed part cached**: Qwen3.5 is a hybrid model (3 of 4 layers recurrent), whose state can't be cut
   back to a prefix, so the state right after the rules and examples is saved and restored when the next
   prompt has the same fixed part. At the key press in an app with a rule, the model loads and processes
@@ -420,7 +426,14 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   characters, or lost the question mark. Since #57 also when it has fewer conditions ("only if", "unless",
   "à condition que", "a meno che" and others) or fewer warnings ("Achtung", "careful", "attenzione" and
   others) than the dictation, in every style; another phrase of the same list may take one's place, and
-  plain "if", "wenn", "si" and "se" are left out because they start indirect questions. Numbers as words are not checked ("halb zehn" → "gegen zehn Uhr"
+  plain "if", "wenn", "si" and "se" are left out because they start indirect questions. Since #58 also when it has
+  fewer deadline words ("bis", "spätestens", "before", "until", "avant", "d'ici", "entro", "fino a" and
+  others, with the articulated forms "fino al", "prima del", "jusqu'au"), not counting a farewell ("Bis morgen!", a sentence of its own after a word's full stop, "!" or
+  "?"), "bis zu" or "prima di tutto"; a hyphen joins words
+  ("avant-hier" is not "avant"). Plain English "by" is not checked, and a deadline word used otherwise
+  ("von 8 bis 10", the verb "entro") and reworded away is sent back, a false alarm. Recipients, who acts and
+  the gender of a pronoun have no cheap check: the prompt and the fresh reading are their only guard, a
+  known gap. So is a deadline written as a farewell-like sentence of its own ("Bis Freitag um 12."). Numbers as words are not checked ("halb zehn" → "gegen zehn Uhr"
   passed in the model test): a known gap. Dropped greeting names in short rewrites are sent back too, a
   false alarm that only costs the rewrite.
 - **Time limit**: 4 s plus 25 ms per word, at most 12 s, waiting for the model included; at most twice the
@@ -451,6 +464,11 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   dictation. Not yet measured on an M1 Pro. On 2026-12-05 (#57), with seven dictations per language (one
   with a warning and a condition): 70 of 84 with the old prompt and the new check, 78 of 84 with the new
   rules, median 0.83 s (D-32).
+  On 2026-12-05 (#58): 77 of 84 with the deadline check and the old prompt, 81 of 84 with the new rules.
+  A version that shortened more often (8 of 28 short results unchanged) dropped small facts ("about ten
+  minutes", "j'ai fini", "anche domani"); the rules that keep them leave 12 of 28 short results word for
+  word the dictation (9 before), which pastes what was dictated. Correct beats shorter: shortening more
+  without losing a fact is left to a follow-up.
 
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
@@ -486,7 +504,10 @@ writes a new baseline only when nothing got worse. The first baseline was record
 dictations and the old prompt (70 of 84). A first version of the new rules reached 79 of 84, but the
 fresh reader found two serious errors in Italian (formal kept "tu", short turned a question into an
 instruction); the final rules fix both and reach 78 of 84, at least as many per language and style as the
-old prompt. The owner approved recording that baseline in place of the 79 (2026-12-05).
+old prompt. The owner approved recording that baseline in place of the 79 (2026-12-05). For #58 the
+owner approved the same path: a baseline with the deadline check and the old prompt (77 of 84), then the new
+rules held against it (81 of 84). The script also prints how many results are the dictation unchanged and
+how many short results changed without getting shorter, so the short style can be compared between runs.
 
 ## D-33: Notarization credentials live in an own keychain, and the release script says why they fail (#62)
 `notarytool store-credentials` saves a profile in the keychain `notarytool` picks by itself (the data
