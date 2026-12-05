@@ -55,14 +55,14 @@ SYSTEM_GUIDED = (
     "{language}; never translate it. Keep every fact, name, number, date and time exactly as dictated: do "
     "not round, convert or add any. Keep every warning (such as Achtung, attention, careful) and every "
     "condition (such as only if, unless, à condition que, a meno che). Keep a question a question and a "
-    "request a request. Add no greeting, "
+    "request a request. Keep every deadline and the person something is for or goes to. Keep who does what: a proposal by the writer (such as let's) stays a proposal by the writer, never a request or an order to the reader. Add no greeting, "
     "sign-off, placeholder, note or sentence that is not in the dictation. Reply with the rewritten text "
     "only, without the tags, quotes or Markdown."
 )
 GUIDED_STYLES = {
-    "formal": "Style: formal and polite, with the polite form of address in every pronoun and verb (Sie können, vous pouvez, Lei può, passi pure; a polite tone in English).",
+    "formal": "Style: formal and polite, with the polite form of address in every pronoun and verb that addresses the reader (Sie können, vous pouvez, Lei può, passi pure; a polite tone in English): a familiar form becomes the polite one (Weisst du becomes Wissen Sie). Pronouns for other people stay as dictated, a man stays a man (gli, lo, ihm, lui).",
     "informal": "Style: relaxed and informal, with the familiar form of address (du, tu).",
-    "short": "Style: as short as possible: drop greetings, filler words and repetitions, and keep every fact, warning and condition and the form of address of the dictation. A question stays a question; never turn it into an instruction.",
+    "short": "Style: shorter than the dictation: drop filler words, repetitions and sign-offs, and keep the greeting with the name of the person you write to, every fact, warning, condition and deadline and the form of address of the dictation. A question stays a question; never turn it into an instruction.",
 }
 LANGUAGE_NAMES = {"de": "German", "fr": "French", "it": "Italian", "en": "English"}
 PROMPTS = {"generic": SYSTEM, "language": SYSTEM_LANGUAGE, "guided": SYSTEM_GUIDED}

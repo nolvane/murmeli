@@ -148,6 +148,8 @@ else:
             changed += 1
             before = f'{old["outcome"]}: {old["result"]}' if old else "not in the baseline"
             print(f"Changed {key}\n  before {before}\n  now    {results[key]['outcome']}: {results[key]['result']}")
+            if everything[key].get("model"):
+                print(f"  model  {everything[key]['model']}")
     print(f"{changed} of {len(results)} results differ from the baseline of {baseline.get('recorded', '?')}")
 
 times = [out["ms"] for out in outputs]

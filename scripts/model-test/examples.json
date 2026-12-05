@@ -13,7 +13,7 @@
       {"text": "Kannst du bitte die Rechnung von Meier über 240 Franken bis Freitag bezahlen?",
        "formal": "Könnten Sie bitte die Rechnung von Meier über 240 Franken bis Freitag bezahlen?",
        "informal": "Kannst du die Rechnung von Meier über 240 Franken bis Freitag zahlen?",
-       "short": "Kannst du die Rechnung von Meier über 240 Franken bis Freitag bezahlen?"}
+       "short": "Kannst du Meiers Rechnung über 240 Franken bis Freitag zahlen?"}
     ],
     "fr": [
       {"text": "Bonjour Paul, merci pour les photos du week-end, elles sont superbes. À jeudi !",
@@ -27,7 +27,7 @@
       {"text": "Peux-tu réserver une table pour six personnes à 19 heures chez Dubois ?",
        "formal": "Pourriez-vous réserver une table pour six personnes à 19 heures chez Dubois ?",
        "informal": "Tu peux réserver une table pour six chez Dubois à 19 heures ?",
-       "short": "Peux-tu réserver une table pour six à 19 heures chez Dubois ?"}
+       "short": "Tu réserves pour six à 19 heures chez Dubois ?"}
     ],
     "it": [
       {"text": "Ciao Giulia, grazie per i biglietti del concerto, sono perfetti. Ci vediamo sabato!",
@@ -38,16 +38,16 @@
        "formal": "Sa se la farmacia in piazza è aperta stasera?",
        "informal": "Sai se la farmacia in piazza è aperta stasera?",
        "short": "La farmacia in piazza è aperta stasera?"},
-      {"text": "Puoi mandare il contratto a Ferrari entro giovedì alle dieci?",
-       "formal": "Potrebbe inviare il contratto a Ferrari entro giovedì alle dieci?",
-       "informal": "Riesci a mandare il contratto a Ferrari entro giovedì alle dieci?",
+      {"text": "Senti, puoi mandare per favore il contratto a Ferrari entro giovedì alle dieci?",
+       "formal": "Potrebbe inviare per favore il contratto a Ferrari entro giovedì alle dieci?",
+       "informal": "Senti, riesci a mandare il contratto a Ferrari entro giovedì alle dieci?",
        "short": "Puoi mandare il contratto a Ferrari entro giovedì alle dieci?"}
     ],
     "en": [
-      {"text": "Hi Tom, thanks for sending the slides, they look great. See you on Monday!",
-       "formal": "Hello Tom, thank you for sending the slides; they look excellent. I look forward to seeing you on Monday.",
-       "informal": "Hey Tom, thanks for the slides, they look awesome. See you Monday!",
-       "short": "Thanks for the slides, Tom, they look great. See you Monday!"},
+      {"text": "Hi Tom, thanks for sending the slides, they look great. Let's go through them together on Monday!",
+       "formal": "Hello Tom, thank you for sending the slides; they look excellent. Let us go through them together on Monday.",
+       "informal": "Hey Tom, thanks for the slides, they look awesome. Let's go through them together Monday!",
+       "short": "Thanks for the slides, Tom, they look great. Let's go through them Monday!"},
       {"text": "Do you know if the post office is open on Saturday morning?",
        "formal": "Would you know whether the post office is open on Saturday morning?",
        "informal": "Know if the post office is open Saturday morning?",
@@ -55,7 +55,7 @@
       {"text": "Can you book a room for four people at the Lindenhof for the 12th of May?",
        "formal": "Could you please book a room for four people at the Lindenhof for the 12th of May?",
        "informal": "Can you grab a room for four at the Lindenhof for the 12th of May?",
-       "short": "Can you book a room for four at the Lindenhof for the 12th of May?"}
+       "short": "Can you book a room for four at the Lindenhof on 12 May?"}
     ]
   }
 }

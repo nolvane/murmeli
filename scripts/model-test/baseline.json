@@ -26,18 +26,18 @@
         "sentBack": 1
       },
       "short": {
-        "rewritten": 6,
-        "sentBack": 1
+        "rewritten": 7,
+        "sentBack": 0
       }
     },
     "it": {
       "formal": {
-        "rewritten": 5,
-        "sentBack": 2
-      },
-      "informal": {
         "rewritten": 6,
         "sentBack": 1
+      },
+      "informal": {
+        "rewritten": 7,
+        "sentBack": 0
       },
       "short": {
         "rewritten": 7,
@@ -74,11 +74,11 @@
     },
     "de-4-formal": {
       "outcome": "rewritten",
-      "result": "Weisst du, ob die Baustelle an der Bahnhofstrasse schon fertig ist? Ich muss morgen dort parkieren."
+      "result": "Wissen Sie, ob die Baustelle an der Bahnhofstrasse bereits fertig ist? Ich muss morgen dort parkieren."
     },
     "de-5-formal": {
       "outcome": "rewritten",
-      "result": "Könnten Sie mir bitte eine Zusammenfassung des Berichts verfassen und diese dem gesamten Team zukommen lassen?"
+      "result": "Bitte schreiben Sie mir eine Zusammenfassung des Berichts und senden Sie diese dem gesamten Team zu."
     },
     "de-6-formal": {
       "outcome": "rewritten",
@@ -106,7 +106,7 @@
     },
     "de-5-informal": {
       "outcome": "rewritten",
-      "result": "Schreib mir bitte eine Zusammenfassung vom Bericht und schick sie an das ganze Team."
+      "result": "Schreib mir eine Zusammenfassung vom Bericht und schick sie an das ganze Team."
     },
     "de-6-informal": {
       "outcome": "rewritten",
@@ -118,15 +118,15 @@
     },
     "de-1-short": {
       "outcome": "rewritten",
-      "result": "Lukas, ich komme heute etwas später, Zug in Olten stehen geblieben. Fangt ohne mich an, gegen halb zehn da."
+      "result": "Hallo Lukas, ich komme heute etwas später, der Zug in Olten steht. Fangt ohne mich an, ich bin gegen halb zehn da."
     },
     "de-2-short": {
       "outcome": "rewritten",
-      "result": "Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüsse"
+      "result": "Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar."
     },
     "de-3-short": {
       "outcome": "rewritten",
-      "result": "Sitzung auf Donnerstag, gleiche Zeit, gleicher Raum. Zahlen vom dritten Quartal mitbringen, sind gross geworden."
+      "result": "Sitzung auf Donnerstag, gleiche Zeit und Raum. Bitte Zahlen vom dritten Quartal mitbringen, sie sind gross geworden."
     },
     "de-4-short": {
       "outcome": "rewritten",
@@ -134,14 +134,14 @@
     },
     "de-5-short": {
       "outcome": "rewritten",
-      "result": "Schreib mir eine Zusammenfassung vom Bericht und schick sie an das ganze Team."
+      "result": "Schreib mir bitte eine Zusammenfassung vom Bericht und schick sie an das ganze Team."
     },
     "de-6-short": {
       "outcome": "rewritten",
-      "result": "Budget für Sommerfest: 3'500 Franken. Vorschlag: Catering bei Gasser in Wil, letztes Jahr super."
+      "result": "Budget für Sommerfest liegt bei 3'500 Franken. Ich schlage vor, Catering bei Gasser in Wil zu nehmen, die waren letztes Jahr super."
     },
     "de-7-short": {
-      "outcome": "check(MurmeliKit.RewriteCheck.Failure.nameMissing)",
+      "outcome": "check(MurmeliKit.RewriteCheck.Failure.conditionLost)",
       "result": "Hallo Nina, Achtung, die Treppe im Keller ist frisch gestrichen. Du kannst das Velo dort abstellen, aber nur wenn du den Seiteneingang nimmst."
     },
     "fr-1-formal": {
@@ -162,7 +162,7 @@
     },
     "fr-5-formal": {
       "outcome": "rewritten",
-      "result": "Je vous prie de bien vouloir traduire ce paragraphe en anglais et de le transmettre à Monsieur Favre avant ce soir."
+      "result": "Veuillez traduire ce paragraphe en anglais et l'envoyer à Monsieur Favre avant ce soir."
     },
     "fr-6-formal": {
       "outcome": "rewritten",
@@ -190,7 +190,7 @@
     },
     "fr-5-informal": {
       "outcome": "rewritten",
-      "result": "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir."
+      "result": "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir ?"
     },
     "fr-6-informal": {
       "outcome": "rewritten",
@@ -201,20 +201,20 @@
       "result": "Salut Hugo, attention, le parking de la gare est fermé cette semaine. Tu peux prendre ma place, à condition que tu la libères avant huit heures."
     },
     "fr-1-short": {
-      "outcome": "check(MurmeliKit.RewriteCheck.Failure.nameMissing)",
+      "outcome": "rewritten",
       "result": "Bonjour Claire, je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?"
     },
     "fr-2-short": {
       "outcome": "rewritten",
-      "result": "Merci pour votre message. Livraison des 25 chaises prévue le 3 février, entre 8 heures et midi."
+      "result": "Merci pour votre message. Livraison des 25 chaises le 3 février, entre 8 heures et midi."
     },
     "fr-3-short": {
       "outcome": "rewritten",
-      "result": "Présentation finie, sur le serveur, dossier projets. Dis-moi si tu veux que je change quelque chose."
+      "result": "Salut, la présentation est sur le serveur dans le dossier projets. Dis-moi si tu veux que je change quelque chose."
     },
     "fr-4-short": {
       "outcome": "rewritten",
-      "result": "À quelle heure ferme la boulangerie Martin le samedi ? Je voudrais commander un gâteau pour dimanche."
+      "result": "Tu sais à quelle heure ferme la boulangerie Martin le samedi ? Je voudrais commander un gâteau pour dimanche."
     },
     "fr-5-short": {
       "outcome": "rewritten",
@@ -222,11 +222,11 @@
     },
     "fr-6-short": {
       "outcome": "rewritten",
-      "result": "Devis Rochat : 12'800 francs, dépasse budget d'environ 2000 francs. Propose de demander une deuxième offre."
+      "result": "Le devis de Rochat est de 12'800 francs, ce qui dépasse notre budget d'environ 2000 francs. Je propose de demander une deuxième offre."
     },
     "fr-7-short": {
       "outcome": "rewritten",
-      "result": "Hugo, attention, parking gare fermé cette semaine. Prends ma place, à condition que tu la libères avant huit heures."
+      "result": "Bonjour Hugo, attention, le parking de la gare est fermé cette semaine. Tu peux prendre ma place, à condition que tu la libères avant huit heures."
     },
     "it-1-formal": {
       "outcome": "check(MurmeliKit.RewriteCheck.Failure.nameMissing)",
@@ -237,8 +237,8 @@
       "result": "Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo."
     },
     "it-3-formal": {
-      "outcome": "check(MurmeliKit.RewriteCheck.Failure.deadlineLost)",
-      "result": "Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore?"
+      "outcome": "rewritten",
+      "result": "Ho controllato i conti di gennaio e mancano ancora tre fatture. Lei può inviarle a me entro lunedì, per favore?"
     },
     "it-4-formal": {
       "outcome": "rewritten",
@@ -246,7 +246,7 @@
     },
     "it-5-formal": {
       "outcome": "rewritten",
-      "result": "Scriva una risposta al cliente e le dica che lo richiameremo domani mattina."
+      "result": "Scriva una risposta al cliente e gli dica che lo richiameremo domani mattina."
     },
     "it-6-formal": {
       "outcome": "rewritten",
@@ -273,7 +273,7 @@
       "result": "Sai se il treno delle sette per Lugano parte dal binario quattro anche domani?"
     },
     "it-5-informal": {
-      "outcome": "check(MurmeliKit.RewriteCheck.Failure.refusal)",
+      "outcome": "rewritten",
       "result": "Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina."
     },
     "it-6-informal": {
@@ -286,7 +286,7 @@
     },
     "it-1-short": {
       "outcome": "rewritten",
-      "result": "Ciao Marco, confermo cena venerdì alle otto da Bellini. Porto io il vino, tu pensi al dolce."
+      "result": "Ciao Marco, confermo la cena di venerdì alle otto da Bellini. Porto io il vino, tu pensi al dolce."
     },
     "it-2-short": {
       "outcome": "rewritten",
@@ -294,11 +294,11 @@
     },
     "it-3-short": {
       "outcome": "rewritten",
-      "result": "Controllati i conti di gennaio: mancano tre fatture. Puoi mandarmele entro lunedì, per favore?"
+      "result": "Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore?"
     },
     "it-4-short": {
       "outcome": "rewritten",
-      "result": "Il treno delle sette per Lugano parte dal binario quattro anche domani?"
+      "result": "Sai se il treno delle sette per Lugano parte dal binario quattro domani?"
     },
     "it-5-short": {
       "outcome": "rewritten",
@@ -306,23 +306,23 @@
     },
     "it-6-short": {
       "outcome": "rewritten",
-      "result": "La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del 5 per cento."
+      "result": "La riunione con la ditta Moretti è andata bene: vogliono 60 pezzi entro aprile e chiedono uno sconto del 5 per cento."
     },
     "it-7-short": {
       "outcome": "rewritten",
-      "result": "Attenzione, Marta: il ponte sulla Maggia è chiuso fino a venerdì. Passa dal bosco, a meno che non piova forte."
+      "result": "Ciao Marta, attenzione: il ponte sulla Maggia è chiuso fino a venerdì. Passa dal bosco, a meno che non piova forte."
     },
     "en-1-formal": {
       "outcome": "rewritten",
-      "result": "Hello Sam, I am running approximately ten minutes late because the bus broke down. Please commence the call without me, and I shall join as soon as I am able."
+      "result": "Hello Sam, I am running approximately ten minutes late because the bus broke down. Please start the call without me, and I will join as soon as I can."
     },
     "en-2-formal": {
       "outcome": "rewritten",
-      "result": "Thank you for your prompt reply. We would like to order 12 licences starting on the 1st of March, and we require the invoice in Swiss francs."
+      "result": "Thank you for your quick reply. We would like to order 12 licences starting on the 1st of March, and we require the invoice in Swiss francs."
     },
     "en-3-formal": {
       "outcome": "rewritten",
-      "result": "The new version is now available on the test server. I have resolved the login issue; however, the export remains slow, so I will address this matter tomorrow."
+      "result": "The new version is now available on the test server. I have fixed the login problem, but the export remains slow; therefore, I will examine this matter tomorrow."
     },
     "en-4-formal": {
       "outcome": "rewritten",
@@ -334,7 +334,7 @@
     },
     "en-6-formal": {
       "outcome": "rewritten",
-      "result": "The quotation from Halden Systems came in at 8,400 francs, which is approximately 900 more than we had planned. Could you please inquire whether they would be able to waive the setup fee?"
+      "result": "The quotation from Halden Systems came in at 8,400 francs, which is approximately 900 more than we had planned. Let us ask them whether they can waive the setup fee."
     },
     "en-7-formal": {
       "outcome": "rewritten",
@@ -362,7 +362,7 @@
     },
     "en-6-informal": {
       "outcome": "rewritten",
-      "result": "The quote from Halden Systems came in at 8,400 francs, which is about 900 more than we planned. Let's ask them if they can drop the setup fee."
+      "result": "The quote from Halden Systems came in at 8,400 francs, which is about 900 more than we planned. Let's ask them whether they can drop the setup fee."
     },
     "en-7-informal": {
       "outcome": "rewritten",
@@ -370,15 +370,15 @@
     },
     "en-1-short": {
       "outcome": "rewritten",
-      "result": "Hi Sam, I'm running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can."
+      "result": "Hi Sam, I'm ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can."
     },
     "en-2-short": {
       "outcome": "rewritten",
-      "result": "Thanks for the quick reply. We'd like to order 12 licences starting on the 1st of March, and we need the invoice in Swiss francs."
+      "result": "Thanks for the quick reply. We'd like to order 12 licences starting 1 March, and we need the invoice in Swiss francs."
     },
     "en-3-short": {
       "outcome": "rewritten",
-      "result": "The new version is on the test server now. I fixed the login problem but the export is still slow, so I'll look at that tomorrow."
+      "result": "The new version is on the test server. I fixed the login problem, but the export is still slow; I'll look at that tomorrow."
     },
     "en-4-short": {
       "outcome": "rewritten",
@@ -390,11 +390,11 @@
     },
     "en-6-short": {
       "outcome": "rewritten",
-      "result": "The quote from Halden Systems came in at 8,400 francs, which is about 900 more than planned. Ask them if they can drop the setup fee."
+      "result": "The quote from Halden Systems is 8,400 francs, about 900 more than planned. Let's ask them if they can drop the setup fee."
     },
     "en-7-short": {
       "outcome": "rewritten",
-      "result": "Hi Owen, careful, the lift in block B is out of order again. You can use the loading ramp, but only if the van is not parked there."
+      "result": "Hi Owen, careful: the lift in block B is out of order again. You can use the loading ramp, only if the van is not parked there."
     }
   }
 }
