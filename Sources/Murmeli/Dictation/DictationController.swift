@@ -337,7 +337,9 @@ final class DictationController: ObservableObject {
         }
         cancelRewrite = { task.cancel() }
         let outcome = await task.value
-        cancelRewrite = nil
+        // A screen lock started a new session meanwhile; a dictation after it may have its own handle now.
+        if currentSession == session { cancelRewrite = nil }
+        if case .original(.failed) = outcome { rewriting.model.checkFile() }
         let milliseconds = Date().timeIntervalSince(started) * 1000
         // The rule was for the app at the key press: switched away meanwhile, the dictation goes as it was.
         if case .rewritten = outcome, NSWorkspace.shared.frontmostApplication?.bundleIdentifier != target.bundleID {

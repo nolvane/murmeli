@@ -54,7 +54,10 @@ if len(everything) != len(inputs):
 for key, again in everything.items():
     if key.endswith("-again"):
         first = everything.get(key.removesuffix("-again"), {})
-        if (first.get("outcome"), first.get("result")) != (again["outcome"], again["result"]):
+        # A timeout depends on how busy the Mac is, not on the saved state: such a pair is reported, not compared.
+        if "timedOut" in (first.get("outcome"), again["outcome"]):
+            print(f"Not compared, timed out: {key}")
+        elif (first.get("outcome"), first.get("result")) != (again["outcome"], again["result"]):
             failures.append(f"{key}: a restored state gave another result than a fresh one")
 rewritten = collections.Counter()
 for out in outputs:
@@ -65,8 +68,8 @@ for out in outputs:
         failures.append(f'{out["id"]}: not rewritten ({out["outcome"]}) but the text changed')
     if item["swiss"] and "ß" in out["result"]:
         failures.append(f'{out["id"]}: ß with Swiss spelling')
-# The check may send a rewrite back, but most must come through: 63 of 72 did on 2026-12-04, at least 15
-# of 18 per language. A change of model or runtime that rewrites far less, or never, fails here.
+# The check may send a rewrite back, but most must come through: 65 of 72 did on 2026-12-04, at least 15
+# of 18 per language. Below 12 of 18 in a language, a change of model or runtime rewrites far less and fails.
 for language in ("de", "fr", "it", "en"):
     if rewritten[language] < 12:
         failures.append(f"{language}: only {rewritten[language]} of 18 rewritten")

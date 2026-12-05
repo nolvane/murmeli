@@ -158,7 +158,13 @@ instead of an alert over the app you are using. Homebrew starts with our own tap
 - Rewriting by app (D-30): llama.cpp (MIT, release b12992) is embedded as `llama.framework`, its license in
   `LICENSES/`. The model Qwen3.5 4B (Apache 2.0, the 4-bit file of `unsloth/Qwen3.5-4B-GGUF`, Apache 2.0
   as well) is downloaded from Hugging Face only after you turn rewriting on and confirm, and is not
-  redistributed; it is credited in `THIRD_PARTY_NOTICES.md`.
+  redistributed; it is credited in `THIRD_PARTY_NOTICES.md`. Read on 2026-12-05: llama.cpp's
+  [license at b12992](https://github.com/ggml-org/llama.cpp/blob/b12992/LICENSE) (MIT: the notice ships
+  along); [Qwen/Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) and
+  [unsloth/Qwen3.5-4B-GGUF](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF), both Apache 2.0 and not gated
+  (free use in a free, public app, credit given); Hugging Face's
+  [terms of service](https://huggingface.co/terms-of-service) (effective 2022-09-15) leave downloaded
+  content to its own license, and the download needs no account, as for the speech models.
 
 ## D-18: Editing the dictionary in Settings, line by line
 Settings → Dictionary lists the words and the replacement rules and adds, changes and removes them,

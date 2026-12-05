@@ -162,7 +162,8 @@ struct RewritingPane: View {
         panel.prompt = String(localized: "Add")
         guard panel.runModal() == .OK, let url = panel.url, let bundle = Bundle(url: url),
               let bundleID = bundle.bundleIdentifier else { return }
-        let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+        let displayName = FileManager.default.displayName(atPath: url.path)
+        let name = displayName.hasSuffix(".app") ? (displayName as NSString).deletingPathExtension : displayName
         add(bundleID: bundleID, name: name)
     }
 

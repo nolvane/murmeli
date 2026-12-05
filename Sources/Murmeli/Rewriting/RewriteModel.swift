@@ -66,6 +66,14 @@ final class RewriteModel: ObservableObject {
         reset(to: .absent)
     }
 
+    /// After a failed rewrite: a file removed outside Murmeli shows as not downloaded again, so no dictation
+    /// tries it any more and Settings offers the download.
+    func checkFile() {
+        guard state == .ready, !file.isInPlace(at: url) else { return }
+        Log.engine.info("Rewriting model file missing")
+        state = .absent
+    }
+
     /// Deletes the model file (2.7 GB).
     func remove() {
         cancelDownload()
