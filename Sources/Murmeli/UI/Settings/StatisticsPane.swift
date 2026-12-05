@@ -1,8 +1,8 @@
 import MurmeliKit
 import SwiftUI
 
-/// Long-term statistics: words, time saved, speed and active days per period (D-34), a heatmap of the last year, and the typing speed and reset
-/// that belong to them (D-23).
+/// Long-term statistics: words, time saved, speed and active days per period (D-34), a heatmap of the last
+/// year, and the typing speed and reset that belong to them (D-23).
 struct StatisticsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
