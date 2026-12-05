@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The floating pill at the bottom of the screen, made of Liquid Glass: a recording light and a
 /// waveform that ripples out from the centre with your voice, and the live text in a second piece
-/// of glass above. Between states the glass morphs: listening, transcribing, then a checkmark as
-/// the pill shrinks to a circle.
+/// of glass above. Between states the glass morphs: listening, transcribing, rewriting (#38), then a
+/// checkmark as the pill shrinks to a circle.
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
     @Namespace private var glass
@@ -12,7 +12,7 @@ struct OverlayView: View {
         GlassGroup(spacing: 10) {
             VStack(spacing: 10) {
                 if showsPreview {
-                    PreviewBubble(text: model.previewText)
+                    PreviewBubble(text: model.previewText, shimmer: model.phase.isRewriting && !model.reduceMotion)
                         .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), id: "preview", in: glass)
                         .transition(.blurReplace.combined(with: .move(edge: .bottom)))
                 }
@@ -33,7 +33,14 @@ struct OverlayView: View {
 
     private var showsPreview: Bool {
         guard !model.previewText.isEmpty else { return false }
-        return model.phase == .listening || model.phase == .transcribing
+        return model.phase == .listening || model.phase == .transcribing || model.phase.isRewriting
+    }
+}
+
+extension OverlayModel.Phase {
+    var isRewriting: Bool {
+        if case .rewriting = self { return true }
+        return false
     }
 }
 
@@ -112,6 +119,18 @@ private struct Pill: View {
                 .transition(.blurReplace)
         case .done, .hidden:
             EmptyView()
+        case .rewriting(let style):
+            // The wave weaves on, and the pill says what it is doing.
+            HStack(spacing: 8) {
+                Waveform(time: time, history: model.meter.history, phase: model.phase)
+                    .frame(width: 84, height: 26)
+                Text(style)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .transition(.blurReplace.combined(with: .scale(0.8, anchor: .leading)))
         default:
             Waveform(time: time, history: model.meter.history, phase: model.phase)
                 .frame(width: 124, height: 26)
@@ -152,6 +171,7 @@ private struct StatusLight: View {
         switch phase {
         case .listening: return OverlayPalette.recording
         case .transcribing: return OverlayPalette.indigo
+        case .rewriting: return OverlayPalette.pink
         case .done: return OverlayPalette.done
         default: return Color(white: 0.45)
         }
@@ -174,6 +194,10 @@ private struct StatusLight: View {
             Image(systemName: "waveform")
                 .symbolEffect(.variableColor.iterative.reversing, options: .repeating)
                 .transition(.blurReplace)
+        case .rewriting:
+            Image(systemName: "wand.and.stars")
+                .symbolEffect(.pulse, options: .repeating)
+                .transition(.blurReplace)
         case .message(_, let name):
             Image(systemName: name)
                 .transition(.blurReplace)
@@ -185,7 +209,8 @@ private struct StatusLight: View {
 }
 
 /// Bars mirrored around the centre. The newest level sits in the middle and older levels travel
-/// outward, so speech looks like ripples. While transcribing the bars turn into a running wave.
+/// outward, so speech looks like ripples. While transcribing the bars turn into a running wave; while
+/// rewriting, two slower waves weave through each other and the colours drift across.
 private struct Waveform: View {
     let time: TimeInterval
     let history: [CGFloat]
@@ -202,8 +227,10 @@ private struct Waveform: View {
 
             let gradient = Gradient(colors: [OverlayPalette.cyan, OverlayPalette.indigo, OverlayPalette.pink,
                                              OverlayPalette.indigo, OverlayPalette.cyan])
+            // While rewriting the colours drift: the gradient slides back and forth under the bars.
+            let drift = phase.isRewriting ? CGFloat(sin(time * 1.6)) * size.width * 0.5 : 0
             let shading = GraphicsContext.Shading.linearGradient(
-                gradient, startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
+                gradient, startPoint: CGPoint(x: drift, y: 0), endPoint: CGPoint(x: size.width + drift, y: 0))
 
             var path = Path()
             for index in 0..<count {
@@ -215,6 +242,10 @@ private struct Waveform: View {
                 switch phase {
                 case .transcribing:
                     value = 0.16 + 0.24 * CGFloat(0.5 + 0.5 * sin(time * 9 - Double(index) * 0.55))
+                case .rewriting:
+                    let first = 0.5 + 0.5 * sin(time * 4.2 - Double(index) * 0.42)
+                    let second = 0.5 + 0.5 * sin(time * 2.6 + Double(index) * 0.31)
+                    value = 0.14 + 0.62 * CGFloat(first * second) * envelope
                 default:
                     let wobble = CGFloat(sin(time * 7 + Double(index) * 0.9)) * 0.06 * history[0]
                     value = min(1, history[min(distance, perSide - 1)] * envelope * 1.15 + wobble)
@@ -235,11 +266,29 @@ private struct Waveform: View {
 
 private struct PreviewBubble: View {
     let text: String
+    /// While rewriting: a band of colour sweeps over the text, as if it were being rewritten.
+    var shimmer = false
 
     var body: some View {
+        if shimmer {
+            TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { timeline in
+                let sweep = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
+                label.foregroundStyle(LinearGradient(
+                    stops: [.init(color: .primary, location: 0),
+                            .init(color: .primary, location: max(0, sweep - 0.18)),
+                            .init(color: OverlayPalette.pink, location: sweep),
+                            .init(color: .primary, location: min(1, sweep + 0.18)),
+                            .init(color: .primary, location: 1)],
+                    startPoint: .leading, endPoint: .trailing))
+            }
+        } else {
+            label.foregroundStyle(.primary)
+        }
+    }
+
+    private var label: some View {
         Text(text)
             .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(.primary)
             .lineLimit(2)
             .truncationMode(.head)
             .multilineTextAlignment(.center)

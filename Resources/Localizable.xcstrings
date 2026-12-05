@@ -1031,6 +1031,34 @@
         }
       }
     },
+    "Apps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps"
+          }
+        }
+      }
+    },
     "Audio never leaves your Mac. After allowing Accessibility, Murmeli picks it up within a few seconds.": {
       "localizations": {
         "de": {
@@ -1279,6 +1307,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambiar…"
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geprüft…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando…"
           }
         }
       }
@@ -1899,6 +1955,90 @@
         }
       }
     },
+    "Download %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ laden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar %@"
+          }
+        }
+      }
+    },
+    "Download failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download fehlgeschlagen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec du téléchargement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download non riuscito"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La descarga ha fallado"
+          }
+        }
+      }
+    },
+    "Download the language model?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachmodell laden?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger le modèle de langage ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scaricare il modello linguistico?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descargar el modelo de lenguaje?"
+          }
+        }
+      }
+    },
     "Downloading the speech model… %@": {
       "localizations": {
         "de": {
@@ -1923,6 +2063,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descargando el modelo de voz… %@"
+          }
+        }
+      }
+    },
+    "Download…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar…"
           }
         }
       }
@@ -2123,6 +2291,62 @@
         }
       }
     },
+    "Formal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formell"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formal"
+          }
+        }
+      }
+    },
+    "Formal uses the polite form of address, informal the familiar one, short keeps only the facts. Password apps can't be added.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formell schreibt mit «Sie», locker mit «du», kurz behält nur die Fakten. Passwort-Apps lassen sich nicht hinzufügen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formel vouvoie, informel tutoie, court ne garde que les faits. Les apps de mots de passe ne peuvent pas être ajoutées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formale usa il «Lei», informale il «tu», breve tiene solo i fatti. Le app per le password non si possono aggiungere."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formal trata de usted, informal de tú y breve deja solo los hechos. Las apps de contraseñas no se pueden añadir."
+          }
+        }
+      }
+    },
     "General": {
       "localizations": {
         "de": {
@@ -2147,6 +2371,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "General"
+          }
+        }
+      }
+    },
+    "German, French, Italian and English are rewritten. Other languages and password fields are pasted as you dictated them, and so is a rewrite that changes a number or a name or takes too long.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deutsch, Französisch, Italienisch und Englisch werden umgeschrieben. Andere Sprachen und Passwortfelder werden so eingefügt, wie du sie diktiert hast, ebenso eine Umschreibung, die eine Zahl oder einen Namen ändert oder zu lange dauert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'allemand, le français, l'italien et l'anglais sont réécrits. Les autres langues et les champs de mot de passe sont collés tels que vous les avez dictés, de même qu'une réécriture qui change un nombre ou un nom, ou qui prend trop de temps."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tedesco, francese, italiano e inglese vengono riscritti. Le altre lingue e i campi password vengono incollati come li hai dettati, e così anche una riscrittura che cambia un numero o un nome o che richiede troppo tempo."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El alemán, el francés, el italiano y el inglés se reescriben. Los demás idiomas y los campos de contraseña se pegan tal como los dictaste, igual que una reescritura que cambia un número o un nombre o que tarda demasiado."
           }
         }
       }
@@ -2291,6 +2543,34 @@
         }
       }
     },
+    "Informal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locker"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informal"
+          }
+        }
+      }
+    },
     "Input": {
       "localizations": {
         "de": {
@@ -2399,6 +2679,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tecla %lld"
+          }
+        }
+      }
+    },
+    "Language model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachmodell"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèle de langage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modello linguistico"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo de lenguaje"
           }
         }
       }
@@ -2823,6 +3131,34 @@
         }
       }
     },
+    "Murmeli never rewrites in itself or in password apps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli schreibt nie in sich selbst oder in Passwort-Apps um."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli ne réécrit jamais dans Murmeli ni dans les apps de mots de passe."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli non riscrive mai in sé stesso né nelle app per le password."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli nunca reescribe en sí misma ni en apps de contraseñas."
+          }
+        }
+      }
+    },
     "Murmeli uses the dictionary in this folder, or puts a copy of yours there.": {
       "localizations": {
         "de": {
@@ -2903,6 +3239,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los nombres de la ventana en la que dictas. Nunca contraseñas, nada se guarda."
+          }
+        }
+      }
+    },
+    "No apps yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Apps"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune app pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay apps"
           }
         }
       }
@@ -3015,6 +3379,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay palabras"
+          }
+        }
+      }
+    },
+    "Not downloaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht geladen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non téléchargé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non scaricato"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No descargado"
           }
         }
       }
@@ -3393,6 +3785,34 @@
         }
       }
     },
+    "Other app…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere App…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre app…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altra app…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra app…"
+          }
+        }
+      }
+    },
     "Period": {
       "localizations": {
         "de": {
@@ -3641,6 +4061,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salir de %@"
+          }
+        }
+      }
+    },
+    "Qwen3.5 4B, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.5 4B, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.5 4B, %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.5 4B, %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.5 4B, %@"
           }
         }
       }
@@ -4009,6 +4457,118 @@
         }
       }
     },
+    "Rewrite by app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je nach App umschreiben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réécrire selon l'app"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riscrivi in base all'app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reescribir según la app"
+          }
+        }
+      }
+    },
+    "Rewrites dictations in the apps below before pasting.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibt Diktate in den Apps unten vor dem Einfügen um."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réécrit les dictées dans les apps ci-dessous avant de les coller."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riscrive i dettati nelle app qui sotto prima di incollarli."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reescribe los dictados en las apps de abajo antes de pegarlos."
+          }
+        }
+      }
+    },
+    "Rewriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umschreiben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réécriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riscrittura"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reescritura"
+          }
+        }
+      }
+    },
+    "Rewriting needs a language model of %@ from Hugging Face. It stays on your Mac and uses about 3 GB of memory while you dictate into an app below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Umschreiben braucht Murmeli ein Sprachmodell von %@ von Hugging Face. Es bleibt auf deinem Mac und belegt etwa 3 GB Arbeitsspeicher, während du in eine App unten diktierst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réécriture nécessite un modèle de langage de %@ depuis Hugging Face. Il reste sur votre Mac et utilise environ 3 Go de mémoire pendant que vous dictez dans une app ci-dessous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riscrittura richiede un modello linguistico di %@ da Hugging Face. Resta sul tuo Mac e usa circa 3 GB di memoria mentre detti in un'app qui sotto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reescritura necesita un modelo de lenguaje de %@ de Hugging Face. Se queda en tu Mac y usa unos 3 GB de memoria mientras dictas en una app de abajo."
+          }
+        }
+      }
+    },
     "Right %@": {
       "localizations": {
         "de": {
@@ -4173,6 +4733,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes…"
+          }
+        }
+      }
+    },
+    "Short": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Court"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breve"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breve"
           }
         }
       }
@@ -4709,6 +5297,34 @@
         }
       }
     },
+    "Style": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stil"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estilo"
+          }
+        }
+      }
+    },
     "Swiss": {
       "localizations": {
         "de": {
@@ -5157,6 +5773,34 @@
         }
       }
     },
+    "This app can't be added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App lässt sich nicht hinzufügen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d'ajouter cette app"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa app non si può aggiungere"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app no se puede añadir"
+          }
+        }
+      }
+    },
     "This folder can't be reached.": {
       "localizations": {
         "de": {
@@ -5209,6 +5853,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se puede acceder a esta carpeta. Murmeli sigue usando el último diccionario cargado."
+          }
+        }
+      }
+    },
+    "This Mac has less than 16 GB of memory. Rewriting may slow it down.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac hat weniger als 16 GB Arbeitsspeicher. Das Umschreiben kann ihn verlangsamen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac a moins de 16 Go de mémoire. La réécriture peut le ralentir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo Mac ha meno di 16 GB di memoria. La riscrittura può rallentarlo."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac tiene menos de 16 GB de memoria. La reescritura puede hacerlo más lento."
           }
         }
       }
@@ -5433,6 +6105,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La transcripción ha fallado"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar"
           }
         }
       }

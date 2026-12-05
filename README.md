@@ -19,8 +19,13 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
   into are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
+- **Rewrite by app** (beta, off unless you turn it on): rules like "Mail: formal" or "Messages:
+  informal" rewrite what you dictate in that app before it is pasted, with a language model that runs
+  on your Mac. German, French, Italian and English; a rewrite that changes a number or a name, or takes
+  too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
-  to download the speech model once and, if you allow it, to look for updates once a day.
+  to download the speech model once (and the rewriting model, if you turn rewriting on) and, if you
+  allow it, to look for updates once a day.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
@@ -33,7 +38,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
   German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
 - **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,
-  transcribing and done, and settings in toolbar panes like other Mac apps.
+  transcribing, rewriting and done, and settings in toolbar panes like other Mac apps.
 - **In your language**: the app is translated into English, German, French, Italian and Spanish.
 
 ## Requirements
@@ -143,7 +148,7 @@ next column -> \t
 
 ## Settings
 
-The settings window has seven panes: General, Dictation, Statistics, Languages, Dictionary, History and About.
+The settings window has eight panes: General, Dictation, Statistics, Languages, Dictionary, Rewriting, History and About.
 
 | Setting | What it does |
 | --- | --- |
@@ -165,11 +170,30 @@ The settings window has seven panes: General, Dictation, Statistics, Languages, 
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
 | Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
+| Rewrite by app | Beta, off by default: rewrites dictations in the apps you list, formal, informal or short (see [Rewriting](#rewriting)) |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
 
 Time saved in the statistics compares speaking with typing at your typing speed.
+
+## Rewriting
+
+Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps you list, in the style
+you pick: **formal** (the polite form of address), **informal** (the familiar one) or **short** (only
+the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
+
+- Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
+  checksum). It uses about 3 GB of memory while you dictate into an app with a rule, loads when you
+  press the shortcut there and is freed after ten minutes without a rewrite. "Remove" deletes it.
+- A rewrite takes about a second after you let go; the pill shows the style while it works.
+- German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).
+  Other languages are pasted as you dictated them.
+- Every rewrite is checked before it is pasted: if a number or a name went missing or appeared, the
+  language changed, the text got much longer, a question stopped being one, the model refused, or it
+  took too long, your dictation is pasted as you said it. Numbers written as words ("half past nine")
+  are not checked, so read a rewrite before you send it.
+- Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
 
 ## Languages
 
@@ -215,7 +239,11 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
               ▼
            dictionary words rescored with Parakeet CTC 110M (if any)
               ▼
-           replacements, casing, spacing ─▶ clipboard ─▶ ⌘V ─▶ clipboard restored
+           replacements, casing, spacing
+              ▼
+           rewritten with Qwen3.5 4B via llama.cpp (only in apps with a rule, then checked)
+              ▼
+           clipboard ─▶ ⌘V ─▶ clipboard restored
 ```
 
 - `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, fillers and self-corrections,
@@ -267,10 +295,10 @@ Releases (signed and notarized disk image, update feed and Homebrew cask) are ma
 ## Uninstall
 
 With Homebrew, `brew uninstall --cask murmeli` removes the app, and `brew uninstall --zap --cask murmeli`
-also removes the speech models, your dictionary, the history and the settings. Otherwise:
+also removes the speech and rewriting models, your dictionary, the history and the settings. Otherwise:
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
-2. Delete `~/Library/Application Support/Murmeli`: the speech models, your dictionary and the history are all
+2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, your dictionary and the history are all
    in there. A dictionary in a folder you chose stays where it is; delete it there if you want.
 3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
@@ -278,4 +306,5 @@ also removes the speech models, your dictionary, the history and the settings. O
 ## License
 
 MIT, see [LICENSE](LICENSE). The speech models are licensed under CC BY 4.0, the FluidAudio SDK
-under Apache 2.0 and the Sparkle update framework under MIT; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+under Apache 2.0, the Sparkle update framework under MIT, llama.cpp under MIT and the rewriting model
+Qwen3.5 4B under Apache 2.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

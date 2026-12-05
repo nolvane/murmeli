@@ -1,0 +1,93 @@
+import Foundation
+
+/// A style a dictation can be rewritten in (#38, D-30): the three tested in the model test (D-29).
+public enum RewriteStyle: String, Codable, CaseIterable, Sendable {
+    case formal
+    case informal
+    case short
+}
+
+/// A rule: what you dictate into this app is rewritten in this style before it is pasted.
+public struct AppTemplate: Codable, Equatable, Identifiable, Sendable {
+    /// Rules key on the bundle identifier; the name changes with the app's language.
+    public var bundleID: String
+    /// The app's name when the rule was made, shown in Settings.
+    public var appName: String
+    public var style: RewriteStyle
+
+    public var id: String { bundleID }
+
+    public init(bundleID: String, appName: String, style: RewriteStyle) {
+        self.bundleID = bundleID
+        self.appName = appName
+        self.style = style
+    }
+}
+
+/// The list of rules and which apps may have one.
+public enum AppTemplates {
+
+    /// Never Murmeli itself or a password app (owner's decision B on #38): a password never needs rewriting.
+    public static func mayRewrite(bundleID: String?, ownBundleID: String?) -> Bool {
+        guard let bundleID, !bundleID.isEmpty else { return false }
+        return ScreenTextPolicy.mayRead(bundleID: bundleID, ownBundleID: ownBundleID)
+    }
+
+    /// The style for the app you dictate into, `nil` without a rule or for an app that may not have one.
+    public static func style(for bundleID: String?, in templates: [AppTemplate], ownBundleID: String?) -> RewriteStyle? {
+        guard mayRewrite(bundleID: bundleID, ownBundleID: ownBundleID) else { return nil }
+        return templates.first { $0.bundleID == bundleID }?.style
+    }
+
+    /// The list with a rule for this app added, or its style changed when it has one; `nil` when the app
+    /// may not have a rule.
+    public static func adding(_ template: AppTemplate, to templates: [AppTemplate], ownBundleID: String?) -> [AppTemplate]? {
+        guard mayRewrite(bundleID: template.bundleID, ownBundleID: ownBundleID) else { return nil }
+        var result = templates
+        if let index = result.firstIndex(where: { $0.bundleID == template.bundleID }) {
+            result[index].style = template.style
+        } else {
+            result.append(template)
+            result.sort { $0.appName.localizedStandardCompare($1.appName) == .orderedAscending }
+        }
+        return result
+    }
+
+    public static func decode(_ data: Data?) -> [AppTemplate] {
+        guard let data, let templates = try? JSONDecoder().decode([AppTemplate].self, from: data) else { return [] }
+        return templates
+    }
+
+    public static func encode(_ templates: [AppTemplate]) -> Data {
+        (try? JSONEncoder().encode(templates)) ?? Data()
+    }
+}
+
+/// Whether a dictation is rewritten (#38, D-30). Apps without a rule take today's path, with no model call.
+public enum RewriteDecision {
+
+    /// At the key press: the style when the feature is on, the model is ready and the front app has a rule.
+    public static func style(enabled: Bool, modelReady: Bool, bundleID: String?, templates: [AppTemplate],
+                             ownBundleID: String?) -> RewriteStyle? {
+        guard enabled, modelReady else { return nil }
+        return AppTemplates.style(for: bundleID, in: templates, ownBundleID: ownBundleID)
+    }
+
+    public enum Skip: Equatable, Sendable {
+        /// Another app is in front now than at the key press: its rule doesn't apply.
+        case otherApp
+        /// A password field has the focus, or that can't be told.
+        case secureField
+        /// No worked examples for the language.
+        case unsupportedLanguage
+    }
+
+    /// After the transcript: why a dictation with a rule is still pasted as it was, `nil` to rewrite it.
+    public static func skip(pressedApp: String?, currentApp: String?, secureFieldFocused: Bool,
+                            language: String?) -> Skip? {
+        if pressedApp != currentApp { return .otherApp }
+        if secureFieldFocused { return .secureField }
+        if !RewritePrompt.supports(language) { return .unsupportedLanguage }
+        return nil
+    }
+}

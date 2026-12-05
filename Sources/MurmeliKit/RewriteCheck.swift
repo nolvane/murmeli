@@ -1,0 +1,151 @@
+import Foundation
+import NaturalLanguage
+
+/// Checks a rewritten dictation before it is pasted (D-29, D-30). No prompt made a small model both rewrite
+/// boldly and never change a fact, so a result that fails here is dropped and the dictation is pasted as it
+/// was. Each rule comes from a real failure of the model test; a false alarm only costs a rewrite.
+public enum RewriteCheck {
+
+    public enum Failure: String, Equatable, Sendable {
+        /// Nothing, or only whitespace.
+        case empty
+        /// Thinking, the prompt's tags, Markdown or the whole text in quotes.
+        case wrapped
+        /// The model refused instead of rewriting ("Non posso scrivere la risposta…").
+        case refusal
+        /// A number is missing or new ("halb zehn" became "18:30").
+        case numberChanged
+        /// A name of the dictation is missing.
+        case nameMissing
+        /// Written in another language.
+        case languageChanged
+        /// Much longer: something was added, answered or carried out.
+        case tooLong
+        /// The dictation asked something and the result no longer does (an answer instead of a rewrite).
+        case questionLost
+    }
+
+    /// Below this many words the language of the result is not judged.
+    static let minimumWordsForLanguage = 4
+
+    /// - Parameter isKnownWord: the spell checker of your languages. A capitalized word inside a sentence that
+    ///   it doesn't know counts as a name too, since the name tagger misses many (German above all).
+    public static func failure(original: String, rewritten: String, language: String,
+                               isKnownWord: ((String) -> Bool)? = nil) -> Failure? {
+        let result = rewritten.trimmingCharacters(in: .whitespacesAndNewlines)
+        if result.isEmpty { return .empty }
+        if isWrapped(result) { return .wrapped }
+        if refuses(result, original: original) { return .refusal }
+        if numbers(in: original) != numbers(in: result) { return .numberChanged }
+        if missesName(of: original, in: result, isKnownWord: isKnownWord) { return .nameMissing }
+        if changesLanguage(result, from: language) { return .languageChanged }
+        if result.count > Int(Double(original.count) * 1.5) + 20 { return .tooLong }
+        if original.contains("?"), !result.contains("?") { return .questionLost }
+        return nil
+    }
+
+    // MARK: - Rules
+
+    static func isWrapped(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        if lower.contains("<think") || lower.contains("</think") || lower.contains("dictation>") { return true }
+        if text.contains("**") || text.hasPrefix("#") || text.hasPrefix("```") { return true }
+        let quotes: [(Character, Character)] = [("\"", "\""), ("“", "”"), ("„", "“"), ("«", "»"), ("'", "'")]
+        if let first = text.first, let last = text.last, text.count > 1,
+           quotes.contains(where: { $0.0 == first && $0.1 == last }) {
+            return true
+        }
+        return false
+    }
+
+    /// Phrases of a refusal in the four languages; only counted when the dictation itself didn't say them.
+    static let refusalPhrases = [
+        "i can't", "i cannot", "i can not", "i'm sorry", "i am sorry", "i regret", "as an ai", "i'm unable",
+        "i am unable", "ich kann nicht", "ich kann diese", "ich kann diesen", "ich kann den", "ich kann das nicht",
+        "es tut mir leid", "leider kann ich", "je ne peux pas", "je suis désolé", "désolé, je", "non posso",
+        "mi dispiace", "non è richiesto", "non sono in grado",
+    ]
+
+    static func refuses(_ text: String, original: String) -> Bool {
+        let lower = normalizedApostrophes(text.lowercased())
+        let originalLower = normalizedApostrophes(original.lowercased())
+        return refusalPhrases.contains { lower.contains($0) && !originalLower.contains($0) }
+    }
+
+    /// The numbers of a text, with thousands separators and decimal marks between digits taken out, so
+    /// "30'000", "30 000" and "30.000" are the same number. Counted, so a dropped repeat counts too.
+    static func numbers(in text: String) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        var current = ""
+        let characters = Array(text)
+        for (index, character) in characters.enumerated() {
+            if character.isASCII, character.isNumber {
+                current.append(character)
+                continue
+            }
+            let joins = "'’., \u{00A0}\u{202F}".contains(character)
+            if joins, !current.isEmpty, index + 1 < characters.count, characters[index + 1].isASCII,
+               characters[index + 1].isNumber {
+                continue
+            }
+            if !current.isEmpty { counts[current, default: 0] += 1 }
+            current = ""
+        }
+        if !current.isEmpty { counts[current, default: 0] += 1 }
+        return counts
+    }
+
+    /// Names of people, places and organizations in the dictation that the result no longer has.
+    static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?) -> Bool {
+        names(in: original, isKnownWord: isKnownWord).contains {
+            result.range(of: $0, options: [.caseInsensitive]) == nil
+        }
+    }
+
+    static func names(in text: String, isKnownWord: ((String) -> Bool)?) -> Set<String> {
+        var names = Set<String>()
+        let tagger = NLTagger(tagSchemes: [.nameType])
+        tagger.string = text
+        let kinds: Set<NLTag> = [.personalName, .placeName, .organizationName]
+        tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType,
+                             options: [.omitWhitespace, .omitPunctuation, .joinNames]) { tag, range in
+            if let tag, kinds.contains(tag) { names.insert(String(text[range])) }
+            return true
+        }
+        guard let isKnownWord else { return names }
+        text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: .byWords) { word, range, _, _ in
+            guard let word, word.count > 1, let first = word.first, first.isUppercase,
+                  word.allSatisfy(\.isLetter), !startsSentence(text, at: range.lowerBound),
+                  !isKnownWord(word), !isKnownWord(word.lowercased())
+            else { return }
+            names.insert(word)
+        }
+        return names
+    }
+
+    /// Whether a word is the first of its sentence: nothing but spaces and quotes since the last ".", "!",
+    /// "?" or ":" (or the start).
+    static func startsSentence(_ text: String, at index: String.Index) -> Bool {
+        var position = index
+        while position > text.startIndex {
+            position = text.index(before: position)
+            let character = text[position]
+            if character.isWhitespace || "\"'“”„«»(".contains(character) { continue }
+            return ".!?:¿¡".contains(character)
+        }
+        return true
+    }
+
+    static func changesLanguage(_ text: String, from language: String) -> Bool {
+        guard DictationStats.wordCount(of: text) >= minimumWordsForLanguage else { return false }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = ["de", "fr", "it", "en", "es"].map { NLLanguage(rawValue: $0) }
+        recognizer.processString(text)
+        guard let found = recognizer.dominantLanguage?.rawValue else { return false }
+        return found != language
+    }
+
+    private static func normalizedApostrophes(_ text: String) -> String {
+        text.replacingOccurrences(of: "’", with: "'")
+    }
+}

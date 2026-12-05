@@ -69,6 +69,7 @@ enum DemoMode {
         switch target {
         case "listening": return .listening
         case "transcribing": return .transcribing
+        case "rewriting": return .rewriting(RewriteStyle.formal.title)
         case "done": return .done
         case "message": return .message(String(localized: "Nothing to write"), symbol: "waveform.slash")
         default: return nil
@@ -95,6 +96,11 @@ enum DemoMode {
             case .transcribing:
                 overlay.setPreview("Können wir das Meeting auf morgen um 15 Uhr verschieben?")
                 overlay.showTranscribing()
+            case .rewriting:
+                overlay.showTranscribing()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    overlay.showRewriting(style: .formal, text: "Können wir das Meeting auf morgen um 15 Uhr verschieben?")
+                }
             case .done:
                 overlay.showTranscribing()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { overlay.showDone(hideAfter: 30) }
@@ -125,7 +131,14 @@ enum DemoMode {
         let permissions = Permissions()
         let hotkeys = HotkeyManager()
         let updater = Updater(preview: true)
-        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys, updater] as [AnyObject])
+        // Sample rules, and a model folder of its own, so nothing real is read or downloaded.
+        let rewriteModel = RewriteModel(folder: dictionaryURL.deletingLastPathComponent())
+        if settings.appTemplates.isEmpty {
+            settings.appTemplates = [AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal),
+                                     AppTemplate(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack", style: .informal)]
+        }
+        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys, updater,
+                                      rewriteModel] as [AnyObject])
         return { pane in
             switch pane {
             case .general: AnyView(GeneralPane(settings: settings, permissions: permissions))
@@ -133,6 +146,7 @@ enum DemoMode {
             case .statistics: AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
             case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore))
+            case .rewriting: AnyView(RewritingPane(settings: settings, model: rewriteModel, unloadModel: {}))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
             case .about: AnyView(AboutPane(updater: updater))
             }
