@@ -19,7 +19,7 @@ enum DemoCheck {
     /// How long the height must rest before a change counts as a second resize. Frames come 18 to 28 ms
     /// apart with the display asleep (measured on 2026-12-04) and can stall past 40 ms on a busy Mac; a
     /// pane that resizes again after settling rests far longer than 100 ms.
-    private static let restLimit = 0.1
+    static let restLimit = 0.1
 
     static func run(settings: AppSettings, defaults: UserDefaults, history: HistoryStore) {
         UIProbe.isRecording = true

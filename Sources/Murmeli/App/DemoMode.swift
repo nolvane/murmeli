@@ -49,7 +49,8 @@ enum DemoMode {
         } else if target == "settings-switch" {
             let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
             keepAlive.append(controller)
-            measureSwitching(window: { controller.window }, show: { controller.show($0, activating: false) })
+            measureSwitching(window: { controller.window }, show: { controller.show($0, activating: false) },
+                             restLimit: DemoCheck.restLimit)
         } else if target == "menu" {
             showMenu(settings: settings, defaults: defaults, history: history)
         } else if target == "check" {
@@ -206,12 +207,13 @@ enum DemoMode {
     /// prints per switch how often the window changed size, when it settled, whether its top edge moved,
     /// and how far the visible content sat from the top of the window.
     private static func measureSwitching(window: @escaping () -> NSWindow?,
-                                         show: @escaping (SettingsWindowController.Pane) -> Void) {
-        measureSwitching(window: window, show: show) { results in
+                                         show: @escaping (SettingsWindowController.Pane) -> Void,
+                                         restLimit: Double) {
+        measureSwitching(window: window, show: show, restLimit: restLimit) { results in
             for result in results {
                 let gapText = result.gaps.isEmpty ? "no scroll view"
                     : String(format: "%.0f...%.0f", result.gaps.min()!, result.gaps.max()!)
-                print(result.label.padding(toLength: 11, withPad: " ", startingAt: 0) + String(
+                print(result.label.padding(toLength: max(11, result.label.count + 1), withPad: " ", startingAt: 0) + String(
                     format: "height %4.0f -> %4.0f, %d resize(s), %d reversal(s), settled after %3.0f ms, top moved %.0f, content gap %@",
                     result.heightBefore, result.heightAfter, result.resizes, result.reversals, result.settledMs,
                     result.topMoved, gapText as NSString))
