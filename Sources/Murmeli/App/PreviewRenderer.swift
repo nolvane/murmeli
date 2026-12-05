@@ -22,6 +22,8 @@ enum PreviewRenderer {
         let overlayStates: [(String, OverlayModel.Phase, String)] = [
             ("overlay-listening", .listening, "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren"),
             ("overlay-transcribing", .transcribing, ""),
+            ("overlay-rewriting", .rewriting(RewriteStyle.formal.title),
+             "Können Sie mir bitte den Bericht bis Freitag schicken?"),
             ("overlay-done", .done, ""),
             ("overlay-message", .message(String(localized: "Nothing to write"), symbol: "waveform.slash"), ""),
         ]
@@ -118,7 +120,7 @@ enum PreviewRenderer {
         languageUsage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
         appSettings.spokenLanguages = ["de-CH", "en"]
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
-        let panes: [(String, AnyView)] = [
+        var panes: [(String, AnyView)] = [
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
             ("settings-statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats))),
@@ -133,6 +135,24 @@ enum PreviewRenderer {
                                                      openHistory: {}))),
             ("settings-about", AnyView(AboutPane(updater: Updater(preview: true)))),
         ]
+        // Rewriting by app (#38): on with two apps and the model ready, then off while the model downloads.
+        let modelFolder = dictionaryURL.deletingLastPathComponent()
+        let readyModel = RewriteModel(folder: modelFolder)
+        readyModel.showForPreview(.ready)
+        let downloadingModel = RewriteModel(folder: modelFolder)
+        downloadingModel.showForPreview(.downloading(0.42))
+        let rewritingSettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.rewriting"))
+        rewritingSettings.rewriteByApp = true
+        rewritingSettings.appTemplates = [
+            AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal),
+            AppTemplate(bundleID: "com.apple.MobileSMS", appName: "Messages", style: .informal),
+            AppTemplate(bundleID: "com.apple.Notes", appName: "Notes", style: .short),
+        ]
+        let emptySettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.rewriting-empty"))
+        panes.append(("settings-rewriting", AnyView(RewritingPane(settings: rewritingSettings, model: readyModel,
+                                                                  unloadModel: {}))))
+        panes.append(("settings-rewriting-download", AnyView(RewritingPane(settings: emptySettings,
+                                                                           model: downloadingModel, unloadModel: {}))))
         for (name, pane) in panes {
             let view = pane.background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))

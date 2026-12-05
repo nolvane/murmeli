@@ -9,6 +9,8 @@ final class OverlayModel: ObservableObject {
         case hidden
         case listening
         case transcribing
+        /// Rewriting by app (#38), with the style's name shown in the pill.
+        case rewriting(String)
         case done
         case message(String, symbol: String)
     }

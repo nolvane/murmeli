@@ -1,0 +1,61 @@
+{
+  "note": "Worked examples for the guided prompt of run.py (#38): a message with a greeting, a question and a request per language, each rewritten in every style. Invented, and not taken from dictations.json. German in Swiss spelling.",
+  "examples": {
+    "de": [
+      {"text": "Hallo Nina, danke fürs Mitbringen vom Kuchen, der war super. Bis morgen um acht!",
+       "formal": "Hallo Nina, vielen Dank, dass Sie den Kuchen mitgebracht haben, er war ausgezeichnet. Bis morgen um acht.",
+       "informal": "Hey Nina, danke, dass du den Kuchen mitgebracht hast, der war mega. Bis morgen um acht!",
+       "short": "Danke für den Kuchen, Nina, war super. Bis morgen um acht!"},
+      {"text": "Hast du schon gehört, ob das Kino am Sonntag offen hat?",
+       "formal": "Haben Sie bereits gehört, ob das Kino am Sonntag geöffnet hat?",
+       "informal": "Hast du schon gehört, ob das Kino am Sonntag offen hat?",
+       "short": "Hat das Kino am Sonntag offen?"},
+      {"text": "Kannst du bitte die Rechnung von Meier über 240 Franken bis Freitag bezahlen?",
+       "formal": "Könnten Sie bitte die Rechnung von Meier über 240 Franken bis Freitag bezahlen?",
+       "informal": "Kannst du die Rechnung von Meier über 240 Franken bis Freitag zahlen?",
+       "short": "Bitte die Rechnung von Meier über 240 Franken bis Freitag bezahlen."}
+    ],
+    "fr": [
+      {"text": "Bonjour Paul, merci pour les photos du week-end, elles sont superbes. À jeudi !",
+       "formal": "Bonjour Paul, je vous remercie pour les photos du week-end, elles sont superbes. À jeudi.",
+       "informal": "Salut Paul, merci pour les photos du week-end, elles sont top. À jeudi !",
+       "short": "Merci pour les photos, Paul, superbes. À jeudi !"},
+      {"text": "Tu sais si la piscine est ouverte dimanche matin ?",
+       "formal": "Savez-vous si la piscine est ouverte dimanche matin ?",
+       "informal": "Tu sais si la piscine est ouverte dimanche matin ?",
+       "short": "La piscine est-elle ouverte dimanche matin ?"},
+      {"text": "Peux-tu réserver une table pour six personnes à 19 heures chez Dubois ?",
+       "formal": "Pourriez-vous réserver une table pour six personnes à 19 heures chez Dubois ?",
+       "informal": "Tu peux réserver une table pour six chez Dubois à 19 heures ?",
+       "short": "Réserve une table pour six personnes à 19 heures chez Dubois."}
+    ],
+    "it": [
+      {"text": "Ciao Giulia, grazie per i biglietti del concerto, sono perfetti. Ci vediamo sabato!",
+       "formal": "Buongiorno Giulia, la ringrazio per i biglietti del concerto, sono perfetti. Ci vediamo sabato.",
+       "informal": "Ciao Giulia, grazie mille per i biglietti del concerto, sono perfetti. Ci vediamo sabato!",
+       "short": "Grazie per i biglietti, Giulia, perfetti. A sabato!"},
+      {"text": "Sai se la farmacia in piazza è aperta stasera?",
+       "formal": "Sa se la farmacia in piazza è aperta stasera?",
+       "informal": "Sai se la farmacia in piazza è aperta stasera?",
+       "short": "La farmacia in piazza è aperta stasera?"},
+      {"text": "Puoi mandare il contratto a Ferrari entro giovedì alle dieci?",
+       "formal": "Potrebbe inviare il contratto a Ferrari entro giovedì alle dieci?",
+       "informal": "Riesci a mandare il contratto a Ferrari entro giovedì alle dieci?",
+       "short": "Manda il contratto a Ferrari entro giovedì alle dieci."}
+    ],
+    "en": [
+      {"text": "Hi Tom, thanks for sending the slides, they look great. See you on Monday!",
+       "formal": "Hello Tom, thank you for sending the slides; they look excellent. I look forward to seeing you on Monday.",
+       "informal": "Hey Tom, thanks for the slides, they look awesome. See you Monday!",
+       "short": "Thanks for the slides, Tom, they look great. See you Monday!"},
+      {"text": "Do you know if the post office is open on Saturday morning?",
+       "formal": "Would you know whether the post office is open on Saturday morning?",
+       "informal": "Know if the post office is open Saturday morning?",
+       "short": "Is the post office open on Saturday morning?"},
+      {"text": "Can you book a room for four people at the Lindenhof for the 12th of May?",
+       "formal": "Could you please book a room for four people at the Lindenhof for the 12th of May?",
+       "informal": "Can you grab a room for four at the Lindenhof for the 12th of May?",
+       "short": "Book a room for four people at the Lindenhof for the 12th of May."}
+    ]
+  }
+}

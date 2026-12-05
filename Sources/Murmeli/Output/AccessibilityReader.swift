@@ -29,6 +29,16 @@ enum AccessibilityReader {
         return AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
     }
 
+    /// Whether a secure text field (a password) has the keyboard focus (#38: nothing is rewritten then).
+    /// `true` without Accessibility, when nothing can be read. A focus an app doesn't report counts as not
+    /// secure: macOS's own password fields, which browsers use too, always report themselves, while many
+    /// apps (Electron) report no focus at all. Blocks; call it off the main thread.
+    static func secureFieldHasFocus() -> Bool {
+        guard AXIsProcessTrusted() else { return true }
+        guard let focused = focusedElement() else { return false }
+        return isSecure(focused)
+    }
+
     // MARK: - Screen text (#37)
 
     struct Limits: Sendable {

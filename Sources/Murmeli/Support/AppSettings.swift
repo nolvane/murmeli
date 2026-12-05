@@ -19,6 +19,8 @@ final class AppSettings: ObservableObject {
         static let spokenLanguages = "spokenLanguages"
         static let dictionaryFolder = "dictionaryFolder"
         static let screenWords = "screenWords"
+        static let rewriteByApp = "rewriteByApp"
+        static let appTemplates = "appTemplates"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -78,6 +80,12 @@ final class AppSettings: ObservableObject {
     }
     /// Boost special words of the window you dictate into (#37, beta). Off by default, also after an update.
     @Published var useScreenWords: Bool { didSet { defaults.set(useScreenWords, forKey: Key.screenWords) } }
+    /// Rewrite dictations by app (#38, beta). Off by default, also after an update.
+    @Published var rewriteByApp: Bool { didSet { defaults.set(rewriteByApp, forKey: Key.rewriteByApp) } }
+    /// The apps whose dictations are rewritten, and in which style.
+    @Published var appTemplates: [AppTemplate] {
+        didSet { defaults.set(AppTemplates.encode(appTemplates), forKey: Key.appTemplates) }
+    }
     /// How long dictations stay in the history.
     @Published var historyRetention: HistoryRetention {
         didSet { defaults.set(historyRetention.rawValue, forKey: Key.historyRetention) }
@@ -124,6 +132,8 @@ final class AppSettings: ObservableObject {
         if languages.save { defaults.set(languages.value, forKey: Key.spokenLanguages) }
         dictionaryFolder = defaults.string(forKey: Key.dictionaryFolder)
         useScreenWords = defaults.object(forKey: Key.screenWords) as? Bool ?? false
+        rewriteByApp = defaults.object(forKey: Key.rewriteByApp) as? Bool ?? false
+        appTemplates = AppTemplates.decode(defaults.data(forKey: Key.appTemplates))
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.

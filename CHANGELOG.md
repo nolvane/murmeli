@@ -18,6 +18,11 @@ All notable changes to Murmeli are listed here. The format follows
 - Words on screen (beta, off by default, Settings → Dictionary): names and terms in the window you
   dictate into come out the way they are written there. Murmeli reads them while you speak, never from
   password fields or password apps, and stores, logs and sends nothing of it (#37).
+- Rewriting by app (beta, off by default, Settings → Rewriting): dictations in the apps you list are
+  rewritten formal, informal or short before they are pasted, in German, French, Italian and English,
+  with Qwen3.5 4B running on the Mac through llama.cpp. The model (2.7 GB) is downloaded only after you
+  turn it on and confirm. A rewrite that changes a number or a name, switches language or takes too
+  long is dropped and the dictation is pasted as it was (#38).
 
 ### Changed
 - Words per day are now kept for good instead of about a year, still only as counts (#24).

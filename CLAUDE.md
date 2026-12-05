@@ -9,8 +9,12 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - `Sources/MurmeliKit`: pure, unit-tested logic (dictionary parsing, fillers and self-corrections,
   text post-processing, shortcut model, statistics, history).
 - `Sources/Murmeli`: the app. `App/` startup and CLI, `Audio/` capture, `Transcription/` model,
-  `Dictation/` flow and dictionary file, `Hotkeys/` shortcuts, `Output/` paste, `UI/` menu bar,
-  overlay and settings.
+  `Dictation/` flow and dictionary file, `Hotkeys/` shortcuts, `Output/` paste, `Rewriting/` the
+  rewriting model (llama.cpp), `UI/` menu bar, overlay and settings.
+- Rewriting by app (#38, D-30): Qwen3.5 4B through llama.cpp's prebuilt `llama.framework` (binary target,
+  embedded and signed by `build-app.sh`). Prompt, check and fallback are pure in MurmeliKit
+  (`RewritePrompt`, `RewriteCheck`, `RewriteFlow`); the original is pasted whenever a check fails.
+  llama.cpp's log stays off and no dictated or rewritten text is logged.
 - `scripts/build-app.sh` assembles and signs `build/Murmeli.app` (Info.plist and entitlements in `Resources/`),
   with Sparkle embedded. `scripts/make-release.sh` makes the notarized disk image, the appcast and the
   Homebrew cask (template in `packaging/homebrew/`) into `dist/`; see `docs/releasing.md`.
@@ -21,14 +25,16 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   also reads right in Switzerland; informal "du", French "vous", Italian "tu", Spanish "tú").
   Literal SwiftUI strings are localized automatically; AppKit and computed text use `String(localized:)`;
   helper views take `LocalizedStringKey`, not `String`.
-- Audio is never written to disk. No network access except model downloads and Sparkle's update
-  check, which only release builds (`RELEASE=1`, with `SUPublicEDKey`) make, and only with permission.
+- Audio is never written to disk. No network access except model downloads (the rewriting model only
+  after the user turns rewriting on and confirms) and Sparkle's update check, which only release builds
+  (`RELEASE=1`, with `SUPublicEDKey`) make, and only with permission.
 - Screen words (#37, D-27): text read from other apps' windows and the words picked from it stay in
   memory for one dictation: never logged (counts and milliseconds only), written or sent, never from
   secure fields or password apps. FluidAudio's own logs stay below error level for that reason.
   Transcripts are stored as before.
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
+- `Murmeli rewrite --input <file.jsonl>` runs rewriting with the real model (`scripts/test-rewriting.sh`).
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language.
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it
@@ -44,7 +50,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     screen words. Needs the voices Daniel (English, UK), Anna (German), Flo (French, France), Alice
     (Italian), Eddy (German) and Mónica (Spanish, Spain),
     picked by name and locale so any system language works, and the model (downloaded on first run).
-    Then `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
+    Then `scripts/test-rewriting.sh` (the model test's dictations rewritten in every style with the real
+    model, 2.7 GB downloaded on the first run) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
     between them, the permissions section and the Accessibility grant, the history window and the menu)
     in five languages, with throwaway settings, without taking the keyboard except for one moment per
     language when it simulates the Accessibility grant (the real `show()` activates the app).

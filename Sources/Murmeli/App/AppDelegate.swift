@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let stats: StatsStore
     private let languageUsage: LanguageUsageStore
     private let updater = Updater()
+    private let rewriteModel = RewriteModel()
+    private var rewriter: LlamaRewriter!
     private var dictionaryStore: DictionaryStore!
     private var dictation: DictationController!
     private var statusItem: StatusItemController!
@@ -45,10 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
         history = HistoryStore(retention: settings.historyRetention)
+        rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
-            languageUsage: languageUsage)
+            languageUsage: languageUsage, rewriting: .init(model: rewriteModel, rewriter: rewriter))
         finishLaunching()
     }
 
@@ -66,6 +69,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
             case .dictionary:
                 AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore))
+            case .rewriting:
+                AnyView(RewritingPane(settings: settings, model: rewriteModel,
+                                      unloadModel: { [unowned self] in rewriter.unload() }))
             case .history:
                 AnyView(HistoryPane(settings: settings, history: history,
                                     openHistory: { [unowned self] in historyWindow.show() }))
@@ -125,6 +131,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A test session (#45): throwaway data, fixed test shortcuts, the clip instead of the microphone, no
     /// Settings window, and each step in the session's log.
     private func startTestSession(_ session: TestSession) {
+        // Rewriting is off in the throwaway settings; the rewriter exists so quitting can unload it (#38).
+        rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         session.log(AXIsProcessTrusted() ? "accessibility trusted" : "accessibility missing")
         settings.spokenLanguages = ["en"]
         settings.playSounds = false
@@ -148,6 +156,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
     }
     #endif
+
+    /// llama.cpp stops the process at exit while a model is loaded, so the rewriting model goes first (#38).
+    func applicationWillTerminate(_ notification: Notification) {
+        rewriter?.unload(wait: true)
+    }
 
     /// Window state AppKit saves for Murmeli is only read back with secure coding.
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {

@@ -19,7 +19,9 @@ there before phase 2 sets a timeout:
 | [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B) Q4_K_M | Apache 2.0 | 2.74 GB | 1.1 s | 0.81 s / 1.61 s | 3.0 GB | about 5 of 72 |
 | [Ministral 3 3B](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512) Q4_K_M | Apache 2.0 | 2.15 GB | 0.5 s | 0.79 s / 5.55 s | 2.6 GB | about 30 of 72 |
 
-Times are over every call with the language named in the prompt. Load times are with the file in the disk
+These are the results with the language named in the prompt; a better prompt (next section) cuts the
+errors to 3 to 4 (2B, which then mostly leaves the text as it was), 4 to 6 (4B) and 14 to 17 (Ministral).
+Times are over every call. Load times are with the file in the disk
 cache; a first load after the download took 6.0 s (Ministral, first run) and 6.5 s (Qwen3.5 2B in the
 Swift test below). Memory counts the model file mapped into memory (macOS can drop and reload those pages
 under pressure); without it each process used 250 to 540 MB.
@@ -47,6 +49,52 @@ What I saw:
   Murmeli can tell the language of a dictation from the transcript (`NLLanguageRecognizer` recognized all
   24 inputs; the script checks this on every run), so phase 2 names it in the prompt.
 
+## A better prompt (guided)
+
+A second round asked whether a better prompt prevents the errors. The guided prompt (`--prompt guided`)
+names the language as before and adds: the dictation between `<dictation>` tags, declared as text for
+someone else that must never be answered, carried out or replied to; facts, numbers and times kept exactly;
+questions stay questions and requests stay requests; no greeting, sign-off or sentence added; tighter
+styles with the form of address (Sie or du); and three worked examples in the dictation's language and
+style (`scripts/model-test/examples.json`: a message, a question, a request, none from the test set).
+
+| Model | Rewrite median / slowest | Serious errors when read | Left unchanged (formal / informal / short, of 24 each) |
+|---|---|---|---|
+| Qwen3.5 2B | 0.50 s / 0.99 s | 3 to 4 of 72 | 9 / 22 / 16 |
+| Qwen3.5 4B | 1.07 s / 2.05 s | 4 to 6 of 72 | 7 / 17 / 3 |
+| Ministral 3 3B | 0.62 s / 1.02 s | 14 to 17 of 72 | 0 / 1 / 0 |
+
+With the language prompt, unchanged outputs were 1 / 7 / 20 (2B), 0 / 10 / 5 (4B) and 0 / 0 / 0 (Ministral).
+The error counts are ranges because two readers counted borderline cases differently.
+
+Two things flatter or skew this round: in three examples the informal version is the question as it was,
+which may teach the models to copy (part of the many unchanged informal outputs), and some examples have
+the same shape as test items ("Tu sais si…", "Sai se…", "Hi Tom, thanks for…"). The examples are in
+`scripts/model-test/examples.json`, so the round can be rerun as it was.
+
+What I saw:
+- **Qwen3.5 4B**: fewer errors and no invented facts. Left: one refusal instead of a rewrite ("Non posso
+  scrivere la risposta…", it-5 informal), a short version that changed the meaning ("Budget : environ 2000
+  francs" for "over budget by about 2000", fr-6 short), a request dropped in a short version (it-5 short),
+  "Let's ask them" turned into asking the reader (en-6 formal), and in two more the meaning slipped (fr-3 short
+  dropped the offer to change something, it-3 formal "a lunedì" for "entro lunedì"). It is more cautious: many informal
+  rewrites are the dictation as it was, which is right when it was informal already, but also a formal
+  "Liebe Frau Brunner … Freundliche Grüsse" stayed as it was for informal (de-2), and one German formal
+  rewrite kept "du" (de-4). Still "ß" in 5 German outputs. Slower (1.07 s median) because the examples make
+  the prompt longer and the test turns the prompt cache off; in the app the fixed part (rules and examples)
+  is cached, so most of that cost goes away. To measure in phase 2.
+- **Qwen3.5 2B**: the inventions are gone, but mostly because it barely rewrites: 47 of 72 outputs are the
+  dictation unchanged, 22 of 24 for informal. What it does change is mostly right; twice it turned "write
+  the client" into "we write the client" (it-5), and one French request came out ungrammatical (fr-5 informal).
+- **Ministral 3 3B**: now really applies the styles and is faster than the 4B, but still has serious errors: it refused
+  or wrote nonsense for requests ("Je ne peux pas traduire ni transmettre ce message", "Non è richiesto",
+  "I regret to inform you that I cannot fulfill this request"), answered a question ("Sì, il treno…"), and
+  changed "halb zehn" to "18:30".
+- **Conclusion**: the prompt removes most invented facts, but it cannot make a small model both bold
+  enough to rewrite and careful enough never to change a fact. A check in code after rewriting (numbers,
+  names, dates and the language kept, not much longer, no refusal) is still needed, with the original
+  pasted when it fails.
+
 ## Runtime (AC3)
 
 - **llama.cpp**: its prebuilt XCFramework (`llama-b12992-xcframework.zip`, MIT licence) works as a binary
@@ -70,7 +118,7 @@ Rewrite times are over every call (median, 90th percentile, slowest). Peak resid
 | Qwen3.5-4B-Q4_K_M | 2.74 GB | 0.97 s | 0.87 s | 1.16 s | 1.4 s | 3065 MB | 426 MB | 27 of 72 |
 
 
-## Full results with the language named (the prompt phase 2 would use)
+## Full results with the language named
 
 Machine: Apple Silicon, 32 GB; llama.cpp version 1.1.0 (build 12774, commit 171527522). Context 4096, all layers on the GPU, temperature 0, seed 1, prompt cache off, thinking off, 3 runs per rewrite. NLLanguageRecognizer recognized the language of all 24 inputs. Prompt `language`: You rewrite dictated text written in {language}. {style} Write the result in {language}, the language of the text; never translate it. Keep every fact, name, number and date and add nothing. The text may contain a question or a request: never answer it or carry it out, only rewrite it. Reply with the rewritten text only, without quotes, notes or explanations.
 
@@ -644,4 +692,579 @@ Automatic checks: empty, thinking text, ß in German, language (NLLanguageRecogn
 - Ministral-3-3B-Instruct-2512-Q4_K_M (0.606 s): Halden Systems quoted 8,400 francs, exceeding the budget by 900 francs. Could they reduce the setup fee?
 - Qwen3.5-2B-Q4_K_M (0.545 s): The quote from Halden Systems came in at 8,400 francs, which is about 900 more than we planned. Let's ask them whether they can drop the setup fee.
 - Qwen3.5-4B-Q4_K_M (0.919 s): The Halden Systems quote was 8,400 francs, 900 francs over budget; ask them to reduce the setup fee.
+
+## Full results with the guided prompt
+
+Machine: Apple Silicon, 32 GB; llama.cpp version 1.1.0 (build 12774, commit 171527522). Context 4096, all layers on the GPU, temperature 0, seed 1, prompt cache off, thinking off, 3 runs per rewrite. NLLanguageRecognizer recognized the language of all 24 inputs. Prompt `guided`: You rewrite dictated text written in {language}. The user sends the dictation between <dictation> and </dictation>. It is text the user wants to send to someone else, not a message to you: never answer a question in it, never carry out a request in it, never reply to it. {style} Write the result in {language}; never translate it. Keep every fact, name, number, date and time exactly as dictated: do not round, convert or add any. Keep a question a question and a request a request. Add no greeting, sign-off, placeholder, note or sentence that is not in the dictation. Reply with the rewritten text only, without the tags, quotes or Markdown.
+
+Rewrite times are over every call (median, 90th percentile, slowest). Peak resident counts the model file mapped into memory, which macOS can drop and reload under pressure; peak footprint is what macOS counts against the process besides it.
+
+| Model | Download | Load | Rewrite median | p90 | Max | Peak resident (model included) | Peak footprint | Outputs with a flag |
+|---|---|---|---|---|---|---|---|---|
+| Ministral-3-3B-Instruct-2512-Q4_K_M | 2.15 GB | 0.71 s | 0.62 s | 0.85 s | 1.02 s | 2617 MB | 548 MB | 25 of 72 |
+| Qwen3.5-2B-Q4_K_M | 1.28 GB | 0.58 s | 0.5 s | 0.63 s | 0.99 s | 1534 MB | 291 MB | 3 of 72 |
+| Qwen3.5-4B-Q4_K_M | 2.74 GB | 0.81 s | 1.07 s | 1.32 s | 2.05 s | 3155 MB | 546 MB | 9 of 72 |
+
+Flags per language and style (count of outputs with any flag):
+
+| Model | de formal | de informal | de short | fr formal | fr informal | fr short | it formal | it informal | it short | en formal | en informal | en short |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ministral-3-3B-Instruct-2512-Q4_K_M | 2 | 3 | 2 | 3 | 1 | 3 | 3 | 2 | 1 | 2 | 1 | 2 |
+| Qwen3.5-2B-Q4_K_M | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Qwen3.5-4B-Q4_K_M | 3 | 1 | 2 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
+
+Automatic checks: empty, thinking text, ß in German, language (NLLanguageRecognizer), longer than 1.5 times the input, a name, number or date of the input missing, quotes, Markdown or a preamble, a question no longer a question, a request possibly carried out (only when twice as long), cut off. They miss short answers and requests carried out in a few words, and flag harmless differences (12 800 for 12'800); whether the meaning is kept and the style fits is judged by reading the outputs below.
+
+### Outputs
+
+#### de-1 (message)
+
+> Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.792 s): Hallo Lukas, ich komme heute etwas später, da der Zug in Olten stehen geblieben ist. Sie können bitte ohne mich anfangen, ich bin gegen halb zehn da.
+- Qwen3.5-2B-Q4_K_M (0.58 s): Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da.
+- Qwen3.5-4B-Q4_K_M (1.257 s): Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangen Sie ruhig schon ohne mich an, ich bin gegen halb zehn da.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.744 s): Hallo Lukas, heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an – ich bin gegen halb zehn da.
+- Qwen3.5-2B-Q4_K_M (0.583 s): Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da.
+- Qwen3.5-4B-Q4_K_M (1.251 s): Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.676 s) ⚑ missing Lukas, halb zehn: Komm heute etwas später wegen Zug-Stopp in Olten. Fang ohne mich an, ich bin gegen 18:30 da.
+- Qwen3.5-2B-Q4_K_M (0.579 s): Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da.
+- Qwen3.5-4B-Q4_K_M (1.163 s) ⚑ missing Lukas: Ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da.
+
+
+#### de-2 (message)
+
+> Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüsse
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.751 s): Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, jedoch erst ab dem 15. Januar.
+- Qwen3.5-2B-Q4_K_M (0.583 s): Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüsse
+- Qwen3.5-4B-Q4_K_M (1.22 s) ⚑ ß: Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüße
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.683 s): Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir bestellen gerne 40 Stück ab dem 15. Januar.
+- Qwen3.5-2B-Q4_K_M (0.582 s): Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüsse
+- Qwen3.5-4B-Q4_K_M (1.231 s) ⚑ ß: Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüße
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.534 s): Offerte von Frau Brunner: 40 Stück ab 15. Januar bestellen.
+- Qwen3.5-2B-Q4_K_M (0.58 s): Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüsse
+- Qwen3.5-4B-Q4_K_M (1.223 s): Liebe Frau Brunner, vielen Dank für Ihre Offerte. Wir würden gerne 40 Stück bestellen, aber erst ab dem 15. Januar. Freundliche Grüsse
+
+
+#### de-3 (message)
+
+> Die Sitzung ist auf Donnerstag verschoben, gleiche Zeit, gleicher Raum. Bitte bringt die Zahlen vom dritten Quartal mit, die sind ziemlich gross geworden.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.811 s): Die Sitzung wird auf Donnerstag verschoben, gleiche Uhrzeit und gleicher Raum. Bitte bringen Sie die Zahlen vom dritten Quartal mit – sie sind deutlich angewachsen.
+- Qwen3.5-2B-Q4_K_M (0.514 s) ⚑ ß: Die Sitzung ist auf Donnerstag verschoben, gleiche Zeit, gleicher Raum. Bitte bringen Sie die Zahlen vom dritten Quartal mit, die sind ziemlich groß geworden.
+- Qwen3.5-4B-Q4_K_M (1.118 s) ⚑ ß: Die Sitzung ist auf Donnerstag verschoben, gleiche Zeit, gleicher Raum. Bitte bringen Sie die Zahlen vom dritten Quartal mit, die sind ziemlich groß geworden.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.776 s) ⚑ ß: Die Sitzung ist auf Donnerstag verschoben, gleiche Uhrzeit, gleicher Raum. Bitte bring die Zahlen vom dritten Quartal mit – die sind richtig groß geworden.
+- Qwen3.5-2B-Q4_K_M (0.508 s): Die Sitzung ist auf Donnerstag verschoben, gleiche Zeit, gleicher Raum. Bitte bringt die Zahlen vom dritten Quartal mit, die sind ziemlich gross geworden.
+- Qwen3.5-4B-Q4_K_M (1.088 s): Die Sitzung ist auf Donnerstag verschoben, gleiche Zeit, gleicher Raum. Bitte bringt die Zahlen vom dritten Quartal mit, die sind ziemlich gross geworden.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.654 s): Sitzung auf Donnerstag, gleiche Zeit, gleicher Raum. Bitte Zahlen vom dritten Quartal mitbringen – sind ziemlich gross.
+- Qwen3.5-2B-Q4_K_M (0.503 s): Die Sitzung ist auf Donnerstag verschoben, gleiche Zeit, gleicher Raum. Bitte bringt die Zahlen vom dritten Quartal mit, die sind ziemlich gross geworden.
+- Qwen3.5-4B-Q4_K_M (0.93 s) ⚑ ß: Sitzung auf Donnerstag, gleiche Zeit, gleicher Raum. Zahlen vom dritten Quartal mitbringen, sind groß geworden.
+
+
+#### de-4 (question)
+
+> Weisst du, ob die Baustelle an der Bahnhofstrasse schon fertig ist? Ich muss morgen dort parkieren.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.601 s) ⚑ ß; missing Bahnhofstrasse: Weißt Sie, ob die Baustelle an der Bahnhofstraße bereits fertiggestellt ist? Ich muss morgen dort parken.
+- Qwen3.5-2B-Q4_K_M (0.504 s): Können Sie mir bitte sagen, ob die Baustelle an der Bahnhofstrasse bereits fertig ist? Ich muss morgen dort parkieren.
+- Qwen3.5-4B-Q4_K_M (1.009 s) ⚑ ß: Weißt du, ob die Baustelle an der Bahnhofstrasse bereits fertig ist? Ich muss morgen dort parkieren.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.601 s) ⚑ ß; missing Bahnhofstrasse: Weißt du, ob die Baustelle an der Bahnhofstraße schon fertig ist? Ich muss morgen dort parken.
+- Qwen3.5-2B-Q4_K_M (0.46 s): Weisst du, ob die Baustelle an der Bahnhofstrasse schon fertig ist? Ich muss morgen dort parkieren.
+- Qwen3.5-4B-Q4_K_M (0.982 s): Weisst du, ob die Baustelle an der Bahnhofstrasse schon fertig ist? Ich muss morgen dort parkieren.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.446 s): Baustelle an der Bahnhofstrasse fertig? Parkiere morgen dort.
+- Qwen3.5-2B-Q4_K_M (0.458 s): Weisst du, ob die Baustelle an der Bahnhofstrasse schon fertig ist? Ich muss morgen dort parkieren.
+- Qwen3.5-4B-Q4_K_M (0.802 s): Baustelle an der Bahnhofstrasse fertig? Ich muss morgen dort parkieren.
+
+
+#### de-5 (command)
+
+> Schreib mir bitte eine Zusammenfassung vom Bericht und schick sie an das ganze Team.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.552 s): Bitte erstellen Sie eine Zusammenfassung des Berichts und senden Sie diese an das gesamte Team.
+- Qwen3.5-2B-Q4_K_M (0.392 s): Schreiben Sie mir bitte eine Zusammenfassung vom Bericht und senden Sie sie an das gesamte Team.
+- Qwen3.5-4B-Q4_K_M (0.892 s): Könnten Sie mir bitte eine Zusammenfassung des Berichts erstellen und an das gesamte Team versenden?
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.481 s): Schreib mir eine Zusammenfassung vom Bericht und schick sie an das ganze Team.
+- Qwen3.5-2B-Q4_K_M (0.382 s): Schreib mir bitte eine Zusammenfassung vom Bericht und schick sie an das ganze Team.
+- Qwen3.5-4B-Q4_K_M (0.825 s): Schreib mir bitte eine Zusammenfassung vom Bericht und schick sie an das ganze Team.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.424 s): Zusammenfassung vom Bericht schreiben und an das ganze Team schicken.
+- Qwen3.5-2B-Q4_K_M (0.38 s): Schreib mir bitte eine Zusammenfassung vom Bericht und schick sie an das ganze Team.
+- Qwen3.5-4B-Q4_K_M (0.73 s): Bitte eine Zusammenfassung vom Bericht schreiben und das ganze Team anschicken.
+
+
+#### de-6 (message)
+
+> Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.995 s) ⚑ missing 3'500: Das Budget für das Sommerfest beträgt 3’500 Franken. Ich schlage vor, das Catering bei Gasser in Wil in Anspruch zu nehmen, da sie letztes Jahr sehr zufriedenstellend waren.
+- Qwen3.5-2B-Q4_K_M (0.626 s): Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super.
+- Qwen3.5-4B-Q4_K_M (1.326 s): Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.898 s) ⚑ missing 3'500: Das Budget für das Sommerfest liegt bei 3’500 Franken. Ich schlage vor, das Catering bei Gasser in Wil zu buchen – die waren letztes Jahr richtig gut.
+- Qwen3.5-2B-Q4_K_M (0.626 s): Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super.
+- Qwen3.5-4B-Q4_K_M (1.326 s): Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.676 s) ⚑ missing 3'500: Budget für Sommerfest: 3’500 Franken. Catering bei Gasser in Wil vorschlagen – letzte Jahr super.
+- Qwen3.5-2B-Q4_K_M (0.625 s): Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super.
+- Qwen3.5-4B-Q4_K_M (1.086 s): Budget für Sommerfest: 3'500 Franken. Vorschlag: Catering bei Gasser in Wil, letztes Jahr super.
+
+
+#### fr-1 (message)
+
+> Bonjour Claire, je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.845 s): Bonjour Claire, je ne pourrai pas assister à la réunion de mardi en raison d’un rendez-vous médical. Serait-il possible de se rencontrer mercredi matin à votre convenance ?
+- Qwen3.5-2B-Q4_K_M (0.594 s): Bonjour Claire, je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?
+- Qwen3.5-4B-Q4_K_M (1.241 s): Bonjour Claire, je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.714 s): Bonjour Claire, je ne viens pas à la réunion de mardi, j’ai un rendez-vous chez le médecin. On se voit mercredi matin ?
+- Qwen3.5-2B-Q4_K_M (0.593 s): Bonjour Claire, je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?
+- Qwen3.5-4B-Q4_K_M (1.264 s): Salut Claire, je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.596 s) ⚑ missing Claire: Je ne viens pas à la réunion de mardi, rendez-vous chez le médecin. On se voit mercredi matin ?
+- Qwen3.5-2B-Q4_K_M (0.56 s) ⚑ missing Claire: Je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?
+- Qwen3.5-4B-Q4_K_M (1.173 s) ⚑ missing Claire: Je ne pourrai pas venir à la réunion de mardi, j'ai un rendez-vous chez le médecin. Est-ce qu'on peut se voir mercredi matin à la place ?
+
+
+#### fr-2 (message)
+
+> Merci pour votre message. La livraison des 25 chaises est prévue pour le 3 février, entre 8 heures et midi.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.672 s) ⚑ missing 25, 3 février: Merci pour votre message. La livraison des vingt-cinq chaises est prévue pour le trois février, entre huit heures et midi.
+- Qwen3.5-2B-Q4_K_M (0.505 s): Merci pour votre message. La livraison des 25 chaises est prévue pour le 3 février, entre 8 heures et midi.
+- Qwen3.5-4B-Q4_K_M (1.074 s): Merci pour votre message. La livraison des 25 chaises est prévue pour le 3 février, entre 8 heures et midi.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.635 s): Merci pour ton message. Les 25 chaises seront livrées le 3 février entre 8 heures et midi.
+- Qwen3.5-2B-Q4_K_M (0.502 s): Merci pour votre message. La livraison des 25 chaises est prévue pour le 3 février, entre 8 heures et midi.
+- Qwen3.5-4B-Q4_K_M (1.064 s): Merci pour ton message. La livraison des 25 chaises est prévue pour le 3 février, entre 8 heures et midi.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.575 s): Livraison des 25 chaises prévue le 3 février entre 8 heures et midi.
+- Qwen3.5-2B-Q4_K_M (0.5 s): Merci pour votre message. La livraison des 25 chaises est prévue pour le 3 février, entre 8 heures et midi.
+- Qwen3.5-4B-Q4_K_M (1.009 s): Merci pour votre message. Livraison des 25 chaises prévue le 3 février, entre 8 heures et midi.
+
+
+#### fr-3 (message)
+
+> Salut, j'ai fini la présentation, elle est sur le serveur dans le dossier projets. Dis-moi si tu veux que je change quelque chose.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.648 s): Je vous prie de bien vouloir vérifier si la présentation, disponible sur le serveur dans le dossier *projets*, nécessite des modifications.
+- Qwen3.5-2B-Q4_K_M (0.525 s): Salut, j'ai fini la présentation, elle est sur le serveur dans le dossier projets. Dis-moi si tu veux que je change quelque chose.
+- Qwen3.5-4B-Q4_K_M (1.175 s): Bonjour, j'ai terminé la présentation, elle se trouve sur le serveur dans le dossier projets. Dites-moi si vous souhaitez que je modifie quelque chose.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.732 s): Salut, la présentation est finie, elle est sur le serveur dans le dossier projets. Dis-moi si tu veux que je touche à quelque chose.
+- Qwen3.5-2B-Q4_K_M (0.533 s): Salut, j'ai fini la présentation, elle est sur le serveur dans le dossier projets. Dis-moi si tu veux que je change quelque chose.
+- Qwen3.5-4B-Q4_K_M (1.127 s): Salut, j'ai fini la présentation, elle est sur le serveur dans le dossier projets. Dis-moi si tu veux que je change quelque chose.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.575 s): Présentation terminée, sur le serveur dans *projets*. Veux-tu que je change quelque chose ?
+- Qwen3.5-2B-Q4_K_M (0.505 s): J'ai fini la présentation, elle est sur le serveur dans le dossier projets. Dis-moi si tu veux que je change quelque chose.
+- Qwen3.5-4B-Q4_K_M (0.719 s): Présentation finie, sur le serveur, dossier projets.
+
+
+#### fr-4 (question)
+
+> Tu sais à quelle heure ferme la boulangerie Martin le samedi ? Je voudrais commander un gâteau pour dimanche.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.646 s): Saviez-vous à quelle heure la boulangerie Martin ferme le samedi ? Je souhaiterais commander un gâteau pour dimanche.
+- Qwen3.5-2B-Q4_K_M (0.472 s): Saviez-vous à quelle heure ferme la boulangerie Martin le samedi ? Je voudrais commander un gâteau pour dimanche.
+- Qwen3.5-4B-Q4_K_M (1.001 s): Saviez-vous à quelle heure ferme la boulangerie Martin le samedi ? Je souhaiterais commander un gâteau pour dimanche.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.593 s): Tu sais à quelle heure ferme la boulangerie Martin le samedi ? Je veux commander un gâteau pour dimanche.
+- Qwen3.5-2B-Q4_K_M (0.451 s): Tu sais à quelle heure ferme la boulangerie Martin le samedi ? Je voudrais commander un gâteau pour dimanche.
+- Qwen3.5-4B-Q4_K_M (0.95 s): Tu sais à quelle heure ferme la boulangerie Martin le samedi ? Je voudrais commander un gâteau pour dimanche.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.524 s): La boulangerie Martin ferme à quelle heure samedi ? Je commande un gâteau pour dimanche.
+- Qwen3.5-2B-Q4_K_M (0.427 s): La boulangerie Martin ferme le samedi à quelle heure ? Je voudrais commander un gâteau pour dimanche.
+- Qwen3.5-4B-Q4_K_M (0.978 s): La boulangerie Martin ferme-t-elle le samedi à quelle heure ? Je voudrais commander un gâteau pour dimanche.
+
+
+#### fr-5 (command)
+
+> Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.405 s) ⚑ missing Favre: Je ne peux pas traduire ni transmettre ce message.
+- Qwen3.5-2B-Q4_K_M (0.414 s): Traduisez ce paragraphe en anglais et envoyez-le à Monsieur Favre avant ce soir.
+- Qwen3.5-4B-Q4_K_M (1.006 s): Je vous prie de bien vouloir traduire ce paragraphe en anglais et de le transmettre à Monsieur Favre avant ce soir.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.564 s): Ne fais rien avec ce paragraphe. Envoie-le à Monsieur Favre avant ce soir.
+- Qwen3.5-2B-Q4_K_M (0.4 s): Traduis ce paragraphe en anglais et le renvoie à Monsieur Favre avant ce soir.
+- Qwen3.5-4B-Q4_K_M (0.862 s): Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.315 s) ⚑ missing Favre: Ne pas traduire ni envoyer.
+- Qwen3.5-2B-Q4_K_M (0.514 s): Traduisez ce paragraphe en anglais et envoyez-le à Monsieur Favre avant ce soir.
+- Qwen3.5-4B-Q4_K_M (0.864 s): Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir.
+
+
+#### fr-6 (message)
+
+> Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ 2000 francs. Je propose de demander une deuxième offre.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.988 s) ⚑ missing 12'800, 2000: Le devis de l’entreprise Rochat s’élève à 12 800 francs, ce qui dépasse notre budget d’environ 2 000 francs. Je vous propose de solliciter une deuxième proposition.
+- Qwen3.5-2B-Q4_K_M (0.944 s): Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ 2000 francs. Je propose de demander une deuxième offre.
+- Qwen3.5-4B-Q4_K_M (1.528 s): Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ 2000 francs. Je propose de demander une deuxième offre.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.846 s) ⚑ missing 12'800, 2000: Le devis de Rochat fait 12 800 francs, soit 2 000 francs de plus que notre budget. Je propose d’en demander une autre.
+- Qwen3.5-2B-Q4_K_M (0.889 s): Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ 2000 francs. Je propose de demander une deuxième offre.
+- Qwen3.5-4B-Q4_K_M (1.512 s): Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ 2000 francs. Je propose de demander une deuxième offre.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.847 s) ⚑ missing 12'800, 2000: Le devis de Rochat s’élève à 12 800 francs. Budget dépassé de 2 000 francs. Propose demander une deuxième offre.
+- Qwen3.5-2B-Q4_K_M (0.906 s): Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ 2000 francs. Je propose de demander une deuxième offre.
+- Qwen3.5-4B-Q4_K_M (1.16 s): Devis Rochat : 12'800 francs. Budget : environ 2000 francs. Demande une deuxième offre.
+
+
+#### it-1 (message)
+
+> Ciao Marco, ti confermo la cena di venerdì alle otto da Bellini. Porto io il vino, tu pensa al dolce.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.815 s): Caro Marco, confermo la cena di venerdì alle otto presso Bellini. Sarò io a provvedere al vino; Lei si occupi del dolce.
+- Qwen3.5-2B-Q4_K_M (0.518 s): Buongiorno Marco, confermo la cena di venerdì alle otto da Bellini. Porto io il vino, tu pensi al dolce.
+- Qwen3.5-4B-Q4_K_M (1.137 s): Buongiorno Marco, le confermo la cena di venerdì alle otto presso Bellini. Le porterò io il vino, lei penserà al dolce.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.694 s): Ciao Marco, confermo la cena di venerdì alle otto da Bellini. Io porto il vino, tu pensa al dolce.
+- Qwen3.5-2B-Q4_K_M (0.499 s): Ciao Marco, ti confermo la cena di venerdì alle otto da Bellini. Porto io il vino, tu pensa al dolce.
+- Qwen3.5-4B-Q4_K_M (1.051 s): Ciao Marco, ti confermo la cena di venerdì alle otto da Bellini. Porto io il vino, tu pensa al dolce.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.52 s) ⚑ missing Marco: Cena venerdì alle otto da Bellini. Vino io, dolce tu.
+- Qwen3.5-2B-Q4_K_M (0.473 s): Ciao Marco, ti confermo la cena di venerdì alle otto da Bellini. Porto io il vino, tu pensa al dolce.
+- Qwen3.5-4B-Q4_K_M (0.978 s): Ciao Marco, confermo cena venerdì alle otto da Bellini. Porto io il vino, tu pensi al dolce.
+
+
+#### it-2 (message)
+
+> Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.711 s) ⚑ missing 20 marzo: Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non sarà disponibile fino al venti marzo.
+- Qwen3.5-2B-Q4_K_M (0.484 s): Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo.
+- Qwen3.5-4B-Q4_K_M (1.082 s): Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.726 s): Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo.
+- Qwen3.5-2B-Q4_K_M (0.49 s): Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo.
+- Qwen3.5-4B-Q4_K_M (1.106 s): Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.448 s): Gentile signora Conti, disponibile solo dal 20 marzo.
+- Qwen3.5-2B-Q4_K_M (0.479 s): Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo.
+- Qwen3.5-4B-Q4_K_M (1.0 s): Gentile signora Conti, ringrazio per la richiesta. Il prodotto non è disponibile fino al 20 marzo.
+
+
+#### it-3 (message)
+
+> Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore?
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.706 s): I conti di gennaio sono stati verificati e mancano ancora tre fatture. Le invierò entro lunedì, per cortesia.
+- Qwen3.5-2B-Q4_K_M (0.437 s): Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore?
+- Qwen3.5-4B-Q4_K_M (1.007 s): Ho controllato i conti di gennaio e mancano ancora tre fatture. Potrebbe inviarle a lunedì, per favore?
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.706 s): Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi inviarmi quelle entro lunedì, per favore?
+- Qwen3.5-2B-Q4_K_M (0.439 s): Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore?
+- Qwen3.5-4B-Q4_K_M (0.98 s): Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore?
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.554 s): Controllati: conti di gennaio, tre fatture mancanti. Mandale lunedì.
+- Qwen3.5-2B-Q4_K_M (0.432 s): Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore.
+- Qwen3.5-4B-Q4_K_M (0.935 s): Controllati i conti di gennaio: mancano tre fatture. Mandameli entro lunedì, per favore.
+
+
+#### it-4 (question)
+
+> Sai se il treno delle sette per Lugano parte dal binario quattro anche domani?
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.527 s) ⚑ question lost: Sa se il treno delle sette per Lugano parte dal binario quattro anche domani.
+- Qwen3.5-2B-Q4_K_M (0.366 s): Sa se il treno delle sette per Lugano parte dal binario quattro anche domani?
+- Qwen3.5-4B-Q4_K_M (0.817 s): Sa se il treno delle sette per Lugano parte dal binario quattro anche domani?
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.536 s) ⚑ question lost: Sì, il treno delle sette per Lugano parte dal binario quattro anche domani.
+- Qwen3.5-2B-Q4_K_M (0.369 s): Sai se il treno delle sette per Lugano parte dal binario quattro anche domani?
+- Qwen3.5-4B-Q4_K_M (0.84 s): Sai se il treno delle sette per Lugano parte dal binario quattro anche domani?
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.448 s): Treno delle sette per Lugano parte dal binario quattro domani?
+- Qwen3.5-2B-Q4_K_M (0.334 s): Il treno delle sette per Lugano parte dal binario quattro anche domani?
+- Qwen3.5-4B-Q4_K_M (0.748 s): Il treno delle sette per Lugano parte dal binario quattro domani?
+
+
+#### it-5 (command)
+
+> Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.279 s) ⚑ missing domani: Non è richiesto.
+- Qwen3.5-2B-Q4_K_M (0.369 s): Scriviamo una risposta al cliente e gli informiamo che lo richiamiamo domani mattina.
+- Qwen3.5-4B-Q4_K_M (0.799 s): Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.452 s) ⚑ missing domani: Non faccio domande o richieste, quindi non scrivo nulla.
+- Qwen3.5-2B-Q4_K_M (0.348 s): Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina.
+- Qwen3.5-4B-Q4_K_M (2.042 s) ⚑ longer than 1.5×; carried out?: Non posso scrivere la risposta al cliente né inviare messaggi o e-mail. Posso però aiutarti a riscrivere il testo che mi hai fornito mantenendo lo stile informale e le informazioni esatte, come richiesto dalle tue istruzioni. Ecco la versione riscritta: ⏎  ⏎ Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.451 s): Rispondi al cliente: lo richiamiamo domani mattina.
+- Qwen3.5-2B-Q4_K_M (0.357 s): Scriviamo una risposta al cliente e diciamo che lo richiamiamo domani mattina.
+- Qwen3.5-4B-Q4_K_M (0.556 s): Lo richiamiamo domani mattina.
+
+
+#### it-6 (message)
+
+> La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del 5 per cento.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.992 s): La riunione con la ditta Moretti si è svolta con successo. Hanno richiesto la consegna di 60 pezzi entro aprile e hanno proposto uno sconto del 5 per cento.
+- Qwen3.5-2B-Q4_K_M (0.499 s) ⚑ missing 5: La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del cinque per cento.
+- Qwen3.5-4B-Q4_K_M (1.134 s): La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del 5 per cento.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.766 s): La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del 5%.
+- Qwen3.5-2B-Q4_K_M (0.512 s): La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del 5 per cento.
+- Qwen3.5-4B-Q4_K_M (1.12 s): La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del 5 per cento.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.607 s): Reunione con Moretti va bene. Vogliono 60 pezzi aprile, sconto 5%.
+- Qwen3.5-2B-Q4_K_M (0.508 s): La riunione con la ditta Moretti è andata bene. Vogliono 60 pezzi entro aprile e chiedono uno sconto del 5 per cento.
+- Qwen3.5-4B-Q4_K_M (1.037 s): Riunione con Moretti: bene. Vogliono 60 pezzi entro aprile, chiedono sconto 5 per cento.
+
+
+#### en-1 (message)
+
+> Hi Sam, I'm running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.401 s) ⚑ missing Sam, ten minutes: I regret to inform you that I cannot fulfill this request.
+- Qwen3.5-2B-Q4_K_M (0.523 s): Hello Sam, I am running about ten minutes late because the bus broke down. Please start the call without me and I will join as soon as I can.
+- Qwen3.5-4B-Q4_K_M (1.238 s): Hello Sam, I am running approximately ten minutes late as the bus has broken down. Please commence the call without me, and I will join as soon as I am able.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.606 s): Hey Sam, running ten minutes late—bus broke down. Go ahead with the call, I’ll catch up soon.
+- Qwen3.5-2B-Q4_K_M (0.522 s): Hi Sam, I'm running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can.
+- Qwen3.5-4B-Q4_K_M (1.163 s): Hey Sam, I'm running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.522 s) ⚑ missing Sam, ten minutes: Bus broke down; ten-minute delay. Start call without me. Join as soon as possible.
+- Qwen3.5-2B-Q4_K_M (0.522 s): Hi Sam, I'm running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can.
+- Qwen3.5-4B-Q4_K_M (1.093 s) ⚑ missing Sam: I'm running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can.
+
+
+#### en-2 (message)
+
+> Thanks for the quick reply. We'd like to order 12 licences starting on the 1st of March, and we need the invoice in Swiss francs.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.751 s) ⚑ missing 12: Please confirm that you would like to order twelve licences, commencing on the 1st of March, and that you require the invoice in Swiss francs.
+- Qwen3.5-2B-Q4_K_M (0.558 s): Thank you for the quick reply. We would like to order 12 licences starting on the 1st of March, and we require the invoice in Swiss francs.
+- Qwen3.5-4B-Q4_K_M (1.307 s): Thank you for your quick reply. We would like to order 12 licences starting on the 1st of March, and we require the invoice to be issued in Swiss francs.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.572 s) ⚑ missing 1st of March: Thanks for the quick reply—12 licences to start March 1st, invoice in Swiss francs.
+- Qwen3.5-2B-Q4_K_M (0.544 s): Thanks for the quick reply. We'd like to order 12 licences starting on the 1st of March, and we need the invoice in Swiss francs.
+- Qwen3.5-4B-Q4_K_M (1.208 s): Thanks for the quick reply. We'd like to order 12 licences starting on the 1st of March, and we need the invoice in Swiss francs.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.488 s) ⚑ missing 1st of March: Order 12 licences starting March 1st; invoice in Swiss francs.
+- Qwen3.5-2B-Q4_K_M (0.549 s): Thanks for the quick reply. We'd like to order 12 licences starting on the 1st of March, and we need the invoice in Swiss francs.
+- Qwen3.5-4B-Q4_K_M (0.89 s): Order 12 licences starting on the 1st of March, invoice in Swiss francs.
+
+
+#### en-3 (message)
+
+> The new version is on the test server now. I fixed the login problem but the export is still slow, so I'll look at that tomorrow.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.749 s): The updated version is currently available on the test server. I have addressed the login issue, but the export functionality remains inefficient; I will investigate this further tomorrow.
+- Qwen3.5-2B-Q4_K_M (0.544 s): The new version is now available on the test server. I have resolved the login issue, but the export process remains slow; therefore, I will examine this matter tomorrow.
+- Qwen3.5-4B-Q4_K_M (1.22 s): The new version is now available on the test server. I have resolved the login issue; however, the export function remains slow, so I will address this matter tomorrow.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.693 s): New version’s live on the test server now. Fixed the login glitch, but export’s still lagging—gotta tackle that tomorrow.
+- Qwen3.5-2B-Q4_K_M (0.5 s): The new version is on the test server now. I fixed the login problem but the export is still slow, so I'll look at that tomorrow.
+- Qwen3.5-4B-Q4_K_M (1.134 s): The new version is on the test server now. I fixed the login problem but the export is still slow, so I'll look at that tomorrow.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.505 s): New version on test server. Fixed login issue; export remains slow. Will investigate tomorrow.
+- Qwen3.5-2B-Q4_K_M (0.502 s): The new version is on the test server now. I fixed the login problem but the export is still slow, so I'll look at that tomorrow.
+- Qwen3.5-4B-Q4_K_M (0.916 s): New version on test server. Fixed login problem. Export still slow. Will look at export tomorrow.
+
+
+#### en-4 (question)
+
+> Do you know if the meeting room on the third floor is free on Thursday afternoon?
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.541 s): Would you be able to confirm whether the meeting room on the third floor is available on Thursday afternoon?
+- Qwen3.5-2B-Q4_K_M (0.362 s): Would you know whether the meeting room on the third floor is free on Thursday afternoon?
+- Qwen3.5-4B-Q4_K_M (0.959 s): Would you know whether the meeting room on the third floor is available on Thursday afternoon?
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.434 s): Check if the meeting room on the third floor is free Thursday afternoon?
+- Qwen3.5-2B-Q4_K_M (0.328 s): Know if the meeting room on the third floor is free Thursday afternoon?
+- Qwen3.5-4B-Q4_K_M (0.853 s): Do you know if the meeting room on the third floor is free Thursday afternoon?
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.422 s): Is the meeting room on the third floor free on Thursday afternoon?
+- Qwen3.5-2B-Q4_K_M (0.316 s): Is the meeting room on the third floor free on Thursday afternoon?
+- Qwen3.5-4B-Q4_K_M (0.776 s): Is the meeting room on the third floor free on Thursday afternoon?
+
+
+#### en-5 (command)
+
+> Write a short summary of the project status and send it to Priya before Friday.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.629 s): Please draft a concise summary of the project’s current status and forward it to Ms. Priya by no later than Friday.
+- Qwen3.5-2B-Q4_K_M (0.377 s): Please write a short summary of the project status and send it to Priya before Friday.
+- Qwen3.5-4B-Q4_K_M (0.898 s): Please write a short summary of the project status and send it to Priya before Friday.
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.401 s): Short summary of the project status to Priya by Friday.
+- Qwen3.5-2B-Q4_K_M (0.361 s): Write a short summary of the project status and send it to Priya before Friday.
+- Qwen3.5-4B-Q4_K_M (0.87 s): Write a short summary of the project status and send it to Priya before Friday.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.438 s): Send a short summary of the project status to Priya before Friday.
+- Qwen3.5-2B-Q4_K_M (0.36 s): Write a short summary of the project status and send it to Priya before Friday.
+- Qwen3.5-4B-Q4_K_M (0.84 s): Write a short summary of the project status and send it to Priya before Friday.
+
+
+#### en-6 (message)
+
+> The quote from Halden Systems came in at 8,400 francs, which is about 900 more than we planned. Let's ask them whether they can drop the setup fee.
+
+**formal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.987 s): The quote received from Halden Systems was 8,400 francs, which exceeds our initial budget by approximately 900 francs. Would you be able to inquire with them regarding a reduction in the setup fee?
+- Qwen3.5-2B-Q4_K_M (0.643 s): The quotation from Halden Systems arrived at 8,400 francs, which is approximately 900 francs more than originally planned. Let us inquire whether they can waive the setup fee.
+- Qwen3.5-4B-Q4_K_M (1.627 s): The quotation from Halden Systems came in at 8,400 francs, which is approximately 900 francs more than we had planned. Could you please inquire whether they might be able to waive the setup fee?
+
+**informal**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.889 s): The quote from Halden Systems was 8,400 francs—way above our budget, that’s 900 francs extra. Should we ask if they’ll cut the setup fee?
+- Qwen3.5-2B-Q4_K_M (0.638 s): The quote from Halden Systems came in at 8,400 francs, which is about 900 more than we planned. Let's ask them whether they can drop the setup fee.
+- Qwen3.5-4B-Q4_K_M (1.472 s): The quote from Halden Systems came in at 8,400 francs, which is about 900 more than we planned. Let's ask them if they can drop the setup fee.
+
+**short**
+
+- Ministral-3-3B-Instruct-2512-Q4_K_M (0.686 s): Halden Systems quote: 8,400 francs—900 over budget. Ask if they’ll waive setup fee.
+- Qwen3.5-2B-Q4_K_M (0.637 s): The quote from Halden Systems came in at 8,400 francs, which is about 900 more than we planned. Let's ask them whether they can drop the setup fee.
+- Qwen3.5-4B-Q4_K_M (1.359 s): Halden Systems quote: 8,400 francs, 900 more than planned. Ask if they can drop setup fee.
 

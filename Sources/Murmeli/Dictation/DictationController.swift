@@ -47,6 +47,17 @@ final class DictationController: ObservableObject {
     /// The booster with the words on screen for the dictation under way (#37), only once it is ready.
     private var screenBooster = DictationScoped<TranscriptionEngine.ScreenBoost>()
     private var screenTask: Task<Void, Never>?
+    /// Rewriting by app (#38): the model and the rewriter, `nil` where the app runs without them.
+    private let rewriting: Rewriting?
+    /// The front app at the key press and its rule's style, `nil` without a rule.
+    private var rewriteTarget: (bundleID: String?, style: RewriteStyle)?
+    /// Stops the rewrite under way (screen lock).
+    private var cancelRewrite: (() -> Void)?
+
+    struct Rewriting {
+        let model: RewriteModel
+        let rewriter: LlamaRewriter
+    }
 
     /// Holds shorter than this are treated as accidental taps.
     private let minimumDuration: TimeInterval = 0.3
@@ -58,7 +69,8 @@ final class DictationController: ObservableObject {
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
-         history: HistoryStore, languageUsage: LanguageUsageStore, recorder: AudioCapturing = AudioRecorder(),
+         history: HistoryStore, languageUsage: LanguageUsageStore, rewriting: Rewriting? = nil,
+         recorder: AudioCapturing = AudioRecorder(),
          checksMicrophone: Bool = true) {
         self.recorder = recorder
         self.checksMicrophone = checksMicrophone
@@ -71,6 +83,7 @@ final class DictationController: ObservableObject {
         self.stats = stats
         self.history = history
         self.languageUsage = languageUsage
+        self.rewriting = rewriting
 
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
@@ -104,6 +117,7 @@ final class DictationController: ObservableObject {
             cancel(silently: true)
         case .transcribing:
             stopScreenWords()
+            cancelRewrite?()
             // The running transcription sees the new session and drops its text.
             session += 1
             phase = .idle
@@ -191,6 +205,7 @@ final class DictationController: ObservableObject {
         hotkeys.setEscapeActive(true)
         if settings.playSounds { Sounds.playStart() }
         startScreenWords(session: currentSession)
+        prepareRewriting()
         // The next turn of the main loop, so the pill is drawn before the recorder blocks.
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
@@ -274,11 +289,13 @@ final class DictationController: ObservableObject {
                 let raw = try await engine.transcribe(samples, boost: true, script: spokenScript, context: context,
                                                       screen: screenBooster)
                 guard currentSession == session else { return }
-                let text = clean(raw, learnLanguage: true)
+                let cleaned = clean(raw, learnLanguage: true)
                 Log.engine.info(
                     "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
-                onStep?("transcribed \(text.split(separator: " ").count) words")
-                deliver(text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate)
+                onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
+                let pasted = await rewrite(cleaned, session: currentSession)
+                guard currentSession == session else { return }
+                deliver(pasted, dictated: cleaned.text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
                 guard currentSession == session else { return }
@@ -286,6 +303,71 @@ final class DictationController: ObservableObject {
             }
             if currentSession == session { phase = .idle }
         }
+    }
+
+    // MARK: - Rewriting by app (#38)
+
+    /// At the key press: notes the front app's rule and loads the model while you speak.
+    private func prepareRewriting() {
+        rewriteTarget = nil
+        guard let rewriting else { return }
+        let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        guard let style = RewriteDecision.style(
+            enabled: settings.rewriteByApp, modelReady: rewriting.model.isReady, bundleID: bundleID,
+            templates: settings.appTemplates, ownBundleID: Bundle.main.bundleIdentifier)
+        else { return }
+        rewriteTarget = (bundleID, style)
+        let spoken = settings.spokenLanguages.map(SpeechLanguages.baseCode)
+        let likely = [SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage),
+                      languageUsage.usage.mostUsed(among: settings.spokenLanguages)]
+            .compactMap { $0 }.first { RewritePrompt.supports($0) }
+            ?? spoken.first(where: RewritePrompt.supports)
+        rewriting.rewriter.prepare(fixedPart: likely.flatMap { RewritePrompt.fixedPart(language: $0, style: style) })
+    }
+
+    /// The text to paste: rewritten when the app has a rule and every check passes, else as dictated. Apps
+    /// without a rule return at once. Only lengths, times and reasons are logged, never the text.
+    private func rewrite(_ cleaned: Cleaned, session currentSession: Int) async -> String {
+        guard let target = rewriteTarget, let rewriting, !cleaned.text.isEmpty else { return cleaned.text }
+        rewriteTarget = nil
+        let started = Date()
+        let secure = await Task.detached { AccessibilityReader.secureFieldHasFocus() }.value
+        let currentApp = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        if let skip = RewriteDecision.skip(pressedApp: target.bundleID, currentApp: currentApp,
+                                           secureFieldFocused: secure, language: cleaned.language) {
+            Log.engine.info("Not rewritten: \(String(describing: skip), privacy: .public)")
+            return cleaned.text
+        }
+        guard currentSession == session else { return cleaned.text }
+        overlay.showRewriting(style: target.style, text: settings.livePreview ? cleaned.text : "")
+
+        let rewriter = rewriting.rewriter
+        let task = Task {
+            await RewriteFlow.run(
+                cleaned.text, language: cleaned.language, style: target.style, swissSpelling: cleaned.swiss,
+                isKnownWord: ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
+            ) { prompt in try await rewriter.rewrite(prompt) }
+        }
+        cancelRewrite = { task.cancel() }
+        let outcome = await task.value
+        // A screen lock started a new session meanwhile; a dictation after it may have its own handle now.
+        if currentSession == session { cancelRewrite = nil }
+        if case .original(.failed) = outcome { rewriting.model.checkFile() }
+        let milliseconds = Date().timeIntervalSince(started) * 1000
+        // The rule was for the app at the key press: switched away meanwhile, the dictation goes as it was.
+        if case .rewritten = outcome, NSWorkspace.shared.frontmostApplication?.bundleIdentifier != target.bundleID {
+            Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherApp), privacy: .public) while rewriting")
+            return cleaned.text
+        }
+        switch outcome {
+        case .rewritten(let text):
+            Log.engine.info(
+                "Rewritten (\(target.style.rawValue, privacy: .public)) in \(milliseconds, format: .fixed(precision: 0)) ms, \(cleaned.text.count) → \(text.count) characters")
+        case .original(let reason):
+            Log.engine.info(
+                "Not rewritten after \(milliseconds, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
+        }
+        return outcome.text(original: cleaned.text)
     }
 
     // MARK: - Screen words (#37)
@@ -342,27 +424,36 @@ final class DictationController: ObservableObject {
         SpeechLanguages.commonScript(of: settings.spokenLanguages)
     }
 
+    /// A cleaned transcript with the language it was taken to be in and whether Swiss spelling ran.
+    struct Cleaned {
+        let text: String
+        let language: String?
+        let swiss: Bool
+    }
+
     /// Cleans up a transcript for the language it was spoken in. A single word counts as the language
     /// you use most; `learnLanguage` adds this dictation to that count when the text itself was clear.
-    private func clean(_ raw: String, learnLanguage: Bool) -> String {
+    private func clean(_ raw: String, learnLanguage: Bool) -> Cleaned {
         let languages = settings.spokenLanguages
         let guess = LanguageGuess.detect(raw, among: languages, usage: languageUsage.usage)
         if learnLanguage, guess.fromText, let language = guess.language {
             languageUsage.record(language)
         }
         let swiss = guess.language == "de" && languages.contains(SpeechLanguages.swissGerman)
-        return TextPostProcessor.process(
+        let text = TextPostProcessor.process(
             raw, dictionary: dictionaryStore.dictionary, removeDisfluencies: settings.removeDisfluencies,
             swissSpelling: swiss)
+        return Cleaned(text: text, language: guess.language, swiss: swiss)
     }
 
-    private func deliver(_ text: String, speakingSeconds: Double) {
+    /// Pastes `text`; the statistics count the words you `dictated`, the history keeps what was pasted.
+    private func deliver(_ text: String, dictated: String, speakingSeconds: Double) {
         guard !text.isEmpty else {
             overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
             return
         }
         lastTranscript = text
-        stats.record(text: text, speakingSeconds: speakingSeconds)
+        stats.record(text: dictated, speakingSeconds: speakingSeconds)
         history.add(text, appName: Self.frontmostAppName())
         switch inserter.insert(text, smartSpacing: settings.smartSpacing, capitalize: settings.capitalizeSentenceStart,
                                 restoreClipboard: settings.restoreClipboard) {
@@ -462,7 +553,7 @@ final class DictationController: ObservableObject {
             guard let raw = try? await engine.transcribe(samples, boost: false, script: spokenScript),
                   currentSession == session, isRecording
             else { return }
-            overlay.setPreview(clean(raw, learnLanguage: false))
+            overlay.setPreview(clean(raw, learnLanguage: false).text)
         }
     }
 }

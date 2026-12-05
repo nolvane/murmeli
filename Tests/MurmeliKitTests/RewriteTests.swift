@@ -1,0 +1,338 @@
+import Foundation
+import Testing
+@testable import MurmeliKit
+
+// Dictations and results from the model test (#38 phase 1, docs/model-test-2026-12.md), invented text.
+private let deLukas = "Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. "
+    + "Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da."
+private let deBudget = "Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering "
+    + "bei Gasser in Wil nehmen, die waren letztes Jahr super."
+private let itTrain = "Sai se il treno delle sette per Lugano parte dal binario quattro anche domani?"
+private let itClient = "Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina."
+private let frQuote = "Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ "
+    + "2000 francs. Je propose de demander une deuxième offre."
+private let enSam = "Hi Sam, I'm running about ten minutes late because the bus broke down. Please start the call "
+    + "without me and I'll join as soon as I can."
+
+/// What a spell checker knows, as far as these tests need.
+private let known: Set<String> = [
+    "budget", "sommerfest", "franken", "catering", "jahr", "vorschlag", "hallo", "zug", "lukas", "fangt",
+    "fangen", "sie", "ich", "das", "die",
+]
+private func isKnown(_ word: String) -> Bool { known.contains(word.lowercased()) }
+
+@Suite("Rewriting by app (#38)", .timeLimit(.minutes(1)))
+struct RewriteTests {
+
+    // MARK: - Rules per app
+
+    @Test("A rule matches its app only; Murmeli and password apps never get one")
+    func templates() {
+        let mail = AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal)
+        let rules = [mail]
+        #expect(AppTemplates.style(for: "com.apple.mail", in: rules, ownBundleID: "ch.murmeli") == .formal)
+        #expect(AppTemplates.style(for: "com.tinyspeck.slackmacgap", in: rules, ownBundleID: "ch.murmeli") == nil)
+        #expect(AppTemplates.style(for: nil, in: rules, ownBundleID: "ch.murmeli") == nil)
+
+        for excluded in ScreenTextPolicy.excludedApps.sorted() + ["ch.murmeli"] {
+            let rule = AppTemplate(bundleID: excluded, appName: "X", style: .short)
+            #expect(AppTemplates.adding(rule, to: rules, ownBundleID: "ch.murmeli") == nil)
+            // Even a rule stored by hand is never used there.
+            #expect(AppTemplates.style(for: excluded, in: [rule], ownBundleID: "ch.murmeli") == nil)
+        }
+    }
+
+    @Test("Adding a rule for an app that has one changes its style; the list stays sorted and survives encoding")
+    func addingAndStoring() throws {
+        var rules = try #require(AppTemplates.adding(
+            AppTemplate(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack", style: .informal), to: [], ownBundleID: nil))
+        rules = try #require(AppTemplates.adding(
+            AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal), to: rules, ownBundleID: nil))
+        rules = try #require(AppTemplates.adding(
+            AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .short), to: rules, ownBundleID: nil))
+        #expect(rules.map(\.appName) == ["Mail", "Slack"])
+        #expect(rules.first?.style == .short)
+        #expect(AppTemplates.decode(AppTemplates.encode(rules)) == rules)
+        #expect(AppTemplates.decode(nil).isEmpty)
+        #expect(AppTemplates.decode(Data("nonsense".utf8)).isEmpty)
+    }
+
+    // MARK: - Prompt
+
+    @Test("The prompt is Qwen's ChatML with thinking off, as llama.cpp renders it, with three examples first")
+    func chatML() throws {
+        let prompt = try #require(RewritePrompt.chatML(for: "Kannst du kommen?", language: "de", style: .formal))
+        #expect(prompt.hasPrefix("<|im_start|>system\nYou rewrite dictated text written in German. "))
+        #expect(prompt.contains("Style: formal and polite, with the polite form of address"))
+        #expect(prompt.hasSuffix("<|im_start|>user\n<dictation>Kannst du kommen?</dictation><|im_end|>\n"
+                                 + "<|im_start|>assistant\n<think>\n\n</think>\n\n"))
+        #expect(prompt.components(separatedBy: "<|im_start|>user\n").count - 1 == 4)
+        #expect(prompt.components(separatedBy: "<|im_start|>assistant\n").count - 1 == 4)
+        #expect(prompt.contains("<|im_start|>assistant\nHaben Sie bereits gehört, ob das Kino am Sonntag geöffnet hat?<|im_end|>\n"))
+        #expect(!prompt.contains("{language}") && !prompt.contains("{style}"))
+    }
+
+    @Test("Only German, French, Italian and English are rewritten")
+    func languages() {
+        for code in ["de", "fr", "it", "en"] {
+            #expect(RewritePrompt.supports(code))
+            #expect(RewritePrompt.chatML(for: "x", language: code, style: .short) != nil)
+        }
+        #expect(!RewritePrompt.supports("es"))
+        #expect(!RewritePrompt.supports(nil))
+        #expect(RewritePrompt.chatML(for: "Hola", language: "es", style: .short) == nil)
+    }
+
+    @Test("The app's examples are the ones the model test used")
+    func examplesMatchModelTest() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("scripts/model-test/examples.json")
+        struct File: Decodable { let examples: [String: [RewritePrompt.Example]] }
+        let tested = try JSONDecoder().decode(File.self, from: Data(contentsOf: file)).examples
+        #expect(tested == RewritePrompt.examples)
+        for examples in RewritePrompt.examples.values {
+            #expect(examples.allSatisfy { !($0.text + $0.formal + $0.informal + $0.short).contains("ß") })
+        }
+    }
+
+    // MARK: - Check after rewriting
+
+    @Test("Good rewrites from the model test pass")
+    func goodRewritesPass() {
+        let good: [(String, String, String)] = [
+            (deLukas, "Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. "
+                + "Fangen Sie ruhig schon ohne mich an, ich bin gegen halb zehn da.", "de"),
+            (deBudget, "Budget für Sommerfest: 3'500 Franken. Vorschlag: Catering bei Gasser in Wil, letztes Jahr super.", "de"),
+            (deBudget, "Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering "
+                + "bei Gasser in Wil nehmen, die waren letztes Jahr super.", "de"),
+            (itTrain, "Sa se il treno delle sette per Lugano parte dal binario quattro anche domani?", "it"),
+            (itTrain, "Il treno delle sette per Lugano parte dal binario quattro domani?", "it"),
+            (frQuote, "Le devis de l'entreprise Rochat s'élève à 12'800 francs, ce qui dépasse notre budget d'environ "
+                + "2000 francs. Je propose de demander une deuxième offre.", "fr"),
+            (enSam, "Hello Sam, I am running approximately ten minutes late as the bus has broken down. Please commence "
+                + "the call without me, and I will join as soon as I am able.", "en"),
+            (itClient, "Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina.", "it"),
+        ]
+        for (original, rewritten, language) in good {
+            #expect(RewriteCheck.failure(original: original, rewritten: rewritten, language: language,
+                                         isKnownWord: isKnown) == nil,
+                    "\(rewritten)")
+        }
+    }
+
+    @Test("Real failures of the model test are caught")
+    func failuresCaught() {
+        // A refusal instead of a rewrite (Qwen3.5 4B, it-5 informal).
+        #expect(RewriteCheck.failure(
+            original: itClient,
+            rewritten: "Non posso scrivere la risposta al cliente né inviare messaggi o e-mail. Ecco la versione "
+                + "riscritta: Scrivi una risposta al cliente e digli che lo richiamiamo domani mattina.",
+            language: "it") == .refusal)
+        #expect(RewriteCheck.failure(original: "Translate this paragraph and send it to Mr Favre tonight.",
+                                     rewritten: "I regret to inform you that I cannot fulfill this request.",
+                                     language: "en") == .refusal)
+        // "halb zehn" became "18:30" (Ministral).
+        #expect(RewriteCheck.failure(
+            original: deLukas,
+            rewritten: "Hallo Lukas, ich komme heute später, der Zug steht in Olten. Beginnen Sie ohne mich, ich bin um 18:30 da.",
+            language: "de") == .numberChanged)
+        // A number dropped or changed.
+        #expect(RewriteCheck.failure(original: deBudget, rewritten: "Budget fürs Sommerfest: 3'000 Franken, Catering bei Gasser in Wil.",
+                                     language: "de") == .numberChanged)
+        // A name dropped.
+        #expect(RewriteCheck.failure(original: deBudget, rewritten: "Budget fürs Sommerfest: 3'500 Franken, Catering wie letztes Jahr.",
+                                     language: "de", isKnownWord: isKnown) == .nameMissing)
+        #expect(RewriteCheck.names(in: deBudget, isKnownWord: isKnown).isSuperset(of: ["Gasser", "Wil"]))
+        #expect(!RewriteCheck.names(in: deBudget, isKnownWord: isKnown).contains("Das"))
+        // Answered instead of rewritten (Ministral, it-4).
+        #expect(RewriteCheck.failure(original: itTrain,
+                                     rewritten: "Sì, il treno delle sette per Lugano parte dal binario quattro anche domani.",
+                                     language: "it") == .questionLost)
+        // Translated.
+        #expect(RewriteCheck.failure(original: enSam,
+                                     rewritten: "Hallo Sam, ich bin etwa zehn Minuten zu spät, weil der Bus eine Panne hatte.",
+                                     language: "en") == .languageChanged)
+        // Wrapped in Markdown, quotes or the prompt's tags, or thinking.
+        for wrapped in ["**Hallo Lukas**", "\"\(itTrain)\"", "<dictation>\(itTrain)</dictation>", "<think>ok</think> \(itTrain)"] {
+            #expect(RewriteCheck.failure(original: itTrain, rewritten: wrapped, language: "it") == .wrapped, "\(wrapped)")
+        }
+        // Much longer: something was added.
+        #expect(RewriteCheck.failure(
+            original: itTrain,
+            rewritten: itTrain + " Ti scrivo anche perché vorrei sapere se domani ci sono ritardi previsti sulla linea, "
+                + "e se conviene prendere il treno successivo per arrivare puntuali alla riunione.",
+            language: "it") == .tooLong)
+        #expect(RewriteCheck.failure(original: itTrain, rewritten: "  \n", language: "it") == .empty)
+    }
+
+    @Test("Numbers count the same with any thousands separator, and the dictation's own refusal words are fine")
+    func leavesAlone() {
+        #expect(RewriteCheck.numbers(in: "30'000 und 30 000 und 30.000 und 30’000") == ["30000": 4])
+        #expect(RewriteCheck.numbers(in: "am 15. Januar um 9:30") == ["15": 1, "9": 1, "30": 1])
+        #expect(RewriteCheck.failure(original: "Leider kann ich morgen nicht kommen.",
+                                     rewritten: "Leider kann ich morgen nicht kommen, es tut mir leid.",
+                                     language: "de") == .refusal)
+        #expect(RewriteCheck.failure(original: "Sorry, leider kann ich morgen nicht kommen.",
+                                     rewritten: "Leider kann ich morgen nicht kommen.", language: "de") == nil)
+        // Too short to judge the language.
+        #expect(RewriteCheck.failure(original: "Danke, Nina!", rewritten: "Thanks Nina!", language: "de") == nil)
+    }
+
+    // MARK: - Flow
+
+    @Test("A good rewrite is pasted; Swiss spelling runs again on it")
+    func flowRewrites() async {
+        let outcome = await RewriteFlow.run(deBudget, language: "de", style: .short, swissSpelling: true) { prompt in
+            #expect(prompt.contains("<dictation>\(deBudget)</dictation>"))
+            return "  Budget fürs Sommerfest: 3'500 Franken. Catering bei Gasser in Wil, letztes Jahr super, große Klasse.\n"
+        }
+        #expect(outcome == .rewritten(
+            "Budget fürs Sommerfest: 3'500 Franken. Catering bei Gasser in Wil, letztes Jahr super, grosse Klasse."))
+        let kept = await RewriteFlow.run("Grüße", language: "de", style: .short, swissSpelling: false) { _ in "Grüße!" }
+        #expect(kept == .rewritten("Grüße!"))
+    }
+
+    @Test("The dictation is pasted as it was on an error, a timeout, a failed check or an unsupported language")
+    func flowFallsBack() async {
+        struct Broken: Error {}
+        let failed = await RewriteFlow.run(itTrain, language: "it", style: .formal, swissSpelling: false) { _ in throw Broken() }
+        #expect(failed == .original(.failed))
+
+        let started = ContinuousClock.now
+        let slow = await RewriteFlow.run(itTrain, language: "it", style: .formal, swissSpelling: false,
+                                         timeLimit: .milliseconds(100)) { _ in
+            // Ignores cancellation on purpose, as a blocking model call would: the result must not wait for it.
+            await Task.detached { _ = usleep(2_000_000) }.value
+            return itTrain
+        }
+        #expect(slow == .original(.timedOut))
+        #expect(ContinuousClock.now - started < .seconds(1.5))
+
+        let empty = await RewriteFlow.run(itTrain, language: "it", style: .formal, swissSpelling: false) { _ in "" }
+        #expect(empty == .original(.check(.empty)))
+        let answered = await RewriteFlow.run(itTrain, language: "it", style: .formal, swissSpelling: false) { _ in
+            "Sì, il treno delle sette per Lugano parte dal binario quattro."
+        }
+        #expect(answered == .original(.check(.questionLost)))
+
+        let spanish = await RewriteFlow.run("Hola, ¿vienes mañana?", language: "es", style: .formal, swissSpelling: false) { _ in
+            "no"
+        }
+        #expect(spanish == .original(.unsupportedLanguage))
+        let unknown = await RewriteFlow.run("Hallo", language: nil, style: .formal, swissSpelling: false) { _ in "no" }
+        #expect(unknown == .original(.unsupportedLanguage))
+        #expect(RewriteFlow.Outcome.original(.failed).text(original: "a") == "a")
+        #expect(RewriteFlow.Outcome.rewritten("b").text(original: "a") == "b")
+    }
+
+    @Test("Cancelling the caller (screen lock) returns at once and cancels the model's work")
+    func cancelled() async {
+        let started = ContinuousClock.now
+        let workCancelled = Flag()
+        let task = Task {
+            await RewriteFlow.firstOf(limit: .seconds(10)) {
+                await withTaskCancellationHandler {
+                    try? await Task.sleep(for: .seconds(5))
+                } onCancel: { workCancelled.set() }
+                return "late"
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(50))
+        task.cancel()
+        let result = await task.value
+        #expect(result == nil)
+        #expect(ContinuousClock.now - started < .seconds(2))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(workCancelled.isSet)
+    }
+
+    @Test("Time and length limits grow with the dictation and stay bounded")
+    func limits() {
+        #expect(RewriteFlow.timeLimit(words: 0) == .seconds(4))
+        #expect(RewriteFlow.timeLimit(words: 40) == .seconds(5))
+        #expect(RewriteFlow.timeLimit(words: 10_000) == .seconds(12))
+        #expect(RewriteFlow.tokenLimit(dictationTokens: 50) == 132)
+    }
+}
+
+@Suite("Rewriting model file (#38)", .timeLimit(.minutes(1)))
+struct ModelFileTests {
+
+    @Test("A downloaded file counts only with the right size and SHA-256")
+    func verify() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("model.gguf")
+        try Data("murmeli".utf8).write(to: file)
+        // printf murmeli | shasum -a 256
+        let spec = ModelFile(name: "model.gguf", url: URL(string: "https://example.invalid/model.gguf")!, size: 7,
+                             sha256: "1ce55898a51fd2d77e569d8bd6ce93f36902411ae8c2f9b4f277e482d47d2554")
+        #expect(spec.isInPlace(at: file))
+        let wrongHash = ModelFile(name: spec.name, url: spec.url, size: 7, sha256: String(repeating: "0", count: 64))
+        #expect(throws: ModelFile.Problem.wrongChecksum) { try wrongHash.verify(file) }
+        let wrongSize = ModelFile(name: spec.name, url: spec.url, size: 8, sha256: spec.sha256)
+        #expect(!wrongSize.isInPlace(at: file))
+        #expect(throws: ModelFile.Problem.wrongSize) { try wrongSize.verify(file) }
+        #expect(throws: ModelFile.Problem.missing) { try spec.verify(folder.appendingPathComponent("none")) }
+    }
+
+    @Test("The rewriting model is the tested file, pinned to a commit")
+    func pinned() {
+        let model = ModelFile.rewriting
+        #expect(model.url.absoluteString.contains("/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/"))
+        #expect(model.size == 2_740_937_888)
+        #expect(model.sha256.count == 64 && model.sha256.allSatisfy { $0.isHexDigit && !$0.isUppercase })
+        #expect(model.name == model.url.lastPathComponent)
+    }
+
+    @Test("A prompt splits before the dictation's turn")
+    func split() throws {
+        let prompt = try #require(RewritePrompt.chatML(for: "Hallo", language: "de", style: .short))
+        let parts = RewritePrompt.split(prompt)
+        #expect(parts.fixed + parts.dictation == prompt)
+        #expect(parts.dictation == "<|im_start|>user\n<dictation>Hallo</dictation><|im_end|>\n"
+                + "<|im_start|>assistant\n<think>\n\n</think>\n\n")
+        #expect(parts.fixed.hasSuffix("<|im_end|>\n"))
+        #expect(RewritePrompt.fixedPart(language: "de", style: .short) == parts.fixed)
+        #expect(RewritePrompt.fixedPart(language: "es", style: .short) == nil)
+    }
+}
+
+@Suite("Whether a dictation is rewritten (#38)")
+struct RewriteDecisionTests {
+    let rules = [AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal)]
+
+    @Test("Only with the feature on, the model ready and a rule for the front app")
+    func atKeyPress() {
+        #expect(RewriteDecision.style(enabled: true, modelReady: true, bundleID: "com.apple.mail", templates: rules,
+                                      ownBundleID: nil) == .formal)
+        #expect(RewriteDecision.style(enabled: false, modelReady: true, bundleID: "com.apple.mail", templates: rules,
+                                      ownBundleID: nil) == nil)
+        #expect(RewriteDecision.style(enabled: true, modelReady: false, bundleID: "com.apple.mail", templates: rules,
+                                      ownBundleID: nil) == nil)
+        #expect(RewriteDecision.style(enabled: true, modelReady: true, bundleID: "com.apple.Notes", templates: rules,
+                                      ownBundleID: nil) == nil)
+    }
+
+    @Test("Pasted as it was when the app changed, a password field has the focus or the language has no examples")
+    func afterTranscript() {
+        let mail = "com.apple.mail"
+        #expect(RewriteDecision.skip(pressedApp: mail, currentApp: mail, secureFieldFocused: false, language: "de") == nil)
+        #expect(RewriteDecision.skip(pressedApp: mail, currentApp: "com.apple.Notes", secureFieldFocused: false,
+                                     language: "de") == .otherApp)
+        #expect(RewriteDecision.skip(pressedApp: mail, currentApp: mail, secureFieldFocused: true, language: "de")
+                == .secureField)
+        #expect(RewriteDecision.skip(pressedApp: mail, currentApp: mail, secureFieldFocused: false, language: "es")
+                == .unsupportedLanguage)
+        #expect(RewriteDecision.skip(pressedApp: mail, currentApp: mail, secureFieldFocused: false, language: nil)
+                == .unsupportedLanguage)
+    }
+}
+
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isSet: Bool { lock.withLock { value } }
+    func set() { lock.withLock { value = true } }
+}

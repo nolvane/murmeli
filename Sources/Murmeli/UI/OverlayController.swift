@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import MurmeliKit
 
 /// A borderless panel that floats above everything, never takes focus and lets clicks through,
 /// so the text still lands in the app you were typing in.
@@ -28,6 +29,13 @@ final class OverlayController {
 
     func showTranscribing() {
         show(.transcribing)
+    }
+
+    /// The text is being rewritten (#38): the style's name in the pill, and the cleaned text above it when
+    /// live preview is on (empty otherwise).
+    func showRewriting(style: RewriteStyle, text: String) {
+        model.previewText = text
+        show(.rewriting(style.title))
     }
 
     func showDone(hideAfter delay: TimeInterval = 0.9) {

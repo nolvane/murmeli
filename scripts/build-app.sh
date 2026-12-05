@@ -84,6 +84,11 @@ SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 ditto "$BIN_DIR/Sparkle.framework" "$SPARKLE"
 rm -rf "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/XPCServices"
 
+# llama.cpp for rewriting by app (#38, D-30): the Apple Silicon slice only, without its headers.
+LLAMA="$APP/Contents/Frameworks/llama.framework"
+ditto --arch arm64 "$BIN_DIR/llama.framework" "$LLAMA"
+rm -rf "$LLAMA/Headers" "$LLAMA/Modules" "$LLAMA/Versions/A/Headers" "$LLAMA/Versions/A/Modules"
+
 if [ "$TEST_HOOKS" = 1 ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.nolvane.murmeli.test" "$APP/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleName Murmeli Test" "$APP/Contents/Info.plist"
@@ -124,6 +129,7 @@ sign() { codesign --force --options runtime "$timestamp" --sign "$identity" "$@"
 sign "$SPARKLE/Versions/B/Autoupdate"
 sign "$SPARKLE/Versions/B/Updater.app"
 sign "$SPARKLE"
+sign "$LLAMA"
 sign --entitlements "$entitlements" "$APP"
 
 codesign --verify --deep --strict "$APP"

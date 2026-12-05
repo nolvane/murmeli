@@ -15,6 +15,11 @@ if arguments.first == "render-previews" {
         exit(await CommandLineTool.run(arguments))
     }
     RunLoop.main.run()
+} else if arguments.first == "rewrite" {
+    Task { @MainActor in
+        exit(await RewriteTool.run(arguments))
+    }
+    RunLoop.main.run()
 } else {
     MainActor.assumeIsolated {
         let app = NSApplication.shared
