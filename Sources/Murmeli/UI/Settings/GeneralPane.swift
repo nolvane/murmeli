@@ -15,7 +15,12 @@ struct GeneralPane: View {
             permissionsSection
 
             Section {
-                Toggle("Remove filler words and self-corrections", isOn: $settings.removeDisfluencies)
+                Toggle(isOn: $settings.removeDisfluencies) {
+                    HStack(spacing: 6) {
+                        Text("Remove filler words and self-corrections")
+                        HelpButton(topic: .fillers)
+                    }
+                }
                 Toggle("Show live text while speaking", isOn: $settings.livePreview)
                 Toggle("Add a space when continuing a sentence", isOn: $settings.smartSpacing)
                 Toggle("Capitalize the start of a sentence", isOn: $settings.capitalizeSentenceStart)

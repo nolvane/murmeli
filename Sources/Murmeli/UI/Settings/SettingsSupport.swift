@@ -1,3 +1,4 @@
+import MurmeliKit
 import SwiftUI
 
 /// A settings pane: a grouped form as tall as its content, so the window fits each pane.
@@ -37,12 +38,15 @@ struct DetailLabel: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     var beta = false
+    /// An info button after the title (#66).
+    var help: HelpTopic?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Text(title)
                 if beta { BetaTag() }
+                if let help { HelpButton(topic: help) }
             }
             Text(detail).font(.callout).foregroundStyle(.secondary)
         }
@@ -58,5 +62,70 @@ struct BetaTag: View {
             .padding(.horizontal, 5)
             .padding(.vertical, 1)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// An info button next to a setting with a lot behind it: a click shows a few sentences on what it does
+/// and a link to its section of the guide on GitHub (#66, D-35).
+struct HelpButton: View {
+    let topic: HelpTopic
+    /// Shown open, for the previews.
+    var previewShown = false
+    @State private var shown = false
+
+    var body: some View {
+        Button { shown.toggle() } label: {
+            Image(systemName: "info.circle")
+                .foregroundStyle(.secondary)
+        }
+        .buttonStyle(.borderless)
+        .help(Text(Self.label(of: topic)))
+        .accessibilityLabel(Text(Self.label(of: topic)))
+        .popover(isPresented: $shown, arrowEdge: .bottom) { HelpPopover(topic: topic) }
+        .uiProbe("help.button", item: topic.rawValue)
+        .uiProbeFrame("help.button", item: topic.rawValue)
+        .onAppear { if previewShown { shown = true } }
+    }
+
+    static func label(of topic: HelpTopic) -> LocalizedStringKey {
+        switch topic {
+        case .wordsAndNames: return "About words and names"
+        case .wordsOnScreen: return "About words on screen"
+        case .rewriting: return "About rewriting"
+        case .languages: return "About your languages"
+        case .fillers: return "About filler words and self-corrections"
+        }
+    }
+}
+
+/// What the info button shows: the explanation, then "Learn more" on GitHub.
+struct HelpPopover: View {
+    let topic: HelpTopic
+
+    static let width: CGFloat = 320
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(Self.text(of: topic))
+                .fixedSize(horizontal: false, vertical: true)
+            Link("Learn more", destination: topic.url)
+        }
+        .padding(14)
+        .frame(width: Self.width, alignment: .leading)
+    }
+
+    static func text(of topic: HelpTopic) -> LocalizedStringKey {
+        switch topic {
+        case .wordsAndNames:
+            return "A small extra model listens for these words in your audio and fixes near misses, so \u{201C}Brönemann\u{201D} becomes \u{201C}Brönnimann\u{201D}. A word only replaces one spelled at least 70 percent alike, so a word you said clearly is never swapped. The model (about 100 MB) is downloaded the first time you add a word."
+        case .wordsOnScreen:
+            return "While you speak, Murmeli reads the window you dictate into and picks up to 100 words that look like names or terms: a capital inside, all capitals, letters with digits, a name macOS recognizes, or a capitalized word the spell checker doesn't know. They only correct a word the spell checker doesn't know either. Password fields and password apps are never read, and nothing it reads is saved, logged or sent."
+        case .rewriting:
+            return "In the apps you list, your dictation is rewritten formal, informal or short before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number or a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it."
+        case .languages:
+            return "The speech model hears every language by itself. Your languages keep it to their alphabet and tell the clean-up which language a dictation is in. A dictation under three seconds is played to the model after a short sentence in your main language, which helps with single words like \u{201C}Nein\u{201D}. Which language you use most is learned from counts only."
+        case .fillers:
+            return "Removes sounds like \u{201C}ähm\u{201D}, \u{201C}uh\u{201D} and \u{201C}hm\u{201D}. When you correct yourself with a word like \u{201C}no\u{201D}, \u{201C}sorry\u{201D} or \u{201C}I mean\u{201D} and then repeat or replace a word, only the correction is written. A sentence that could be read either way is left as you said it."
+        }
     }
 }

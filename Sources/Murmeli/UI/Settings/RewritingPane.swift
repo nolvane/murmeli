@@ -19,7 +19,7 @@ struct RewritingPane: View {
                 Toggle(isOn: enabled) {
                     DetailLabel(title: "Rewrite by app",
                                 detail: "Rewrites dictations in the apps below before pasting.",
-                                beta: true)
+                                beta: true, help: .rewriting)
                 }
                 LabeledContent("Language model") { modelStatus }
                 Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below and freed after 10 minutes without a rewrite.",

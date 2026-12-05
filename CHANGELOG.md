@@ -17,6 +17,8 @@ All notable changes to Murmeli are listed here. The format follows
   version it is estimated from your average speed.
 - Settings → Statistics starts with which day with Murmeli it is and since when, your days in a row
   and your longest run. "Reset statistics…" first lists everything it sets back to zero (#67).
+- Info buttons in Settings explain what Words and names, Use words on screen, Rewrite by app, Languages
+  you speak and Remove filler words do, with a link to the guide (#66).
 
 ## [1.1.0] - 2026-12-02
 

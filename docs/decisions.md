@@ -542,3 +542,16 @@ the earliest day with words when that is earlier (statistics saved before `since
 appears from that day on. These replace the old "Since <date>" line under the figures, which repeated the
 same date. A reset clears them with everything else, and its confirmation lists what it clears; the typing
 speed stays.
+
+## D-35: Info buttons explain the settings with the most behind them (#66)
+Five settings get an info button (ⓘ) whose popover says in a few sentences what happens, with "Learn
+more" opening their section of the README on GitHub: Words and names, Use words on screen, Rewrite by app,
+Languages you speak and Remove filler words and self-corrections. The owner asked for an explanation on
+every setting with a lot of function; these five do work you can't see (extra models, reading the screen,
+a language model, rules that delete words). Keep dictations and the update check already say everything
+in the footnote under them, so a button there would repeat it. The texts are written from the README,
+D-27 and D-30, translated with the app's strings, and shown from the app (no network); only "Learn more"
+opens the browser, as "How Murmeli works" does. `HelpTopic` (MurmeliKit) holds each topic's README anchor,
+and a test checks every anchor has a heading. `demo check` checks that each pane shows its buttons and that
+a click opens the explanation and a second one closes it, in five languages; `render-previews` renders each
+explanation, since popovers don't render off screen.

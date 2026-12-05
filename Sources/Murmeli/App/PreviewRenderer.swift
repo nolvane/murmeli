@@ -180,6 +180,12 @@ enum PreviewRenderer {
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
+        // What each info button shows (#66): popovers don't render off screen, so their content alone.
+        for topic in HelpTopic.allCases {
+            let view = HelpPopover(topic: topic).background(Color(nsColor: .windowBackgroundColor))
+            render(view, size: NSHostingView(rootView: view).fittingSize,
+                   to: folder.appendingPathComponent("help-\(topic.rawValue).png"))
+        }
         let editor = DictionaryEditor(target: .rule(DictionaryReplacement(pattern: "neuer Absatz", replacement: "\n\n")),
                                       save: { _, _ in nil })
             .background(Color(nsColor: .windowBackgroundColor))
