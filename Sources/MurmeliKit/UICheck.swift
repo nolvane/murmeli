@@ -27,6 +27,55 @@ public enum UICheck {
         return failures
     }
 
+    /// The window's height at one moment of a switch, in seconds since the measurement started.
+    public struct HeightSample: Equatable, Sendable {
+        public let time: Double
+        public let height: Double
+        public init(time: Double, height: Double) {
+            self.time = time
+            self.height = height
+        }
+    }
+
+    /// How the window moved during one switch.
+    public struct Movement: Equatable, Sendable {
+        public let heightBefore: Double
+        public let heightAfter: Double
+        public let resizes: Int
+        public let reversals: Int
+        /// From the switch's start to the last change.
+        public let settledMs: Double
+    }
+
+    /// The movement of one switch, from the moment it really started (#54): samples before `start` belong
+    /// to the switch before, which a second click takes over from where it is (D-12). One movement may skip
+    /// a sample or two (frames and samples do not line up), so the height has to rest for longer than
+    /// `restLimit` before the next change counts as a resize of its own. Nil without a sample before and in it.
+    public static func movement(of samples: [HeightSample], from start: Double, until end: Double,
+                                restLimit: Double) -> Movement? {
+        let window = samples.filter { $0.time >= start && $0.time < end }
+        guard let before = samples.last(where: { $0.time < start }), let last = window.last else { return nil }
+        var runs = 0, reversals = 0, lastChange = -1.0, previous = before.height, direction = 0.0
+        for sample in window {
+            let delta = sample.height - previous
+            if abs(delta) > 0.01 {
+                if lastChange < 0 || sample.time - lastChange > restLimit { runs += 1 }
+                if direction != 0, (delta > 0) != (direction > 0) { reversals += 1 }
+                direction = delta
+                lastChange = sample.time
+            }
+            previous = sample.height
+        }
+        if lastChange < 0 { lastChange = start }
+        return Movement(heightBefore: before.height, heightAfter: last.height, resizes: runs, reversals: reversals,
+                        settledMs: (lastChange - start) * 1000)
+    }
+
+    /// A switch's heights for a failure line: milliseconds since its start and points, nothing else.
+    public static func heightPath(_ samples: [HeightSample], from start: Double) -> String {
+        samples.map { String(format: "%.0f ms %.0f", ($0.time - start) * 1000, $0.height) }.joined(separator: ", ")
+    }
+
     /// One switch between settings panes: at most one resize, never moving back, the top edge fixed, and
     /// settled within `limitMs`.
     public static func switchFailures(resizes: Int, reversals: Int, topMoved: Double, settledMs: Double,

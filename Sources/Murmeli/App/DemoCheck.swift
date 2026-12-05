@@ -91,9 +91,12 @@ enum DemoCheck {
             fail("settings", "switching", "measured \(results.count) of \(DemoMode.switchSteps.count) switches")
         }
         for result in results {
-            UICheck.switchFailures(resizes: result.resizes, reversals: result.reversals, topMoved: result.topMoved,
-                                   settledMs: result.settledMs, limitMs: switchLimitMs)
-                .forEach { fail("settings", "switch to \(result.pane.rawValue)", $0) }
+            let failures = UICheck.switchFailures(resizes: result.resizes, reversals: result.reversals,
+                                                  topMoved: result.topMoved, settledMs: result.settledMs,
+                                                  limitMs: switchLimitMs)
+            failures.forEach { fail("settings", "switch to \(result.label)", $0) }
+            // The heights show whether the window went back and forth or one sample was off (#54).
+            if !failures.isEmpty { print("     height path of the switch to \(result.label): \(result.path)") }
         }
         controller.window?.close()
     }

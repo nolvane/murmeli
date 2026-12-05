@@ -156,6 +156,10 @@ enum DemoMode {
     /// One switch between settings panes, as measured by `measureSwitching`.
     struct SwitchResult {
         let pane: SettingsWindowController.Pane
+        /// Names the switch in a failure line; the second click says so.
+        let label: String
+        /// Milliseconds since the switch started and heights, printed when it fails (#54).
+        let path: String
         let heightBefore: Double
         let heightAfter: Double
         let resizes: Int
@@ -166,9 +170,9 @@ enum DemoMode {
     }
 
     /// The switches `measureSwitching` makes: once with a second click right after the first.
-    static let switchSteps: [(at: Double, pane: SettingsWindowController.Pane)] = [
-        (0.8, .dictation), (1.6, .languages), (2.4, .about), (3.2, .general),
-        (4.0, .history), (4.08, .languages), (5.0, .dictionary), (5.8, .general),
+    static let switchSteps: [(at: Double, pane: SettingsWindowController.Pane, secondClick: Bool)] = [
+        (0.8, .dictation, false), (1.6, .languages, false), (2.4, .about, false), (3.2, .general, false),
+        (4.0, .history, false), (4.08, .languages, true), (5.0, .dictionary, false), (5.8, .general, false),
     ]
 
     /// How far the visible scroll views sit below the top of the window's content, in points.
@@ -198,7 +202,7 @@ enum DemoMode {
             for result in results {
                 let gapText = result.gaps.isEmpty ? "no scroll view"
                     : String(format: "%.0f...%.0f", result.gaps.min()!, result.gaps.max()!)
-                print(result.pane.rawValue.padding(toLength: 11, withPad: " ", startingAt: 0) + String(
+                print(result.label.padding(toLength: 11, withPad: " ", startingAt: 0) + String(
                     format: "height %4.0f -> %4.0f, %d resize(s), %d reversal(s), settled after %3.0f ms, top moved %.0f, content gap %@",
                     result.heightBefore, result.heightAfter, result.resizes, result.reversals, result.settledMs,
                     result.topMoved, gapText as NSString))
@@ -218,8 +222,12 @@ enum DemoMode {
         final class Sample { let time: Double; let height: Double; let top: Double; let gaps: [Double]
             init(_ time: Double, _ height: Double, _ top: Double, _ gaps: [Double]) {
                 self.time = time; self.height = height; self.top = top; self.gaps = gaps } }
-        // Only touched on the main thread, by the sampling timer and the report.
-        final class Recorder: @unchecked Sendable { var samples: [Sample] = [] }
+        // Only touched on the main thread, by the sampling timer, the switches and the report.
+        final class Recorder: @unchecked Sendable {
+            var samples: [Sample] = []
+            /// When each switch really ran: a run loop timer can fire late on a busy main thread (#54).
+            var started: [Int: Double] = [:]
+        }
         let recorder = Recorder()
         let start = CACurrentMediaTime()
 
@@ -232,8 +240,11 @@ enum DemoMode {
         }
         RunLoop.main.add(sampler, forMode: .common)
         keepAlive.append(sampler)
-        for step in steps {
-            onMenuRunLoop(after: step.at) { show(step.pane) }
+        for (index, step) in steps.enumerated() {
+            onMenuRunLoop(after: step.at) {
+                recorder.started[index] = CACurrentMediaTime() - start
+                show(step.pane)
+            }
         }
         onMenuRunLoop(after: 6.8) {
             sampler.invalidate()
@@ -244,30 +255,24 @@ enum DemoMode {
             }
             // A sleeping display gives no frames, so the animation then runs on its fallback timer.
             print(CGDisplayIsAsleep(CGMainDisplayID()) != 0 ? "display asleep: timer-paced" : "display awake: display-paced")
+            let heights = samples.map { UICheck.HeightSample(time: $0.time, height: $0.height) }
             var results: [SwitchResult] = []
             for (index, step) in steps.enumerated() {
-                let end = index + 1 < steps.count ? steps[index + 1].at : 6.8
-                let window = samples.filter { $0.time >= step.at && $0.time < end }
-                guard let before = samples.last(where: { $0.time < step.at }), let last = window.last else { continue }
-                // One movement may skip a sample or two (frames and samples do not line up), so the height
-                // has to rest for longer than `restLimit` before the next change counts as a resize of its own.
-                var runs = 0, reversals = 0, lastChange = -1.0, previous = before.height, direction = 0.0
-                for sample in window {
-                    let delta = sample.height - previous
-                    if abs(delta) > 0.01 {
-                        if lastChange < 0 || sample.time - lastChange > restLimit { runs += 1 }
-                        if direction != 0, (delta > 0) != (direction > 0) { reversals += 1 }
-                        direction = delta
-                        lastChange = sample.time
-                    }
-                    previous = sample.height
-                }
-                if lastChange < 0 { lastChange = step.at }
+                // Each switch from the moment it ran until the next one ran, so the movement of a switch a
+                // second click took over is not counted against the next one.
+                guard let began = recorder.started[index] else { continue }
+                let end = recorder.started[index + 1] ?? 6.8
+                guard let movement = UICheck.movement(of: heights, from: began, until: end, restLimit: restLimit)
+                else { continue }
+                let window = samples.filter { $0.time >= began && $0.time < end }
+                let label = step.secondClick ? "\(step.pane.rawValue) after \(steps[index - 1].pane.rawValue) (second click)"
+                    : step.pane.rawValue
                 results.append(SwitchResult(
-                    pane: step.pane, heightBefore: before.height, heightAfter: last.height, resizes: runs,
-                    reversals: reversals, settledMs: (lastChange - step.at) * 1000,
+                    pane: step.pane, label: label,
+                    path: UICheck.heightPath(heights.filter { $0.time >= began && $0.time < end }, from: began),
+                    heightBefore: movement.heightBefore, heightAfter: movement.heightAfter,
+                    resizes: movement.resizes, reversals: movement.reversals, settledMs: movement.settledMs,
                     topMoved: window.map { abs($0.top - firstTop) }.max() ?? 0, gaps: window.flatMap(\.gaps)))
-
             }
             done(results)
         }
