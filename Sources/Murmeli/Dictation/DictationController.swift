@@ -240,6 +240,10 @@ final class DictationController: ObservableObject {
     func finish() {
         guard isRecording else { return }
         let duration = Date().timeIntervalSince(recordingStarted)
+        let released = CACurrentMediaTime()
+        // The pill changes first: stopping the microphone holds the main thread for a moment (#56). A hold
+        // that brings too little audio replaces it below with its message, or hides it.
+        if duration >= minimumDuration { overlay.showTranscribing() }
         // Released before the microphone started: there is no audio of this dictation yet.
         let samples = recorder.isRecording ? recorder.stop() : []
         stopPreview()
@@ -275,8 +279,8 @@ final class DictationController: ObservableObject {
         }
 
         phase = .transcribing
-        overlay.showTranscribing()
         if settings.playSounds { Sounds.playStop() }
+        reportMainThread("release", since: released)
 
         let currentSession = session
         Task {
@@ -295,7 +299,8 @@ final class DictationController: ObservableObject {
                 onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
                 let pasted = await rewrite(cleaned, session: currentSession)
                 guard currentSession == session else { return }
-                deliver(pasted, dictated: cleaned.text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate)
+                await deliver(pasted, dictated: cleaned.text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate,
+                              session: currentSession)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
                 guard currentSession == session else { return }
@@ -447,16 +452,20 @@ final class DictationController: ObservableObject {
     }
 
     /// Pastes `text`; the statistics count the words you `dictated`, the history keeps what was pasted.
-    private func deliver(_ text: String, dictated: String, speakingSeconds: Double) {
+    private func deliver(_ text: String, dictated: String, speakingSeconds: Double, session currentSession: Int) async {
         guard !text.isEmpty else {
             overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
             return
         }
+        // The focused field is read off the main thread, so the pill keeps moving meanwhile (#56).
+        let target = await inserter.target()
+        guard currentSession == session else { return }
         lastTranscript = text
-        stats.record(text: dictated, speakingSeconds: speakingSeconds)
-        history.add(text, appName: Self.frontmostAppName())
-        switch inserter.insert(text, smartSpacing: settings.smartSpacing, capitalize: settings.capitalizeSentenceStart,
-                                restoreClipboard: settings.restoreClipboard) {
+        let pasting = CACurrentMediaTime()
+        let outcome = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
+                                      capitalize: settings.capitalizeSentenceStart,
+                                      restoreClipboard: settings.restoreClipboard)
+        switch outcome {
         case .pasted:
             onStep?("pasted")
             overlay.showDone()
@@ -468,6 +477,22 @@ final class DictationController: ObservableObject {
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste (allow Accessibility to paste automatically)"),
                                 symbol: "doc.on.clipboard", duration: 4)
         }
+        reportMainThread("paste", since: pasting)
+        // The bookkeeping after the checkmark has started, so the pill doesn't wait for it.
+        let appName = Self.frontmostAppName()
+        await Task.yield()
+        let bookkeeping = CACurrentMediaTime()
+        stats.record(text: dictated, speakingSeconds: speakingSeconds)
+        history.add(text, appName: appName)
+        reportMainThread("bookkeeping", since: bookkeeping)
+    }
+
+    /// How long a step held the main thread, in milliseconds only (#56, D-31): logged, and reported to a test
+    /// session, whose end-to-end test fails when the pill would visibly stop.
+    private func reportMainThread(_ step: String, since start: CFTimeInterval) {
+        let ms = (CACurrentMediaTime() - start) * 1000
+        Log.engine.debug("Main thread busy \(ms, format: .fixed(precision: 0)) ms for \(step, privacy: .public)")
+        onStep?("main thread \(step) \(Int(ms.rounded())) ms")
     }
 
     func cancel(silently: Bool) {

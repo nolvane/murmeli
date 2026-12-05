@@ -149,14 +149,18 @@ for _ in $(seq 1 25); do [ -f "$session/field.txt" ] && break; sleep 0.2; done
 target_pid="$(pgrep -f "$target" | head -1 || true)"
 sleep 1
 
-# Runs one dictation with $1 (hold or toggle) and checks the text field and the clipboard.
+# Longest time a step may hold the main thread (three frames at 60 Hz).
+main_thread_limit_ms=50
+
+# Runs one dictation with $1 (hold or toggle) and checks the text field, the clipboard and the main thread.
 dictate() {
-  local how=$1 recordings transcriptions pastes
+  local how=$1 recordings transcriptions pastes bookkeepings
   local speak
   speak="$(echo "$clip_seconds + 0.8" | bc)"
   recordings="$(steps "recording started")"
   transcriptions="$(steps "transcribed")"
   pastes="$(steps "pasted\|copied only")"
+  bookkeepings="$(steps "main thread bookkeeping")"
   "$helper" clipboard-mark "murmeli-test-marker"
   step="$how: text field in front"
   "$helper" frontmost io.github.nolvane.murmeli.test.target || fail "see above"
@@ -179,7 +183,7 @@ dictate() {
   wait_step "transcribed" 15 "$transcriptions" || fail "no transcription within 15 s after the release"
   step="$how: paste"
   wait_step "pasted\|copied only" 5 "$pastes" || fail "nothing was pasted within 5 s"
-  case "$(tail -1 "$session/steps.log")" in
+  case "$(grep "^pasted\|^copied only" "$session/steps.log" | tail -1)" in
     "copied only"*) fail "the text was only copied: Murmeli Test has no Accessibility access" ;;
     "pasted without a text field") fail "the paste found no text field" ;;
   esac
@@ -200,6 +204,15 @@ dictate() {
   done
   step="$how: clipboard"
   "$helper" clipboard-wait "murmeli-test-marker" 3 || fail "see above"
+  # The overlay keeps moving: no step of the app holds the main thread for longer than three 60 Hz frames
+  # (#56, D-31). Milliseconds only.
+  step="$how: main thread"
+  wait_step "main thread bookkeeping" 3 "$bookkeepings" || fail "no main thread timings within 3 s"
+  local busy
+  busy="$(grep "^main thread" "$session/steps.log" | tail -3)"
+  echo "$busy" | sed "s/^/     $how: /"
+  echo "$busy" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
+    && fail "the main thread was busy for longer than $main_thread_limit_ms ms, the overlay would stop"
   echo "ok   $how: $(cat "$session/field.txt")"
   rm -f "$session/field.txt"
   sleep 0.6

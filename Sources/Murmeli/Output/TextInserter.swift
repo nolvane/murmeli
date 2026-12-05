@@ -31,23 +31,44 @@ final class TextInserter {
     private var activityMonitor: Any?
     private var appSwitchObserver: NSObjectProtocol?
 
-    func insert(_ text: String, smartSpacing: Bool, capitalize: Bool, restoreClipboard: Bool) -> Outcome {
-        guard AXIsProcessTrusted() else {
+    /// What the paste needs to know about the focused field, read before pasting.
+    struct Target: Sendable {
+        let trusted: Bool
+        let processID: pid_t?
+        let before: TextBeforeCursor?
+        let acceptsText: Bool
+    }
+
+    /// Reads the focused field off the main thread (#56): each Accessibility call waits for the other app,
+    /// up to 0.1 s, and the overlay would freeze meanwhile. Only plain values come back.
+    func target() async -> Target {
+        guard AXIsProcessTrusted() else { return Target(trusted: false, processID: nil, before: nil, acceptsText: false) }
+        let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        return await Task.detached { Self.readTarget(of: app) }.value
+    }
+
+    private nonisolated static func readTarget(of app: pid_t?) -> Target {
+        var focused = AccessibilityReader.focusedElement()
+        var context = focused.flatMap(textBeforeCursor)
+        if context == nil, let app, AccessibilityReader.requestAccessibilityOnce(of: app) {
+            // An Electron app builds its accessibility tree only when asked; look again.
+            focused = AccessibilityReader.focusedElement()
+            context = focused.flatMap(textBeforeCursor)
+        }
+        return Target(trusted: true, processID: app, before: context, acceptsText: focused.map(acceptsText) ?? false)
+    }
+
+    func insert(_ text: String, into target: Target, smartSpacing: Bool, capitalize: Bool,
+                restoreClipboard: Bool) -> Outcome {
+        guard target.trusted else {
             // Without Accessibility nothing tells what is before the cursor: a dictation starts a sentence.
             copyToClipboard(capitalize ? SentenceStart.capitalize(text) : text)
             return .copiedOnly
         }
 
-        let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        var focused = AccessibilityReader.focusedElement()
-        var context = focused.flatMap(Self.textBeforeCursor)
-        if context == nil, let app, AccessibilityReader.requestAccessibilityOnce(of: app) {
-            // An Electron app builds its accessibility tree only when asked; look again.
-            focused = AccessibilityReader.focusedElement()
-            context = focused.flatMap(Self.textBeforeCursor)
-        }
-        let before = context ?? app.map(lastInsertion.context(for:)) ?? .unknown
-        let acceptsText = focused.map(Self.acceptsText) ?? false
+        let app = target.processID
+        let before = target.before ?? app.map(lastInsertion.context(for:)) ?? .unknown
+        let acceptsText = target.acceptsText
 
         var output = text
         if capitalize, SentenceStart.startsSentence(after: before) {
@@ -163,7 +184,7 @@ final class TextInserter {
     }
 
     /// Whether the focused element takes typed text (`FocusedTextInput`).
-    private static func acceptsText(_ element: AXUIElement) -> Bool {
+    private nonisolated static func acceptsText(_ element: AXUIElement) -> Bool {
         var role: CFTypeRef?
         let roleName = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role) == .success
             ? role as? String : nil
@@ -175,7 +196,7 @@ final class TextInserter {
 
     /// Up to three characters left of the insertion point in the focused text field, empty at the start
     /// of the field, `nil` if the app doesn't tell.
-    private static func textBeforeCursor(in element: AXUIElement) -> TextBeforeCursor? {
+    private nonisolated static func textBeforeCursor(in element: AXUIElement) -> TextBeforeCursor? {
         var rangeValue: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeValue) == .success,
               let rangeValue, CFGetTypeID(rangeValue) == AXValueGetTypeID()

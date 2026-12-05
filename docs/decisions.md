@@ -443,3 +443,24 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   Four results computed afresh match those from a restored state.
   The script fails when a language gets fewer than 12 of 18 through or a sent-back result is not the
   dictation. Not yet measured on an M1 Pro.
+
+## D-31: The overlay keeps moving after you let go (#56)
+In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
+which also draws the pill: stopping the microphone before the pill changed, the wave switching from voice
+bars to the running wave in one frame, and before the checkmark the paste's Accessibility lookups (each up
+to 0.1 s while the other app answers) and the statistics and history being written.
+- The pill shows "transcribing" before the microphone stops; the stop sound stays after the stop, so it
+  never lands in the recording.
+- The wave, its colours and its opacity blend from one phase into the next over 0.3 s (`OverlayBlend`),
+  not with Reduce Motion, where the wave stands still.
+- The paste reads the focused field off the main thread (only plain values come back), then pastes on the
+  main thread in the same order as before; the checkmark shows before the statistics and history are
+  written. The context clips of short dictations are read and resampled off the main thread.
+- While rewriting the pill redraws at 60 Hz, as the slow waves need no more and the model uses the GPU.
+- The panel is put away once the collapse spring has come to rest (its settling time, about 0.85 s),
+  not after a fixed 0.4 s.
+- The app times what it does on the main thread at the release, the paste and the bookkeeping after it
+  (milliseconds only, logged at debug level). `scripts/test-dictation.sh` fails when one takes longer than
+  50 ms, three frames at 60 Hz. It plays a file with rewriting off, so the real microphone's stop and the
+  rewriting phase are covered by the changes above, not by this number. Whether it feels smooth is judged
+  on a test build.
