@@ -165,6 +165,60 @@ struct RewriteTests {
         #expect(check("Merci pour votre attente.", "Merci de votre patience.", "fr") == nil)
     }
 
+    @Test("A rewrite that keeps every deadline passes, in all four languages (#58)")
+    func deadlinesKept() {
+        #expect(check("Kannst du mir die Unterlagen bis Freitag schicken?",
+                      "Könnten Sie mir die Unterlagen bis Freitag schicken?", "de") == nil)
+        #expect(check("Puoi mandarmele entro lunedì?", "Potrebbe mandarmele entro lunedì?", "it") == nil)
+        #expect(check("Peux-tu répondre avant jeudi ?", "Pourriez-vous répondre avant jeudi ?", "fr") == nil)
+        #expect(check("Please send it before Friday.", "Please send it before Friday.", "en") == nil)
+    }
+
+    @Test("A rewrite that drops a deadline is sent back, in every style and language (#58)")
+    func deadlineDropped() {
+        #expect(check("Puoi mandarmele entro lunedì?", "Potrebbe inviarle a lunedì?", "it") == .deadlineLost)
+        #expect(check("Kannst du die Rechnung spätestens am Freitag bezahlen?",
+                      "Kannst du die Rechnung am Freitag bezahlen?", "de") == .deadlineLost)
+        #expect(check("Envoie-moi le rapport d'ici mardi.", "Envoie-moi le rapport mardi.", "fr") == .deadlineLost)
+        #expect(check("Finish the draft no later than Monday.", "Finish the draft on Monday.", "en") == .deadlineLost)
+        #expect(check("Wir warten bis Montag und rufen dann bis Mittwoch zurück.",
+                      "Wir warten bis Montag und rufen am Mittwoch zurück.", "de") == .deadlineLost)
+    }
+
+    @Test("Another deadline word may take a dropped one's place (#58)")
+    func deadlineSynonymsPass() {
+        #expect(check("Schick es bis Freitag.", "Schick es spätestens Freitag.", "de") == nil)
+        #expect(check("Send it before Friday.", "Send it no later than Friday.", "en") == nil)
+        #expect(check("Mandalo entro venerdì.", "Mandalo al più tardi venerdì.", "it") == nil)
+    }
+
+    @Test("Farewells, amounts, hyphenated words and words that contain a deadline word are left alone (#58)")
+    func deadlinesLeftAlone() {
+        // A farewell starts its sentence; the short style may drop it.
+        #expect(check("Danke für den Kuchen. Bis morgen!", "Danke für den Kuchen.", "de") == nil)
+        #expect(check("Super. Bis bald!", "Super.", "de") == nil)
+        #expect(check("Es kommen bis zu 20 Leute.", "Es kommen höchstens 20 Leute.", "de") == nil)
+        #expect(check("Bisher hat niemand geantwortet.", "Niemand hat geantwortet.", "de") == nil)
+        #expect(check("Prima di tutto, grazie mille.", "Grazie mille.", "it") == nil)
+        #expect(check("Je l'ai vu avant-hier.", "Je l'ai vu il y a deux jours.", "fr") == nil)
+        #expect(check("C'est un avantage pour nous.", "C'est utile pour nous.", "fr") == nil)
+    }
+
+    @Test("A deadline word used otherwise and reworded away is sent back: a false alarm that only costs a rewrite (#58)")
+    func deadlineFalseAlarms() {
+        #expect(check("Wir sind von 8 bis 10 Uhr da.", "Wir sind zwischen 8 und 10 Uhr da.", "de") == .deadlineLost)
+        #expect(check("Entro in ufficio alle nove.", "Arrivo in ufficio alle nove.", "it") == .deadlineLost)
+        // Kept as dictated, they pass.
+        #expect(check("Wir sind von 8 bis 10 Uhr da.", "Wir sind von 8 bis 10 Uhr da.", "de") == nil)
+        #expect(check("Entro in ufficio alle nove.", "Entro in ufficio alle nove.", "it") == nil)
+    }
+
+    @Test("A hyphen joins words for conditions and warnings too (#58)")
+    func hyphenJoinsWords() {
+        #expect(check("Méfiez-vous du chien.", "Méfiez-vous du chien !", "fr") == nil)
+        #expect(check("Méfiez-vous du chien.", "Le chien mord.", "fr") == .warningLost)
+    }
+
     @Test("A short rewrite with a missing or new number is still sent back as before")
     func numbersStillChecked() {
         #expect(check("Achtung, wir brauchen 12 Stühle, falls alle kommen.",
