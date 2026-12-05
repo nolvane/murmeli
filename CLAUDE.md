@@ -53,7 +53,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 ## Local CI
 - `scripts/check.sh` (stages quick, merge, release; light, no simulator).
   - quick: gitleaks, `swift build -Xswiftc -warnings-as-errors` (also emits the localizable strings),
-    `scripts/check-translations.swift` (every string translated), `swift test`, app bundle.
+    `scripts/check-translations.swift` (every string translated), `swift test`, `scripts/test-notary.sh` (the
+    release script's notarization check against a fake `notarytool`), app bundle.
   - merge: adds `scripts/test-transcription.sh`, an end-to-end test that speaks English, German,
     French, Italian and Spanish with macOS voices and checks the transcripts, the dictionary and the
     screen words. Needs the voices Daniel (English, UK), Anna (German), Flo (French, France), Alice
