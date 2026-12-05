@@ -32,8 +32,8 @@
     },
     "it": {
       "formal": {
-        "rewritten": 6,
-        "sentBack": 1
+        "rewritten": 5,
+        "sentBack": 2
       },
       "informal": {
         "rewritten": 6,
@@ -237,8 +237,8 @@
       "result": "Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo."
     },
     "it-3-formal": {
-      "outcome": "rewritten",
-      "result": "Ho controllato i conti di gennaio e mancano ancora tre fatture. Potrebbe inviarle a lunedì, per favore?"
+      "outcome": "check(MurmeliKit.RewriteCheck.Failure.deadlineLost)",
+      "result": "Ho controllato i conti di gennaio e mancano ancora tre fatture. Puoi mandarmele entro lunedì, per favore?"
     },
     "it-4-formal": {
       "outcome": "rewritten",

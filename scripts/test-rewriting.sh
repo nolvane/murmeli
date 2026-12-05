@@ -153,9 +153,25 @@ else:
 times = [out["ms"] for out in outputs]
 print(f"Rewritten {sum(per_language.values())} of {len(outputs)} ({dict(per_language)}), "
       f"median {statistics.median(times):.0f} ms, slowest {max(times)} ms")
+# Rewritten but word for word the dictation (the style not applied), and short results that changed without
+# getting shorter, so both can be compared between runs (#58). Printed only; the pass rule stays D-32's.
+unchanged = collections.Counter()
+not_shorter = collections.Counter()
+for out in outputs:
+    item = inputs[out["id"]]
+    if out["outcome"] != "rewritten":
+        continue
+    if out["result"].strip() == item["text"].strip():
+        unchanged[item["language"], item["style"]] += 1
+    elif item["style"] == "short" and len(out["result"]) >= len(item["text"]):
+        not_shorter[item["language"]] += 1
 for language in LANGUAGES:
     print(f"  {language}: " + ", ".join(f'{style} {counts[language][style]["rewritten"]} rewritten '
-                                         f'{counts[language][style]["sentBack"]} sent back' for style in STYLES))
+                                         f'({unchanged[language, style]} unchanged) '
+                                         f'{counts[language][style]["sentBack"]} sent back' for style in STYLES)
+          + f", {not_shorter[language]} short not shorter")
+print(f"Unchanged: " + ", ".join(f"{style} {sum(unchanged[l, style] for l in LANGUAGES)}" for style in STYLES)
+      + f"; short changed but not shorter: {sum(not_shorter.values())}")
 
 if record:
     # The first baseline is whatever passes the other checks; after that it may only get better.
