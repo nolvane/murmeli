@@ -90,11 +90,12 @@ public enum RewriteDecision {
 
     /// After the transcript: why a dictation with a rule is still pasted as it was, `nil` to rewrite it.
     /// `pressedHost` is the page's host at the key press, read only in a browser while website rules exist
-    /// (D-40); `nil` otherwise. Then any change of website pastes the dictation as dictated.
+    /// (D-40); `nil` otherwise. Then another website read after it pastes the dictation as dictated; a page
+    /// that can't be read then (focus in the address bar) doesn't count as another one.
     public static func skip(pressedApp: String?, currentApp: String?, secureFieldFocused: Bool,
                             language: String?, pressedHost: String? = nil, currentHost: String? = nil) -> Skip? {
         if pressedApp != currentApp { return .otherApp }
-        if let pressedHost, pressedHost != currentHost { return .otherWebsite }
+        if let pressedHost, let currentHost, pressedHost != currentHost { return .otherWebsite }
         if secureFieldFocused { return .secureField }
         if !RewritePrompt.supports(language) { return .unsupportedLanguage }
         return nil

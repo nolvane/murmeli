@@ -49,7 +49,9 @@ enum AccessibilityReader {
     static func focusedPageHost() -> String? {
         guard AXIsProcessTrusted(), var element = focusedElement() else { return nil }
         var outermost: AXUIElement?
-        for _ in 0..<80 {
+        // A hung browser stops the walk: at most half a second, then what was found counts.
+        let deadline = Date().addingTimeInterval(0.5)
+        for _ in 0..<80 where Date() < deadline {
             if string(element, kAXRoleAttribute) == "AXWebArea" { outermost = element }
             guard let parent = self.element(element, kAXParentAttribute) else { break }
             AXUIElementSetMessagingTimeout(parent, 0.1)

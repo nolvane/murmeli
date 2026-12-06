@@ -612,4 +612,7 @@ gives the host; only http and https count, and only the host leaves the reader. 
 for their page (`AXManualAccessibility`) at the key press. The host is compared again after the transcript
 and after the rewrite: another tab or website pastes the dictation as dictated, like another app (D-30). The
 address is held for that dictation only and never stored, logged or sent; logs say "Website rule" or the
-skip reason. Where a browser doesn't tell the address (focus in the address bar), the app rule applies.
+skip reason. Where a browser doesn't tell the address (focus in the address bar), the app rule applies, and
+a page that can't be read after the key press doesn't count as another website. The page walk stops after
+0.5 s. Known limits: an app that registers for web links but is no browser counts as one, which matters only
+if it also shows a web page with an http address; the list of browsers is read once per launch.

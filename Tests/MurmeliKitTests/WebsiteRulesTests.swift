@@ -104,7 +104,7 @@ struct WebsiteRulesTests {
         #expect(RewriteDecision.skip(pressedApp: safari, currentApp: safari, secureFieldFocused: false, language: "de",
                                      pressedHost: "mail.google.com", currentHost: "news.example.com") == .otherWebsite)
         #expect(RewriteDecision.skip(pressedApp: safari, currentApp: safari, secureFieldFocused: false, language: "de",
-                                     pressedHost: "mail.google.com", currentHost: nil) == .otherWebsite)
+                                     pressedHost: "mail.google.com", currentHost: nil) == nil)
         // An app rule doesn't care about the page.
         #expect(RewriteDecision.skip(pressedApp: safari, currentApp: safari, secureFieldFocused: false, language: "de",
                                      pressedHost: nil, currentHost: "news.example.com") == nil)

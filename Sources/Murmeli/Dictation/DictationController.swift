@@ -453,8 +453,11 @@ final class DictationController: ObservableObject {
     /// without a rule return at once. Only lengths, times and reasons are logged, never the text.
     private func rewrite(_ cleaned: Cleaned, session currentSession: Int) async -> String {
         // The key press's decision may still be reading the page (D-40).
-        if let decision = rewriteDecision { await decision.value }
-        rewriteDecision = nil
+        if let decision = rewriteDecision {
+            await decision.value
+            // A later key press may have started its own decision meanwhile: leave that one alone.
+            if rewriteDecision == decision { rewriteDecision = nil }
+        }
         guard currentSession == session, let target = rewriteTarget, let rewriting, !cleaned.text.isEmpty else {
             return cleaned.text
         }
@@ -495,7 +498,8 @@ final class DictationController: ObservableObject {
         // The same for another tab or website (D-40).
         if case .rewritten = outcome, let pressedHost = target.host {
             let now = await Task.detached { AccessibilityReader.focusedPageHost() }.value
-            if now != pressedHost {
+            // Only another website read for sure counts; a page that can't be read now keeps the rewrite.
+            if let now, now != pressedHost {
                 Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherWebsite), privacy: .public) while rewriting")
                 return cleaned.text
             }
