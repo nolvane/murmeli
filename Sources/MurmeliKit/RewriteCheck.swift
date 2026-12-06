@@ -45,19 +45,20 @@ public enum RewriteCheck {
         let result = rewritten.trimmingCharacters(in: .whitespacesAndNewlines)
         if result.isEmpty { return .empty }
         if isWrapped(result) { return .wrapped }
-        if refuses(result, original: original) { return .refusal }
+        if refuses(result, original: original, translating: translating) { return .refusal }
         if numbers(in: original) != numbers(in: result) { return .numberChanged }
         // Translated, the dictation's phrases are counted in its language and the result's in the target's:
         // the lists mean the same in each. Plain words for "if" and "by" count on the result's side only then,
         // since "nur falls" mostly becomes plain "only if" or "if", and "bis Freitag" "by Friday".
         if let phrases = conditionPhrases[language], let resultPhrases = conditionPhrases[into],
            phraseCount(resultPhrases, in: result)
-            + (translating ? phraseCount(plainConditionals[into] ?? [], in: result) : 0)
+            + (translating ? phraseCount((plainConditionals[into] ?? []) + (translatedConditions[into] ?? []), in: result) : 0)
             < phraseCount(phrases, in: original) {
             return .conditionLost
         }
         if let phrases = warningPhrases[language], let resultPhrases = warningPhrases[into],
-           phraseCount(resultPhrases, in: result) < phraseCount(phrases, in: original) {
+           phraseCount(resultPhrases + (translating ? translatedWarnings[into] ?? [] : []), in: result)
+            < phraseCount(phrases, in: original) {
             return .warningLost
         }
         if deadlineCount(in: result, language: into)
@@ -65,7 +66,7 @@ public enum RewriteCheck {
             < deadlineCount(in: original, language: language) {
             return .deadlineLost
         }
-        if missesName(of: original, in: result, isKnownWord: isKnownWord, ignoringAccents: translating) {
+        if missesName(of: original, in: result, isKnownWord: isKnownWord, translating: translating) {
             return .nameMissing
         }
         if changesLanguage(result, from: into) { return .languageChanged }
@@ -79,6 +80,12 @@ public enum RewriteCheck {
     static let plainConditionals: [String: [String]] = [
         "de": ["wenn"], "en": ["if"], "fr": ["si"], "it": ["se"],
     ]
+
+    /// More ways a translation says a condition or warning (#65): "provided you …", "außer es regnet", a
+    /// German "Achtung" written "attention" in English. Counted on a translation's side only; the
+    /// rewrite's lists stay as they are.
+    static let translatedConditions: [String: [String]] = ["de": ["ausser"], "en": ["provided"]]
+    static let translatedWarnings: [String: [String]] = ["en": ["attention"]]
 
     /// Plain words that set a deadline in a translation only (#65): "by Friday", "vor Freitag". Too common to
     /// count in a rewrite (see `deadlinePhrases`).
@@ -108,10 +115,19 @@ public enum RewriteCheck {
         "mi dispiace", "non è richiesto", "non sono in grado",
     ]
 
-    static func refuses(_ text: String, original: String) -> Bool {
+    /// "I can't" and the like, which a translation of "je ne pourrai pas" rightly writes (#65): in a
+    /// translation only the apologies and "as an AI" count as a refusal.
+    static let cannotPhrases: Set<String> = [
+        "i can't", "i cannot", "i can not", "ich kann nicht", "ich kann diese", "ich kann diesen", "ich kann den",
+        "ich kann das nicht", "je ne peux pas", "non posso",
+    ]
+
+    static func refuses(_ text: String, original: String, translating: Bool = false) -> Bool {
         let lower = normalizedApostrophes(text.lowercased())
         let originalLower = normalizedApostrophes(original.lowercased())
-        return refusalPhrases.contains { lower.contains($0) && !originalLower.contains($0) }
+        return refusalPhrases.contains {
+            !(translating && cannotPhrases.contains($0)) && lower.contains($0) && !originalLower.contains($0)
+        }
     }
 
     /// Phrases that make a sentence hold only under a condition, per language, written as `phraseCount`
@@ -220,14 +236,38 @@ public enum RewriteCheck {
     }
 
     /// Names of people, places and organizations in the dictation that the result no longer has.
-    /// - Parameter ignoringAccents: for a translation (#65), which may write "Zurich" for "Zürich".
+    /// - Parameter translating: for a translation (#65), which may write "Zurich" for "Zürich" and "Madame
+    ///   Brunner" for "Frau Brunner": accents are ignored, each word of a name is looked for on its own
+    ///   without titles, and a word that starts a sentence and that the spell checker knows ("Porto io il
+    ///   vino") is no name.
     static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?,
-                           ignoringAccents: Bool = false) -> Bool {
-        let options: String.CompareOptions = ignoringAccents ? [.caseInsensitive, .diacriticInsensitive] : [.caseInsensitive]
-        return names(in: original, isKnownWord: isKnownWord).contains {
-            result.range(of: $0, options: options) == nil
+                           translating: Bool = false) -> Bool {
+        guard translating else {
+            return names(in: original, isKnownWord: isKnownWord).contains {
+                result.range(of: $0, options: [.caseInsensitive]) == nil
+            }
+        }
+        let words = names(in: original, isKnownWord: isKnownWord).flatMap { name in
+            name.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+                .filter { !titles.contains($0.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))) }
+        }
+        return words.contains { word in
+            if result.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return false }
+            if let isKnownWord, isKnownWord(word.lowercased()),
+               let range = original.range(of: word), startsSentence(original, at: range.lowerBound) {
+                return false
+            }
+            return true
         }
     }
+
+    /// Titles and greetings a translation changes ("Liebe Frau" becomes "Chère Madame"), and polite
+    /// pronouns the name tagger takes for a name ("Ihre").
+    static let titles: Set<String> = [
+        "frau", "herr", "herrn", "fräulein", "dr", "monsieur", "madame", "mademoiselle", "signora", "signor",
+        "signore", "signorina", "mr", "mrs", "ms", "miss", "sir", "liebe", "lieber", "liebes", "sehr", "geehrte",
+        "geehrter", "cher", "chère", "caro", "cara", "gentile", "egregio", "dear", "ihre", "ihr", "ihnen", "sie",
+    ]
 
     static func names(in text: String, isKnownWord: ((String) -> Bool)?) -> Set<String> {
         var names = Set<String>()

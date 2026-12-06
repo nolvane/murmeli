@@ -109,14 +109,17 @@ struct TranslationTests {
 
     @Test("A place name without its accents is the same name; a dropped name is sent back")
     func names() {
-        #expect(check("Wir treffen Lukas morgen in Zürich am Bahnhof.", "We'll meet Lukas tomorrow at the station in Zurich.",
-                      from: "de", into: "en") == nil)
-        #expect(check("Wir treffen Lukas morgen in Zürich am Bahnhof.", "We'll meet tomorrow at the station in Zurich.",
-                      from: "de", into: "en") == .nameMissing)
+        // The spell checker of the dictation's language, which doesn't know the two names.
+        let known: (String) -> Bool = { !["Lukas", "Zürich"].contains($0) }
+        let original = "Wir treffen morgen Lukas in Zürich am Bahnhof."
+        func check(_ result: String, into target: String?) -> RewriteCheck.Failure? {
+            RewriteCheck.failure(original: original, rewritten: result, language: "de", target: target,
+                                 isKnownWord: known)
+        }
+        #expect(check("Tomorrow we'll meet Lukas at the station in Zurich.", into: "en") == nil)
+        #expect(check("Tomorrow we'll meet at the station in Zurich.", into: "en") == .nameMissing)
         // A rewrite in the same language still needs the accents.
-        #expect(RewriteCheck.failure(original: "Wir treffen Lukas morgen in Zürich am Bahnhof.",
-                                     rewritten: "Wir treffen Lukas morgen in Zurich am Bahnhof.", language: "de")
-                == .nameMissing)
+        #expect(check("Wir treffen morgen Lukas in Zurich am Bahnhof.", into: nil) == .nameMissing)
     }
 
     @Test("A result left in the dictation's language, or in a third one, is sent back")
