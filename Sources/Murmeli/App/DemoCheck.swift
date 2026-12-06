@@ -74,6 +74,8 @@ enum DemoCheck {
                     fail("settings", pane.rawValue, "info button \(topic.rawValue) has no frame")
                     continue
                 }
+                // In the settings window `.global` runs from the window's top edge, title bar and toolbar
+                // included (measured 2026-12-06); if that changes, every click misses and fails as "opened nothing".
                 let point = NSPoint(x: frame.midX, y: window.frame.height - frame.midY)
                 click(window, at: point)
                 await pause(0.5)

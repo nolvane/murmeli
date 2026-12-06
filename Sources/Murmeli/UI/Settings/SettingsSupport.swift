@@ -69,8 +69,6 @@ struct BetaTag: View {
 /// and a link to its section of the guide on GitHub (#66, D-35).
 struct HelpButton: View {
     let topic: HelpTopic
-    /// Shown open, for the previews.
-    var previewShown = false
     @State private var shown = false
 
     var body: some View {
@@ -84,7 +82,6 @@ struct HelpButton: View {
         .popover(isPresented: $shown, arrowEdge: .bottom) { HelpPopover(topic: topic) }
         .uiProbe("help.button", item: topic.rawValue)
         .uiProbeFrame("help.button", item: topic.rawValue)
-        .onAppear { if previewShown { shown = true } }
     }
 
     static func label(of topic: HelpTopic) -> LocalizedStringKey {
