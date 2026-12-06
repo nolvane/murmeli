@@ -34,30 +34,57 @@ public enum RewriteCheck {
     /// Below this many words the language of the result is not judged.
     static let minimumWordsForLanguage = 4
 
+    /// - Parameter target: the language the result should be in, when it is translated (#65); `nil` or the
+    ///   dictation's language for a rewrite, which is checked as it always was.
     /// - Parameter isKnownWord: the spell checker of your languages. A capitalized word inside a sentence that
     ///   it doesn't know counts as a name too, since the name tagger misses many (German above all).
-    public static func failure(original: String, rewritten: String, language: String,
+    public static func failure(original: String, rewritten: String, language: String, target: String? = nil,
                                isKnownWord: ((String) -> Bool)? = nil) -> Failure? {
+        let into = target ?? language
+        let translating = into != language
         let result = rewritten.trimmingCharacters(in: .whitespacesAndNewlines)
         if result.isEmpty { return .empty }
         if isWrapped(result) { return .wrapped }
         if refuses(result, original: original) { return .refusal }
         if numbers(in: original) != numbers(in: result) { return .numberChanged }
-        if let phrases = conditionPhrases[language], phraseCount(phrases, in: result) < phraseCount(phrases, in: original) {
+        // Translated, the dictation's phrases are counted in its language and the result's in the target's:
+        // the lists mean the same in each. Plain words for "if" and "by" count on the result's side only then,
+        // since "nur falls" mostly becomes plain "only if" or "if", and "bis Freitag" "by Friday".
+        if let phrases = conditionPhrases[language], let resultPhrases = conditionPhrases[into],
+           phraseCount(resultPhrases, in: result)
+            + (translating ? phraseCount(plainConditionals[into] ?? [], in: result) : 0)
+            < phraseCount(phrases, in: original) {
             return .conditionLost
         }
-        if let phrases = warningPhrases[language], phraseCount(phrases, in: result) < phraseCount(phrases, in: original) {
+        if let phrases = warningPhrases[language], let resultPhrases = warningPhrases[into],
+           phraseCount(resultPhrases, in: result) < phraseCount(phrases, in: original) {
             return .warningLost
         }
-        if deadlineCount(in: result, language: language) < deadlineCount(in: original, language: language) {
+        if deadlineCount(in: result, language: into)
+            + (translating ? phraseCount(plainDeadlines[into] ?? [], in: result) : 0)
+            < deadlineCount(in: original, language: language) {
             return .deadlineLost
         }
-        if missesName(of: original, in: result, isKnownWord: isKnownWord) { return .nameMissing }
-        if changesLanguage(result, from: language) { return .languageChanged }
+        if missesName(of: original, in: result, isKnownWord: isKnownWord, ignoringAccents: translating) {
+            return .nameMissing
+        }
+        if changesLanguage(result, from: into) { return .languageChanged }
         if result.count > Int(Double(original.count) * 1.5) + 20 { return .tooLong }
         if original.contains("?"), !result.contains("?") { return .questionLost }
         return nil
     }
+
+    /// Plain "if" per language, counted on a translation's side only (#65): see `conditionPhrases` for why
+    /// a rewrite leaves them out.
+    static let plainConditionals: [String: [String]] = [
+        "de": ["wenn"], "en": ["if"], "fr": ["si"], "it": ["se"],
+    ]
+
+    /// Plain words that set a deadline in a translation only (#65): "by Friday", "vor Freitag". Too common to
+    /// count in a rewrite (see `deadlinePhrases`).
+    static let plainDeadlines: [String: [String]] = [
+        "de": ["vor"], "en": ["by"], "fr": [], "it": [],
+    ]
 
     // MARK: - Rules
 
@@ -193,9 +220,12 @@ public enum RewriteCheck {
     }
 
     /// Names of people, places and organizations in the dictation that the result no longer has.
-    static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?) -> Bool {
-        names(in: original, isKnownWord: isKnownWord).contains {
-            result.range(of: $0, options: [.caseInsensitive]) == nil
+    /// - Parameter ignoringAccents: for a translation (#65), which may write "Zurich" for "Zürich".
+    static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?,
+                           ignoringAccents: Bool = false) -> Bool {
+        let options: String.CompareOptions = ignoringAccents ? [.caseInsensitive, .diacriticInsensitive] : [.caseInsensitive]
+        return names(in: original, isKnownWord: isKnownWord).contains {
+            result.range(of: $0, options: options) == nil
         }
     }
 

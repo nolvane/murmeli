@@ -57,5 +57,76 @@
        "informal": "Can you grab a room for four at the Lindenhof for the 12th of May?",
        "short": "Can you book a room for four at the Lindenhof on 12 May?"}
     ]
+  },
+  "translations_note": "Translation examples (#65): each target language's examples (outer key) as dictated in another language (inner key), in the order of its examples; the answers are the target language's rewrites. Equal to RewritePrompt.translatedExamples.",
+  "translations": {
+    "de": {
+      "fr": [
+        "Salut Nina, merci d'avoir apporté le gâteau, il était super. À demain à huit heures !",
+        "Tu as entendu si le cinéma est ouvert dimanche ?",
+        "Tu peux payer la facture de Meier de 240 francs d'ici vendredi, s'il te plaît ?"
+      ],
+      "it": [
+        "Ciao Nina, grazie per aver portato la torta, era buonissima. A domani alle otto!",
+        "Hai sentito se il cinema è aperto domenica?",
+        "Puoi pagare per favore la fattura di Meier di 240 franchi entro venerdì?"
+      ],
+      "en": [
+        "Hi Nina, thanks for bringing the cake, it was great. See you tomorrow at eight!",
+        "Have you heard whether the cinema is open on Sunday?",
+        "Can you please pay Meier's invoice for 240 francs by Friday?"
+      ]
+    },
+    "fr": {
+      "de": [
+        "Hallo Paul, danke für die Fotos vom Wochenende, die sind wunderschön. Bis Donnerstag!",
+        "Weisst du, ob das Schwimmbad am Sonntagmorgen offen hat?",
+        "Kannst du bei Dubois einen Tisch für sechs Personen um 19 Uhr reservieren?"
+      ],
+      "it": [
+        "Ciao Paul, grazie per le foto del fine settimana, sono bellissime. A giovedì!",
+        "Sai se la piscina è aperta domenica mattina?",
+        "Puoi prenotare un tavolo per sei persone alle 19 da Dubois?"
+      ],
+      "en": [
+        "Hi Paul, thanks for the photos from the weekend, they're gorgeous. See you Thursday!",
+        "Do you know if the pool is open on Sunday morning?",
+        "Can you book a table for six people at Dubois at 19:00?"
+      ]
+    },
+    "it": {
+      "de": [
+        "Hallo Giulia, danke für die Konzerttickets, die sind perfekt. Wir sehen uns am Samstag!",
+        "Weisst du, ob die Apotheke am Platz heute Abend offen hat?",
+        "Du, kannst du bitte den Vertrag bis Donnerstag um zehn an Ferrari schicken?"
+      ],
+      "fr": [
+        "Salut Giulia, merci pour les billets du concert, ils sont parfaits. On se voit samedi !",
+        "Tu sais si la pharmacie de la place est ouverte ce soir ?",
+        "Dis, tu peux envoyer le contrat à Ferrari d'ici jeudi à dix heures, s'il te plaît ?"
+      ],
+      "en": [
+        "Hi Giulia, thanks for the concert tickets, they're perfect. See you Saturday!",
+        "Do you know if the pharmacy on the square is open tonight?",
+        "Listen, can you please send the contract to Ferrari by Thursday at ten?"
+      ]
+    },
+    "en": {
+      "de": [
+        "Hallo Tom, danke fürs Schicken der Folien, die sehen super aus. Lass sie uns am Montag zusammen durchgehen!",
+        "Weisst du, ob die Post am Samstagmorgen offen hat?",
+        "Kannst du für den 12. Mai ein Zimmer für vier Personen im Lindenhof buchen?"
+      ],
+      "fr": [
+        "Salut Tom, merci d'avoir envoyé les slides, elles sont super. On les regarde ensemble lundi !",
+        "Tu sais si la poste est ouverte samedi matin ?",
+        "Tu peux réserver une chambre pour quatre personnes au Lindenhof pour le 12 mai ?"
+      ],
+      "it": [
+        "Ciao Tom, grazie per avermi mandato le slide, sono ottime. Guardiamole insieme lunedì!",
+        "Sai se l'ufficio postale è aperto sabato mattina?",
+        "Puoi prenotare una camera per quattro persone al Lindenhof per il 12 maggio?"
+      ]
+    }
   }
 }

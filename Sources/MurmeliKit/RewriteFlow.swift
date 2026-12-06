@@ -37,10 +37,13 @@ public enum RewriteFlow {
 
     /// - Parameter model: writes a reply to a prompt in Qwen's ChatML; it should stop soon after its task
     ///   is cancelled, though the result does not wait for it.
-    public static func run(_ text: String, language: String?, style: RewriteStyle, swissSpelling: Bool,
-                           timeLimit: Duration? = nil, isKnownWord: (@Sendable (String) -> Bool)? = nil,
+    /// - Parameter target: the language to translate into (#65); `nil` or the dictation's language rewrites it
+    ///   in its own language. `swissSpelling` applies to the result, so it is set for a German result.
+    public static func run(_ text: String, language: String?, style: RewriteStyle, target: String? = nil,
+                           swissSpelling: Bool, timeLimit: Duration? = nil, isKnownWord: (@Sendable (String) -> Bool)? = nil,
                            model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
-        guard let language, let prompt = RewritePrompt.chatML(for: text, language: language, style: style) else {
+        guard let language, let prompt = RewritePrompt.chatML(for: text, language: language, style: style,
+                                                                          target: target) else {
             return .original(.unsupportedLanguage)
         }
         let limit = timeLimit ?? Self.timeLimit(words: DictationStats.wordCount(of: text))
@@ -51,7 +54,7 @@ public enum RewriteFlow {
         result = result.trimmingCharacters(in: .whitespacesAndNewlines)
         if swissSpelling { result = SwissSpelling.apply(result) }
         if let failure = RewriteCheck.failure(original: text, rewritten: result, language: language,
-                                                isKnownWord: isKnownWord) {
+                                                target: target, isKnownWord: isKnownWord) {
             return .original(.check(failure))
         }
         return .rewritten(result)

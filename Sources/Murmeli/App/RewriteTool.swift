@@ -4,7 +4,8 @@ import MurmeliKit
 /// `Murmeli rewrite --input <file.jsonl> [--model <file.gguf>] [--download]`
 ///
 /// Runs rewriting by app (#38) the way a dictation does, with the real model, the time limit and the check.
-/// Each input line is `{"id": …, "text": …, "language": "de", "style": "formal", "swiss": true}`; each output
+/// Each input line is `{"id": …, "text": …, "language": "de", "style": "formal", "swiss": true}`, with an
+/// optional `"target": "en"` to translate (#65; `swiss` then applies to the result); each output
 /// line adds `"outcome"` (`rewritten` or the reason it was not), `"result"` (the text that would be pasted)
 /// and `"ms"`. `--download` fetches the model into Murmeli's folder first when it is missing.
 @MainActor
@@ -15,6 +16,7 @@ enum RewriteTool {
         let text: String
         let language: String?
         let style: RewriteStyle
+        var target: String?
         var swiss: Bool?
     }
 
@@ -72,7 +74,8 @@ enum RewriteTool {
             let started = Date()
             let written = Written()
             let outcome = await RewriteFlow.run(
-                item.text, language: item.language, style: item.style, swissSpelling: item.swiss ?? false,
+                item.text, language: item.language, style: item.style, target: item.target,
+                swissSpelling: item.swiss ?? false,
                 isKnownWord: ScreenWords.knownWordCheck(spokenLanguages: item.language.map { [$0] } ?? [])
             ) { prompt in
                 let text = try await rewriter.rewrite(prompt)
