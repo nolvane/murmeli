@@ -100,7 +100,8 @@ notarization, to check the packaging on a Mac without a Developer ID.
 ## Why it is set up this way
 
 - Release builds are the only ones with `SUPublicEDKey`, so a build from source never checks for
-  updates. Sparkle asks for permission on the second launch before it checks by itself.
+  updates. The daily check is on by default (`SUEnableAutomaticChecks`, D-39) and can be turned off in
+  Settings → About; a choice made earlier in Sparkle's question or that checkbox stays.
 - `SUVerifyUpdateBeforeExtraction` and `SURequireSignedFeed` make Sparkle check the signature of the
   update and of the appcast, so a compromised download location cannot offer a different app.
 - The cask sets `auto_updates true`, because Sparkle updates the app in place; `brew upgrade` only

@@ -24,8 +24,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   on your Mac. German, French, Italian and English; a rewrite that changes a number or a name, or takes
   too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
-  to download the speech model once (and the rewriting model, if you turn rewriting on) and, if you
-  allow it, to look for updates once a day.
+  to download the speech model once (and the rewriting model, if you turn rewriting on) and to look
+  for updates once a day (you can turn that off in Settings → About).
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
@@ -60,8 +60,8 @@ brew install --cask nolvane/tap/murmeli
 Or download `Murmeli-<version>.dmg` from the [latest release](https://github.com/nolvane/murmeli/releases/latest),
 open it and drag Murmeli to Applications. The app is signed and notarized by Apple.
 
-Murmeli updates itself. On the second launch it asks whether it may look for updates by itself; you
-can change that later in Settings → About, or choose Check for updates… in the menu. Homebrew
+Murmeli updates itself. It looks for updates once a day; you can turn that off in Settings → About,
+or choose Check for updates… in the menu. Updates are never installed without you. Homebrew
 leaves updates to Murmeli (`brew upgrade --greedy` updates it too).
 
 To build it yourself instead:
