@@ -83,7 +83,10 @@ if at_least release; then
   test -f build/Murmeli.app/Contents/Resources/THIRD_PARTY_NOTICES.md
   # The daily update check is on by default (#82, D-39); updates are never installed without the user.
   test "$(/usr/libexec/PlistBuddy -c 'Print :SUEnableAutomaticChecks' build/Murmeli.app/Contents/Info.plist)" = true
-  ! /usr/libexec/PlistBuddy -c 'Print :SUAutomaticallyUpdate' build/Murmeli.app/Contents/Info.plist >/dev/null 2>&1
+  if /usr/libexec/PlistBuddy -c 'Print :SUAutomaticallyUpdate' build/Murmeli.app/Contents/Info.plist >/dev/null 2>&1; then
+    echo "SUAutomaticallyUpdate is set: updates must wait for the user (D-39)" >&2
+    exit 1
+  fi
   # llama.cpp (#38): embedded, signed on its own, Apple Silicon only.
   codesign --verify --strict build/Murmeli.app/Contents/Frameworks/llama.framework
   test "$(lipo -archs build/Murmeli.app/Contents/Frameworks/llama.framework/Versions/A/llama)" = arm64
