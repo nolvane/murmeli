@@ -612,8 +612,9 @@ to paste"; when something else was copied meanwhile, that stays and the pill say
 `PasteWatch` (MurmeliKit). The wait never holds the main thread (D-31); a new recording or paste ends a
 pending wait without a late pill message, a second paste puts the original back first, and quitting keeps
 the dictation as plain text. The entry is written for this Mac only (`currentHostOnly`), so Universal
-Clipboard never reads it first. Known limit: a clipboard manager that ignores the transient mark may read
-first and count as the paste; the restore then follows its read, at worst as early as the old timer.
+Clipboard never reads it first. Known limit: any process that reads the clipboard data before the target
+app (a clipboard manager that ignores the transient mark, an app that reads on every clipboard change)
+counts as the paste; the restore then follows its read, at worst about as early as the old timer.
 Murmeli also reads up to three characters after the cursor (or after the selection a paste replaces) in
 the same Accessibility read as D-21, for that paste only, never stored or logged. Under "Add a space when
 continuing a sentence" (`SentenceFit`, MurmeliKit): a space after the dictation when a word follows, its
