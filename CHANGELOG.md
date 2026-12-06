@@ -6,6 +6,23 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- A third shortcut, "Paste last dictation" (Settings → Dictation, off until you set it, ⌥⇧V suggested),
+  pastes your last dictation again where the cursor is. "Copy last dictation" in the menu now also works
+  after a restart, from the history (#76).
+- "Mute sound while dictating" (Settings → Dictation, off by default): music and videos go quiet while
+  you dictate and come back afterwards; an output you had muted stays muted (#74).
+- Settings → Rewriting says that a rewrite adds about a second and that the first one after 10 minutes
+  without rewriting can take a moment longer (#81).
+
+### Fixed
+- The last word is no longer cut off when you let go while still saying it: the microphone listens a
+  quarter of a second longer (#74).
+- Deleted model files are no longer shown as ready: Settings → Languages says they were deleted and
+  "Show model files" is turned off, and Settings → Rewriting offers the download again (#83).
+- Rewriting informal no longer turns a request into a question, and a condition written "nur, wenn"
+  is no longer taken for a lost one (#70).
+
 ## [1.1.0] - 2026-12-06
 
 ### Added
