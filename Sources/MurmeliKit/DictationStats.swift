@@ -114,11 +114,6 @@ public struct DictationStats: Codable, Equatable, Sendable {
         }
     }
 
-    /// Words in the last 7 days including today.
-    public func wordsInLastWeek(now: Date = Date(), calendar: Calendar = .current) -> Int {
-        words(inLastDays: 7, now: now, calendar: calendar)
-    }
-
     /// Words in the last `days` days including today.
     public func words(inLastDays days: Int, now: Date = Date(), calendar: Calendar = .current) -> Int {
         dayKeys(inLastDays: days, now: now, calendar: calendar).reduce(0) { $0 + (wordsByDay[$1] ?? 0) }

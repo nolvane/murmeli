@@ -71,7 +71,7 @@ struct DictationStatsTests {
         stats.record(text: "a b", speakingSeconds: 1, at: date(3), calendar: calendar)   // 8 days before the 11th
         stats.record(text: "a b c", speakingSeconds: 1, at: date(5), calendar: calendar) // 6 days before
         stats.record(text: "a", speakingSeconds: 1, at: date(11, hour: 23), calendar: calendar)
-        #expect(stats.wordsInLastWeek(now: date(11), calendar: calendar) == 4)
+        #expect(stats.words(in: .week, now: date(11), calendar: calendar) == 4)
     }
 
     @Test("The streak counts days in a row up to today, or up to yesterday before the first dictation of the day")

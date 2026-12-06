@@ -65,7 +65,10 @@ struct LanguagesPane: View {
                     }
                 }
             } header: {
-                Text("Languages you speak")
+                HStack(spacing: 6) {
+                    Text("Languages you speak")
+                    HelpButton(topic: .languages)
+                }
             } footer: {
                 Text("Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so you pick one German spelling for both.")
                     .settingsFootnote()

@@ -9,10 +9,18 @@ enum UIProbe {
     /// Per mark, the distinct items that showed it (a view can appear more than once after a new layout).
     private(set) static var seen: [String: Set<String>] = [:]
     private(set) static var widths: [String: [String: CGFloat]] = [:]
+    /// Per mark and item, the view's frame in its window's content, top-left origin.
+    private(set) static var frames: [String: [String: CGRect]] = [:]
 
     static func reset() {
         seen = [:]
         widths = [:]
+        frames = [:]
+    }
+
+    static func placed(_ mark: String, item: String, frame: CGRect) {
+        guard isRecording else { return }
+        frames[mark, default: [:]][item] = frame
     }
 
     static func saw(_ mark: String, item: String) {
@@ -38,6 +46,20 @@ extension View {
     @ViewBuilder
     func uiProbeWidth(_ mark: String, item: String) -> some View {
         if UIProbe.isRecording { probedWidth(mark, item: item) } else { self }
+    }
+
+    /// Reports this view's frame in the window to `demo check`, so it can click it; nothing in normal use.
+    @ViewBuilder
+    func uiProbeFrame(_ mark: String, item: String) -> some View {
+        if UIProbe.isRecording {
+            background(GeometryReader { geometry in
+                Color.clear
+                    .onAppear { UIProbe.placed(mark, item: item, frame: geometry.frame(in: .global)) }
+                    .onChange(of: geometry.frame(in: .global)) { _, frame in UIProbe.placed(mark, item: item, frame: frame) }
+            })
+        } else {
+            self
+        }
     }
 
     private func probedWidth(_ mark: String, item: String) -> some View {

@@ -1,8 +1,9 @@
 import MurmeliKit
 import SwiftUI
 
-/// Long-term statistics: words, time saved, speed and active days per period (D-34), a heatmap of the last
-/// year, and the typing speed and reset that belong to them (D-23).
+/// Long-term statistics: since when Murmeli is used with the current and longest run of days (#67), words,
+/// time saved, speed and active days per period (D-34), a heatmap of the last year, and the typing speed and
+/// reset that belong to them (D-23).
 struct StatisticsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
@@ -20,6 +21,7 @@ struct StatisticsPane: View {
                         .settingsFootnote()
                 }
             } else {
+                journeySection
                 wordsSection
                 activitySection
             }
@@ -46,10 +48,34 @@ struct StatisticsPane: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 figures
-                if let start = stats.stats.dataStart(for: shownPeriod) {
-                    Text("Since \(start.formatted(date: .long, time: .omitted))")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Since when (#67)
+
+    /// The day number with Murmeli and since when, then the current and the longest run of days with
+    /// dictation. Calm on purpose: no animation or colour, whatever the values.
+    private var journeySection: some View {
+        let data = stats.stats
+        return Section {
+            VStack(alignment: .leading, spacing: 12) {
+                if let day = data.daysUsingMurmeli(), let first = data.firstDay() {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Day \(day) with Murmeli")
+                            .font(.title3.weight(.semibold))
+                        Text("Since \(first.formatted(date: .long, time: .omitted))")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .uiProbe("stats.journey")
+                }
+                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
+                    GridRow {
+                        figure(data.streakDays().formatted(), label: "Days in a row")
+                        figure(data.longestStreakDays().formatted(), label: "Longest run")
+                    }
                 }
             }
         }
@@ -137,7 +163,7 @@ struct StatisticsPane: View {
         .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
             Button("Reset", role: .destructive) { stats.reset() }
         } message: {
-            Text("All counts start again from zero.")
+            Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation. Your typing speed stays as it is.")
         }
     }
 }

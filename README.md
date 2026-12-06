@@ -6,7 +6,7 @@ Private, fast dictation for macOS that lives in the menu bar. Hold a key, speak,
 appears wherever your cursor is. Speech recognition runs entirely on your Mac's Neural Engine, in
 25 European languages including English, German, French and Italian, detected automatically.
 
-<p align="center"><img src="docs/overlay.png" width="640" alt="The dictation overlay with live text above a glowing waveform"></p>
+<p align="center"><img src="docs/overlay.png" width="640" alt="The dictation overlay: live text above the pill with a red microphone and the waveform of your voice"></p>
 
 - **Push to talk**: hold a shortcut (default: right ⌥) while you speak.
 - **Hands-free**: press a second shortcut (default: ⌥⇧Space) to start and again to stop.
@@ -32,9 +32,10 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **History**: your recent dictations in the menu bar menu and a searchable window, to copy text
   again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
   it, or not at all); it stays on your Mac and out of backups.
-- **Statistics**: words dictated, speaking speed, time saved and days in a row, at the top of the
-  menu bar menu, and in Settings the same figures for the last 7 days up to a year and a heatmap of
-  the days you dictated. Only counts are stored, never text.
+- **Statistics**: words dictated, speaking speed and time saved in the last 30 days, and days in a
+  row, at the top of the menu bar menu. In Settings, which day with Murmeli it is, your current and
+  longest run of days in a row, the same figures for the last 7 days up to a year, and a heatmap of the
+  days you dictated. Only counts are stored, never text.
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
   German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
 - **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,
@@ -131,24 +132,33 @@ next column -> \t
   time the dictionary contains a word. A dictionary word only replaces a word the model wrote with a
   similar spelling (at least 70 % alike), so a word you said clearly is never swapped for it. The
   casing you write is always applied to exact matches.
-- **Words on screen** (Settings → Dictionary, beta): while you speak, Murmeli reads the text of the
-  focused window through Accessibility and boosts up to 100 words that look like names or terms
-  (a capital inside, all capitals, a capitalized word the spell checker does not know or that macOS
-  recognizes as a name, or letters and digits). They only correct a word the spell checker does not
-  know either, so "Quervex" becomes "Quorvex" from your screen, but "Friday" never becomes "Fraiday".
-  Whatever is not ready when you let go is skipped, so it never slows a dictation down. Password
-  fields, and Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC, are never read. Nothing
-  read is stored, logged or sent; your dictation itself goes to the history as always. The small
-  keyword model (~100 MB) is downloaded once when you turn it on.
+- **Words on screen** (beta): names and terms in the window you dictate into, see
+  [Words on screen](#words-on-screen).
 - **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
   line-break command are removed. Spoken line and paragraph breaks ("new line", "neuer Absatz")
   are built in and need no rule.
 - Lines starting with `#` are comments.
 
+<p align="center"><img src="docs/settings-dictionary.png" width="540" alt="Settings, Dictionary: words and names, and replacements such as chat gpt to ChatGPT"></p>
+
+### Words on screen
+
+Turn on Use words on screen in Settings → Dictionary (beta, off by default). While you speak, Murmeli
+reads the text of the focused window through Accessibility and boosts up to 100 words that look like
+names or terms (a capital inside, all capitals, a capitalized word the spell checker does not know or
+that macOS recognizes as a name, or letters and digits). They only correct a word the spell checker
+does not know either, so "Quervex" becomes "Quorvex" from your screen, but "Friday" never becomes
+"Fraiday". Whatever is not ready when you let go is skipped, so it never slows a dictation down.
+Password fields, and Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC, are never read.
+Nothing read is stored, logged or sent; your dictation itself goes to the history as always. The small
+keyword model (~100 MB) is downloaded once when you turn it on.
+
 ## Settings
 
 The settings window has eight panes: General, Dictation, Statistics, Languages, Dictionary, Rewriting, History and About.
+The settings with more behind them (words and names, words on screen, rewriting, your languages, filler
+words and self-corrections) have an info button that explains them and links to their section here.
 
 | Setting | What it does |
 | --- | --- |
@@ -168,7 +178,7 @@ The settings window has eight panes: General, Dictation, Statistics, Languages, 
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
-| Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into |
+| Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into (see [Words on screen](#words-on-screen)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps you list, formal, informal or short (see [Rewriting](#rewriting)) |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
@@ -176,6 +186,8 @@ The settings window has eight panes: General, Dictation, Statistics, Languages, 
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
 
 Time saved in the statistics compares speaking with typing at your typing speed.
+
+<p align="center"><img src="docs/settings-statistics.png" width="540" alt="Settings, Statistics: the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
 
 ## Rewriting
 
@@ -189,11 +201,13 @@ the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing 
 - A rewrite takes about a second after you let go; the pill shows the style while it works.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).
   Other languages are pasted as you dictated them.
-- Every rewrite is checked before it is pasted: if a number or a name went missing or appeared, the
-  language changed, the text got much longer, a question stopped being one, the model refused, or it
-  took too long, your dictation is pasted as you said it. Numbers written as words ("half past nine")
-  are not checked, so read a rewrite before you send it.
+- Every rewrite is checked before it is pasted: if a number went missing or appeared, a name went
+  missing, the language changed, the text got much longer, a question stopped being one, the model
+  refused, or it took too long, your dictation is pasted as you said it. Numbers written as words
+  ("half past nine") are not checked, so read a rewrite before you send it.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
+
+<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, and Mail formal, Messages informal and Notes short"></p>
 
 ## Languages
 

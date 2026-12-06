@@ -228,7 +228,7 @@ badge never makes the icon bigger (`StatusIcon`, `StatusIconLayout.badgeRect`).
 Settings has a Statistics pane (#23) with the words of a period and a heatmap of the last 53 weeks; the
 typing speed and reset moved there from Dictation. Words per day are now kept for good instead of about
 a year: one short entry per day with a dictation, about 7 KB a year in `UserDefaults`, still counts only.
-The periods roll (the last 7, 30, 90, 182 or 365 days), like "Last 7 days" in the menu, so a fresh week
+The periods roll (the last 7, 30, 90, 182 or 365 days), like the menu's figures (the last 30 days since #69), so a fresh week
 never shows a near-zero number; "All time" appears once the data reaches back more than a year and is
 the running total, so it also counts days that version 1.x no longer kept per day. A heatmap day's
 color is the quarter of the shown active days it falls in, so it scales to your own usage. Neither the
@@ -523,7 +523,7 @@ without a prompt, and the owner unlocks it once per login (the script says how w
 the repository), and an App Store Connect API key in place of the app-specific password.
 
 ## D-34: Time saved and speed per period in the Statistics pane
-The Statistics pane shows four figures for the chosen period, as the menu bar menu does for all time:
+The Statistics pane shows four figures for the chosen period, as the menu bar menu does for the last 30 days (#69; all time before):
 words, time saved, words per minute and days with dictation. Speaking seconds are now kept per day
 (`speakingSecondsByDay`, one number per day with a dictation, counts only). Days recorded before that
 have words but no seconds, so their speaking time is estimated at the overall average speed
@@ -535,3 +535,36 @@ hold from the next day on, or from the first day if counting began with the firs
 dictation" for All time counts the days kept per day, so on an installation from 1.0.0 it can miss days
 that version no longer kept, while the words of All time are the running total.
 Saved statistics without the new key load unchanged.
+
+Above the periods (#67): "Day N with Murmeli" since the first day, the current days in a row and the
+longest run, all computed from the days with words, so nothing new is stored. The first day is `since`, or
+the earliest day with words when that is earlier (statistics saved before `since` existed); "All time"
+appears from that day on. These replace the old "Since <date>" line under the figures, which repeated the
+same date. A reset clears them with everything else, and its confirmation lists what it clears; the typing
+speed stays.
+
+## D-35: Info buttons explain the settings with the most behind them (#66)
+Five settings get an info button (ⓘ) whose popover says in a few sentences what happens, with "Learn
+more" opening their section of the README on GitHub: Words and names, Use words on screen, Rewrite by app,
+Languages you speak and Remove filler words and self-corrections. The owner asked for an explanation on
+every setting with a lot of function; these five do work you can't see (extra models, reading the screen,
+a language model, rules that delete words). Keep dictations and the update check already say everything
+in the footnote under them, so a button there would repeat it. The texts are written from the README,
+D-27 and D-30, translated with the app's strings, and shown from the app (no network); only "Learn more"
+opens the browser, as "How Murmeli works" does. `HelpTopic` (MurmeliKit) holds each topic's README anchor,
+and a test checks every anchor has a heading. `demo check` checks that each pane shows its buttons and that
+a click opens the explanation and a second one closes it, in five languages; `render-previews` renders each
+explanation, since popovers don't render off screen.
+
+## D-36: README pictures come from the app, the Rewriting picture keeps Apple's app icons (#68)
+The pictures of the Statistics, Rewriting and Dictionary panes are `render-previews` output (English, US
+locale, twice the pixels), so they need no screen capture and show only sample data; the Dictionary
+picture stops above the dictionary file section, whose sample status and temporary folder would mislead.
+The overlay can't render off screen (its glass needs the window server), so it is captured with
+`screencapture` while `Murmeli demo listening --backdrop` draws a plain gradient right behind it; this
+Mac's display is not Retina, so that picture is 640 by 180 pixels. The Rewriting picture lists Mail,
+Messages and Notes with their icons, on the owner's decision (2026-12-06): Apple's trademark guidelines
+(apple.com/legal/intellectual-property/guidelinesfor3rdparties.html, read 2026-12-06) restrict Apple's
+graphic symbols on websites without a license and don't say whether a screenshot of an app's own window in
+a README counts; the owner accepted that risk as small and reversible (the picture is swapped if Apple
+asks). This is a reading, not legal advice.

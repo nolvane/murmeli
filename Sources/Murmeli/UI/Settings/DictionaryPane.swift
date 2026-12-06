@@ -48,7 +48,7 @@ struct DictionaryPane: View {
                         .disabled(!dictionaryStore.isReachable)
                 }
             } header: {
-                SectionHeader(title: "Words and names", count: terms.count)
+                SectionHeader(title: "Words and names", count: terms.count, help: .wordsAndNames)
             } footer: {
                 Text("Murmeli listens for these and spells them exactly as written. Double-click an entry to change it.")
                     .settingsFootnote()
@@ -93,7 +93,7 @@ struct DictionaryPane: View {
                 Toggle(isOn: $settings.useScreenWords) {
                     DetailLabel(title: "Use words on screen",
                                 detail: "Names in the window you dictate into. Never passwords, nothing saved.",
-                                beta: true)
+                                beta: true, help: .wordsOnScreen)
                 }
                 LabeledContent("Folder") {
                     Text(verbatim: Self.displayPath(of: dictionaryStore.fileURL.deletingLastPathComponent()))
@@ -273,10 +273,12 @@ struct DictionaryPane: View {
 struct SectionHeader: View {
     let title: LocalizedStringKey
     let count: Int
+    var help: HelpTopic?
 
     var body: some View {
         HStack {
             Text(title)
+            if let help { HelpButton(topic: help) }
             Spacer()
             Text(count, format: .number).foregroundStyle(.secondary)
         }

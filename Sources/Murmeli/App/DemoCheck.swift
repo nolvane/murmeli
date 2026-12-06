@@ -50,6 +50,7 @@ enum DemoCheck {
         let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
         DemoMode.keepAlive.append(controller)
         for pane in SettingsWindowController.Pane.allCases {
+            UIProbe.reset()
             controller.show(pane, activating: false)
             await pause(0.7)
             guard let window = controller.window, let content = window.contentView,
@@ -61,6 +62,31 @@ enum DemoCheck {
             guard let shown = content.subviews.last(where: { !$0.isHidden && $0.alphaValue > 0.99 }) else {
                 fail("settings", pane.rawValue, "no pane shown")
                 continue
+            }
+            // Each pane shows the info buttons of its settings (#66).
+            let help = Set(HelpTopic.allCases.filter { UIProbe.seen["help.button"]?.contains($0.rawValue) == true })
+            if help != Self.helpTopics(of: pane) {
+                fail("settings", pane.rawValue, "info buttons \(help.map(\.rawValue).sorted()), expected \(Self.helpTopics(of: pane).map(\.rawValue).sorted())")
+            }
+            // A click on each opens its explanation, also inside a toggle's label; a second click closes it.
+            for topic in help.sorted(by: { $0.rawValue < $1.rawValue }) {
+                guard let frame = UIProbe.frames["help.button"]?[topic.rawValue] else {
+                    fail("settings", pane.rawValue, "info button \(topic.rawValue) has no frame")
+                    continue
+                }
+                // In the settings window `.global` runs from the window's top edge, title bar and toolbar
+                // included (measured 2026-12-06); if that changes, every click misses and fails as "opened nothing".
+                let point = NSPoint(x: frame.midX, y: window.frame.height - frame.midY)
+                click(window, at: point)
+                await pause(0.5)
+                if !popoverShown() { fail("settings", pane.rawValue, "info button \(topic.rawValue) opened nothing") }
+                click(window, at: point)
+                await pause(0.5)
+                if popoverShown() { fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open") }
+            }
+            // The sample statistics start a year ago, so the pane says since when (#67).
+            if pane == .statistics, UIProbe.count("stats.journey") != 1 {
+                fail("settings", pane.rawValue, "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
             }
             let paneHeight = shown.fittingSize.height.rounded(.up)
             // The outer form's scroll view sits at the top of every pane; lists inside a pane sit lower, so
@@ -75,6 +101,30 @@ enum DemoCheck {
             problems.forEach { fail("settings", pane.rawValue, $0) }
         }
         controller.window?.close()
+    }
+
+    private static func click(_ window: NSWindow, at point: NSPoint) {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                              clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0) {
+                window.sendEvent(event)
+            }
+        }
+    }
+
+    private static func popoverShown() -> Bool {
+        NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+    }
+
+    private static func helpTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {
+        switch pane {
+        case .general: return [.fillers]
+        case .languages: return [.languages]
+        case .dictionary: return [.wordsAndNames, .wordsOnScreen]
+        case .rewriting: return [.rewriting]
+        default: return []
+        }
     }
 
     /// The style pickers in Settings → Rewriting show their whole title in every row (#55): as shown, after
@@ -335,6 +385,10 @@ enum DemoCheck {
             window.orderOut(nil)
             DemoMode.keepAlive.append(window)
         }
+        // One period above the figures, the last 30 days (#69).
+        if UIProbe.count("stats.period") != 1 {
+            fail("menu", "statistics", "the period line appeared \(UIProbe.count("stats.period")) times, expected once")
+        }
         let columns = UIProbe.widths["stats.column"] ?? [:]
         if columns.count != StatsMenuView.labels.count {
             fail("menu", "statistics", "measured \(columns.count) of \(StatsMenuView.labels.count) columns")
@@ -380,6 +434,9 @@ enum DemoCheck {
         }
         if UIProbe.count("stats.empty") == 0 {
             fail("menu", "no dictations", "the empty-state sentence did not appear")
+        }
+        if UIProbe.count("stats.period") != 0 {
+            fail("menu", "no dictations", "the period line appeared without statistics")
         }
     }
 

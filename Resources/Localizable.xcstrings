@@ -471,6 +471,34 @@
         }
       }
     },
+    "A small extra model listens for these words in your audio and fixes near misses, so “Brönemann” becomes “Brönnimann”. A word only replaces one spelled at least 70 percent alike, so a word you said clearly is never swapped. The model (about 100 MB) is downloaded the first time you add a word.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kleines zusätzliches Modell hört in deiner Aufnahme auf diese Wörter und korrigiert knappe Fehler, sodass aus „Brönemann“ „Brönnimann“ wird. Ein Wort ersetzt nur eines, das zu mindestens 70 Prozent gleich geschrieben ist, so wird ein klar gesprochenes Wort nie ausgetauscht. Das Modell (etwa 100 MB) wird geladen, wenn du das erste Wort hinzufügst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un pequeño modelo adicional busca estas palabras en tu voz y corrige los errores cercanos, así «Brönemann» pasa a ser «Brönnimann». Una palabra solo sustituye a otra escrita al menos en un 70 por ciento igual, así que una palabra que dijiste con claridad nunca se cambia. El modelo (unos 100 MB) se descarga cuando añades la primera palabra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un petit modèle supplémentaire repère ces mots dans votre voix et corrige les erreurs proches : « Brönemann » devient « Brönnimann ». Un mot ne remplace qu’un mot écrit au moins à 70 pour cent de la même façon, si bien qu’un mot prononcé clairement n’est jamais remplacé. Le modèle (environ 100 Mo) est téléchargé lorsque vous ajoutez le premier mot."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un piccolo modello aggiuntivo ascolta queste parole nella tua voce e corregge gli errori vicini, così “Brönemann” diventa “Brönnimann”. Una parola sostituisce solo una scritta in modo simile almeno al 70 per cento, quindi una parola detta chiaramente non viene mai scambiata. Il modello (circa 100 MB) viene scaricato quando aggiungi la prima parola."
+          }
+        }
+      }
+    },
     "About": {
       "localizations": {
         "de": {
@@ -495,6 +523,146 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acerca de"
+          }
+        }
+      }
+    },
+    "About filler words and self-corrections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Füllwörter und Selbstkorrekturen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de muletillas y autocorrecciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos des mots de remplissage et des corrections"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni su intercalari e autocorrezioni"
+          }
+        }
+      }
+    },
+    "About rewriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über das Umschreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de la reescritura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos de la réécriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni sulla riscrittura"
+          }
+        }
+      }
+    },
+    "About words and names": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Wörter und Namen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de palabras y nombres"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos des mots et noms"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni su parole e nomi"
+          }
+        }
+      }
+    },
+    "About words on screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Wörter auf dem Bildschirm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de las palabras de la pantalla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos des mots à l’écran"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni sulle parole sullo schermo"
+          }
+        }
+      }
+    },
+    "About your languages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über deine Sprachen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de tus idiomas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos de vos langues"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni sulle tue lingue"
           }
         }
       }
@@ -747,34 +915,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añade ⌘, ⌥, ⌃ o ⇧, o pulsa una sola tecla modificadora"
-          }
-        }
-      }
-    },
-    "All counts start again from zero.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Zahlen beginnen wieder bei null."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tous les compteurs repartent de zéro."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tutti i conteggi ripartono da zero."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todos los contadores vuelven a cero."
           }
         }
       }
@@ -1083,6 +1223,119 @@
           "stringUnit": {
             "state": "translated",
             "value": "El audio nunca sale de tu Mac. Después de permitir Accesibilidad, Murmeli lo detecta en unos segundos."
+          }
+        }
+      }
+    },
+    "Day %lld with Murmeli": {
+      "comment": "Settings → Statistics: the day number since the first dictation, day 1 being that day",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag %lld mit Murmeli"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día %lld con Murmeli"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour %lld avec Murmeli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giorno %lld con Murmeli"
+          }
+        }
+      }
+    },
+    "Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation. Your typing speed stays as it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles beginnt wieder bei null: diktierte Wörter, gesparte Zeit, Wörter pro Minute, Tage mit Diktat, die Aktivität, Tage in Folge, die längste Serie und die Tage mit Murmeli, die mit deinem nächsten Diktat wieder bei Tag 1 beginnen. Dein Tipptempo bleibt, wie es ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo vuelve a cero: palabras dictadas, tiempo ahorrado, palabras por minuto, días con dictado, la actividad, días seguidos, la racha más larga y los días con Murmeli, que vuelven a empezar en el día 1 con tu próximo dictado. Tu velocidad de escritura se queda como está."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout repart de zéro : mots dictés, temps gagné, mots par minute, jours avec dictée, l’activité, jours d’affilée, la plus longue série et les jours avec Murmeli, qui recommencent au jour 1 avec votre prochaine dictée. Votre vitesse de frappe reste la même."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto riparte da zero: parole dettate, tempo risparmiato, parole al minuto, giorni con dettatura, l’attività, giorni di fila, la serie più lunga e i giorni con Murmeli, che ripartono dal giorno 1 con la tua prossima dettatura. La tua velocità di digitazione resta com’è."
+          }
+        }
+      }
+    },
+    "In the apps you list, your dictation is rewritten formal, informal or short before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker oder kurz umgeschrieben, von einem Sprachmodell auf deinem Mac; nichts wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En las apps de tu lista, tu dictado se reescribe en tono formal, informal o breve antes de pegarlo, con un modelo de lenguaje en tu Mac; no se envía nada a ningún sitio. Si una reescritura quita o añade un número, quita un nombre, pierde una advertencia, una condición o un plazo, cambia de idioma o tarda demasiado, tu dictado se pega tal como lo dijiste."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle ou courte avant d’être collée, par un modèle de langage sur votre Mac ; rien n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nelle app della tua lista, la dettatura viene riscritta in modo formale, informale o breve prima di essere incollata, da un modello linguistico sul tuo Mac; niente viene inviato altrove. Se una riscrittura toglie o aggiunge un numero, toglie un nome, perde un avviso, una condizione o una scadenza, cambia lingua o richiede troppo tempo, la dettatura viene incollata come l’hai detta."
+          }
+        }
+      }
+    },
+    "Last 30 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte 30 Tage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 30 días"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 derniers jours"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultimi 30 giorni"
           }
         }
       }
@@ -1783,34 +2036,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dictado"
-          }
-        }
-      }
-    },
-    "Dictations": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktate"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictées"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dettature"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictados"
           }
         }
       }
@@ -2767,30 +2992,30 @@
         }
       }
     },
-    "Last 7 days": {
+    "Learn more": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letzte 7 Tage"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7 derniers jours"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ultimi 7 giorni"
+            "value": "Mehr erfahren"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Últimos 7 días"
+            "value": "Más información"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En savoir plus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scopri di più"
           }
         }
       }
@@ -2987,6 +3212,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cargando el modelo de voz…"
+          }
+        }
+      }
+    },
+    "Longest run": {
+      "comment": "Settings → Statistics: the most days in a row with a dictation, ever",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Längste Serie"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racha más larga"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus longue série"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie più lunga"
           }
         }
       }
@@ -4201,6 +4455,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar muletillas y autocorrecciones"
+          }
+        }
+      }
+    },
+    "Removes sounds like “ähm”, “uh” and “hm”. When you correct yourself with a word like “no”, “sorry” or “I mean” and then repeat or replace a word, only the correction is written. A sentence that could be read either way is left as you said it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt Laute wie „ähm“, „uh“ und „hm“. Wenn du dich mit einem Wort wie „nein“, „sorry“ oder „ich meine“ korrigierst und dann ein Wort wiederholst oder ersetzt, wird nur die Korrektur geschrieben. Ein Satz, der sich so oder so lesen lässt, bleibt, wie du ihn gesagt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita sonidos como «eh», «uh» y «hm». Cuando te corriges con una palabra como «no», «perdón» o «quiero decir» y luego repites o sustituyes una palabra, solo se escribe la corrección. Una frase que se puede leer de dos maneras se queda como la dijiste."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprime les sons comme « euh », « uh » et « hm ». Quand vous vous corrigez avec un mot comme « non », « pardon » ou « je veux dire » puis répétez ou remplacez un mot, seule la correction est écrite. Une phrase qui peut se lire de deux façons reste telle que vous l’avez dite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuove suoni come “ehm”, “uh” e “hm”. Quando ti correggi con una parola come “no”, “scusa” o “cioè” e poi ripeti o sostituisci una parola, viene scritta solo la correzione. Una frase che si può leggere in due modi resta come l’hai detta."
           }
         }
       }
@@ -5717,6 +5999,34 @@
         }
       }
     },
+    "The speech model hears every language by itself. When all your languages use one alphabet, it is held to it, and the clean-up works out which of your languages a dictation is in. When you mostly speak one language, a dictation under three seconds is played to the model after a short sentence in it, which helps with single words like “Nein”. Which language you use most is learned from counts only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Sprachmodell erkennt jede Sprache von selbst. Verwenden alle deine Sprachen dasselbe Alphabet, wird es daran gehalten, und die Bereinigung erkennt, in welcher deiner Sprachen ein Diktat ist. Sprichst du meist eine Sprache, wird ein Diktat unter drei Sekunden dem Modell nach einem kurzen Satz in dieser Sprache vorgespielt, das hilft bei einzelnen Wörtern wie „Nein“. Welche Sprache du am meisten nutzt, lernt Murmeli nur aus Zählungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de voz reconoce cada idioma por sí solo. Si todos tus idiomas usan el mismo alfabeto, se limita a él, y la limpieza averigua en cuál de tus idiomas está un dictado. Si hablas sobre todo un idioma, un dictado de menos de tres segundos se reproduce para el modelo tras una frase corta en ese idioma, lo que ayuda con palabras sueltas como «Nein». El idioma que más usas se aprende solo a partir de recuentos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle vocal reconnaît chaque langue de lui-même. Si toutes vos langues utilisent le même alphabet, il y est limité, et le nettoyage détermine dans laquelle de vos langues est une dictée. Si vous parlez surtout une langue, une dictée de moins de trois secondes est jouée au modèle après une courte phrase dans cette langue, ce qui aide pour les mots isolés comme « Nein ». La langue que vous utilisez le plus est apprise à partir de simples comptages."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello vocale riconosce ogni lingua da solo. Se tutte le tue lingue usano lo stesso alfabeto, viene limitato a quello, e la pulizia capisce in quale delle tue lingue è una dettatura. Se parli soprattutto una lingua, una dettatura sotto i tre secondi viene fatta ascoltare al modello dopo una breve frase in quella lingua, il che aiuta con parole singole come “Nein”. La lingua che usi di più viene appresa solo da conteggi."
+          }
+        }
+      }
+    },
     "The speech model is not loaded yet.": {
       "localizations": {
         "de": {
@@ -6469,6 +6779,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuando el modelo escribe"
+          }
+        }
+      }
+    },
+    "While you speak, Murmeli reads the window you dictate into and picks up to 100 words that look like names or terms: a capital inside, all capitals, letters with digits, a name macOS recognizes, or a capitalized word the spell checker doesn't know. They only correct a word the spell checker doesn't know either. Password fields and the apps Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC are never read, and nothing it reads is saved, logged or sent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während du sprichst, liest Murmeli das Fenster, in das du diktierst, und wählt bis zu 100 Wörter, die wie Namen oder Begriffe aussehen: ein Grossbuchstabe im Wort, nur Grossbuchstaben, Buchstaben mit Ziffern, ein Name, den macOS erkennt, oder ein grossgeschriebenes Wort, das die Rechtschreibprüfung nicht kennt. Sie korrigieren nur ein Wort, das die Rechtschreibprüfung ebenfalls nicht kennt. Passwortfelder und die Apps Passwörter, Schlüsselbundverwaltung, 1Password, Bitwarden und KeePassXC werden nie gelesen, und nichts Gelesenes wird gespeichert, protokolliert oder gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras hablas, Murmeli lee la ventana en la que dictas y elige hasta 100 palabras que parecen nombres o términos: una mayúscula en medio, todo en mayúsculas, letras con cifras, un nombre que macOS reconoce o una palabra con mayúscula que el corrector no conoce. Solo corrigen una palabra que el corrector tampoco conoce. Los campos de contraseña y las apps Contraseñas, Acceso a Llaveros, 1Password, Bitwarden y KeePassXC nunca se leen, y nada de lo leído se guarda, registra ni envía."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant que vous parlez, Murmeli lit la fenêtre dans laquelle vous dictez et retient jusqu’à 100 mots qui ressemblent à des noms ou des termes : une majuscule à l’intérieur, tout en majuscules, des lettres avec des chiffres, un nom reconnu par macOS, ou un mot avec majuscule inconnu du correcteur. Ils ne corrigent qu’un mot que le correcteur ne connaît pas non plus. Les champs de mot de passe et les apps Mots de passe, Trousseaux d’accès, 1Password, Bitwarden et KeePassXC ne sont jamais lus, et rien de ce qui est lu n’est enregistré, journalisé ou envoyé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentre parli, Murmeli legge la finestra in cui detti e sceglie fino a 100 parole che sembrano nomi o termini: una maiuscola all’interno, tutte maiuscole, lettere con cifre, un nome riconosciuto da macOS o una parola maiuscola che il correttore non conosce. Correggono solo una parola che anche il correttore non conosce. I campi password e le app Password, Accesso Portachiavi, 1Password, Bitwarden e KeePassXC non vengono mai letti, e niente di ciò che viene letto è salvato, registrato o inviato."
           }
         }
       }

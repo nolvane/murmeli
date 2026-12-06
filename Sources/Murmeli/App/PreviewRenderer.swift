@@ -180,6 +180,12 @@ enum PreviewRenderer {
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
+        // What each info button shows (#66): popovers don't render off screen, so their content alone.
+        for topic in HelpTopic.allCases {
+            let view = HelpPopover(topic: topic).background(Color(nsColor: .windowBackgroundColor))
+            render(view, size: NSHostingView(rootView: view).fittingSize,
+                   to: folder.appendingPathComponent("help-\(topic.rawValue).png"))
+        }
         let editor = DictionaryEditor(target: .rule(DictionaryReplacement(pattern: "neuer Absatz", replacement: "\n\n")),
                                       save: { _, _ in nil })
             .background(Color(nsColor: .windowBackgroundColor))
@@ -198,7 +204,12 @@ enum PreviewRenderer {
         host.layoutSubtreeIfNeeded()
         // Give SwiftUI a few run loop turns to lay out and draw.
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        // Twice the points in pixels on any display, so the pictures stay sharp on a Retina screen (#68).
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width * 2),
+                                         pixelsHigh: Int(host.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                         bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        rep.size = host.bounds.size
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }

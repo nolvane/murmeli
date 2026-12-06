@@ -47,19 +47,6 @@ struct LongTermStatsTests {
         #expect(sample.words(in: .quarter, now: now, calendar: c) == 31)
         #expect(sample.words(in: .halfYear, now: now, calendar: c) == 63)
         #expect(sample.words(in: .year, now: now, calendar: c) == 255)
-        #expect(sample.wordsInLastWeek(now: now, calendar: c) == 3)
-    }
-
-    @Test("A period longer than the data says from which date the data starts")
-    func dataStart() {
-        let c = calendar()
-        let first = date(2026, 6, 10)
-        let sample = stats([(first, 3), (date(2026, 6, 29), 2)])
-        let now = date(2026, 6, 30)
-        #expect(sample.dataStart(for: .week, now: now, calendar: c) == nil)
-        #expect(sample.dataStart(for: .month, now: now, calendar: c) == first)
-        #expect(sample.dataStart(for: .year, now: now, calendar: c) == first)
-        #expect(DictationStats().dataStart(for: .month, now: now, calendar: c) == nil)
     }
 
     @Test("All time appears only once there is data older than a year, and counts every word")
@@ -74,6 +61,14 @@ struct LongTermStatsTests {
                 == [.week, .month, .quarter, .halfYear, .year, .allTime])
         #expect(old.words(in: .allTime, now: date(2026, 6, 30), calendar: c) == 7)
         #expect(old.words(in: .year, now: date(2026, 6, 30), calendar: c) == 2)
+
+        // Statistics saved without a start date count from their earliest day with words (#67).
+        let saved = """
+        {"totalWords":7,"totalDictations":2,"totalSpeakingSeconds":4,\
+        "wordsByDay":{"2025-06-30":5,"2026-06-30":2}}
+        """
+        let withoutSince = try! JSONDecoder().decode(DictationStats.self, from: Data(saved.utf8))
+        #expect(withoutSince.availablePeriods(now: date(2026, 6, 30), calendar: c).last == .allTime)
     }
 
     @Test("Without any dictation, and after a reset, every period is zero")

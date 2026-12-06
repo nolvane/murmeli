@@ -66,6 +66,17 @@ enum DemoMode {
         app.run()
     }
 
+    /// The live text of the overlay demos, in the interface language, so the README's picture is English (#68).
+    private static var sampleDictation: String {
+        switch Bundle.main.preferredLocalizations.first {
+        case "de": return "Können wir das Meeting auf morgen um 15 Uhr verschieben?"
+        case "fr": return "Pouvons-nous déplacer la réunion à demain 15 heures ?"
+        case "it": return "Possiamo spostare la riunione a domani alle 15?"
+        case "es": return "¿Podemos mover la reunión a mañana a las 15:00?"
+        default: return "Can we move the meeting to tomorrow at 3 pm?"
+        }
+    }
+
     private static func overlayPhase(_ target: String) -> OverlayModel.Phase? {
         switch target {
         case "listening": return .listening
@@ -93,14 +104,14 @@ enum DemoMode {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             switch phase {
             case .listening:
-                overlay.setPreview("Können wir das Meeting auf morgen um 15 Uhr verschieben?")
+                overlay.setPreview(sampleDictation)
             case .transcribing:
-                overlay.setPreview("Können wir das Meeting auf morgen um 15 Uhr verschieben?")
+                overlay.setPreview(sampleDictation)
                 overlay.showTranscribing()
             case .rewriting:
                 overlay.showTranscribing()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    overlay.showRewriting(style: .formal, text: "Können wir das Meeting auf morgen um 15 Uhr verschieben?")
+                    overlay.showRewriting(style: .formal, text: sampleDictation)
                 }
             case .done:
                 overlay.showTranscribing()
@@ -110,8 +121,21 @@ enum DemoMode {
             case .hidden:
                 break
             }
+            if CommandLine.arguments.contains("--backdrop"), let panel = overlay.panel { showBackdrop(behind: panel) }
             report(overlay.panel)
         }
+    }
+
+    /// A plain gradient right behind the overlay, so a capture for the README shows nothing of the desktop (#68).
+    private static func showBackdrop(behind panel: NSPanel) {
+        let window = NSWindow(contentRect: panel.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.level = NSWindow.Level(rawValue: panel.level.rawValue - 1)
+        window.ignoresMouseEvents = true
+        window.contentView = NSHostingView(rootView: LinearGradient(
+            colors: [Color(red: 0.56, green: 0.62, blue: 0.75), Color(red: 0.79, green: 0.76, blue: 0.85)],
+            startPoint: .top, endPoint: .bottom))
+        window.orderFront(nil)
+        keepAlive.append(window)
     }
 
     /// The settings panes with sample data, for `settings-<pane>` and `settings-switch`.
