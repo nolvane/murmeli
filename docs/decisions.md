@@ -135,7 +135,8 @@ Murmeli ships as a disk image signed with a Developer ID and notarized, because 
 downloaded apps without a warning when Apple has checked them. It updates itself with Sparkle (MIT),
 the usual updater for Mac apps outside the App Store; without it, everyone who downloaded the disk
 image would keep their version and its bugs. Only release builds carry Sparkle's public key, so a build
-from source never contacts anything, and Sparkle asks before it checks by itself. Updates and the
+from source never contacts anything, and Sparkle asks before it checks by itself (→ replaced by D-39:
+on by default). Updates and the
 appcast must carry a valid EdDSA signature (`SUVerifyUpdateBeforeExtraction`, `SURequireSignedFeed`),
 because the app has Accessibility access and a forged update could type anywhere. The appcast lives in
 each GitHub release (`releases/latest/download/appcast.xml`), so there is no server of our own. A menu
@@ -598,3 +599,14 @@ sleep stays unmuted. Murmeli only undoes its own mute
 (`MuteRule`, MurmeliKit): an output muted before stays muted, one the user unmuted meanwhile is left alone,
 and only the device it muted is unmuted, even after a switch to headphones. The muted device's UID is
 saved before muting so a crash can be undone. Outputs without a settable mute switch are left alone.
+
+## D-39: The daily update check is on by default (#82)
+The owner wants "Check for updates automatically" on by default (2026-12-06), so fixes reach everyone,
+not only those who answered Sparkle's question on the second launch. `Resources/Info.plist` sets
+`SUEnableAutomaticChecks` to true, which is how Sparkle documents initial defaults; Sparkle then never asks.
+A value saved in the user defaults wins, so anyone who answered the question in 1.0.0 or 1.1.0, or changed
+the box in About, keeps that choice; someone who launched only once and was never asked switches to the
+daily check. Updates still wait for the user (`SUAutomaticallyUpdate` stays unset), builds from source and
+the test build still never check (no `SUPublicEDKey`), and GitHub still sees only the IP address and the
+version. SECURITY.md, the README and CLAUDE.md say so. Whether a check on by default needs consent first
+under Swiss or EU data protection law is a question for a professional, not answered here.

@@ -15,6 +15,10 @@ All notable changes to Murmeli are listed here. The format follows
 - Settings → Rewriting says that a rewrite adds about a second and that the first one after 10 minutes
   without rewriting can take a moment longer (#81).
 
+### Changed
+- Murmeli looks for updates once a day by default instead of asking on the second launch; turn it off
+  in Settings → About. A choice you made earlier stays (#82).
+
 ### Fixed
 - The last word is no longer cut off when you let go while still saying it: the microphone listens a
   quarter of a second longer (#74).
