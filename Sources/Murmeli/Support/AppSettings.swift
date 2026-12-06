@@ -7,6 +7,7 @@ final class AppSettings: ObservableObject {
     private enum Key {
         static let pushToTalk = "shortcut.pushToTalk"
         static let toggle = "shortcut.toggle"
+        static let pasteLast = "shortcut.pasteLast"
         static let playSounds = "playSounds"
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
@@ -45,6 +46,7 @@ final class AppSettings: ObservableObject {
     /// `nil` means the shortcut is switched off.
     @Published var pushToTalk: Shortcut? { didSet { store(pushToTalk, forKey: Key.pushToTalk) } }
     @Published var toggle: Shortcut? { didSet { store(toggle, forKey: Key.toggle) } }
+    @Published var pasteLast: Shortcut? { didSet { store(pasteLast, forKey: Key.pasteLast) } }
     @Published var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Key.playSounds) } }
     @Published var livePreview: Bool { didSet { defaults.set(livePreview, forKey: Key.livePreview) } }
     @Published var restoreClipboard: Bool { didSet { defaults.set(restoreClipboard, forKey: Key.restoreClipboard) } }
@@ -110,6 +112,8 @@ final class AppSettings: ObservableObject {
         self.defaults = defaults
         pushToTalk = Self.loadShortcut(defaults, Key.pushToTalk, fallback: .defaultPushToTalk)
         toggle = Self.loadShortcut(defaults, Key.toggle, fallback: .defaultToggle)
+        // Off on new installations and after an update: no fallback for a key never set (#76).
+        pasteLast = Self.loadShortcut(defaults, Key.pasteLast, fallback: nil)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true
@@ -147,7 +151,7 @@ final class AppSettings: ObservableObject {
     }
 
     // A missing key means "never set" (use the default); empty data means "switched off".
-    private static func loadShortcut(_ defaults: UserDefaults, _ key: String, fallback: Shortcut) -> Shortcut? {
+    private static func loadShortcut(_ defaults: UserDefaults, _ key: String, fallback: Shortcut?) -> Shortcut? {
         guard let data = defaults.data(forKey: key) else { return fallback }
         if data.isEmpty { return nil }
         return (try? JSONDecoder().decode(Shortcut.self, from: data)) ?? fallback

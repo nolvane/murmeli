@@ -1115,30 +1115,30 @@
         }
       }
     },
-    "Already used by the other shortcut": {
+    "Already used by another Murmeli shortcut": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird schon vom anderen Tastenkürzel verwendet"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déjà utilisé par l'autre raccourci"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Già usata dall'altra scorciatoia"
+            "value": "Wird schon von einem anderen Murmeli-Tastenkürzel verwendet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya lo usa el otro atajo"
+            "value": "Ya lo usa otro atajo de Murmeli"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà utilisé par un autre raccourci de Murmeli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Già usata da un'altra scorciatoia di Murmeli"
           }
         }
       }
@@ -3721,6 +3721,34 @@
         }
       }
     },
+    "Nothing to paste yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts zum Einfügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay nada que pegar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à coller pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora niente da incollare"
+          }
+        }
+      }
+    },
     "Nothing to write": {
       "localizations": {
         "de": {
@@ -4119,6 +4147,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otra app…"
+          }
+        }
+      }
+    },
+    "Paste last dictation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes Diktat einfügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pegar el último dictado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coller la dernière dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incolla l'ultima dettatura"
+          }
+        }
+      }
+    },
+    "Pastes your last dictation again where the cursor is": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt dein letztes Diktat nochmals dort ein, wo der Cursor steht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a pegar tu último dictado donde está el cursor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colle à nouveau votre dernière dictée là où se trouve le curseur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incolla di nuovo l'ultima dettatura dove si trova il cursore"
           }
         }
       }

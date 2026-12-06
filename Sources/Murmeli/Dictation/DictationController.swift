@@ -19,6 +19,12 @@ final class DictationController: ObservableObject {
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var lastTranscript: String?
+    /// The history entry of `lastTranscript`, so deleting it there forgets it here too (#76).
+    private var lastTranscriptEntry: DictationHistory.Entry.ID?
+
+    /// What "Paste last dictation" and "Copy last dictation" use: the last one in memory, else the newest in
+    /// the history, so both work after a restart (#76).
+    var lastDictationText: String? { LastDictation.text(memory: lastTranscript, history: history.history) }
     /// Steps of a dictation for the end-to-end test (#45): recording, transcribed, paste outcome. Unset in
     /// normal use; never the dictated text.
     var onStep: ((String) -> Void)?
@@ -92,6 +98,11 @@ final class DictationController: ObservableObject {
             MainActor.assumeIsolated { self?.finish() }
         }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
+        history.onRemove = { [weak self] removed in
+            guard let self, LastDictation.forgets(memoryEntry: lastTranscriptEntry, removed: removed) else { return }
+            lastTranscript = nil
+            lastTranscriptEntry = nil
+        }
         observeScreenLock()
     }
 
@@ -145,6 +156,9 @@ final class DictationController: ObservableObject {
             toggle()
         case .cancel:
             if isRecording { cancel(silently: false) }
+        case .pasteLast:
+            // Never during a dictation, so it can't end or disturb one.
+            if phase == .idle { Task { await pasteLast() } }
         }
     }
 
@@ -463,7 +477,34 @@ final class DictationController: ObservableObject {
         let target = await inserter.target()
         guard currentSession == session else { return }
         lastTranscript = text
+        lastTranscriptEntry = nil
         let pasting = CACurrentMediaTime()
+        paste(text, into: target)
+        reportMainThread("paste", since: pasting)
+        // The bookkeeping after the checkmark has started, so the pill doesn't wait for it.
+        let appName = Self.frontmostAppName()
+        await Task.yield()
+        let bookkeeping = CACurrentMediaTime()
+        stats.record(text: dictated, speakingSeconds: speakingSeconds)
+        lastTranscriptEntry = history.add(text, appName: appName)
+        reportMainThread("bookkeeping", since: bookkeeping)
+    }
+
+    /// Pastes the last dictation again where the cursor is (#76): as it was pasted (rewritten when it was),
+    /// with the same spacing, capital and clipboard rules, no new history entry and no statistics.
+    private func pasteLast() async {
+        guard let text = lastDictationText else {
+            overlay.showMessage(String(localized: "Nothing to paste yet"), symbol: "clock.arrow.circlepath", duration: 1.5)
+            return
+        }
+        let target = await inserter.target()
+        guard phase == .idle else { return }
+        onStep?("paste last")
+        paste(text, into: target)
+    }
+
+    /// The paste and what the pill says about it, shared by a dictation and "Paste last dictation".
+    private func paste(_ text: String, into target: TextInserter.Target) {
         let outcome = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
                                       capitalize: settings.capitalizeSentenceStart,
                                       restoreClipboard: settings.restoreClipboard)
@@ -479,14 +520,6 @@ final class DictationController: ObservableObject {
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste (allow Accessibility to paste automatically)"),
                                 symbol: "doc.on.clipboard", duration: 4)
         }
-        reportMainThread("paste", since: pasting)
-        // The bookkeeping after the checkmark has started, so the pill doesn't wait for it.
-        let appName = Self.frontmostAppName()
-        await Task.yield()
-        let bookkeeping = CACurrentMediaTime()
-        stats.record(text: dictated, speakingSeconds: speakingSeconds)
-        history.add(text, appName: appName)
-        reportMainThread("bookkeeping", since: bookkeeping)
     }
 
     /// How long a step held the main thread, in milliseconds only (#56, D-31): logged, and reported to a test
@@ -513,8 +546,8 @@ final class DictationController: ObservableObject {
     }
 
     func copyLastTranscript() {
-        guard let lastTranscript else { return }
-        copy(lastTranscript)
+        guard let text = lastDictationText else { return }
+        copy(text)
     }
 
     /// Copies text, for example from the history. `confirm` briefly shows "Copied" in the overlay.

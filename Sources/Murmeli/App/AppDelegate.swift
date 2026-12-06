@@ -97,9 +97,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [unowned self] retention in history.retention = retention }
             .store(in: &cancellables)
 
-        settings.$pushToTalk.combineLatest(settings.$toggle)
-            .sink { [unowned self] pushToTalk, toggle in
-                hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle)
+        settings.$pushToTalk.combineLatest(settings.$toggle, settings.$pasteLast)
+            .sink { [unowned self] pushToTalk, toggle, pasteLast in
+                hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle, pasteLast: pasteLast)
             }
             .store(in: &cancellables)
 

@@ -55,6 +55,8 @@ public struct Shortcut: Codable, Hashable, Sendable {
     public static let defaultPushToTalk = Shortcut.modifierKey(.rightOption)
     /// ⌥⇧Space starts and stops.
     public static let defaultToggle = Shortcut.combo(keyCode: 49, modifiers: [.option, .shift])
+    /// ⌥⇧V pastes the last dictation again; off until you turn it on (#76). 9 is the V key.
+    public static let defaultPasteLast = Shortcut.combo(keyCode: 9, modifiers: [.option, .shift])
 
     public var modifierKey: ModifierKey? {
         kind == .modifierKey ? ModifierKey(rawValue: keyCode) : nil
