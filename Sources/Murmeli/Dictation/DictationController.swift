@@ -316,6 +316,8 @@ final class DictationController: ObservableObject {
     private func prepareRewriting() {
         rewriteTarget = nil
         guard let rewriting else { return }
+        // A model file deleted while Murmeli runs: paste as dictated, without the rewriting pill (#83).
+        if settings.rewriteByApp { rewriting.model.checkFile() }
         let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         guard let style = RewriteDecision.style(
             enabled: settings.rewriteByApp, modelReady: rewriting.model.isReady, bundleID: bundleID,

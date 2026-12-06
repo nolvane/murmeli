@@ -84,6 +84,9 @@ struct LanguagesPane: View {
                 LabeledContent("Status") { modelStatus }
                 HStack {
                     Button("Show model files") {
+                        // The folder may be gone since the pane appeared (#83): then the button turns off.
+                        engine.refreshModelOnDisk()
+                        guard engine.modelOnDisk else { return }
                         NSWorkspace.shared.activateFileViewerSelecting([TranscriptionEngine.modelDirectory])
                     }
                     // Not the static check: it walks the model's files on disk, on every evaluation (#59).
@@ -98,6 +101,7 @@ struct LanguagesPane: View {
             }
         }
         .animation(.snappy, value: settings.spokenLanguages)
+        .onAppear { engine.refreshModelOnDisk() }
     }
 
     // MARK: - Languages
@@ -169,6 +173,11 @@ struct LanguagesPane: View {
             }
         case .compiling:
             HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Optimising for this Mac") }
+        case .ready where !engine.modelOnDisk:
+            // Still loaded, so dictation works until Murmeli quits; the next start downloads it again (#83).
+            Label("Files deleted, downloaded again at the next start", systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.secondary)
+                .uiProbe("languages.filesDeleted")
         case .ready:
             Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         case .failed(let message):

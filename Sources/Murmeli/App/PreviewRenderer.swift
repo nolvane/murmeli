@@ -135,6 +135,11 @@ enum PreviewRenderer {
                                                      openHistory: {}))),
             ("settings-about", AnyView(AboutPane(updater: Updater(preview: true)))),
         ]
+        // The speech model's files deleted while Murmeli runs (#83).
+        let deletedEngine = TranscriptionEngine()
+        deletedEngine.showStateForPreview(.ready, filesDeleted: true)
+        panes.append(("settings-languages-files-deleted", AnyView(LanguagesPane(settings: appSettings, engine: deletedEngine,
+                                                                                languageUsage: languageUsage))))
         // Rewriting by app (#38): on with two apps and the model ready, then off while the model downloads.
         let modelFolder = dictionaryURL.deletingLastPathComponent()
         let readyModel = RewriteModel(folder: modelFolder)

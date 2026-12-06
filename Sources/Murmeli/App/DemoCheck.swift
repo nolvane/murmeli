@@ -38,6 +38,7 @@ enum DemoCheck {
             await checkPermissions(settings: settings, defaults: defaults)
             await checkHistory(settings: settings)
             await checkMenu(settings: settings, defaults: defaults)
+            await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
             finish()
         }
@@ -319,6 +320,33 @@ enum DemoCheck {
         settings.historyRetention = original
     }
 
+    // MARK: - Deleted model files (#83)
+
+    /// A speech model whose files were deleted while Murmeli runs: Settings → Languages says so instead of
+    /// "Ready". A normal ready model never shows it (checked with the other panes' engine here too).
+    private static func checkDeletedModel(settings: AppSettings, defaults: UserDefaults) async {
+        let usage = LanguageUsageStore(defaults: defaults)
+        for filesDeleted in [false, true] {
+            let engine = TranscriptionEngine()
+            engine.showStateForPreview(.ready, filesDeleted: filesDeleted)
+            let controller = SettingsWindowController(defaults: defaults) { _ in
+                AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
+            }
+            DemoMode.keepAlive.append(contentsOf: [engine, controller] as [AnyObject])
+            UIProbe.reset()
+            controller.show(.languages, activating: false)
+            await pause(0.7)
+            let shown = UIProbe.count("languages.filesDeleted")
+            if shown != (filesDeleted ? 1 : 0) {
+                fail("settings", "languages", filesDeleted ? "deleted model files not shown" : "a ready model shown as deleted")
+            }
+            if engine.modelOnDisk == filesDeleted {
+                fail("settings", "languages", "Show model files is \(filesDeleted ? "on" : "off") for files \(filesDeleted ? "deleted" : "on disk")")
+            }
+            controller.window?.close()
+        }
+    }
+
     // MARK: - Menu
 
     private static func checkMenu(settings: AppSettings, defaults: UserDefaults) async {
@@ -366,7 +394,6 @@ enum DemoCheck {
             .filter { $0.action != nil && $0.representedObject is String }.count ?? 0
         UICheck.countFailures("history entries", count: entries, atMost: 8).forEach { fail("menu", "history", $0) }
         if entries == 0 { fail("menu", "history", "no history entries for 12 dictations") }
-
         // The statistics never wider than the menu, and each figure's label on one line (#43).
         if let view = menu.items.first?.view, menu.size.width + 0.5 < view.frame.width {
             fail("menu", "statistics", String(format: "statistics %.0f pt wide in a %.0f pt menu",
@@ -438,6 +465,7 @@ enum DemoCheck {
         if UIProbe.count("stats.period") != 0 {
             fail("menu", "no dictations", "the period line appeared without statistics")
         }
+    }
     }
 
     // MARK: - Screen words (#37)

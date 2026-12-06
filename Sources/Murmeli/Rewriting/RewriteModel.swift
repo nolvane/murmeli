@@ -38,8 +38,11 @@ final class RewriteModel: ObservableObject {
 
     /// A state to show in previews, without a file or a download.
     func showForPreview(_ state: State) {
+        isPreview = true
         self.state = state
     }
+
+    private var isPreview = false
 
     /// Starts the download; only called from the button that confirmed the size.
     func download() {
@@ -70,10 +73,11 @@ final class RewriteModel: ObservableObject {
         reset(to: .absent)
     }
 
-    /// After a failed rewrite: a file removed outside Murmeli shows as not downloaded again, so no dictation
-    /// tries it any more and Settings offers the download.
+    /// After a failed rewrite, when Settings → Rewriting appears and at the key press (#83): a file removed
+    /// outside Murmeli shows as not downloaded again, so no dictation tries it any more and Settings offers
+    /// the download. One size check, no read.
     func checkFile() {
-        guard state == .ready, !file.isInPlace(at: url) else { return }
+        guard !isPreview, state == .ready, !file.isInPlace(at: url) else { return }
         Log.engine.info("Rewriting model file missing")
         state = .absent
     }

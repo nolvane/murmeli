@@ -167,12 +167,28 @@ final class TranscriptionEngine: ObservableObject {
         }
     }
 
-    /// Only for `render-previews`.
-    func showStateForPreview(_ state: State) {
+    /// Checks again whether the model's folder is still there, for Settings (#83): its files may have been
+    /// deleted while Murmeli runs, which nothing else notices until the next start. Only whether the folder
+    /// exists, not the walk over every file that #59 took out of the pane; a folder with some files missing
+    /// still counts as there. Previews keep the state they were given.
+    func refreshModelOnDisk() {
+        guard !isPreview, modelOnDisk else { return }
+        if !FileManager.default.fileExists(atPath: Self.modelDirectory.path) {
+            Log.engine.info("Speech model files deleted while running")
+            modelOnDisk = false
+        }
+    }
+
+    private var isPreview = false
+
+    /// Only for `render-previews` and `demo check`. `filesDeleted` shows a ready model whose files were
+    /// deleted while Murmeli runs (#83).
+    func showStateForPreview(_ state: State, filesDeleted: Bool = false) {
+        isPreview = true
         self.state = state
         switch state {
         case .idle, .downloading: modelOnDisk = false
-        default: modelOnDisk = true
+        default: modelOnDisk = !filesDeleted
         }
     }
 

@@ -1312,6 +1312,34 @@
         }
       }
     },
+    "Files deleted, downloaded again at the next start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien gelöscht, werden beim nächsten Start neu geladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos eliminados, se descargarán de nuevo en el próximo inicio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichiers supprimés, téléchargés à nouveau au prochain démarrage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File eliminati, scaricati di nuovo al prossimo avvio"
+          }
+        }
+      }
+    },
     "In the apps you list, your dictation is rewritten formal, informal or short before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.": {
       "localizations": {
         "de": {

@@ -93,6 +93,7 @@ struct RewritingPane: View {
         } message: {
             Text("Murmeli never rewrites in itself or in password apps.")
         }
+        .onAppear { model.checkFile() }
     }
 
     /// Turning it on without the model asks before downloading it; turning it off frees the memory.
