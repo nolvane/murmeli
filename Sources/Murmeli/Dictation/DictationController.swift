@@ -242,7 +242,8 @@ final class DictationController: ObservableObject {
         if settings.muteWhileDictating, let muter {
             // After the start sound, so it is still heard (#74).
             muter.mute(after: settings.playSounds ? Sounds.startDuration : 0) { [weak self] in
-                self?.session == currentSession && self?.isRecording == true
+                guard let self else { return false }
+                return session == currentSession && isRecording && settings.muteWhileDictating
             }
         }
         startScreenWords(session: currentSession)

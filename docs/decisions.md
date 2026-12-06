@@ -478,9 +478,11 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   ships only what holds: the informal style keeps a request a request (no added question mark), the check
   sends back an informal or short result that asks where the dictation asked nothing (`questionAdded`;
   formal may turn a request into a polite question), and a comma inside a condition ("aber nur, wenn") no
-  longer counts as a lost condition. 82 of 84 rewritten, median 0.80 s, slowest 1.32 s, as before; 12 of
+  longer counts as a lost condition. 82 of 84 rewritten, median 0.80 s, slowest 1.32 s, as before (the first rewrite without a warm fixed part
+  was not measured again); 12 of
   28 short results unchanged. de-7-short (impersonal instead of "du") and it-1-short ("tu pensi") remain
-  known errors.
+  known errors. The new informal line also made two English informal results more casual ("Know if …?",
+  the form of the worked example, and "running about ten minutes late"); no fact changed.
 
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
@@ -591,7 +593,8 @@ on (the end-to-end test lets go 0.2 s before its clip ends) and keeps the text a
 "Mute sound while dictating" (Settings → Dictation, off by default, owner's decision 2026-12-06) uses Core
 Audio's mute switch of the default output, never the volume: a switch is undone exactly, a volume change
 would fight the user's own. It mutes after the start sound has played and unmutes before the stop sound, on
-cancel, screen lock, sleep, quit and at the next start after a crash. Murmeli only undoes its own mute
+cancel, screen lock, sleep, quit and at the next start after a crash; a dictation that goes on after
+sleep stays unmuted. Murmeli only undoes its own mute
 (`MuteRule`, MurmeliKit): an output muted before stays muted, one the user unmuted meanwhile is left alone,
 and only the device it muted is unmuted, even after a switch to headphones. The muted device's UID is
 saved before muting so a crash can be undone. Outputs without a settable mute switch are left alone.

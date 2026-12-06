@@ -20,8 +20,8 @@ All notable changes to Murmeli are listed here. The format follows
   quarter of a second longer (#74).
 - Deleted model files are no longer shown as ready: Settings → Languages says they were deleted and
   "Show model files" is turned off, and Settings → Rewriting offers the download again (#83).
-- Rewriting informal no longer turns a request into a question, and a condition written "nur, wenn"
-  is no longer taken for a lost one (#70).
+- Rewriting informal or short no longer pastes a request turned into a question, and a condition
+  written "nur, wenn" is no longer taken for a lost one (#70).
 
 ## [1.1.0] - 2026-12-06
 

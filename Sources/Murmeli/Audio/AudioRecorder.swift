@@ -109,9 +109,8 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
         if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
         configObserver = nil
         if let engine {
-            // Stopped first, so the buffers already on their way still reach the tap (#74).
-            engine.stop()
             engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
         }
         engine = nil
         converter = nil
