@@ -555,3 +555,16 @@ opens the browser, as "How Murmeli works" does. `HelpTopic` (MurmeliKit) holds e
 and a test checks every anchor has a heading. `demo check` checks that each pane shows its buttons and that
 a click opens the explanation and a second one closes it, in five languages; `render-previews` renders each
 explanation, since popovers don't render off screen.
+
+## D-36: README pictures come from the app, the Rewriting picture keeps Apple's app icons (#68)
+The pictures of the Statistics, Rewriting and Dictionary panes are `render-previews` output (English, US
+locale, twice the pixels), so they need no screen capture and show only sample data; the Dictionary
+picture stops above the dictionary file section, whose sample status and temporary folder would mislead.
+The overlay can't render off screen (its glass needs the window server), so it is captured with
+`screencapture` while `Murmeli demo listening --backdrop` draws a plain gradient right behind it; this
+Mac's display is not Retina, so that picture is 640 by 180 pixels. The Rewriting picture lists Mail,
+Messages and Notes with their icons, on the owner's decision (2026-12-06): Apple's trademark guidelines
+(apple.com/legal/intellectual-property/guidelinesfor3rdparties.html, read 2026-12-06) restrict Apple's
+graphic symbols on websites without a license and don't say whether a screenshot of an app's own window in
+a README counts; the owner accepted that risk as small and reversible (the picture is swapped if Apple
+asks). This is a reading, not legal advice.
