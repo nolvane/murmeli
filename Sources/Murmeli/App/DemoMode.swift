@@ -121,8 +121,21 @@ enum DemoMode {
             case .hidden:
                 break
             }
+            if CommandLine.arguments.contains("--backdrop"), let panel = overlay.panel { showBackdrop(behind: panel) }
             report(overlay.panel)
         }
+    }
+
+    /// A plain gradient right behind the overlay, so a capture for the README shows nothing of the desktop (#68).
+    private static func showBackdrop(behind panel: NSPanel) {
+        let window = NSWindow(contentRect: panel.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.level = NSWindow.Level(rawValue: panel.level.rawValue - 1)
+        window.ignoresMouseEvents = true
+        window.contentView = NSHostingView(rootView: LinearGradient(
+            colors: [Color(red: 0.56, green: 0.62, blue: 0.75), Color(red: 0.79, green: 0.76, blue: 0.85)],
+            startPoint: .top, endPoint: .bottom))
+        window.orderFront(nil)
+        keepAlive.append(window)
     }
 
     /// The settings panes with sample data, for `settings-<pane>` and `settings-switch`.
