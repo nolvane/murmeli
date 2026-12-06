@@ -423,7 +423,7 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   wrapped (thinking, tags, Markdown, quotes), refuses, has a number missing or new (thousands separators
   ignored), misses a name (the name tagger, plus capitalized words inside a sentence the spell checker
   does not know), is in another language (4 words or more), is more than 1.5 times as long plus 20
-  characters, or lost the question mark. Since #57 also when it has fewer conditions ("only if", "unless",
+  characters, or lost the question mark, or (#70, informal and short only) has a question mark the dictation had not. Since #57 also when it has fewer conditions ("only if", "unless",
   "à condition que", "a meno che" and others) or fewer warnings ("Achtung", "careful", "attenzione" and
   others) than the dictation, in every style; another phrase of the same list may take one's place, and
   plain "if", "wenn", "si" and "se" are left out because they start indirect questions. Since #58 also when it has
@@ -470,6 +470,17 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   minutes", "j'ai fini", "anche domani"); the rules that keep them leave 12 of 28 short results word for
   word the dictation (9 before), which pastes what was dictated. Correct beats shorter: shortening more
   without losing a fact is left to a follow-up.
+  On 2026-12-06 (#70), the follow-up: five prompt versions (a fourth worked example per language with an
+  instruction and a deadline, a short style that asks to cut more, to join sentences or to drop softeners,
+  the form of address "in every pronoun and verb") left 7 to 14 of 28 short results unchanged; every version
+  that shortened more dropped a fact again ("halb zehn" → "zehn", "ohne mich", "schon", "ancora",
+  "anche domani"), and none kept "tu pensa" (it-1-short). So the short style stays as it was and #70
+  ships only what holds: the informal style keeps a request a request (no added question mark), the check
+  sends back an informal or short result that asks where the dictation asked nothing (`questionAdded`;
+  formal may turn a request into a polite question), and a comma inside a condition ("aber nur, wenn") no
+  longer counts as a lost condition. 82 of 84 rewritten, median 0.80 s, slowest 1.32 s, as before; 12 of
+  28 short results unchanged. de-7-short (impersonal instead of "du") and it-1-short ("tu pensi") remain
+  known errors.
 
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,

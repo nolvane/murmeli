@@ -29,6 +29,9 @@ public enum RewriteCheck {
         case tooLong
         /// The dictation asked something and the result no longer does (an answer instead of a rewrite).
         case questionLost
+        /// An informal or short result asks where the dictation asked nothing ("envoie-le … avant ce soir ?"),
+        /// #70. Formal rewrites may turn a request into a polite question ("Könnten Sie …?").
+        case questionAdded
     }
 
     /// Below this many words the language of the result is not judged.
@@ -36,7 +39,8 @@ public enum RewriteCheck {
 
     /// - Parameter isKnownWord: the spell checker of your languages. A capitalized word inside a sentence that
     ///   it doesn't know counts as a name too, since the name tagger misses many (German above all).
-    public static func failure(original: String, rewritten: String, language: String,
+    /// - Parameter style: the style of the rewrite; `nil` skips the checks that depend on it.
+    public static func failure(original: String, rewritten: String, language: String, style: RewriteStyle? = nil,
                                isKnownWord: ((String) -> Bool)? = nil) -> Failure? {
         let result = rewritten.trimmingCharacters(in: .whitespacesAndNewlines)
         if result.isEmpty { return .empty }
@@ -56,6 +60,7 @@ public enum RewriteCheck {
         if changesLanguage(result, from: language) { return .languageChanged }
         if result.count > Int(Double(original.count) * 1.5) + 20 { return .tooLong }
         if original.contains("?"), !result.contains("?") { return .questionLost }
+        if style == .informal || style == .short, !original.contains("?"), result.contains("?") { return .questionAdded }
         return nil
     }
 
@@ -156,7 +161,9 @@ public enum RewriteCheck {
     static func phraseCount(_ phrases: [String], in text: String) -> Int {
         let normalized = normalizedForPhrases(text)
         return phrases.reduce(0) { count, phrase in
-            let pattern = "(?<![\\p{L}\\p{N}-])" + NSRegularExpression.escapedPattern(for: phrase) + "(?![\\p{L}\\p{N}-])"
+            // A comma between the words counts as written either way: "nur, wenn" is "nur wenn" (#70).
+            let words = phrase.split(whereSeparator: { $0 == " " || $0 == "," }).map { NSRegularExpression.escapedPattern(for: String($0)) }
+            let pattern = "(?<![\\p{L}\\p{N}-])" + words.joined(separator: ",?\\s+") + "(?![\\p{L}\\p{N}-])"
             guard let regex = try? NSRegularExpression(pattern: pattern) else { return count }
             return count + regex.numberOfMatches(in: normalized, range: NSRange(normalized.startIndex..., in: normalized))
         }
