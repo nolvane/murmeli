@@ -18,7 +18,8 @@ Do not open a public issue for security problems.
   updates. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked
   against its checksum) only after you turn on rewriting by app and confirm the download. The update
-  check runs once a day if you allow it, or when you choose Check for updates…. GitHub sees your IP
+  check runs once a day (on by default; turn it off in Settings → About), or when you choose Check
+  for updates…. GitHub sees your IP
   address and the version you use. Updates are installed only when their signature checks out. A
   build from source never checks.
 - Transcripts are pasted through the clipboard. Murmeli marks its clipboard entry as transient

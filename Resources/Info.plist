@@ -36,6 +36,8 @@
 	<string>Murmeli listens only while you hold or toggle your dictation shortcut. Audio is transcribed on this Mac and never sent anywhere.</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/nolvane/murmeli/releases/latest/download/appcast.xml</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
 	<key>SURequireSignedFeed</key>
 	<true/>
 	<key>SUVerifyUpdateBeforeExtraction</key>

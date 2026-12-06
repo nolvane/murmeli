@@ -28,7 +28,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   helper views take `LocalizedStringKey`, not `String`.
 - Audio is never written to disk. No network access except model downloads (the rewriting model only
   after the user turns rewriting on and confirms) and Sparkle's update check, which only release builds
-  (`RELEASE=1`, with `SUPublicEDKey`) make, and only with permission.
+  (`RELEASE=1`, with `SUPublicEDKey`) make, once a day by default and switchable in Settings → About (D-39).
 - Screen words (#37, D-27): text read from other apps' windows and the words picked from it stay in
   memory for one dictation: never logged (counts and milliseconds only), written or sent, never from
   secure fields or password apps. FluidAudio's own logs stay below error level for that reason.
