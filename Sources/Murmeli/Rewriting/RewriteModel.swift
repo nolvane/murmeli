@@ -25,7 +25,11 @@ final class RewriteModel: ObservableObject {
     static let comfortableMemory: UInt64 = 16 << 30
 
     var isReady: Bool { state == .ready }
-    var hasComfortableMemory: Bool { ProcessInfo.processInfo.physicalMemory >= Self.comfortableMemory }
+    var hasComfortableMemory: Bool {
+        previewComfortableMemory ?? (ProcessInfo.processInfo.physicalMemory >= Self.comfortableMemory)
+    }
+    /// Set by previews to show the low-memory warning on any Mac (#81).
+    var previewComfortableMemory: Bool?
 
     init(folder: URL? = nil) {
         url = (folder ?? TranscriptionEngine.modelsDirectory).appendingPathComponent(ModelFile.rewriting.name)

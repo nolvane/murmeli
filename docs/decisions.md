@@ -450,7 +450,8 @@ is pasted. Only these three tested styles; free instructions wait for their own 
 - **Memory**: about 3 GB while loaded; unloaded after 10 minutes without a rewrite, when turned off, and
   before the app quits (llama.cpp stops the process at exit while a model is loaded; only quitting waits
   for it). Settings says so on
-  every Mac (#55) and warns on Macs with less than 16 GB.
+  every Mac (#55) and warns on Macs with less than 16 GB. Since #81 it also says that a rewrite adds about
+  a second and that the first after 10 minutes without one can take longer, while the model loads again.
 - **Privacy**: no dictated or rewritten text is logged (lengths, milliseconds and the reason only);
   llama.cpp's own log is off. Statistics count the dictated words, the history keeps what was pasted.
 - **Overlay**: a rewriting state flows on from transcribing: a pink light with a wand, two waves weaving

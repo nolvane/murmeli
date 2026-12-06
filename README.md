@@ -198,7 +198,8 @@ the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
   checksum). It uses about 3 GB of memory while you dictate into an app with a rule, loads when you
   press the shortcut there and is freed after ten minutes without a rewrite. "Remove" deletes it.
-- A rewrite takes about a second after you let go; the pill shows the style while it works.
+- A rewrite takes about a second after you let go; the pill shows the style while it works. After 10
+  minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).
   Other languages are pasted as you dictated them.
 - Every rewrite is checked before it is pasted: if a number went missing or appeared, a name went

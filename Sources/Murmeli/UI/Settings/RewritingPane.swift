@@ -26,6 +26,11 @@ struct RewritingPane: View {
                       systemImage: "memorychip")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                // What the 10 minutes mean for the time until the text appears (#81).
+                Label("A rewrite adds about a second after you let go. After 10 minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.",
+                      systemImage: "timer")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if !model.hasComfortableMemory {
                     Label("This Mac has less than 16 GB of memory. Rewriting may slow it down.",
                           systemImage: "exclamationmark.triangle")

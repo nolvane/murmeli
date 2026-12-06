@@ -153,6 +153,12 @@ enum PreviewRenderer {
                                                                   unloadModel: {}))))
         panes.append(("settings-rewriting-download", AnyView(RewritingPane(settings: emptySettings,
                                                                            model: downloadingModel, unloadModel: {}))))
+        // The pane on a Mac with less than 16 GB, with the memory warning under the timing line (#81).
+        let smallMacModel = RewriteModel(folder: modelFolder)
+        smallMacModel.showForPreview(.ready)
+        smallMacModel.previewComfortableMemory = false
+        panes.append(("settings-rewriting-small-mac", AnyView(RewritingPane(settings: rewritingSettings,
+                                                                            model: smallMacModel, unloadModel: {}))))
         for (name, pane) in panes {
             let view = pane.background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
