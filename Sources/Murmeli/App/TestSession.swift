@@ -68,7 +68,7 @@ struct PageHostProbe {
                     browser = front?.bundleIdentifier.map { AccessibilityReader.browserBundleIDs().contains($0) } ?? false
                     if let processID = front?.processIdentifier { _ = AccessibilityReader.requestAccessibilityOnce(of: processID) }
                     host = browser ? AccessibilityReader.focusedPageHost() : nil
-                    if host == nil { Thread.sleep(forTimeInterval: 0.5) }
+                    if host == nil { try? await Task.sleep(for: .milliseconds(500)) }
                 }
                 return "browser \(browser ? "yes" : "no"); host read \(host != nil ? "yes" : "no"); "
                     + "matches \(host == expected ? "yes" : "no")\n"
