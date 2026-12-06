@@ -30,6 +30,7 @@ case-insensitive text substitutions. A text file is easy to edit, back up, sync 
 Pasting works in every app, including web and Electron apps where synthetic typing is slow or
 unreliable. The previous clipboard is restored after 0.6 s unless something else was copied in
 between, and the entry is marked transient for clipboard managers.
+→ The 0.6 s timer is replaced by D-38: the clipboard comes back once the app has read the paste.
 
 ## D-5: Carbon hot keys for combinations, event monitors for single modifier keys
 Carbon hot keys need no permission and swallow the key press. Single modifier keys cannot be
@@ -207,6 +208,8 @@ after `AXManualAccessibility` is set on them, so Murmeli sets it once per app pr
 can't be read. Where that doesn't help, the last character of Murmeli's own last paste stands for the
 text before the cursor (`LastInsertion`), only in the same app and only until you type, click or switch
 apps; it is one character in memory, never saved.
+→ D-38 adds up to three characters after the cursor, read the same way, for the end of the dictation and a
+space after it.
 
 ## D-22: The menu bar icon on a fixed canvas, redrawn on display changes
 With two displays, the live status item sits in the active display's menu bar and the other menu bar
@@ -598,6 +601,26 @@ sleep stays unmuted. Murmeli only undoes its own mute
 (`MuteRule`, MurmeliKit): an output muted before stays muted, one the user unmuted meanwhile is left alone,
 and only the device it muted is unmuted, even after a switch to headphones. The muted device's UID is
 saved before muting so a crash can be undone. Outputs without a settable mute switch are left alone.
+
+## D-38: The clipboard comes back once the app read the paste; a paste nothing took is noticed; the text after the cursor counts (#75)
+The dictation goes on the clipboard as a lazy item (`NSPasteboardItem` with a data provider): macOS asks
+Murmeli for the text when an app reads it, and that request is the sign the paste arrived. The previous
+clipboard comes back 0.2 s after that read (browsers read in steps), never on a fixed timer, so a slow app
+gets the dictation and never the old contents. When nothing reads it within 3 s (owner's decision), the
+dictation stays on the clipboard as plain text, nothing is restored and the pill says "Not pasted. Press ⌘V
+to paste"; when something else was copied meanwhile, that stays and the pill says nothing. The decision is
+`PasteWatch` (MurmeliKit). The wait never holds the main thread (D-31); a new recording or paste ends a
+pending wait without a late pill message, a second paste puts the original back first, and quitting keeps
+the dictation as plain text. The entry is written for this Mac only (`currentHostOnly`), so Universal
+Clipboard never reads it first. Known limit: any process that reads the clipboard data before the target
+app (a clipboard manager that ignores the transient mark, an app that reads on every clipboard change)
+counts as the paste; the restore then follows its read, at worst about as early as the old timer.
+Murmeli also reads up to three characters after the cursor (or after the selection a paste replaces) in
+the same Accessibility read as D-21, for that paste only, never stored or logged. Under "Add a space when
+continuing a sentence" (`SentenceFit`, MurmeliKit): a space after the dictation when a word follows, its
+final "." dropped before lowercase text, its final ". , ; :" dropped before punctuation. "?", "!", "…" and
+the period of an abbreviation, initial or number ("z.B.", "Dr.", "J.", "3.") stay, and a capital is never
+lowered (owner's decision). Apps that don't expose their text behave as before.
 
 ## D-40: Rewriting rules for websites, by host, in browsers only (#79)
 Rules can name a website as well as an app. A website rule is a host (lowercase, without `www.`, an

@@ -40,6 +40,8 @@ final class DictationController: ObservableObject {
     private let languageUsage: LanguageUsageStore
     private let recorder: AudioCapturing
     private let inserter = TextInserter()
+    /// Counts pastes and recording starts, so only the latest paste's outcome shows (D-38).
+    private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
     private let checksMicrophone: Bool
 
@@ -240,6 +242,8 @@ final class DictationController: ObservableObject {
         recordingStarted = pressed
         microphoneDelay = nil
         phase = .recording(hold: mode == .hold)
+        // A paste still waiting for its app must not replace the listening pill (D-38).
+        latestPaste += 1
         overlay.showListening()
         hotkeys.setEscapeActive(true)
         if settings.playSounds { Sounds.playStart() }
@@ -627,11 +631,25 @@ final class DictationController: ObservableObject {
         paste(text, into: target)
     }
 
-    /// The paste and what the pill says about it, shared by a dictation and "Paste last dictation".
+    /// The paste and what the pill says about it, shared by a dictation and "Paste last dictation". The pill
+    /// speaks once the app took the text or the wait ran out (D-38), unless a dictation started since.
     private func paste(_ text: String, into target: TextInserter.Target) {
-        let outcome = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
-                                      capitalize: settings.capitalizeSentenceStart,
-                                      restoreClipboard: settings.restoreClipboard)
+        latestPaste += 1
+        let paste = latestPaste
+        inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
+                        capitalize: settings.capitalizeSentenceStart,
+                        restoreClipboard: settings.restoreClipboard) { [weak self] outcome in
+            guard let self, let outcome, PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
+            showPasteOutcome(outcome)
+        }
+    }
+
+    /// Ends a paste still waiting for its app when Murmeli quits (D-38).
+    func finishPendingPaste() {
+        inserter.finishPendingPaste()
+    }
+
+    private func showPasteOutcome(_ outcome: TextInserter.Outcome) {
         switch outcome {
         case .pasted:
             onStep?("pasted")
@@ -639,6 +657,9 @@ final class DictationController: ObservableObject {
         case .pastedAndKept:
             onStep?("pasted without a text field")
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste"), symbol: "doc.on.clipboard", duration: 2.5)
+        case .notPasted:
+            onStep?("not pasted")
+            overlay.showMessage(String(localized: "Not pasted. Press ⌘V to paste"), symbol: "doc.on.clipboard", duration: 3)
         case .copiedOnly:
             onStep?("copied only: no Accessibility")
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste (allow Accessibility to paste automatically)"),

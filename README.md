@@ -96,10 +96,13 @@ On first launch Murmeli:
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
-your previous clipboard contents back afterwards, except a password copied from a password manager,
-which it leaves cleared. If no text field has the focus, the text stays on the clipboard so you can
-paste it with ⌘V (some apps, such as Chrome, don't always say which field has the focus; there the
-text is pasted and stays on the clipboard too).
+your previous clipboard contents back once the app has taken the text, except a password copied from a
+password manager, which it leaves cleared. If no text field has the focus, the text stays on the
+clipboard so you can paste it with ⌘V (some apps, such as Chrome, don't always say which field has the
+focus; there the text is pasted and stays on the clipboard too). If no app takes the text within
+3 seconds, it stays on the clipboard and the pill says "Not pasted. Press ⌘V to paste". To fit the text
+into what you write, Murmeli reads up to three characters before and after the cursor, for that paste
+only, and never stores or logs them.
 
 The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn).
@@ -172,9 +175,9 @@ words and self-corrections) have an info button that explains them and links to 
 | Reset statistics | Starts all counts from zero |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
 | Show live text while speaking | The preview above the pill |
-| Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word, also right after your last dictation in apps that don't expose their text |
+| Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word, also right after your last dictation in apps that don't expose their text, and after it when a word follows. Before lowercase text the final period goes, before punctuation the dictation's own . , ; : |
 | Capitalize the start of a sentence | Writes the first letter as a capital at the start of a field, after . ? ! or a line break, and when the app doesn't tell what is before the cursor |
-| Restore the clipboard after pasting | Puts your previous clipboard contents back when a text field took the text |
+| Restore the clipboard after pasting | Puts your previous clipboard contents back once the app in front took the text |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
@@ -266,7 +269,7 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
               ▼
            rewritten with Qwen3.5 4B via llama.cpp (only in apps and websites with a rule, then checked)
               ▼
-           clipboard ─▶ ⌘V ─▶ clipboard restored
+           clipboard ─▶ ⌘V ─▶ app reads it ─▶ clipboard restored
 ```
 
 - `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, fillers and self-corrections,
