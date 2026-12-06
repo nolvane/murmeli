@@ -6,10 +6,19 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The statistics at the top of the menu bar menu all count the last 30 days (words, time saved, words
+  per minute), with "Last 30 days" above them; days in a row still run up to today. The rows "Last 7
+  days" and "Dictations" are gone; every period is in Settings → Statistics (#69).
+
 ### Added
 - Settings → Statistics shows the time saved, your words per minute and the days you dictated next to
   your words, for the period you choose. Speaking time is now counted per day; for days before this
   version it is estimated from your average speed.
+- Settings → Statistics starts with which day with Murmeli it is and since when, your days in a row
+  and your longest run. "Reset statistics…" first lists everything it sets back to zero (#67).
+- Info buttons in Settings explain what Words and names, Use words on screen, Rewrite by app, Languages
+  you speak and Remove filler words do, with a link to the guide (#66).
 
 ## [1.1.0] - 2026-12-02
 
