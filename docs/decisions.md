@@ -569,3 +569,18 @@ Messages and Notes with their icons, on the owner's decision (2026-12-06): Apple
 graphic symbols on websites without a license and don't say whether a screenshot of an app's own window in
 a README counts; the owner accepted that risk as small and reversible (the picture is swapped if Apple
 asks). This is a reading, not legal advice.
+
+## D-37: The microphone listens 0.25 s after the release; muting while dictating is opt-in (#74)
+After the release (push to talk, or the second press hands-free) the microphone records 0.25 s more
+(`DictationController.releaseTail`), so a last word still being spoken isn't cut. The pill shows
+"transcribing" at once (D-31), Esc still cancels during the tail, and the stop sound plays after it, so it
+is not in the recording. The minimum hold and words per minute are measured up to the release; a lost
+microphone or the 10-minute limit ends without a tail. 0.25 s covers the end of a word that people let go
+on (the end-to-end test lets go 0.2 s before its clip ends) and keeps the text at most about 0.3 s later.
+"Mute sound while dictating" (Settings → Dictation, off by default, owner's decision 2026-12-06) uses Core
+Audio's mute switch of the default output, never the volume: a switch is undone exactly, a volume change
+would fight the user's own. It mutes after the start sound has played and unmutes before the stop sound, on
+cancel, screen lock, sleep, quit and at the next start after a crash. Murmeli only undoes its own mute
+(`MuteRule`, MurmeliKit): an output muted before stays muted, one the user unmuted meanwhile is left alone,
+and only the device it muted is unmuted, even after a switch to headphones. The muted device's UID is
+saved before muting so a crash can be undone. Outputs without a settable mute switch are left alone.

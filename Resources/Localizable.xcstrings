@@ -3525,6 +3525,62 @@
         }
       }
     },
+    "Music and videos go quiet while you dictate and are heard again when you stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musik und Videos verstummen, während du diktierst, und sind wieder zu hören, wenn du aufhörst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La música y los vídeos se silencian mientras dictas y se vuelven a oír cuando paras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La musique et les vidéos se taisent pendant que vous dictez et s'entendent à nouveau quand vous arrêtez"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musica e video tacciono mentre detti e si sentono di nuovo quando smetti"
+          }
+        }
+      }
+    },
+    "Mute sound while dictating": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton beim Diktieren stummschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar el sonido mientras dictas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper le son pendant la dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenzia l'audio durante la dettatura"
+          }
+        }
+      }
+    },
     "Names in the window you dictate into. Never passwords, nothing saved.": {
       "localizations": {
         "de": {

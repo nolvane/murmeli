@@ -59,6 +59,11 @@ final class DictationController: ObservableObject {
     private var rewriteTarget: (bundleID: String?, style: RewriteStyle)?
     /// Stops the rewrite under way (screen lock).
     private var cancelRewrite: (() -> Void)?
+    /// Mutes the sound output while recording (#74), `nil` in a test session.
+    private let muter: OutputMuter?
+    /// The release while the microphone still listens for the tail (#74): the phase is already
+    /// `.transcribing`, but Esc still cancels.
+    private var tail: (session: Int, duration: TimeInterval, releasedSamples: Int)?
 
     struct Rewriting {
         let model: RewriteModel
@@ -68,6 +73,9 @@ final class DictationController: ObservableObject {
     /// Holds shorter than this are treated as accidental taps.
     private let minimumDuration: TimeInterval = 0.3
     private let maximumDuration: TimeInterval = 10 * 60
+    /// After the release the microphone keeps listening this long, so a last word still being spoken isn't
+    /// cut off (#74, D-37). The pill shows "transcribing" at once.
+    static let releaseTail: TimeInterval = 0.25
     /// A microphone that takes this long to start was cold, not just a short hold.
     private static let slowMicrophoneStart: TimeInterval = 0.25
     /// How long a started microphone may deliver nothing at all before it counts as unable to record.
@@ -76,7 +84,7 @@ final class DictationController: ObservableObject {
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
          history: HistoryStore, languageUsage: LanguageUsageStore, rewriting: Rewriting? = nil,
-         recorder: AudioCapturing = AudioRecorder(),
+         muter: OutputMuter? = nil, recorder: AudioCapturing = AudioRecorder(),
          checksMicrophone: Bool = true) {
         self.recorder = recorder
         self.checksMicrophone = checksMicrophone
@@ -90,12 +98,14 @@ final class DictationController: ObservableObject {
         self.history = history
         self.languageUsage = languageUsage
         self.rewriting = rewriting
+        self.muter = muter
 
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
         }
+        // A lost microphone ends the dictation without waiting for the tail (#74).
         recorder.onInterrupted = { [weak self] in
-            MainActor.assumeIsolated { self?.finish() }
+            MainActor.assumeIsolated { self?.finish(tail: false) }
         }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
         history.onRemove = { [weak self] removed in
@@ -117,6 +127,12 @@ final class DictationController: ObservableObject {
                 forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main, using: cancel),
             DistributedNotificationCenter.default().addObserver(
                 forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main, using: cancel),
+            // The Mac going to sleep never leaves the output muted (#74).
+            NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.muter?.restore() }
+            },
         ]
     }
 
@@ -125,6 +141,8 @@ final class DictationController: ObservableObject {
         case .idle:
             return
         case .recording:
+            cancel(silently: true)
+        case .transcribing where tail != nil:
             cancel(silently: true)
         case .transcribing:
             stopScreenWords()
@@ -142,6 +160,9 @@ final class DictationController: ObservableObject {
         return false
     }
 
+    /// Recording, or listening for the tail after the release: what Esc can still cancel.
+    private var isListening: Bool { isRecording || tail != nil }
+
     // MARK: - Shortcut actions
 
     func handle(_ action: HotkeyManager.Action) {
@@ -155,7 +176,7 @@ final class DictationController: ObservableObject {
         case .toggle:
             toggle()
         case .cancel:
-            if isRecording { cancel(silently: false) }
+            if isListening { cancel(silently: false) }
         case .pasteLast:
             // Never during a dictation, so it can't end or disturb one.
             if phase == .idle { Task { await pasteLast() } }
@@ -218,6 +239,12 @@ final class DictationController: ObservableObject {
         overlay.showListening()
         hotkeys.setEscapeActive(true)
         if settings.playSounds { Sounds.playStart() }
+        if settings.muteWhileDictating, let muter {
+            // After the start sound, so it is still heard (#74).
+            muter.mute(after: settings.playSounds ? Sounds.startDuration : 0) { [weak self] in
+                self?.session == currentSession && self?.isRecording == true
+            }
+        }
         startScreenWords(session: currentSession)
         prepareRewriting()
         // The next turn of the main loop, so the pill is drawn before the recorder blocks.
@@ -237,6 +264,7 @@ final class DictationController: ObservableObject {
             Log.audio.error("Recording failed: \(error.localizedDescription, privacy: .public)")
             session += 1
             phase = .idle
+            muter?.restore()
             hotkeys.setEscapeActive(false)
             stopScreenWords()
             let symbol = (error as? RecorderError) == .noInputDevice ? "mic.slash" : "exclamationmark.triangle"
@@ -251,16 +279,53 @@ final class DictationController: ObservableObject {
         startPreview()
     }
 
-    func finish() {
+    /// Ends the recording at the release. With `tail`, the microphone listens on for `releaseTail` while the
+    /// pill already shows "transcribing" (#74); without it (lost microphone, time limit) it stops at once.
+    func finish(tail useTail: Bool = true) {
+        if tail != nil {
+            // Already in the tail: a lost microphone ends it now.
+            if !useTail { endTail() }
+            return
+        }
         guard isRecording else { return }
         let duration = Date().timeIntervalSince(recordingStarted)
         let released = CACurrentMediaTime()
+        stopPreview()
+        // Released before the microphone started: there is no audio of this dictation yet.
+        let releasedSamples = recorder.isRecording ? recorder.sampleCount : 0
+        guard useTail, duration >= minimumDuration, recorder.isRecording else {
+            stopRecording(duration: duration, releasedSamples: releasedSamples, since: released)
+            return
+        }
+        // The pill changes first (D-31); toggling again or a second release can't end it twice.
+        overlay.showTranscribing()
+        phase = .transcribing
+        tail = (session, duration, releasedSamples)
+        reportMainThread("release", since: released)
+        let tailSession = session
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.releaseTail) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.session == tailSession else { return }
+                self.endTail()
+            }
+        }
+    }
+
+    private func endTail() {
+        guard let tail else { return }
+        self.tail = nil
+        stopRecording(duration: tail.duration, releasedSamples: tail.releasedSamples, since: CACurrentMediaTime())
+    }
+
+    /// Stops the microphone and transcribes. `duration` and `releasedSamples` are measured at the release,
+    /// so the tail neither turns a tap into a dictation nor counts as speaking time (#74).
+    private func stopRecording(duration: TimeInterval, releasedSamples: Int, since released: CFTimeInterval) {
         // The pill changes first: stopping the microphone holds the main thread for a moment (#56). A hold
         // that brings too little audio replaces it below with its message, or hides it.
-        if duration >= minimumDuration { overlay.showTranscribing() }
-        // Released before the microphone started: there is no audio of this dictation yet.
+        if duration >= minimumDuration, phase != .transcribing { overlay.showTranscribing() }
         let samples = recorder.isRecording ? recorder.stop() : []
-        stopPreview()
+        // Unmuted before any sound plays (#74).
+        muter?.restore()
         hotkeys.setEscapeActive(false)
         // Only what is ready at the release: reading the screen never delays the result (#37).
         let screenBooster = self.screenBooster.take(session: session)
@@ -272,7 +337,7 @@ final class DictationController: ObservableObject {
             overlay.hide()
             return
         }
-        guard samples.count >= Int(AudioRecorder.sampleRate * minimumDuration) else {
+        guard min(releasedSamples, samples.count) >= Int(AudioRecorder.sampleRate * minimumDuration) else {
             phase = .idle
             // Held long enough, but the microphone was slow to start and delivered (almost) nothing: say so
             // instead of vanishing, so the next press doesn't look like the first one was ignored (#11).
@@ -294,7 +359,7 @@ final class DictationController: ObservableObject {
 
         phase = .transcribing
         if settings.playSounds { Sounds.playStop() }
-        reportMainThread("release", since: released)
+        reportMainThread("stop", since: released)
 
         let currentSession = session
         Task {
@@ -313,7 +378,8 @@ final class DictationController: ObservableObject {
                 onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
                 let pasted = await rewrite(cleaned, session: currentSession)
                 guard currentSession == session else { return }
-                await deliver(pasted, dictated: cleaned.text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate,
+                // Up to the release: the tail is not speaking time (#74).
+                await deliver(pasted, dictated: cleaned.text, speakingSeconds: Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate,
                               session: currentSession)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
@@ -531,9 +597,11 @@ final class DictationController: ObservableObject {
     }
 
     func cancel(silently: Bool) {
-        guard isRecording else { return }
+        guard isListening else { return }
         session += 1
+        tail = nil
         if recorder.isRecording { recorder.stop() }
+        muter?.restore()
         stopPreview()
         stopScreenWords()
         hotkeys.setEscapeActive(false)
@@ -598,7 +666,7 @@ final class DictationController: ObservableObject {
     private func updatePreview() {
         guard isRecording else { return }
         if Date().timeIntervalSince(recordingStarted) > maximumDuration {
-            finish()
+            finish(tail: false)
             return
         }
         guard settings.livePreview, !previewInFlight,

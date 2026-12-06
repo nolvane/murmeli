@@ -1,7 +1,7 @@
 import MurmeliKit
 import SwiftUI
 
-/// The two shortcuts and the microphone.
+/// The shortcuts, the microphone and muting while dictating.
 struct DictationPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var hotkeys: HotkeyManager
@@ -47,6 +47,14 @@ struct DictationPane: View {
                         Text(device.name).tag(String?.some(device.uid))
                     }
                 }
+                Toggle(isOn: $settings.muteWhileDictating) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Mute sound while dictating")
+                        Text("Music and videos go quiet while you dictate and are heard again when you stop")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                .uiProbe("dictation.mute")
             }
 
         }

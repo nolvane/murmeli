@@ -165,6 +165,7 @@ words and self-corrections) have an info button that explains them and links to 
 | --- | --- |
 | Push to talk, Hands-free, Paste last dictation | The three shortcuts, or off; Paste last dictation is off until you set it |
 | Microphone | System default or a specific input |
+| Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. Off until you turn it on |
 | Overview, Activity | Statistics: your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, and a heatmap of the last 53 weeks |
 | Your typing speed | Used for the time saved in the statistics (60 words per minute until you set it) |
 | Reset statistics | Starts all counts from zero |

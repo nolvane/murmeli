@@ -89,6 +89,10 @@ enum DemoCheck {
             if pane == .dictation, UIProbe.count("shortcut.row") != 3 {
                 fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected 3")
             }
+            // Mute sound while dictating (#74).
+            if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
+                fail("settings", pane.rawValue, "the mute switch appeared \(UIProbe.count("dictation.mute")) times, expected once")
+            }
             // The sample statistics start a year ago, so the pane says since when (#67).
             if pane == .statistics, UIProbe.count("stats.journey") != 1 {
                 fail("settings", pane.rawValue, "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")

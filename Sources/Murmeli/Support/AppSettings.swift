@@ -9,6 +9,7 @@ final class AppSettings: ObservableObject {
         static let toggle = "shortcut.toggle"
         static let pasteLast = "shortcut.pasteLast"
         static let playSounds = "playSounds"
+        static let muteWhileDictating = "muteWhileDictating"
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
         static let smartSpacing = "smartSpacing"
@@ -48,6 +49,10 @@ final class AppSettings: ObservableObject {
     @Published var toggle: Shortcut? { didSet { store(toggle, forKey: Key.toggle) } }
     @Published var pasteLast: Shortcut? { didSet { store(pasteLast, forKey: Key.pasteLast) } }
     @Published var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Key.playSounds) } }
+    /// Mutes the sound output while recording (#74, D-37); off unless turned on.
+    @Published var muteWhileDictating: Bool {
+        didSet { defaults.set(muteWhileDictating, forKey: Key.muteWhileDictating) }
+    }
     @Published var livePreview: Bool { didSet { defaults.set(livePreview, forKey: Key.livePreview) } }
     @Published var restoreClipboard: Bool { didSet { defaults.set(restoreClipboard, forKey: Key.restoreClipboard) } }
     @Published var smartSpacing: Bool { didSet { defaults.set(smartSpacing, forKey: Key.smartSpacing) } }
@@ -115,6 +120,7 @@ final class AppSettings: ObservableObject {
         // Off on new installations and after an update: no fallback for a key never set (#76).
         pasteLast = Self.loadShortcut(defaults, Key.pasteLast, fallback: nil)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
+        muteWhileDictating = defaults.bool(forKey: Key.muteWhileDictating)
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true
         smartSpacing = defaults.object(forKey: Key.smartSpacing) as? Bool ?? true
