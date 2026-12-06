@@ -37,6 +37,8 @@ Do not open a public issue for security problems.
   picked. The dictation itself goes to the history as always.
 - Rewriting by app (beta, off by default): the dictation is rewritten on your Mac by a language model
   run with llama.cpp; nothing is sent anywhere. It never runs in password fields, in Murmeli or in
-  password apps. No dictated or rewritten text is logged; the history keeps the text that was pasted,
+  password apps. With a rule for a website, Murmeli reads the address of the page you dictate into, in a
+  browser only, to pick the rule; only its host is compared, and it is never stored, logged or sent. No
+  dictated or rewritten text is logged; the history keeps the text that was pasted,
   and the statistics keep only counts: words, dictations and speaking time per day. "Remove" in
   Settings deletes the model.

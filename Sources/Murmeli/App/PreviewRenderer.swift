@@ -153,6 +153,10 @@ enum PreviewRenderer {
             AppTemplate(bundleID: "com.apple.MobileSMS", appName: "Messages", style: .informal),
             AppTemplate(bundleID: "com.apple.Notes", appName: "Notes", style: .short),
         ]
+        rewritingSettings.websiteTemplates = [
+            WebsiteTemplate(host: "mail.google.com", style: .formal),
+            WebsiteTemplate(host: "web.whatsapp.com", style: .informal),
+        ]
         let emptySettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.rewriting-empty"))
         panes.append(("settings-rewriting", AnyView(RewritingPane(settings: rewritingSettings, model: readyModel,
                                                                   unloadModel: {}))))

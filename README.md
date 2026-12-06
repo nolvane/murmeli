@@ -19,8 +19,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
   into are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
-- **Rewrite by app** (beta, off unless you turn it on): rules like "Mail: formal" or "Messages:
-  informal" rewrite what you dictate in that app before it is pasted, with a language model that runs
+- **Rewrite by app** (beta, off unless you turn it on): rules like "Mail: formal", "Messages:
+  informal" or, for a website in your browser, "mail.google.com: formal" rewrite what you dictate there
+  before it is pasted, with a language model that runs
   on your Mac. German, French, Italian and English; a rewrite that changes a number or a name, or takes
   too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
@@ -182,7 +183,7 @@ words and self-corrections) have an info button that explains them and links to 
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
 | Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into (see [Words on screen](#words-on-screen)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
-| Rewrite by app | Beta, off by default: rewrites dictations in the apps you list, formal, informal or short (see [Rewriting](#rewriting)) |
+| Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal or short (see [Rewriting](#rewriting)) |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
@@ -193,13 +194,18 @@ Time saved in the statistics compares speaking with typing at your typing speed.
 
 ## Rewriting
 
-Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps you list, in the style
+Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps and websites you list, in the style
 you pick: **formal** (the polite form of address), **informal** (the familiar one) or **short** (only
 the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
   checksum). It uses about 3 GB of memory while you dictate into an app with a rule, loads when you
   press the shortcut there and is freed after ten minutes without a rewrite. "Remove" deletes it.
+- Websites: in Safari, Chrome and other browsers, a rule for the website you are on (for example
+  `mail.google.com`) wins over the rule for the browser and covers its subdomains; without one, the
+  browser's rule applies. Murmeli reads the page's address only to pick the rule, compares only its host,
+  and never stores, logs or sends it. Where a browser doesn't tell the address, the browser's rule applies.
+  Switching to another tab or website before the text is pasted pastes it as you said it.
 - A rewrite takes about a second after you let go; the pill shows the style while it works. After 10
   minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).
@@ -210,7 +216,7 @@ the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing 
   ("half past nine") are not checked, so read a rewrite before you send it.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
 
-<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, and Mail formal, Messages informal and Notes short"></p>
+<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, and the websites mail.google.com formal and web.whatsapp.com informal"></p>
 
 ## Languages
 
@@ -258,7 +264,7 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
               ▼
            replacements, casing, spacing
               ▼
-           rewritten with Qwen3.5 4B via llama.cpp (only in apps with a rule, then checked)
+           rewritten with Qwen3.5 4B via llama.cpp (only in apps and websites with a rule, then checked)
               ▼
            clipboard ─▶ ⌘V ─▶ clipboard restored
 ```

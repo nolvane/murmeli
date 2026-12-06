@@ -171,6 +171,12 @@ enum DemoMode {
                 AppTemplate(bundleID: "com.apple.iWork.Pages", appName: "Pages", style: .formal),
             ]
         }
+        if settings.websiteTemplates.isEmpty {
+            settings.websiteTemplates = [
+                WebsiteTemplate(host: "mail.google.com", style: .formal),
+                WebsiteTemplate(host: "web.whatsapp.com", style: .informal),
+            ]
+        }
         keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys, updater,
                                       rewriteModel] as [AnyObject])
         return { pane in

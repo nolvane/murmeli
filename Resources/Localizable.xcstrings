@@ -835,6 +835,34 @@
         }
       }
     },
+    "Add a website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un sitio web"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un site web"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un sito web"
+          }
+        }
+      }
+    },
     "Add a word": {
       "localizations": {
         "de": {
@@ -943,6 +971,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añade ⌘, ⌥, ⌃ o ⇧, o pulsa una sola tecla modificadora"
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indirizzo"
           }
         }
       }
@@ -1336,6 +1392,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "File eliminati, scaricati di nuovo al prossimo avvio"
+          }
+        }
+      }
+    },
+    "In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In einem Browser gilt die Regel der Website, auf der du bist, vor der Regel des Browsers, auch für ihre Subdomains. Murmeli liest nur die Adresse der Website, um die Regel zu wählen, und behält sie nie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un navegador, la regla del sitio web en el que estás tiene prioridad sobre la del navegador y también cubre sus subdominios. Murmeli solo lee la dirección del sitio para elegir la regla y nunca la guarda."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans un navigateur, la règle du site web sur lequel vous êtes l'emporte sur celle du navigateur et couvre aussi ses sous-domaines. Murmeli lit seulement l'adresse du site pour choisir la règle et ne la conserve jamais."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In un browser, la regola del sito web su cui sei vale prima di quella del browser e copre anche i suoi sottodomini. Murmeli legge solo l'indirizzo del sito per scegliere la regola e non lo conserva mai."
           }
         }
       }
@@ -3721,6 +3805,34 @@
         }
       }
     },
+    "No websites yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Websites"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay sitios web"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun site web pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun sito web per ora"
+          }
+        }
+      }
+    },
     "No words yet": {
       "localizations": {
         "de": {
@@ -4963,30 +5075,30 @@
         }
       }
     },
-    "Rewrites dictations in the apps below before pasting.": {
+    "Rewrites dictations in the apps and websites below before pasting.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schreibt Diktate in den Apps unten vor dem Einfügen um."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réécrit les dictées dans les apps ci-dessous avant de les coller."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riscrive i dettati nelle app qui sotto prima di incollarli."
+            "value": "Schreibt Diktate in den Apps und Websites unten vor dem Einfügen um."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reescribe los dictados en las apps de abajo antes de pegarlos."
+            "value": "Reescribe los dictados en las apps y los sitios web de abajo antes de pegarlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réécrit les dictées dans les apps et les sites web ci-dessous avant de les coller."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riscrive i dettati nelle app e nei siti web qui sotto prima di incollarli."
           }
         }
       }
@@ -6363,6 +6475,34 @@
         }
       }
     },
+    "This isn't a website address. Type it as in the address bar, for example mail.google.com.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine Website-Adresse. Gib sie wie in der Adressleiste ein, zum Beispiel mail.google.com."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta no es la dirección de un sitio web. Escríbela como en la barra de direcciones, por ejemplo mail.google.com."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n'est pas une adresse de site web. Saisissez-la comme dans la barre d'adresse, par exemple mail.google.com."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo non è un indirizzo web. Scrivilo come nella barra degli indirizzi, per esempio mail.google.com."
+          }
+        }
+      }
+    },
     "This Mac has less than 16 GB of memory. Rewriting may slow it down.": {
       "localizations": {
         "de": {
@@ -6919,6 +7059,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versión %@"
+          }
+        }
+      }
+    },
+    "Websites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitios web"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites web"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siti web"
           }
         }
       }
