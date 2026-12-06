@@ -187,7 +187,7 @@ words and self-corrections) have an info button that explains them and links to 
 
 Time saved in the statistics compares speaking with typing at your typing speed.
 
-<p align="center"><img src="docs/settings-statistics.png" width="540" alt="Settings, Statistics: day 401 with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
+<p align="center"><img src="docs/settings-statistics.png" width="540" alt="Settings, Statistics: the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
 
 ## Rewriting
 
@@ -201,10 +201,10 @@ the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing 
 - A rewrite takes about a second after you let go; the pill shows the style while it works.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).
   Other languages are pasted as you dictated them.
-- Every rewrite is checked before it is pasted: if a number or a name went missing or appeared, the
-  language changed, the text got much longer, a question stopped being one, the model refused, or it
-  took too long, your dictation is pasted as you said it. Numbers written as words ("half past nine")
-  are not checked, so read a rewrite before you send it.
+- Every rewrite is checked before it is pasted: if a number went missing or appeared, a name went
+  missing, the language changed, the text got much longer, a question stopped being one, the model
+  refused, or it took too long, your dictation is pasted as you said it. Numbers written as words
+  ("half past nine") are not checked, so read a rewrite before you send it.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
 
 <p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, and Mail formal, Messages informal and Notes short"></p>
