@@ -423,7 +423,7 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   wrapped (thinking, tags, Markdown, quotes), refuses, has a number missing or new (thousands separators
   ignored), misses a name (the name tagger, plus capitalized words inside a sentence the spell checker
   does not know), is in another language (4 words or more), is more than 1.5 times as long plus 20
-  characters, or lost the question mark. Since #57 also when it has fewer conditions ("only if", "unless",
+  characters, or lost the question mark, or (#70, informal and short only) has a question mark the dictation had not. Since #57 also when it has fewer conditions ("only if", "unless",
   "à condition que", "a meno che" and others) or fewer warnings ("Achtung", "careful", "attenzione" and
   others) than the dictation, in every style; another phrase of the same list may take one's place, and
   plain "if", "wenn", "si" and "se" are left out because they start indirect questions. Since #58 also when it has
@@ -450,7 +450,8 @@ is pasted. Only these three tested styles; free instructions wait for their own 
 - **Memory**: about 3 GB while loaded; unloaded after 10 minutes without a rewrite, when turned off, and
   before the app quits (llama.cpp stops the process at exit while a model is loaded; only quitting waits
   for it). Settings says so on
-  every Mac (#55) and warns on Macs with less than 16 GB.
+  every Mac (#55) and warns on Macs with less than 16 GB. Since #81 it also says that a rewrite adds about
+  a second and that the first after 10 minutes without one can take longer, while the model loads again.
 - **Privacy**: no dictated or rewritten text is logged (lengths, milliseconds and the reason only);
   llama.cpp's own log is off. Statistics count the dictated words, the history keeps what was pasted.
 - **Overlay**: a rewriting state flows on from transcribing: a pink light with a wand, two waves weaving
@@ -469,6 +470,19 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   minutes", "j'ai fini", "anche domani"); the rules that keep them leave 12 of 28 short results word for
   word the dictation (9 before), which pastes what was dictated. Correct beats shorter: shortening more
   without losing a fact is left to a follow-up.
+  On 2026-12-06 (#70), the follow-up: five prompt versions (a fourth worked example per language with an
+  instruction and a deadline, a short style that asks to cut more, to join sentences or to drop softeners,
+  the form of address "in every pronoun and verb") left 7 to 14 of 28 short results unchanged; every version
+  that shortened more dropped a fact again ("halb zehn" → "zehn", "ohne mich", "schon", "ancora",
+  "anche domani"), and none kept "tu pensa" (it-1-short). So the short style stays as it was and #70
+  ships only what holds: the informal style keeps a request a request (no added question mark), the check
+  sends back an informal or short result that asks where the dictation asked nothing (`questionAdded`;
+  formal may turn a request into a polite question), and a comma inside a condition ("aber nur, wenn") no
+  longer counts as a lost condition. 82 of 84 rewritten, median 0.80 s, slowest 1.32 s, as before (the first rewrite without a warm fixed part
+  was not measured again); 12 of
+  28 short results unchanged. de-7-short (impersonal instead of "du") and it-1-short ("tu pensi") remain
+  known errors. The new informal line also made two English informal results more casual ("Know if …?",
+  the form of the worked example, and "running about ten minutes late"); no fact changed.
 
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
@@ -568,3 +582,19 @@ Messages and Notes with their icons, on the owner's decision (2026-12-06): Apple
 graphic symbols on websites without a license and don't say whether a screenshot of an app's own window in
 a README counts; the owner accepted that risk as small and reversible (the picture is swapped if Apple
 asks). This is a reading, not legal advice.
+
+## D-37: The microphone listens 0.25 s after the release; muting while dictating is opt-in (#74)
+After the release (push to talk, or the second press hands-free) the microphone records 0.25 s more
+(`DictationController.releaseTail`), so a last word still being spoken isn't cut. The pill shows
+"transcribing" at once (D-31), Esc still cancels during the tail, and the stop sound plays after it, so it
+is not in the recording. The minimum hold and words per minute are measured up to the release; a lost
+microphone or the 10-minute limit ends without a tail. 0.25 s covers the end of a word that people let go
+on (the end-to-end test lets go 0.2 s before its clip ends) and keeps the text at most about 0.3 s later.
+"Mute sound while dictating" (Settings → Dictation, off by default, owner's decision 2026-12-06) uses Core
+Audio's mute switch of the default output, never the volume: a switch is undone exactly, a volume change
+would fight the user's own. It mutes after the start sound has played and unmutes before the stop sound, on
+cancel, screen lock, sleep, quit and at the next start after a crash; a dictation that goes on after
+sleep stays unmuted. Murmeli only undoes its own mute
+(`MuteRule`, MurmeliKit): an output muted before stays muted, one the user unmuted meanwhile is left alone,
+and only the device it muted is unmuted, even after a switch to headphones. The muted device's UID is
+saved before muting so a crash can be undone. Outputs without a settable mute switch are left alone.

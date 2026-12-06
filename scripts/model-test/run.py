@@ -61,7 +61,7 @@ SYSTEM_GUIDED = (
 )
 GUIDED_STYLES = {
     "formal": "Style: formal and polite, with the polite form of address in every pronoun and verb that addresses the reader (Sie können, vous pouvez, Lei può, passi pure; a polite tone in English): a familiar form becomes the polite one (Weisst du becomes Wissen Sie). Pronouns for other people stay as dictated, a man stays a man (gli, lo, ihm, lui).",
-    "informal": "Style: relaxed and informal, with the familiar form of address (du, tu).",
+    "informal": "Style: relaxed and informal, with the familiar form of address (du, tu). A request stays a request: never add a question mark to it.",
     "short": "Style: shorter than the dictation: drop filler words, repetitions and sign-offs, and keep the greeting with the name of the person you write to, every fact (also small words like about, also and already), every warning, condition and deadline and the form of address of the dictation. A question stays a question; never turn it into an instruction.",
 }
 LANGUAGE_NAMES = {"de": "German", "fr": "French", "it": "Italian", "en": "English"}

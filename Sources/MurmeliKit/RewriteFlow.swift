@@ -50,7 +50,7 @@ public enum RewriteFlow {
         guard case .success(var result) = reply else { return .original(.failed) }
         result = result.trimmingCharacters(in: .whitespacesAndNewlines)
         if swissSpelling { result = SwissSpelling.apply(result) }
-        if let failure = RewriteCheck.failure(original: text, rewritten: result, language: language,
+        if let failure = RewriteCheck.failure(original: text, rewritten: result, language: language, style: style,
                                                 isKnownWord: isKnownWord) {
             return .original(.check(failure))
         }

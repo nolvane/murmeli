@@ -91,6 +91,7 @@ On first launch Murmeli:
 | Hands-free | Press **⌥⇧Space** to start, press again to stop |
 | Cancel | **Esc** while dictating, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
+| Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
@@ -99,7 +100,7 @@ which it leaves cleared. If no text field has the focus, the text stays on the c
 paste it with ⌘V (some apps, such as Chrome, don't always say which field has the focus; there the
 text is pasted and stays on the clipboard too).
 
-Both shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
+The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn).
 If you use fn and it opens the emoji picker, set System Settings → Keyboard →
 "Press 🌐 key to" → "Do Nothing".
@@ -162,8 +163,9 @@ words and self-corrections) have an info button that explains them and links to 
 
 | Setting | What it does |
 | --- | --- |
-| Push to talk, Hands-free | The two shortcuts, or off |
+| Push to talk, Hands-free, Paste last dictation | The three shortcuts, or off; Paste last dictation is off until you set it |
 | Microphone | System default or a specific input |
+| Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. Off until you turn it on |
 | Overview, Activity | Statistics: your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, and a heatmap of the last 53 weeks |
 | Your typing speed | Used for the time saved in the statistics (60 words per minute until you set it) |
 | Reset statistics | Starts all counts from zero |
@@ -198,7 +200,8 @@ the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
   checksum). It uses about 3 GB of memory while you dictate into an app with a rule, loads when you
   press the shortcut there and is freed after ten minutes without a rewrite. "Remove" deletes it.
-- A rewrite takes about a second after you let go; the pill shows the style while it works.
+- A rewrite takes about a second after you let go; the pill shows the style while it works. After 10
+  minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).
   Other languages are pasted as you dictated them.
 - Every rewrite is checked before it is pasted: if a number went missing or appeared, a name went

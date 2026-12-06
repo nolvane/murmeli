@@ -8,7 +8,12 @@ Do not open a public issue for security problems.
 
 - Audio is recorded only while a dictation runs, kept in memory, and transcribed on your Mac.
   It is never written to disk or sent anywhere. Locking the screen or switching to another user
-  cancels a dictation.
+  cancels a dictation. After you let go, the microphone listens for another quarter of a second, so
+  the last word is not cut off.
+- Mute sound while dictating (off by default): Murmeli switches the mute of your Mac's sound output
+  on while you dictate and off afterwards. It remembers only which output device it muted (its system
+  ID, in Murmeli's settings), so it can unmute it after a quit or crash, and never reads or changes
+  the volume.
 - The only network requests download models from Hugging Face and, in releases, check GitHub for
   updates. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked

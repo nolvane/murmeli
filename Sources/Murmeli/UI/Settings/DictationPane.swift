@@ -1,7 +1,7 @@
 import MurmeliKit
 import SwiftUI
 
-/// The two shortcuts and the microphone.
+/// The shortcuts, the microphone and muting while dictating.
 struct DictationPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var hotkeys: HotkeyManager
@@ -14,16 +14,24 @@ struct DictationPane: View {
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.pushToTalk, defaultShortcut: .defaultPushToTalk,
-                        otherShortcut: settings.toggle, onRecordingChange: { hotkeys.isPaused = $0 })
+                        otherShortcuts: [settings.toggle, settings.pasteLast], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Push to talk", detail: "Hold, speak, let go", role: .pushToTalk)
                 }
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.toggle, defaultShortcut: .defaultToggle,
-                        otherShortcut: settings.pushToTalk, onRecordingChange: { hotkeys.isPaused = $0 })
+                        otherShortcuts: [settings.pushToTalk, settings.pasteLast], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Hands-free", detail: "Press to start, press again to stop", role: .toggle)
+                }
+                LabeledContent {
+                    ShortcutRecorder(
+                        shortcut: $settings.pasteLast, defaultShortcut: .defaultPasteLast,
+                        otherShortcuts: [settings.pushToTalk, settings.toggle], onRecordingChange: { hotkeys.isPaused = $0 })
+                } label: {
+                    shortcutLabel("Paste last dictation", detail: "Pastes your last dictation again where the cursor is",
+                                  role: .pasteLast)
                 }
             } header: {
                 Text("Shortcuts")
@@ -39,6 +47,14 @@ struct DictationPane: View {
                         Text(device.name).tag(String?.some(device.uid))
                     }
                 }
+                Toggle(isOn: $settings.muteWhileDictating) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Mute sound while dictating")
+                        Text("Music and videos go quiet while you dictate and are heard again when you stop")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                .uiProbe("dictation.mute")
             }
 
         }
@@ -53,5 +69,6 @@ struct DictationPane: View {
                 Text("Used by another app, pick a different one").font(.callout).foregroundStyle(.red)
             }
         }
+        .uiProbe("shortcut.row", item: String(describing: role))
     }
 }

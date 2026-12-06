@@ -471,6 +471,34 @@
         }
       }
     },
+    "A rewrite adds about a second after you let go. After 10 minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Umschreiben dauert etwa eine Sekunde, nachdem du loslässt. Nach 10 Minuten ohne Umschreiben lädt das Modell wieder, während du sprichst, darum kann das erste etwas länger dauern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una reescritura tarda alrededor de un segundo después de soltar. Tras 10 minutos sin reescribir, el modelo se vuelve a cargar mientras hablas, así que la primera puede tardar un poco más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une réécriture prend environ une seconde une fois que vous relâchez. Après 10 minutes sans réécriture, le modèle se recharge pendant que vous parlez, la première peut donc prendre un peu plus de temps."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una riscrittura richiede circa un secondo dopo che lasci il tasto. Dopo 10 minuti senza riscritture il modello si ricarica mentre parli, quindi la prima può richiedere un po' più di tempo."
+          }
+        }
+      }
+    },
     "A small extra model listens for these words in your audio and fixes near misses, so “Brönemann” becomes “Brönnimann”. A word only replaces one spelled at least 70 percent alike, so a word you said clearly is never swapped. The model (about 100 MB) is downloaded the first time you add a word.": {
       "localizations": {
         "de": {
@@ -1087,30 +1115,30 @@
         }
       }
     },
-    "Already used by the other shortcut": {
+    "Already used by another Murmeli shortcut": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird schon vom anderen Tastenkürzel verwendet"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déjà utilisé par l'autre raccourci"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Già usata dall'altra scorciatoia"
+            "value": "Wird schon von einem anderen Murmeli-Tastenkürzel verwendet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya lo usa el otro atajo"
+            "value": "Ya lo usa otro atajo de Murmeli"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà utilisé par un autre raccourci de Murmeli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Già usata da un'altra scorciatoia di Murmeli"
           }
         }
       }
@@ -1280,6 +1308,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutto riparte da zero: parole dettate, tempo risparmiato, parole al minuto, giorni con dettatura, l’attività, giorni di fila, la serie più lunga e i giorni con Murmeli, che ripartono dal giorno 1 con la tua prossima dettatura. La tua velocità di digitazione resta com’è."
+          }
+        }
+      }
+    },
+    "Files deleted, downloaded again at the next start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien gelöscht, werden beim nächsten Start neu geladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos eliminados, se descargarán de nuevo en el próximo inicio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichiers supprimés, téléchargés à nouveau au prochain démarrage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File eliminati, scaricati di nuovo al prossimo avvio"
           }
         }
       }
@@ -3469,6 +3525,62 @@
         }
       }
     },
+    "Music and videos go quiet while you dictate and are heard again when you stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musik und Videos verstummen, während du diktierst, und sind wieder zu hören, wenn du aufhörst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La música y los vídeos se silencian mientras dictas y se vuelven a oír cuando paras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La musique et les vidéos se taisent pendant que vous dictez et s'entendent à nouveau quand vous arrêtez"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musica e video tacciono mentre detti e si sentono di nuovo quando smetti"
+          }
+        }
+      }
+    },
+    "Mute sound while dictating": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton beim Diktieren stummschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar el sonido mientras dictas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper le son pendant la dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenzia l'audio durante la dettatura"
+          }
+        }
+      }
+    },
     "Names in the window you dictate into. Never passwords, nothing saved.": {
       "localizations": {
         "de": {
@@ -3661,6 +3773,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "No descargado"
+          }
+        }
+      }
+    },
+    "Nothing to paste yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts zum Einfügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay nada que pegar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à coller pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora niente da incollare"
           }
         }
       }
@@ -4063,6 +4203,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otra app…"
+          }
+        }
+      }
+    },
+    "Paste last dictation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes Diktat einfügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pegar el último dictado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coller la dernière dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incolla l'ultima dettatura"
+          }
+        }
+      }
+    },
+    "Pastes your last dictation again where the cursor is": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt dein letztes Diktat nochmals dort ein, wo der Cursor steht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a pegar tu último dictado donde está el cursor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colle à nouveau votre dernière dictée là où se trouve le curseur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incolla di nuovo l'ultima dettatura dove si trova il cursore"
           }
         }
       }

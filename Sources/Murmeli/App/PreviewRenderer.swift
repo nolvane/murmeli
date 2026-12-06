@@ -135,6 +135,11 @@ enum PreviewRenderer {
                                                      openHistory: {}))),
             ("settings-about", AnyView(AboutPane(updater: Updater(preview: true)))),
         ]
+        // The speech model's files deleted while Murmeli runs (#83).
+        let deletedEngine = TranscriptionEngine()
+        deletedEngine.showStateForPreview(.ready, filesDeleted: true)
+        panes.append(("settings-languages-files-deleted", AnyView(LanguagesPane(settings: appSettings, engine: deletedEngine,
+                                                                                languageUsage: languageUsage))))
         // Rewriting by app (#38): on with two apps and the model ready, then off while the model downloads.
         let modelFolder = dictionaryURL.deletingLastPathComponent()
         let readyModel = RewriteModel(folder: modelFolder)
@@ -153,6 +158,12 @@ enum PreviewRenderer {
                                                                   unloadModel: {}))))
         panes.append(("settings-rewriting-download", AnyView(RewritingPane(settings: emptySettings,
                                                                            model: downloadingModel, unloadModel: {}))))
+        // The pane on a Mac with less than 16 GB, with the memory warning under the timing line (#81).
+        let smallMacModel = RewriteModel(folder: modelFolder)
+        smallMacModel.showForPreview(.ready)
+        smallMacModel.previewComfortableMemory = false
+        panes.append(("settings-rewriting-small-mac", AnyView(RewritingPane(settings: rewritingSettings,
+                                                                            model: smallMacModel, unloadModel: {}))))
         for (name, pane) in panes {
             let view = pane.background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))

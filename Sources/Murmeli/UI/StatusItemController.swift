@@ -224,7 +224,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         let copy = NSMenuItem(title: String(localized: "Copy last dictation"), action: #selector(copyLast), keyEquivalent: "")
         copy.target = self
-        copy.isEnabled = dictation.lastTranscript != nil
+        copy.isEnabled = dictation.lastDictationText != nil
         menu.addItem(copy)
         menu.addItem(historyItem())
 

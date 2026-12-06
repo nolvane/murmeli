@@ -1,11 +1,11 @@
 {
   "note": "Rewriting results of scripts/test-rewriting.sh that later runs must not fall below (#57, D-32). Recorded with --record, only when nothing got worse.",
-  "recorded": "2026-12-05",
+  "recorded": "2026-12-06",
   "counts": {
     "de": {
       "formal": {
-        "rewritten": 6,
-        "sentBack": 1
+        "rewritten": 7,
+        "sentBack": 0
       },
       "informal": {
         "rewritten": 7,
@@ -85,8 +85,8 @@
       "result": "Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super."
     },
     "de-7-formal": {
-      "outcome": "check(MurmeliKit.RewriteCheck.Failure.conditionLost)",
-      "result": "Hallo Nina, Achtung, die Treppe im Keller ist frisch gestrichen. Du kannst das Velo dort abstellen, aber nur wenn du den Seiteneingang nimmst."
+      "outcome": "rewritten",
+      "result": "Hallo Nina, Achtung, die Treppe im Keller ist frisch gestrichen. Sie können das Velo dort abstellen, aber nur, wenn Sie den Seiteneingang nehmen."
     },
     "de-1-informal": {
       "outcome": "rewritten",
@@ -110,7 +110,7 @@
     },
     "de-6-informal": {
       "outcome": "rewritten",
-      "result": "Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, dass wir das Catering bei Gasser in Wil nehmen, die waren letztes Jahr super."
+      "result": "Das Budget für das Sommerfest liegt bei 3'500 Franken. Ich schlage vor, wir nehmen das Catering bei Gasser in Wil, die waren letztes Jahr super."
     },
     "de-7-informal": {
       "outcome": "rewritten",
@@ -190,7 +190,7 @@
     },
     "fr-5-informal": {
       "outcome": "rewritten",
-      "result": "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir ?"
+      "result": "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir"
     },
     "fr-6-informal": {
       "outcome": "rewritten",
@@ -342,7 +342,7 @@
     },
     "en-1-informal": {
       "outcome": "rewritten",
-      "result": "Hey Sam, I'm running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can."
+      "result": "Hey Sam, running about ten minutes late because the bus broke down. Please start the call without me and I'll join as soon as I can."
     },
     "en-2-informal": {
       "outcome": "rewritten",
@@ -354,7 +354,7 @@
     },
     "en-4-informal": {
       "outcome": "rewritten",
-      "result": "Do you know if the meeting room on the third floor is free Thursday afternoon?"
+      "result": "Know if the meeting room on the third floor is free Thursday afternoon?"
     },
     "en-5-informal": {
       "outcome": "rewritten",

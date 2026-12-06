@@ -13,6 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let languageUsage: LanguageUsageStore
     private let updater = Updater()
     private let rewriteModel = RewriteModel()
+    /// Mutes the sound output while dictating, when turned on (#74).
+    private let muter: OutputMuter
     private var rewriter: LlamaRewriter!
     private var dictionaryStore: DictionaryStore!
     private var dictation: DictationController!
@@ -33,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let defaults = UserDefaults.standard
         #endif
         settings = AppSettings(defaults: defaults)
+        muter = OutputMuter(defaults: defaults)
         stats = StatsStore(defaults: defaults)
         languageUsage = LanguageUsageStore(defaults: defaults)
         super.init()
@@ -45,13 +48,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         #endif
+        // An output left muted by a quit or crash during a dictation is unmuted first (#74).
+        muter.restore()
         dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
         history = HistoryStore(retention: settings.historyRetention)
         rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
-            languageUsage: languageUsage, rewriting: .init(model: rewriteModel, rewriter: rewriter))
+            languageUsage: languageUsage, rewriting: .init(model: rewriteModel, rewriter: rewriter), muter: muter)
         finishLaunching()
     }
 
@@ -97,9 +102,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [unowned self] retention in history.retention = retention }
             .store(in: &cancellables)
 
-        settings.$pushToTalk.combineLatest(settings.$toggle)
-            .sink { [unowned self] pushToTalk, toggle in
-                hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle)
+        settings.$pushToTalk.combineLatest(settings.$toggle, settings.$pasteLast)
+            .sink { [unowned self] pushToTalk, toggle, pasteLast in
+                hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle, pasteLast: pasteLast)
             }
             .store(in: &cancellables)
 
@@ -159,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// llama.cpp stops the process at exit while a model is loaded, so the rewriting model goes first (#38).
     func applicationWillTerminate(_ notification: Notification) {
+        muter.restore()
         rewriter?.unload(wait: true)
     }
 

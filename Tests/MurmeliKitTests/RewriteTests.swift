@@ -317,6 +317,34 @@ struct RewriteTests {
         #expect(RewriteCheck.failure(original: itTrain,
                                      rewritten: "Sì, il treno delle sette per Lugano parte dal binario quattro anche domani.",
                                      language: "it") == .questionLost)
+        // A comma inside a condition is the same condition (#70, de-7-short): "aber nur, wenn" keeps "nur wenn".
+        let deNina = "Du kannst das Velo dort abstellen, aber nur wenn du den Seiteneingang nimmst."
+        #expect(RewriteCheck.failure(original: deNina, rewritten: "Du kannst das Velo dort abstellen, aber nur, wenn du den Seiteneingang nimmst.",
+                                     language: "de", style: .short) == nil)
+        #expect(RewriteCheck.failure(original: deNina, rewritten: "Du kannst das Velo dort abstellen, wenn du den Seiteneingang nimmst.",
+                                     language: "de", style: .short) == .conditionLost)
+        #expect(RewriteCheck.phraseCount(["im fall, dass"], in: "Im Fall dass es regnet") == 1)
+        // A question added to a request (#70): only in informal and short, and only where the dictation asked nothing.
+        let deRequest = "Schick bitte die Offerte bis Freitag an Frau Keller."
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Schickst du die Offerte bis Freitag an Frau Keller?",
+                                     language: "de", style: .short) == .questionAdded)
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Schickst du die Offerte bis Freitag an Frau Keller?",
+                                     language: "de", style: .informal) == .questionAdded)
+        // Must leave alone: a formal request as a polite question, a request kept a request, a question kept a
+        // question, and a dictation that asked something somewhere.
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Könnten Sie die Offerte bis Freitag an Frau Keller schicken?",
+                                     language: "de", style: .formal) == nil)
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Schick die Offerte bis Freitag an Frau Keller.",
+                                     language: "de", style: .short) == nil)
+        #expect(RewriteCheck.failure(original: "Bitte schicken Sie die Offerte bis Freitag an Frau Keller.",
+                                     rewritten: "Bitte schicken Sie die Offerte bis Freitag an Frau Keller.",
+                                     language: "de", style: .formal) == nil)
+        #expect(RewriteCheck.failure(original: itTrain, rewritten: itTrain, language: "it", style: .short) == nil)
+        #expect(RewriteCheck.failure(original: "Please send the report by Friday. Is that okay?",
+                                     rewritten: "Send the report by Friday, okay?", language: "en", style: .short) == nil)
+        // Without a style (the model test's own comparisons) nothing is judged by style.
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Schickst du die Offerte bis Freitag an Frau Keller?",
+                                     language: "de") == nil)
         // Translated.
         #expect(RewriteCheck.failure(original: enSam,
                                      rewritten: "Hallo Sam, ich bin etwa zehn Minuten zu spät, weil der Bus eine Panne hatte.",
@@ -383,6 +411,16 @@ struct RewriteTests {
             "Sì, il treno delle sette per Lugano parte dal binario quattro."
         }
         #expect(answered == .original(.check(.questionLost)))
+
+        // A request without "?" turned into a question is sent back in informal and short, not in formal (#70).
+        let request = "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir."
+        let asked = "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir ?"
+        let informal = await RewriteFlow.run(request, language: "fr", style: .informal, swissSpelling: false) { _ in asked }
+        #expect(informal == .original(.check(.questionAdded)))
+        let formal = await RewriteFlow.run(request, language: "fr", style: .formal, swissSpelling: false) { _ in
+            "Pourriez-vous traduire ce paragraphe en anglais et l'envoyer à Monsieur Favre avant ce soir ?"
+        }
+        #expect(formal == .rewritten("Pourriez-vous traduire ce paragraphe en anglais et l'envoyer à Monsieur Favre avant ce soir ?"))
 
         let spanish = await RewriteFlow.run("Hola, ¿vienes mañana?", language: "es", style: .formal, swissSpelling: false) { _ in
             "no"

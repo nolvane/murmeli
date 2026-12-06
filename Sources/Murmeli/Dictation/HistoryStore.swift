@@ -43,20 +43,28 @@ final class HistoryStore: ObservableObject {
 
     var isOn: Bool { retention != .off }
 
-    func add(_ text: String, appName: String?) {
-        guard isOn else { return }
-        history.add(text, appName: appName, retention: retention)
+    /// Told which entries were removed by hand, `nil` when the history was cleared (#76).
+    var onRemove: ((Set<DictationHistory.Entry.ID>?) -> Void)?
+
+    /// Returns the new entry's ID, `nil` when the history is off.
+    @discardableResult
+    func add(_ text: String, appName: String?) -> DictationHistory.Entry.ID? {
+        guard isOn else { return nil }
+        let id = history.add(text, appName: appName, retention: retention)
         save()
+        return id
     }
 
     func remove(_ id: DictationHistory.Entry.ID) {
         history.remove(id: id)
         save()
+        onRemove?([id])
     }
 
     func clear() {
         history.removeAll()
         save()
+        onRemove?(nil)
     }
 
     /// Only for `render-previews`.

@@ -38,6 +38,7 @@ enum DemoCheck {
             await checkPermissions(settings: settings, defaults: defaults)
             await checkHistory(settings: settings)
             await checkMenu(settings: settings, defaults: defaults)
+            await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
             finish()
         }
@@ -83,6 +84,14 @@ enum DemoCheck {
                 click(window, at: point)
                 await pause(0.5)
                 if popoverShown() { fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open") }
+            }
+            // Push to talk, hands-free and paste last dictation (#76).
+            if pane == .dictation, UIProbe.count("shortcut.row") != 3 {
+                fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected 3")
+            }
+            // Mute sound while dictating (#74).
+            if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
+                fail("settings", pane.rawValue, "the mute switch appeared \(UIProbe.count("dictation.mute")) times, expected once")
             }
             // The sample statistics start a year ago, so the pane says since when (#67).
             if pane == .statistics, UIProbe.count("stats.journey") != 1 {
@@ -319,6 +328,33 @@ enum DemoCheck {
         settings.historyRetention = original
     }
 
+    // MARK: - Deleted model files (#83)
+
+    /// A speech model whose files were deleted while Murmeli runs: Settings → Languages says so instead of
+    /// "Ready". A normal ready model never shows it (checked with the other panes' engine here too).
+    private static func checkDeletedModel(settings: AppSettings, defaults: UserDefaults) async {
+        let usage = LanguageUsageStore(defaults: defaults)
+        for filesDeleted in [false, true] {
+            let engine = TranscriptionEngine()
+            engine.showStateForPreview(.ready, filesDeleted: filesDeleted)
+            let controller = SettingsWindowController(defaults: defaults) { _ in
+                AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
+            }
+            DemoMode.keepAlive.append(contentsOf: [engine, controller] as [AnyObject])
+            UIProbe.reset()
+            controller.show(.languages, activating: false)
+            await pause(0.7)
+            let shown = UIProbe.count("languages.filesDeleted")
+            if shown != (filesDeleted ? 1 : 0) {
+                fail("settings", "languages", filesDeleted ? "deleted model files not shown" : "a ready model shown as deleted")
+            }
+            if engine.modelOnDisk == filesDeleted {
+                fail("settings", "languages", "Show model files is \(filesDeleted ? "on" : "off") for files \(filesDeleted ? "deleted" : "on disk")")
+            }
+            controller.window?.close()
+        }
+    }
+
     // MARK: - Menu
 
     private static func checkMenu(settings: AppSettings, defaults: UserDefaults) async {
@@ -366,6 +402,11 @@ enum DemoCheck {
             .filter { $0.action != nil && $0.representedObject is String }.count ?? 0
         UICheck.countFailures("history entries", count: entries, atMost: 8).forEach { fail("menu", "history", $0) }
         if entries == 0 { fail("menu", "history", "no history entries for 12 dictations") }
+        // Nothing dictated since this controller started, as after a restart: the newest history entry is
+        // still there to copy (#76).
+        if menu.items.first(where: { $0.title == String(localized: "Copy last dictation") })?.isEnabled != true {
+            fail("menu", "copy last", "\"Copy last dictation\" is off with 12 history entries")
+        }
 
         // The statistics never wider than the menu, and each figure's label on one line (#43).
         if let view = menu.items.first?.view, menu.size.width + 0.5 < view.frame.width {
@@ -437,6 +478,13 @@ enum DemoCheck {
         }
         if UIProbe.count("stats.period") != 0 {
             fail("menu", "no dictations", "the period line appeared without statistics")
+        }
+        // Clearing the history leaves nothing to copy or paste again (#76).
+        history.clear()
+        let clearedMenu = NSMenu()
+        controller.menuNeedsUpdate(clearedMenu)
+        if clearedMenu.items.first(where: { $0.title == String(localized: "Copy last dictation") })?.isEnabled != false {
+            fail("menu", "copy last", "\"Copy last dictation\" is on after the history was cleared")
         }
     }
 
