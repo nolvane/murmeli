@@ -3777,6 +3777,34 @@
         }
       }
     },
+    "Not pasted. Press ⌘V to paste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht eingefügt. Drücke ⌘V zum Einfügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha pegado. Pulsa ⌘V para pegar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non collé. Appuyez sur ⌘V pour coller"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non incollato. Premi ⌘V per incollare"
+          }
+        }
+      }
+    },
     "Nothing to paste yet": {
       "localizations": {
         "de": {

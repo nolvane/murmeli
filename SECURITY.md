@@ -22,10 +22,13 @@ Do not open a public issue for security problems.
   address and the version you use. Updates are installed only when their signature checks out. A
   build from source never checks.
 - Transcripts are pasted through the clipboard. Murmeli marks its clipboard entry as transient
-  (so clipboard managers that honour the convention skip it) and restores your previous
-  clipboard afterwards, except a password copied from a password manager: that one is not put
-  back, so the password manager's own clearing still works. If no text field has the focus, the
-  dictation stays on the clipboard instead.
+  (so clipboard managers that honour the convention skip it) and as this Mac only (so Universal
+  Clipboard doesn't send it to your other devices), and restores your previous clipboard once the
+  app has read the dictation, except a password copied from a password manager: that one is not put
+  back, so the password manager's own clearing still works. If no text field has the focus, or no app
+  takes the text within 3 seconds, the dictation stays on the clipboard instead.
+- To fit spaces, capitals and the final punctuation, Murmeli reads up to three characters before and
+  after the cursor through Accessibility, for that paste only; they are never stored or logged.
 - The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`, or in a folder you
   choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere.
 - Words on screen (beta, off by default): while you speak, Murmeli reads the text of the focused

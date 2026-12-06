@@ -15,7 +15,14 @@ All notable changes to Murmeli are listed here. The format follows
 - Settings → Rewriting says that a rewrite adds about a second and that the first one after 10 minutes
   without rewriting can take a moment longer (#81).
 
+### Changed
+- Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period
+  before lowercase text and no doubled punctuation, from up to three characters after the cursor (#75).
+
 ### Fixed
+- Your previous clipboard comes back only once the app has taken the dictation, so a slow app no longer
+  pastes the old contents; when no app takes it within 3 seconds, the pill says "Not pasted. Press ⌘V to
+  paste" (#75).
 - The last word is no longer cut off when you let go while still saying it: the microphone listens a
   quarter of a second longer (#74).
 - Deleted model files are no longer shown as ready: Settings → Languages says they were deleted and
