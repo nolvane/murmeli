@@ -792,3 +792,14 @@ duration line per check.
   check on an empty device list, with microphone access taken as granted, so macOS never asks the test build;
   without it the test session skips the check as before. The key helper's `press` holds right Control without
   a release, as a lock that swallows it (#11).
+- **Update** (`scripts/test-update.sh`, #97): `UPDATE_TEST=1 scripts/build-app.sh` builds "Murmeli Update Test"
+  (`io.github.nolvane.murmeli.updatetest`) as the app that ships, with the test hooks only to keep its data in
+  the session and log the steps, a feed on `http://127.0.0.1` and a public key made for the run with CryptoKit
+  (`scripts/update-keys.swift`, never `generate_keys` or the keychain); the build refuses the release key and
+  any other feed. Sparkle relaunches it without arguments, so the session folder is in its own settings domain
+  (`MurmeliTestSession`), which the check deletes with its caches. It loads no model (`model skipped`), logs
+  `version`, `update found|none|refused <code>|downloaded|installing`, and takes `update-check` and
+  `update-press install|relaunch|dismiss`, which presses Sparkle's button inside the app, in English: no key is
+  sent. The feed and archive come from `scripts/update-feed-server.py`. D-16 and D-39 hold for every other
+  build; the release stage checks that `build/Murmeli.app` keeps Info.plist's feed and, if it has a key, the
+  release key.

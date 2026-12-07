@@ -14,6 +14,11 @@
 # name "Murmeli Test", so its permissions and settings never touch an installed copy. It needs a stable
 # signature (Apple Development or Developer ID); ad hoc would lose the Accessibility grant on every rebuild.
 # Next to it, "Murmeli Test Keys.app" sends the test's keystrokes.
+#
+# UPDATE_TEST=1 builds "Murmeli Update Test" for the update check (#97, D-43) into OUTPUT_DIR: the test build's
+# binary, bundle identifier io.github.nolvane.murmeli.updatetest, VERSION and BUILD_NUMBER, the feed
+# UPDATE_FEED_URL (only http://127.0.0.1:<port>/…) and the public key in the file UPDATE_PUBLIC_KEY, which must not
+# be the release key. Everything else (Sparkle, signing order, entitlements, Info.plist) as the app that ships.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -22,6 +27,24 @@ BUILD_DIR="build"
 CONFIGURATION="${CONFIGURATION:-release}"
 RELEASE="${RELEASE:-0}"
 TEST_HOOKS="${TEST_HOOKS:-0}"
+UPDATE_TEST="${UPDATE_TEST:-0}"
+if [ "$UPDATE_TEST" = 1 ]; then
+  if [ "$RELEASE" = 1 ]; then
+    echo "UPDATE_TEST=1 and RELEASE=1 together: the update test build never ships." >&2
+    exit 1
+  fi
+  for name in OUTPUT_DIR VERSION BUILD_NUMBER UPDATE_FEED_URL UPDATE_PUBLIC_KEY; do
+    [ -n "${!name:-}" ] || { echo "UPDATE_TEST=1 needs $name." >&2; exit 1; }
+  done
+  [[ "$UPDATE_FEED_URL" =~ ^http://127\.0\.0\.1:[0-9]+/ ]] || { echo "The update test's feed must be on http://127.0.0.1." >&2; exit 1; }
+  update_key="$(tr -d '[:space:]' < "$UPDATE_PUBLIC_KEY")"
+  [ -n "$update_key" ] || { echo "UPDATE_PUBLIC_KEY is empty." >&2; exit 1; }
+  if [ -s packaging/sparkle-public-key.txt ] && [ "$update_key" = "$(tr -d '[:space:]' < packaging/sparkle-public-key.txt)" ]; then
+    echo "The update test must not use the release key." >&2
+    exit 1
+  fi
+  TEST_HOOKS=1
+fi
 swift_flags=()
 if [ "$TEST_HOOKS" = 1 ]; then
   if [ "$RELEASE" = 1 ]; then
@@ -31,6 +54,7 @@ if [ "$TEST_HOOKS" = 1 ]; then
   BUILD_DIR="build/test"
   swift_flags=(--scratch-path .build/test-hooks -Xswiftc -DMURMELI_TEST_HOOKS)
 fi
+if [ "$UPDATE_TEST" = 1 ]; then BUILD_DIR="$OUTPUT_DIR"; fi
 APP="$BUILD_DIR/$APP_NAME.app"
 
 # shellcheck source=scripts/signing.sh
@@ -90,7 +114,14 @@ LLAMA="$APP/Contents/Frameworks/llama.framework"
 ditto --arch arm64 "$BIN_DIR/llama.framework" "$LLAMA"
 rm -rf "$LLAMA/Headers" "$LLAMA/Modules" "$LLAMA/Versions/A/Headers" "$LLAMA/Versions/A/Modules"
 
-if [ "$TEST_HOOKS" = 1 ]; then
+if [ "$UPDATE_TEST" = 1 ]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.nolvane.murmeli.updatetest" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleName Murmeli Update Test" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$APP/Contents/Info.plist" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Murmeli Update Test" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :SUFeedURL $UPDATE_FEED_URL" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string $update_key" "$APP/Contents/Info.plist"
+elif [ "$TEST_HOOKS" = 1 ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.nolvane.murmeli.test" "$APP/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleName Murmeli Test" "$APP/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$APP/Contents/Info.plist" 2>/dev/null || true
@@ -136,7 +167,7 @@ sign --entitlements "$entitlements" "$APP"
 codesign --verify --deep --strict "$APP"
 echo "==> Built $APP"
 
-if [ "$TEST_HOOKS" = 1 ]; then
+if [ "$TEST_HOOKS" = 1 ] && [ "$UPDATE_TEST" != 1 ]; then
   # The end-to-end test's keystrokes come from a signed app of their own, launched through LaunchServices, so
   # macOS asks it for the Accessibility grant, which then outlives rebuilds and updates of whatever runs the
   # checks (#45, D-28).

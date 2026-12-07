@@ -35,8 +35,14 @@ final class Updater: NSObject, ObservableObject {
         canCheck = preview
         super.init()
         guard isAvailable, !preview else { return }
+        #if MURMELI_TEST_HOOKS
+        // The update check's build logs what Sparkle does (#97, D-43).
+        let updaterDelegate: SPUUpdaterDelegate? = TestSession.isUpdateSession ? UpdateTestLog.shared : nil
+        #else
+        let updaterDelegate: SPUUpdaterDelegate? = nil
+        #endif
         let controller = SPUStandardUpdaterController(
-            startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
+            startingUpdater: true, updaterDelegate: updaterDelegate, userDriverDelegate: self)
         controller.updater.publisher(for: \.canCheckForUpdates).assign(to: &$canCheck)
         self.controller = controller
     }

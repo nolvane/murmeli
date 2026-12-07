@@ -156,7 +156,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow.accessibilityWasGranted()
         }
 
+        #if MURMELI_TEST_HOOKS
+        // The update check's build loads no model: it only updates itself (#97).
+        if TestSession.isUpdateSession {
+            testSession?.log("model skipped")
+        } else {
+            Task { await engine.prepare() }
+        }
+        #else
         Task { await engine.prepare() }
+        #endif
 
         if showSettings, settings.isFirstLaunch || !permissions.allGranted {
             settingsWindow.show(.general)
@@ -231,6 +240,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         session.log(hotkeys.unavailable.isEmpty ? "shortcuts registered" : "shortcut unavailable")
+        if TestSession.isUpdateSession {
+            session.log("version \(AppInfo.version) \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")")
+            UpdateTestLog.shared.attach { session.log($0) }
+        }
         // Last, so the harness reads the lines above as soon as it sees this one.
         session.log("started \(TestSession.marker)")
         // Each model state once, states only (#93, D-43). FluidAudio also reports "downloading" for files already
@@ -308,6 +321,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             },
             "close-settings": { [unowned self] _ in settingsWindow.window?.close() },
+            // The update check (#97): what the menu's "Check for Updates…" does, and a button of Sparkle's window.
+            "update-check": { [unowned self] _ in updater.checkForUpdates() },
+            "update-press": { arguments in
+                let titles: [String]
+                switch arguments.first {
+                case "install": titles = ["Install Update"]
+                case "relaunch": titles = ["Install and Relaunch", "Relaunch"]
+                default: titles = ["OK", "Done", "Cancel", "Remind Me Later"]
+                }
+                session.log("update press \(arguments.first ?? "") \(UpdateTestLog.press(titles))")
+            },
             // A screen lock and a wake, inside this process only (#98): never the system-wide notifications, which
             // other apps react to.
             "lock": { _ in

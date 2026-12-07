@@ -68,7 +68,8 @@ nothing; publishing is done by hand, as below.
    check (#95) needs the rewriting model in Murmeli's Models folder (`scripts/test-rewriting.sh` downloads it on its
    first run) and takes the keyboard for about two more minutes. The model files check (#94) works on a clone
    of your models and takes a few minutes more, most of it preparing the speech model again after its restart. The dictionary folder check (#96) takes
-   the keyboard for about ten seconds, the lock, wake and microphone check (#98) for about fifteen.
+   the keyboard for about ten seconds, the lock, wake and microphone check (#98) for about fifteen. The update check (#97) builds two small
+   versions of "Murmeli Update Test" and takes no keyboard; it never uses the release key or the keychain.
 
 ## Each release
 

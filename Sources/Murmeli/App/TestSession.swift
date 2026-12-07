@@ -2,6 +2,7 @@
 import AppKit
 import FluidAudio
 import MurmeliKit
+import Sparkle
 
 /// The end-to-end dictation test (#45, D-28): `Murmeli --test-session <folder>` runs the real app with
 /// throwaway settings, an in-memory history, a dictionary in that folder and fixed test shortcuts, records
@@ -73,10 +74,20 @@ struct TestSession {
         return arguments[index + 1]
     }
 
-    /// The session of `--test-session <folder>`, if given.
+    /// "Murmeli Update Test" (#97, D-43): the update check's build, which Sparkle relaunches without arguments.
+    static let updateBundleID = "io.github.nolvane.murmeli.updatetest"
+    static var isUpdateSession: Bool { Bundle.main.bundleIdentifier == updateBundleID }
+
+    /// The session of `--test-session <folder>`, if given. The update test's build reads it from its own settings
+    /// domain instead (`MurmeliTestSession`, written by the check), so the relaunch after an update finds it too.
     static func from(_ arguments: [String]) -> TestSession? {
-        guard let index = arguments.firstIndex(of: "--test-session"), index + 1 < arguments.count else { return nil }
-        return TestSession(folder: URL(fileURLWithPath: arguments[index + 1], isDirectory: true))
+        if let index = arguments.firstIndex(of: "--test-session"), index + 1 < arguments.count {
+            return TestSession(folder: URL(fileURLWithPath: arguments[index + 1], isDirectory: true))
+        }
+        if isUpdateSession, let path = UserDefaults.standard.string(forKey: "MurmeliTestSession") {
+            return TestSession(folder: URL(fileURLWithPath: path, isDirectory: true))
+        }
+        return nil
     }
 
     /// Appends one step line; the harness waits for these.
@@ -268,6 +279,78 @@ final class MainThreadWatch: @unchecked Sendable {
         let result = Int(longest.rounded())
         lock.unlock()
         return result
+    }
+}
+/// What Sparkle does in the update check (#97, D-43), as step lines: versions and error codes, never text.
+/// Lines before the session is ready wait in a buffer.
+final class UpdateTestLog: NSObject, SPUUpdaterDelegate, @unchecked Sendable {
+    static let shared = UpdateTestLog()
+    private let lock = NSLock()
+    private var waiting: [String] = []
+    private var sink: ((String) -> Void)?
+
+    func attach(_ log: @escaping (String) -> Void) {
+        lock.lock()
+        sink = log
+        let lines = waiting
+        waiting = []
+        lock.unlock()
+        lines.forEach(log)
+    }
+
+    private func log(_ line: String) {
+        lock.lock()
+        guard let sink else {
+            waiting.append(line)
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+        sink(line)
+    }
+
+    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        log("update found \(item.displayVersionString) \(item.versionString)")
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
+        log("update none")
+    }
+
+    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+        log("update refused \((error as NSError).code)")
+    }
+
+    func updater(_ updater: SPUUpdater, didDownloadUpdate item: SUAppcastItem) {
+        log("update downloaded")
+    }
+
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+        log("update installing")
+    }
+
+    /// Presses a button of Sparkle's window in this process by its English title (the update test runs in
+    /// English). Returns the titles found when none matches.
+    @MainActor
+    static func press(_ titles: [String]) -> String {
+        var found: [String] = []
+        func visit(_ view: NSView) -> NSButton? {
+            if let button = view as? NSButton, !button.title.isEmpty {
+                found.append(button.title)
+                if titles.contains(button.title), button.isEnabled { return button }
+            }
+            for subview in view.subviews {
+                if let match = visit(subview) { return match }
+            }
+            return nil
+        }
+        for window in NSApp.windows where window.isVisible {
+            if let content = window.contentView, let button = visit(content) {
+                button.performClick(nil)
+                return "pressed"
+            }
+        }
+        return "missing, found: " + (found.isEmpty ? "no buttons" : found.joined(separator: ", "))
     }
 }
 #endif
