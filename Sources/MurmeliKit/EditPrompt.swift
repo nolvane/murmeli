@@ -113,24 +113,31 @@ public enum EditPrompt {
 /// What a spoken instruction names (#101): the language it asks for and its numbers.
 public enum EditInstruction {
 
-    /// Word starts that name a language, in German, French, Italian and English, without accents.
-    static let languageWords: [(language: String, starts: [String])] = [
-        ("en", ["english", "englisch", "anglais", "ingles"]),
-        ("de", ["german", "deutsch", "allemand", "tedesc"]),
-        ("fr", ["french", "franzos", "francais", "frances"]),
-        ("it", ["italian", "italien"]),
-    ]
+    /// Whole words that name a language, in German, French, Italian and English, without accents.
+    static let languageWords: [String: String] = {
+        var words: [String: String] = [:]
+        let names: [(String, [String])] = [
+            ("en", ["english", "englisch", "englische", "englischen", "anglais", "inglese"]),
+            ("de", ["german", "deutsch", "deutsche", "deutschen", "allemand", "tedesco"]),
+            ("fr", ["french", "franzosisch", "franzosische", "franzosischen", "francais", "francese"]),
+            ("it", ["italian", "italienisch", "italienische", "italienischen", "italien", "italiano"]),
+            ("es", ["spanish", "spanisch", "spanische", "spanischen", "espagnol", "spagnolo"]),
+        ]
+        for (language, list) in names { for word in list { words[word] = language } }
+        return words
+    }()
+    /// Words a target language follows ("ins Englische", "en anglais", "in inglese", "into English").
+    static let intoWords: Set<String> = ["in", "into", "ins", "en", "nach", "to", "auf", "verso"]
 
-    /// The language the instruction asks for ("ins Englische", "en anglais", "in inglese", "into English"), the
-    /// last one named when there are several ("from German into English"); `nil` when it names none.
+    /// The language the instruction asks for: the one right after "into", "ins", "en" and the like, else the only
+    /// one it names; `nil` when it names none or several without saying which ("compare German and French").
     public static func target(of instruction: String) -> String? {
         let words = instruction.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .split(whereSeparator: { !$0.isLetter }).map(String.init)
-        for word in words.reversed() {
-            if let match = languageWords.first(where: { entry in entry.starts.contains { word.hasPrefix($0) } }) {
-                return match.language
-            }
+        for (index, word) in words.enumerated().dropFirst() where intoWords.contains(words[index - 1]) {
+            if let language = languageWords[word] { return language }
         }
-        return nil
+        let named = Set(words.compactMap { languageWords[$0] })
+        return named.count == 1 ? named.first : nil
     }
 }

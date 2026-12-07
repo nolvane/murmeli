@@ -89,12 +89,14 @@ public enum RewriteCheck {
     }
 
     /// With an instruction that names numbers (#101, "ändere die 14 auf 16"): every number of the result is the
-    /// text's or the instruction's, and every number the instruction names that the text lacks is in the result.
-    /// The text's numbers may go then, since the instruction replaces some.
+    /// text's or the instruction's, and a number of the text may go only in place of a new one the instruction
+    /// names ("shorten it to 2 sentences" needs no 2 in the result, and lets no number go).
     static func numbersChanged(original: String, result: String, instruction: String) -> Bool {
         let had = numbers(in: original), named = numbers(in: instruction), has = numbers(in: result)
         if has.keys.contains(where: { had[$0] == nil && named[$0] == nil }) { return true }
-        return named.keys.contains { had[$0] == nil && has[$0] == nil }
+        let dropped = had.keys.filter { has[$0] == nil }.count
+        let arrived = named.keys.filter { had[$0] == nil && has[$0] != nil }.count
+        return dropped > arrived
     }
 
     /// Plain "if" per language, counted on a translation's side only (#65): see `conditionPhrases` for why
@@ -264,15 +266,25 @@ public enum RewriteCheck {
     ///   Brunner" for "Frau Brunner": accents are ignored, each word of a name is looked for on its own
     ///   without titles, and a word that starts a sentence and that the spell checker knows ("Porto io il
     ///   vino") is no name.
-    /// - Parameter nearMatch: for an edit (#101), a name counts as kept when the result has a word at most two
-    ///   letters away (words of five letters or more): fixing the spelling of "Termien" is not losing a name.
+    /// - Parameter nearMatch: for an edit (#101), a misspelled name the edit fixed counts as kept: a "name" the
+    ///   spell checker doesn't know (the misspelling made it look like one) whose result has a new word, not in
+    ///   the text, one letter away (two from eight letters on) that the spell checker knows. "Huber" never
+    ///   becomes the "über" already in the text.
     static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?,
                            translating: Bool = false, nearMatch: Bool = false) -> Bool {
-        let resultWords = nearMatch ? result.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init) : []
+        let wordsOf = { (text: String) in text.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init) }
+        let originalWords = Set(wordsOf(original))
+        let resultWords = nearMatch ? Set(wordsOf(result)) : []
+        let newWords = resultWords.subtracting(originalWords)
         func nearlyIn(_ name: String) -> Bool {
-            name.split(whereSeparator: { !$0.isLetter }).allSatisfy { part in
+            guard let isKnownWord else { return false }
+            return name.split(whereSeparator: { !$0.isLetter }).allSatisfy { part in
                 let word = part.lowercased()
-                return word.count >= 5 && resultWords.contains { abs($0.count - word.count) <= 2 && distance($0, word) <= 2 }
+                if resultWords.contains(word) { return true }
+                let limit = word.count >= 8 ? 2 : 1
+                return word.count >= 5 && !isKnownWord(word) && newWords.contains {
+                    abs($0.count - word.count) <= limit && isKnownWord($0) && distance($0, word) <= limit
+                }
             }
         }
         guard translating else {

@@ -98,10 +98,13 @@ def retry(input_path, output_path, retry_path):
                  if out["outcome"] == "timedOut" and not out["id"].startswith("warm-")
                  and words(inputs[out["id"]]["text"]) <= RETRY_WORDS]
     with open(retry_path, "w") as out:
-        for key in timed_out:
-            language = inputs[key]["language"]
-            out.write(json.dumps(inputs[f"warm-{language}"], ensure_ascii=False) + "\n")
-            out.write(json.dumps(inputs[key], ensure_ascii=False) + "\n")
+        # One warm-up per language, then that language's lines.
+        for language in LANGUAGES:
+            mine = [key for key in timed_out if inputs[key]["language"] == language]
+            if mine:
+                out.write(json.dumps(inputs[f"warm-{language}"], ensure_ascii=False) + "\n")
+            for key in mine:
+                out.write(json.dumps(inputs[key], ensure_ascii=False) + "\n")
     if timed_out:
         print(f"Running {len(timed_out)} timed-out line(s) once more")
 
@@ -125,8 +128,12 @@ def report(input_path, output_path, retried_path):
             results[out["id"]] = out
     failures = []
     scored = {k: v for k, v in results.items() if not k.startswith("warm-")}
-    if len(results) != len(inputs):
-        failures.append(f"{len(results)} results for {len(inputs)} lines")
+    missing = sorted(k for k in inputs if k not in results)
+    if missing:
+        print(f"FAIL {len(missing)} line(s) without a result: {missing[:10]}")
+        return 1
+    retried = sum(1 for out in load(retried_path) if not out["id"].startswith("warm-"))
+    print(f"{len(scored)} scored lines, {retried} run once more after timing out\n")
 
     def rows(group, language=None, kind=None):
         return [out for key, out in sorted(scored.items())
@@ -169,12 +176,12 @@ def report(input_path, output_path, retried_path):
             item = inputs[out["id"]]
             text = (out.get("model") or out["result"]) if out["outcome"] != "rewritten" else out["result"]
             fixed = sum(1 for wrong, right in item["errors"] if wrong not in text and right in text)
-            error_words = {w for pair in item["errors"] for w in pair}
-            before, after = item["text"].split(), text.split()
+            error_words = {w.lower() for pair in item["errors"] for w in re.findall(r"\w+", " ".join(pair))}
+            before, after = re.findall(r"\w+", item["text"].lower()), re.findall(r"\w+", text.lower())
             changed = 0
             for op, a1, a2, b1, b2 in difflib.SequenceMatcher(None, before, after).get_opcodes():
                 if op != "equal":
-                    touched = {w.strip(".,;:!?") for w in before[a1:a2] + after[b1:b2]}
+                    touched = set(before[a1:a2] + after[b1:b2])
                     changed += max(a2 - a1, b2 - b1) if not touched & error_words else max(0, max(a2 - a1, b2 - b1) - 1)
             print(f"  {out['id']}: {reason(out['outcome'])}; {fixed} of {len(item['errors'])} fixed, "
                   f"{changed} other word(s) changed (in the model's text)")

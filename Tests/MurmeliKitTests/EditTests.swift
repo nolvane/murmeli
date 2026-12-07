@@ -36,7 +36,10 @@ struct EditTests {
         #expect(EditInstruction.target(of: "translate this into German") == "de")
         #expect(EditInstruction.target(of: "traduci in francese") == "fr")
         #expect(EditInstruction.target(of: "übersetze vom Deutschen ins Italienische") == "it")
-        // Instructions that name no language.
+        #expect(EditInstruction.target(of: "translate into English, keep the German terms") == "en")
+        #expect(EditInstruction.target(of: "übersetz das auf Spanisch") == "es")
+        // A name that starts like a language, and instructions that name no language.
+        #expect(EditInstruction.target(of: "schick es an Frances") == nil)
         #expect(EditInstruction.target(of: "mach das kürzer") == nil)
         #expect(EditInstruction.target(of: "rends-le plus formel") == nil)
         #expect(EditInstruction.target(of: "fix the spelling") == nil)
@@ -53,8 +56,15 @@ struct EditTests {
         let text = "Wir brauchen 14 Stühle für die Sitzung am Montag."
         #expect(check(text, "Wir brauchen 16 Stühle für die Sitzung am Montag.", "ändere die 14 auf 16") == nil)
         #expect(check(text, "Wir brauchen 18 Stühle für die Sitzung am Montag.", "ändere die 14 auf 16") == .numberChanged)
-        // The named number must arrive.
-        #expect(check(text, "Wir brauchen 14 Stühle für die Sitzung am Montag.", "ändere die 14 auf 16") == .numberChanged)
+        // Left as it was: no number wrong, so the check lets it through (the report counts the edit as not done).
+        #expect(check(text, "Wir brauchen 14 Stühle für die Sitzung am Montag.", "ändere die 14 auf 16") == nil)
+        // The old number gone without the new one: sent back.
+        #expect(check(text, "Wir brauchen Stühle für die Sitzung am Montag.", "ändere die 14 auf 16") == .numberChanged)
+        // A number of the text may go only in place of a new one.
+        let two = "Wir brauchen 14 Stühle um 9 Uhr am Montag."
+        #expect(check(two, "Wir brauchen 16 Stühle am Montag.", "ändere die 14 auf 16") == .numberChanged)
+        // A number that counts something else need not arrive.
+        #expect(check(text, "Wir brauchen 14 Stühle am Montag.", "kürz es auf 2 Sätze") == nil)
         // Without numbers in the instruction the numbers stay exactly.
         #expect(check(text, "Wir brauchen 16 Stühle für die Sitzung am Montag.", "mach das formeller") == .numberChanged)
         #expect(check(text, "Wir benötigen 14 Stühle für die Sitzung am Montag.", "mach das formeller") == nil)
@@ -67,6 +77,10 @@ struct EditTests {
         let text = "Der Termien mit Frau Brunnner ist am Dienstag."
         #expect(check(text, "Der Termin mit Frau Brunner ist am Dienstag.", "korrigier die Rechtschreibung", known: known) == nil)
         #expect(check(text, "Der Termin ist am Dienstag.", "korrigier die Rechtschreibung", known: known) == .nameMissing)
+        // A real name dropped while a common word close to it is in the text: still missing.
+        let huber = "Frau Huber kommt über Mittag."
+        let knowsAllButHuber: (String) -> Bool = { $0.lowercased() != "huber" }
+        #expect(check(huber, "Sie kommt über Mittag.", "mach das kürzer", known: knowsAllButHuber) == .nameMissing)
         // Without an instruction, as always: the fixed spelling is a missing name.
         #expect(RewriteCheck.failure(original: text, rewritten: "Der Termin mit Frau Brunner ist am Dienstag.",
                                      language: "de", isKnownWord: known) == .nameMissing)
