@@ -666,9 +666,10 @@ final class DictationController: ObservableObject {
         correctionWatcher.watch(field, pasted: pasted, dictated: dictated) { [weak self] pair in
             guard let self, settings.learnFromCorrections else { return }
             Task {
-                let outcome = await corrections.record(pair, spokenLanguages: self.settings.spokenLanguages,
-                                                       dictationRunning: self.phase != .idle)
+                let outcome = await corrections.record(pair, spokenLanguages: self.settings.spokenLanguages)
                 self.onStep?(outcome == .ignored ? "correction ignored" : "correction counted")
+                // During a dictation the word waits for its end, so the file isn't written meanwhile.
+                if self.phase == .idle { self.addWordsFromCorrections() }
             }
         }
     }

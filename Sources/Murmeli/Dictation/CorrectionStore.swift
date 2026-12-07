@@ -45,16 +45,14 @@ final class CorrectionStore: ObservableObject {
     /// Counts a correction. The spell checker runs on its own queue (`ScreenWords.queue`), never here; the
     /// count itself is applied to the current state on the main actor, so nothing changed meanwhile is lost.
     @discardableResult
-    func record(_ pair: CorrectionPair, spokenLanguages: [String], dictationRunning: Bool) async -> CorrectionLearning.Outcome {
+    /// An entry to add waits for `addWaiting`, which the caller runs when no dictation is in progress.
+    func record(_ pair: CorrectionPair, spokenLanguages: [String]) async -> CorrectionLearning.Outcome {
         let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: spokenLanguages)
         let words = CorrectionLearning.wordsToCheck(pair)
         let known = await Task.detached { Set(words.filter(isKnownWord)) }.value
         let outcome = learning.count(pair, now: Date(), dictionary: dictionaryStore.dictionary,
                                      isKnownWord: { known.contains($0) })
-        if case .add(let entry) = outcome {
-            waiting.append((entry, pair))
-            if !dictationRunning { addWaiting() }
-        }
+        if case .add(let entry) = outcome { waiting.append((entry, pair)) }
         if outcome != .ignored { save() }
         Log.app.info("Correction \(outcome == .ignored ? "ignored" : "counted", privacy: .public) (\(self.learning.pending.count) waiting for a second time)")
         return outcome

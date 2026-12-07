@@ -1,8 +1,7 @@
 // The text field the end-to-end dictation test pastes into (#45, D-28): a window with one text field that
 // writes its text to a file on every change, clears itself when that file is emptied by the harness, and
 // quits after a time limit. For words from corrections (#77, D-41) it corrects a word by hand when the harness
-// writes "<old> <new>" to "<text file>.correct", then moves the focus to a second field, as leaving the field
-// does. Usage: dictation-target <text file> <seconds>
+// writes "<old> <new>" to "<text file>.correct", then hides itself, as leaving the app does. Usage: dictation-target <text file> <seconds>
 import AppKit
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -17,8 +16,6 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
     let window = NSWindow(contentRect: NSRect(x: 300, y: 300, width: 520, height: 80),
                           styleMask: [.titled], backing: .buffered, defer: false)
     let field = NSTextField(string: "")
-    /// Where the focus goes after a correction, so the dictation's field is left.
-    let other = NSTextField(string: "")
 
     init(output: URL, limit: Double) {
         self.output = output
@@ -27,10 +24,7 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window.title = "Murmeli dictation test"
-        window.setContentSize(NSSize(width: 520, height: 120))
-        field.frame = NSRect(x: 16, y: 64, width: 488, height: 28)
-        other.frame = NSRect(x: 16, y: 20, width: 488, height: 28)
-        window.contentView?.addSubview(other)
+        field.frame = NSRect(x: 16, y: 24, width: 488, height: 28)
         field.delegate = self
         // ⌘V reaches a text field through the Edit menu's key equivalent; without a menu it does nothing.
         let edit = NSMenu(title: "Edit")
@@ -69,7 +63,8 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
         try? Data(text.utf8).write(to: output)
     }
 
-    /// Replaces the first `<old>` in the field by `<new>`, as typing over it would, then leaves the field.
+    /// Replaces the first `<old>` in the field by `<new>`, as typing over it would, then leaves the app; clearing
+    /// the field brings it back.
     private func correctIfAsked() {
         let request = output.appendingPathExtension("correct")
         guard let text = try? String(contentsOf: request, encoding: .utf8) else { return }
@@ -81,7 +76,7 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
         editor.replaceCharacters(in: range, with: parts[1])
         field.stringValue = editor.string
         writeIfChanged()
-        window.makeFirstResponder(other)
+        NSApp.hide(nil)
     }
 
     /// The harness removes the file to clear the field between two cases.
