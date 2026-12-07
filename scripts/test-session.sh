@@ -144,7 +144,7 @@ saved_clipboard=1
 # Number of steps.log lines starting with $1.
 steps() {
   local count
-  count="$(grep -c "^$1" "$session/steps.log" 2>/dev/null)" || true
+  count="$(grep -c "^$1" "$session/steps.log" 2>/dev/null || true)"
   echo "${count:-0}"
 }
 

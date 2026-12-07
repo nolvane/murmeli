@@ -93,8 +93,9 @@ echo "ok   after deleting, app rule: pasted as dictated; $line"
 
 step="restart"
 send_command quit
-for _ in $(seq 1 50); do kill -0 "$app_pid" 2>/dev/null || break; sleep 0.1; done
-kill -0 "$app_pid" 2>/dev/null && fail "quit did not end the test build"
+# Quitting unloads the speech model first, which can take several seconds.
+for _ in $(seq 1 150); do kill -0 "$app_pid" 2>/dev/null || break; sleep 0.1; done
+kill -0 "$app_pid" 2>/dev/null && fail "quit did not end the test build within 15 s"
 app_pid=""
 start
 grep -q "^rewriting model missing" "$session/steps.log" || fail "the rewriting model was not missing after the restart"
@@ -106,8 +107,10 @@ grep -q '^404' "$session/mirror.log" && fail "the mirror could not answer: $(gre
 echo "ok   restart: speech model downloaded from the mirror, prepared, ready"
 
 dictate_into "after restart: no rule" "$TARGET_ID" "$session/none.txt" plain
+echo "$case_lines" | grep -q "^rewriting: no rule" || fail "the app without a rule was not reported as having no rule"
 echo "ok   after restart, no rule: $(cat "$session/none.txt")"
 dictate_into "after restart: app rule" "$RULE_ID" "$session/rule.txt" plain
+echo "$case_lines" | grep -q "^rewriting model absent at key press" || fail "the key press after the restart did not find the rewriting model absent"
 echo "$case_lines" | grep -q "^rewritten" && fail "the dictation was rewritten without a model file"
 step="after restart: Settings → Rewriting"
 line="$(settings_line rewriting)"
