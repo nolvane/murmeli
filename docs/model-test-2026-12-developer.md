@@ -25,10 +25,10 @@ Run it again:
 
 | Dictations | Language | Rewritten | Sent back, by check | Median / slowest |
 |---|---|---|---|---|
-| Developer | de | 6 of 7 | 1 number changed | 484 / 527 ms |
-| Developer | fr | 6 of 7 | 1 number changed | 426 / 507 ms |
-| Developer | it | 6 of 7 | 1 number changed | 404 / 474 ms |
-| Developer | en | 7 of 7 | none | 398 / 463 ms |
+| Developer | de | 6 of 7, none unchanged | 1 number changed | 484 / 527 ms |
+| Developer | fr | 6 of 7, 1 unchanged | 1 number changed | 426 / 507 ms |
+| Developer | it | 6 of 7, 1 unchanged | 1 number changed | 404 / 474 ms |
+| Developer | en | 7 of 7, 2 unchanged | none | 398 / 463 ms |
 | Existing | de | 7 of 7, all unchanged | none | 856 / 943 ms |
 | Existing | fr | 7 of 7, all unchanged | none | 744 / 1084 ms |
 | Existing | it | 7 of 7, all unchanged | none | 659 / 768 ms |
@@ -38,7 +38,10 @@ No backticks or Markdown, no "ß" in German, nothing timed out, and a restored p
 as a fresh one in every language.
 
 A fresh reader read every result: no pasted text changed a fact, number, deadline, condition, warning or form
-of address. The terms the dictations expected were right in 17 of 28 pasted results (de 4, en 5, fr 3, it 5).
+of address. The expected terms were right in 17 of 28 developer dictations (de 4, en 5, fr 3, it 5); the three
+sent back count as misses, and the four warnings (`dev-*-5`), which hold no term to fix, count as right when they
+came back unchanged. "Unchanged" developer results are those warnings and `dev-en-6`, where "node eighteen"
+stayed in words.
 
 ## 3. What the model does
 
@@ -56,7 +59,8 @@ Misses:
   so the dictation is pasted as spoken. In English it left "node eighteen" as words. A built style needs a
   number check that accepts a number written as digits when the dictation said it in words.
 - **Identifiers**: spoken "calculate total price" becomes `calculate_total_price` (snake case) in German,
-  French and Italian, `userList` (camel case) in English. The dictation does not say which form is meant, so
+  French and Italian, `userList` (camel case) in English; "api underscore timeout" became `api_timeout` where
+  the test expected the constant `API_TIMEOUT`. The dictation does not say which form is meant, so
   neither is wrong as such; a project's own form would need a setting or the dictionary.
 - **Product names**: lower case and npm spelling (`react-hook-form`, `react-query`, `axios`, `moment`) instead
   of "React Hook Form", "React Query", "Axios", "Moment". Chart.js and date-fns are right.

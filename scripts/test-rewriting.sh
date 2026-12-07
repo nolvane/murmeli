@@ -15,18 +15,21 @@
 # another copy of the same file instead.
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
-BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
-BASELINE="scripts/model-test/baseline.json"
-[ -x "$BIN" ] || { echo "Missing $BIN, run scripts/build-app.sh first" >&2; exit 1; }
 record=0
 style_file=""
 case "${1:-}" in
   "") ;;
   --record) record=1 ;;
-  --style-file) style_file="${2:-}"; [ -f "$style_file" ] || { echo "no style file: $style_file" >&2; exit 2; } ;;
+  --style-file)
+    style_file="${2:-}"; [ -f "$style_file" ] || { echo "no style file: $style_file" >&2; exit 2; }
+    # Relative to where the script was called from, before the cd below.
+    style_file="$(cd "$(dirname "$style_file")" && pwd)/$(basename "$style_file")" ;;
   *) echo "usage: $0 [--record | --style-file <file.json>]" >&2; exit 2 ;;
 esac
+cd "$(dirname "$0")/.."
+BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
+BASELINE="scripts/model-test/baseline.json"
+[ -x "$BIN" ] || { echo "Missing $BIN, run scripts/build-app.sh first" >&2; exit 1; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -53,6 +56,8 @@ def line(key, item):
 with open(sys.argv[3], "w") as out:
     for language in ("de", "fr", "it", "en"):
         own = [d for d in candidate["dictations"] if d["language"] == language]
+        if len(own) < 2:
+            sys.exit(f"The style file needs at least two dictations in {language}, it has {len(own)}")
         # Unscored: computes the candidate's longer fixed part once, outside a scored line's limit.
         out.write(line(f"warm-{language}", own[0]))
         for item in own:
@@ -109,8 +114,10 @@ for group, keep in groups:
         unchanged = sum(1 for out in mine
                         if out["outcome"] == "rewritten" and out["result"].strip() == inputs[out["id"]]["text"].strip())
         times = [out["ms"] for out in mine]
+        # "check(MurmeliKit.RewriteCheck.Failure.numberChanged)" reads as "numberChanged".
+        back = ", ".join(f"{re.sub(r'^check[(].*[.]|[)]$', '', k)} {v}" for k, v in sorted(outcomes.items()) if k != "rewritten")
         print(f"  {language}: {outcomes.get('rewritten', 0)} of {len(mine)} rewritten ({unchanged} unchanged), "
-              + ", ".join(f"{k} {v}" for k, v in sorted(outcomes.items()) if k != "rewritten")
+              + f"sent back: {back or 'none'}"
               + f"; median {statistics.median(times):.0f} ms, slowest {max(times)} ms")
 markdown = [out["id"] for out in scored
             if out["outcome"] == "rewritten" and re.search(r"`|\*\*|^#|^- ", out["result"], re.M)]

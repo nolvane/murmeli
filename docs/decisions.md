@@ -745,6 +745,7 @@ mode never reads or writes `baseline.json` (D-32) and fails only when results ar
 start differs from a fresh one. The developer candidate (`scripts/model-test/developer.json`, the owner's
 decisions on #80) on 2026-12-07: developer dictations 25 of 28 rewritten (3 sent back by the number check), the
 existing ones 27 of 28 rewritten and all unchanged (1 sent back for a lost warning), median 0.4 to 0.9 s,
-slowest 1.1 s; a fresh reader found nothing wrong pasted, and 17 of 28 expected terms right. Building the style
+slowest 1.1 s; a fresh reader found nothing wrong pasted, and the expected terms right in 17 of 28 developer
+dictations. Building the style
 first needs a number check that accepts a number spoken in words and written as digits. Report:
 `docs/model-test-2026-12-developer.md`.
