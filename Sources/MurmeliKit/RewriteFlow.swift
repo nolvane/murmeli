@@ -21,7 +21,14 @@ public enum RewriteFlow {
         case unsupportedLanguage
         case failed
         case timedOut
+        /// The text and the reply it may need don't fit the model's context (#101).
+        case contextFull
         case check(RewriteCheck.Failure)
+    }
+
+    /// Thrown by the model when the prompt and the reply it may need don't fit its context (#101).
+    public struct ContextFull: Error {
+        public init() {}
     }
 
     /// The whole rewrite may take 4 s plus 25 ms per word of the dictation, at most 12 s. The model test
@@ -55,22 +62,40 @@ public enum RewriteFlow {
                          timeLimit: timeLimit, isKnownWord: isKnownWord, model: model)
     }
 
+    /// A spoken instruction carried out on a selected text, for the model test of #101 (never in the app, D-30):
+    /// `EditPrompt`, the same limits and fallback, the check with the instruction's numbers and the language it
+    /// names. `swissSpelling` applies only when the result is German.
+    public static func edit(_ text: String, language: String?, instruction: String, swissSpelling: Bool,
+                            timeLimit: Duration? = nil, isKnownWord: (@Sendable (String) -> Bool)? = nil,
+                            model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
+        let prompt = language.flatMap { EditPrompt.chatML(for: text, instruction: instruction, language: $0) }
+        let target = EditInstruction.target(of: instruction) ?? language
+        return await run(text, language: language, prompt: prompt, style: nil,
+                         swissSpelling: swissSpelling && target == "de", timeLimit: timeLimit, target: target,
+                         instruction: instruction, isKnownWord: isKnownWord, model: model)
+    }
+
     static func run(_ text: String, language: String?, prompt: String?, style: RewriteStyle?, swissSpelling: Bool,
-                    timeLimit: Duration?, isKnownWord: (@Sendable (String) -> Bool)?,
+                    timeLimit: Duration?, target: String? = nil, instruction: String? = nil,
+                    isKnownWord: (@Sendable (String) -> Bool)?,
                     model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
         guard let language, let prompt else { return .original(.unsupportedLanguage) }
         let limit = timeLimit ?? Self.timeLimit(words: DictationStats.wordCount(of: text))
         guard let reply = await firstOf(limit: limit, { try await model(prompt) }) else {
             return .original(.timedOut)
         }
-        guard case .success(var result) = reply else { return .original(.failed) }
-        result = result.trimmingCharacters(in: .whitespacesAndNewlines)
-        if swissSpelling { result = SwissSpelling.apply(result) }
-        if let failure = RewriteCheck.failure(original: text, rewritten: result, language: language, style: style,
-                                                isKnownWord: isKnownWord) {
+        let result: String
+        switch reply {
+        case .success(let text): result = text
+        case .failure(let error): return .original(error is ContextFull ? .contextFull : .failed)
+        }
+        var cleaned = result.trimmingCharacters(in: .whitespacesAndNewlines)
+        if swissSpelling { cleaned = SwissSpelling.apply(cleaned) }
+        if let failure = RewriteCheck.failure(original: text, rewritten: cleaned, language: language, style: style,
+                                                target: target, instruction: instruction, isKnownWord: isKnownWord) {
             return .original(.check(failure))
         }
-        return .rewritten(result)
+        return .rewritten(cleaned)
     }
 
     /// The work's result, or `nil` when the limit came first or the caller was cancelled. Returns then without

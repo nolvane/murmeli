@@ -11,6 +11,8 @@ import MurmeliKit
 /// `titled` (the model's title passed the check), `timedOut` or `firstWords`, the result the title the note would get.
 /// `--style-file` (#100) reads a candidate style of the model test (`style` text and `examples` per language);
 /// lines without a `style` are rewritten in it, with the same prompt rules, limit and check. Never in Settings.
+/// A line with an `"instruction"` (#101) carries out that spoken instruction on the text instead (`EditPrompt`);
+/// `swiss` then means Swiss spelling for a German result. A text too long for the model's context is `contextFull`.
 @MainActor
 enum RewriteTool {
 
@@ -21,6 +23,8 @@ enum RewriteTool {
         let style: RewriteStyle?
         var swiss: Bool?
         var task: String?
+        /// A spoken edit instruction for the text (#101, model test only).
+        var instruction: String?
     }
 
     struct Line: Codable {
@@ -109,14 +113,17 @@ enum RewriteTool {
                 return text
             }
             let outcome: RewriteFlow.Outcome
-            if let style = item.style {
+            if let instruction = item.instruction {
+                outcome = await RewriteFlow.edit(item.text, language: item.language, instruction: instruction,
+                                                 swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord, model: modelCall)
+            } else if let style = item.style {
                 outcome = await RewriteFlow.run(item.text, language: item.language, style: style,
                                                 swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord, model: modelCall)
             } else if let candidate {
                 outcome = await RewriteFlow.run(item.text, language: item.language, candidate: candidate,
                                                 swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord, model: modelCall)
             } else {
-                printError("Line \(item.id) has neither a style nor \"task\": \"title\" (or --style-file)")
+                printError("Line \(item.id) has neither a style, an instruction nor \"task\": \"title\" (or --style-file)")
                 return 1
             }
             let name: String

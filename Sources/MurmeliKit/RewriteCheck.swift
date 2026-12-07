@@ -37,32 +37,83 @@ public enum RewriteCheck {
     /// Below this many words the language of the result is not judged.
     static let minimumWordsForLanguage = 4
 
+    /// - Parameter target: the language the result should be in, when it is translated (#65); `nil` or the
+    ///   dictation's language for a rewrite, which is checked as it always was.
     /// - Parameter isKnownWord: the spell checker of your languages. A capitalized word inside a sentence that
     ///   it doesn't know counts as a name too, since the name tagger misses many (German above all).
     /// - Parameter style: the style of the rewrite; `nil` skips the checks that depend on it.
+    /// - Parameter instruction: a spoken edit instruction (#101, model test only): its numbers may replace the
+    ///   text's, and a misspelled name it fixes is still the name. `nil` checks as always.
     public static func failure(original: String, rewritten: String, language: String, style: RewriteStyle? = nil,
+                               target: String? = nil, instruction: String? = nil,
                                isKnownWord: ((String) -> Bool)? = nil) -> Failure? {
+        let into = target ?? language
+        let translating = into != language
         let result = rewritten.trimmingCharacters(in: .whitespacesAndNewlines)
         if result.isEmpty { return .empty }
         if isWrapped(result) { return .wrapped }
-        if refuses(result, original: original) { return .refusal }
-        if numbers(in: original) != numbers(in: result) { return .numberChanged }
-        if let phrases = conditionPhrases[language], phraseCount(phrases, in: result) < phraseCount(phrases, in: original) {
+        if refuses(result, original: original, translating: translating) { return .refusal }
+        if let instruction, !numbers(in: instruction).isEmpty {
+            if numbersChanged(original: original, result: result, instruction: instruction) { return .numberChanged }
+        } else if numbers(in: original) != numbers(in: result) {
+            return .numberChanged
+        }
+        // Translated, the dictation's phrases are counted in its language and the result's in the target's:
+        // the lists mean the same in each. Plain words for "if" and "by" count on the result's side only then,
+        // since "nur falls" mostly becomes plain "only if" or "if", and "bis Freitag" "by Friday".
+        if let phrases = conditionPhrases[language], let resultPhrases = conditionPhrases[into],
+           phraseCount(resultPhrases, in: result)
+            + (translating ? phraseCount((plainConditionals[into] ?? []) + (translatedConditions[into] ?? []), in: result) : 0)
+            < phraseCount(phrases, in: original) {
             return .conditionLost
         }
-        if let phrases = warningPhrases[language], phraseCount(phrases, in: result) < phraseCount(phrases, in: original) {
+        if let phrases = warningPhrases[language], let resultPhrases = warningPhrases[into],
+           phraseCount(resultPhrases + (translating ? translatedWarnings[into] ?? [] : []), in: result)
+            < phraseCount(phrases, in: original) {
             return .warningLost
         }
-        if deadlineCount(in: result, language: language) < deadlineCount(in: original, language: language) {
+        if deadlineCount(in: result, language: into)
+            + (translating ? phraseCount(plainDeadlines[into] ?? [], in: result) : 0)
+            < deadlineCount(in: original, language: language) {
             return .deadlineLost
         }
-        if missesName(of: original, in: result, isKnownWord: isKnownWord) { return .nameMissing }
-        if changesLanguage(result, from: language) { return .languageChanged }
+        if missesName(of: original, in: result, isKnownWord: isKnownWord, translating: translating,
+                      nearMatch: instruction != nil) {
+            return .nameMissing
+        }
+        if changesLanguage(result, from: into) { return .languageChanged }
         if result.count > Int(Double(original.count) * 1.5) + 20 { return .tooLong }
         if original.contains("?"), !result.contains("?") { return .questionLost }
         if style == .informal || style == .short, !original.contains("?"), result.contains("?") { return .questionAdded }
         return nil
     }
+
+    /// With an instruction that names numbers (#101, "ändere die 14 auf 16"): every number of the result is the
+    /// text's or the instruction's, and every number the instruction names that the text lacks is in the result.
+    /// The text's numbers may go then, since the instruction replaces some.
+    static func numbersChanged(original: String, result: String, instruction: String) -> Bool {
+        let had = numbers(in: original), named = numbers(in: instruction), has = numbers(in: result)
+        if has.keys.contains(where: { had[$0] == nil && named[$0] == nil }) { return true }
+        return named.keys.contains { had[$0] == nil && has[$0] == nil }
+    }
+
+    /// Plain "if" per language, counted on a translation's side only (#65): see `conditionPhrases` for why
+    /// a rewrite leaves them out.
+    static let plainConditionals: [String: [String]] = [
+        "de": ["wenn"], "en": ["if"], "fr": ["si"], "it": ["se"],
+    ]
+
+    /// More ways a translation says a condition or warning (#65): "provided you …", "außer es regnet", a
+    /// German "Achtung" written "attention" in English. Counted on a translation's side only; the
+    /// rewrite's lists stay as they are.
+    static let translatedConditions: [String: [String]] = ["de": ["ausser"], "en": ["provided"]]
+    static let translatedWarnings: [String: [String]] = ["en": ["attention"]]
+
+    /// Plain words that set a deadline in a translation only (#65): "by Friday", "vor Freitag". Too common to
+    /// count in a rewrite (see `deadlinePhrases`).
+    static let plainDeadlines: [String: [String]] = [
+        "de": ["vor"], "en": ["by"], "fr": [], "it": [],
+    ]
 
     // MARK: - Rules
 
@@ -86,10 +137,19 @@ public enum RewriteCheck {
         "mi dispiace", "non è richiesto", "non sono in grado",
     ]
 
-    static func refuses(_ text: String, original: String) -> Bool {
+    /// "I can't" and the like, which a translation of "je ne pourrai pas" rightly writes (#65): in a
+    /// translation only the apologies and "as an AI" count as a refusal.
+    static let cannotPhrases: Set<String> = [
+        "i can't", "i cannot", "i can not", "ich kann nicht", "ich kann diese", "ich kann diesen", "ich kann den",
+        "ich kann das nicht", "je ne peux pas", "non posso",
+    ]
+
+    static func refuses(_ text: String, original: String, translating: Bool = false) -> Bool {
         let lower = normalizedApostrophes(text.lowercased())
         let originalLower = normalizedApostrophes(original.lowercased())
-        return refusalPhrases.contains { lower.contains($0) && !originalLower.contains($0) }
+        return refusalPhrases.contains {
+            !(translating && cannotPhrases.contains($0)) && lower.contains($0) && !originalLower.contains($0)
+        }
     }
 
     /// Phrases that make a sentence hold only under a condition, per language, written as `phraseCount`
@@ -200,11 +260,64 @@ public enum RewriteCheck {
     }
 
     /// Names of people, places and organizations in the dictation that the result no longer has.
-    static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?) -> Bool {
-        names(in: original, isKnownWord: isKnownWord).contains {
-            result.range(of: $0, options: [.caseInsensitive]) == nil
+    /// - Parameter translating: for a translation (#65), which may write "Zurich" for "Zürich" and "Madame
+    ///   Brunner" for "Frau Brunner": accents are ignored, each word of a name is looked for on its own
+    ///   without titles, and a word that starts a sentence and that the spell checker knows ("Porto io il
+    ///   vino") is no name.
+    /// - Parameter nearMatch: for an edit (#101), a name counts as kept when the result has a word at most two
+    ///   letters away (words of five letters or more): fixing the spelling of "Termien" is not losing a name.
+    static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?,
+                           translating: Bool = false, nearMatch: Bool = false) -> Bool {
+        let resultWords = nearMatch ? result.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init) : []
+        func nearlyIn(_ name: String) -> Bool {
+            name.split(whereSeparator: { !$0.isLetter }).allSatisfy { part in
+                let word = part.lowercased()
+                return word.count >= 5 && resultWords.contains { abs($0.count - word.count) <= 2 && distance($0, word) <= 2 }
+            }
+        }
+        guard translating else {
+            return names(in: original, isKnownWord: isKnownWord).contains {
+                result.range(of: $0, options: [.caseInsensitive]) == nil && !(nearMatch && nearlyIn($0))
+            }
+        }
+        let words = names(in: original, isKnownWord: isKnownWord).flatMap { name in
+            name.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+                .filter { !titles.contains($0.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))) }
+        }
+        return words.contains { word in
+            if result.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return false }
+            if let isKnownWord, isKnownWord(word.lowercased()),
+               let range = original.range(of: word), startsSentence(original, at: range.lowerBound) {
+                return false
+            }
+            return true
         }
     }
+
+    /// Edit distance (insertions, deletions, substitutions) between two words.
+    static func distance(_ a: String, _ b: String) -> Int {
+        let a = Array(a), b = Array(b)
+        guard !a.isEmpty, !b.isEmpty else { return max(a.count, b.count) }
+        var row = Array(0...b.count)
+        for i in 1...a.count {
+            var previous = row[0]
+            row[0] = i
+            for j in 1...b.count {
+                let saved = row[j]
+                row[j] = min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] == b[j - 1] ? 0 : 1))
+                previous = saved
+            }
+        }
+        return row[b.count]
+    }
+
+    /// Titles and greetings a translation changes ("Liebe Frau" becomes "Chère Madame"), and polite
+    /// pronouns the name tagger takes for a name ("Ihre").
+    static let titles: Set<String> = [
+        "frau", "herr", "herrn", "fräulein", "dr", "monsieur", "madame", "mademoiselle", "signora", "signor",
+        "signore", "signorina", "mr", "mrs", "ms", "miss", "sir", "liebe", "lieber", "liebes", "sehr", "geehrte",
+        "geehrter", "cher", "chère", "caro", "cara", "gentile", "egregio", "dear", "ihre", "ihr", "ihnen", "sie",
+    ]
 
     static func names(in text: String, isKnownWord: ((String) -> Bool)?) -> Set<String> {
         var names = Set<String>()
