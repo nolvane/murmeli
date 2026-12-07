@@ -712,9 +712,22 @@ Settings and not during a note (`NSDocumentsFolderUsageDescription`). The file h
 line break; its name is the date and time of the key press, then a title (`2026-12-07 14.32 Call the garage.md`,
 `.` for the time because Finder forbids `:`), cleaned of characters file names can't hold and cut at 60
 characters; a taken name gets ` 2`, ` 3` … The file is created inside a coordinated write with
-`.withoutOverwriting` (D-25), off the main thread (D-31), so an existing note is never replaced. In this first
-part the title is the note's first words up to the first comma or period (at most 50 characters); the title by
-the local model and a rewriting style for notes (owner's decisions) follow in a second pull request. When a
+`.withoutOverwriting` (D-25), off the main thread (D-31), so an existing note is never replaced. The title
+is written by the rewriting model (D-30) while rewriting is on and the model is ready (owner's decision): a
+title of two to six words in the note's language from the first 300 words, at most 24 tokens, within 4 s after
+the transcript (and after the style's rewrite), including what is left of the model's loading, with its own
+prompt and two invented examples per language (`NoteTitle`). It is
+used only when it is one line of at most eight words and 60 characters, is no refusal, doesn't repeat a longer
+note whole and has no number the note lacks; Swiss spelling applies to it. Otherwise, and for languages
+rewriting doesn't cover (Spanish), the title is the note's first words up to the first comma or period (at most
+50 characters). Settings → Rewriting has a style for notes, "As spoken" by default (owner's decision): with a
+style set, a note of at most 150 words (a longer one couldn't finish within rewriting's limit) is rewritten first, through the same flow, checks and fallback as rewriting by app, and
+titled after. At the key press of a note the model is loaded while you speak, for the style or the title, when
+one of your languages is rewritten. The model keeps one saved prompt start (D-30), so with a style the title's
+start is computed afresh each time. A screen lock while the model works stops it and saves the note as spoken
+with its first words. The statistics count what you said, not the rewrite. The
+model test (`scripts/test-rewriting.sh`, D-32) also titles its dictations and fails when a language gets fewer
+model titles than `baseline.json`'s `titleCounts`; only times and outcomes are logged, never the title. When a
 note can't be saved, the pill says so and the text goes to the clipboard, so it isn't lost. The pill shows a
 note symbol and "Note" while recording and "Saved to <folder>" after. The menu offers "Open last note" (the
 note saved in this run, else the newest by name in the folder, listed off the main thread) and "Show notes

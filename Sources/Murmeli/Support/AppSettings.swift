@@ -26,6 +26,7 @@ final class AppSettings: ObservableObject {
         static let learnFromCorrections = "learnFromCorrections"
         static let rewriteByApp = "rewriteByApp"
         static let appTemplates = "appTemplates"
+        static let noteStyle = "noteStyle"
         static let websiteTemplates = "websiteTemplates"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
@@ -106,6 +107,8 @@ final class AppSettings: ObservableObject {
     @Published var appTemplates: [AppTemplate] {
         didSet { defaults.set(AppTemplates.encode(appTemplates), forKey: Key.appTemplates) }
     }
+    /// The style voice notes are rewritten in (#85, D-42), `nil` to keep them as spoken (the default).
+    @Published var noteStyle: RewriteStyle? { didSet { defaults.set(noteStyle?.rawValue, forKey: Key.noteStyle) } }
     /// Rules for websites in browsers (#79, D-40): hosts and styles only.
     @Published var websiteTemplates: [WebsiteTemplate] {
         didSet { defaults.set(WebsiteTemplates.encode(websiteTemplates), forKey: Key.websiteTemplates) }
@@ -165,6 +168,7 @@ final class AppSettings: ObservableObject {
         rewriteByApp = defaults.object(forKey: Key.rewriteByApp) as? Bool ?? false
         appTemplates = AppTemplates.decode(defaults.data(forKey: Key.appTemplates))
         websiteTemplates = WebsiteTemplates.decode(defaults.data(forKey: Key.websiteTemplates))
+        noteStyle = defaults.string(forKey: Key.noteStyle).flatMap(RewriteStyle.init(rawValue:))
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.

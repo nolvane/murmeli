@@ -1395,6 +1395,34 @@
         }
       }
     },
+    "As spoken": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie gesprochen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tal como se dictó"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tel que dicté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come dettato"
+          }
+        }
+      }
+    },
     "Audio never leaves your Mac. After allowing Accessibility, Murmeli picks it up within a few seconds.": {
       "localizations": {
         "de": {
@@ -1480,30 +1508,30 @@
         }
       }
     },
-    "Each note is saved as a Markdown file named with the date, the time and its first words. Nothing is pasted, and notes don't go to the history.": {
+    "Each note is saved as a Markdown file named with the date, the time and a short title. Nothing is pasted, and notes don't go to the history.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede Notiz wird als Markdown-Datei gespeichert, benannt mit Datum, Uhrzeit und ihren ersten Wörtern. Nichts wird eingefügt, und Notizen kommen nicht in den Verlauf."
+            "value": "Jede Notiz wird als Markdown-Datei gespeichert, benannt mit Datum, Uhrzeit und einem kurzen Titel. Nichts wird eingefügt, und Notizen kommen nicht in den Verlauf."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada nota se guarda como archivo Markdown con la fecha, la hora y sus primeras palabras en el nombre. No se pega nada y las notas no van al historial."
+            "value": "Cada nota se guarda como archivo Markdown con la fecha, la hora y un título corto en el nombre. No se pega nada y las notas no van al historial."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque note est enregistrée comme fichier Markdown nommé avec la date, l’heure et ses premiers mots. Rien n’est collé, et les notes ne vont pas dans l’historique."
+            "value": "Chaque note est enregistrée comme fichier Markdown nommé avec la date, l’heure et un titre court. Rien n’est collé, et les notes ne vont pas dans l’historique."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ogni nota viene salvata come file Markdown con la data, l’ora e le sue prime parole nel nome. Non viene incollato nulla e le note non finiscono nella cronologia."
+            "value": "Ogni nota viene salvata come file Markdown con la data, l’ora e un titolo breve nel nome. Non viene incollato nulla e le note non finiscono nella cronologia."
           }
         }
       }
@@ -5523,6 +5551,34 @@
         }
       }
     },
+    "Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below or for a voice note, and freed after 10 minutes without a rewrite.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Umschreiben belegt etwa 3 GB Arbeitsspeicher. Das Modell wird geladen, wenn du in einer App unten oder für eine Sprachnotiz das Tastenkürzel drückst, und nach 10 Minuten ohne Umschreiben wieder freigegeben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reescritura usa unos 3 GB de memoria. El modelo se carga cuando pulsas el atajo en una app de abajo o para una nota de voz, y se libera tras 10 minutos sin reescribir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réécriture utilise environ 3 Go de mémoire. Le modèle est chargé lorsque vous appuyez sur le raccourci dans une app ci-dessous ou pour une note vocale, et libéré après 10 minutes sans réécriture."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riscrittura usa circa 3 GB di memoria. Il modello viene caricato quando premi la scorciatoia in un'app qui sotto o per una nota vocale, e liberato dopo 10 minuti senza riscritture."
+          }
+        }
+      }
+    },
     "Right %@": {
       "localizations": {
         "de": {
@@ -7623,6 +7679,34 @@
         }
       }
     },
+    "While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist Umschreiben an, schreibt das Modell auch für jede Notiz einen kurzen Titel und wird geladen, während du sprichst. Notizen in anderen Sprachen und Titel, die die Prüfung nicht bestehen, behalten die ersten Wörter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con la reescritura activada, el modelo también escribe un título corto para cada nota y se carga mientras la dictas. Las notas en otros idiomas, y los títulos que no pasan la comprobación, conservan las primeras palabras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lorsque la réécriture est activée, le modèle écrit aussi un titre court pour chaque note et se charge pendant que vous la dictez. Les notes dans d’autres langues, et les titres qui ne passent pas la vérification, gardent les premiers mots."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando la riscrittura è attiva, il modello scrive anche un titolo breve per ogni nota e si carica mentre la detti. Le note in altre lingue, e i titoli che non superano il controllo, tengono le prime parole."
+          }
+        }
+      }
+    },
     "While you speak, Murmeli reads the window you dictate into and picks up to 100 words that look like names or terms: a capital inside, all capitals, letters with digits, a name macOS recognizes, or a capitalized word the spell checker doesn't know. They only correct a word the spell checker doesn't know either. Password fields and the apps Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC are never read, and nothing it reads is saved, logged or sent.": {
       "localizations": {
         "de": {
@@ -8207,34 +8291,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cómo funciona Murmeli"
-          }
-        }
-      }
-    },
-    "Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below and freed after 10 minutes without a rewrite.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Umschreiben belegt etwa 3 GB Arbeitsspeicher. Das Modell wird geladen, wenn du in einer App unten das Tastenkürzel drückst, und nach 10 Minuten ohne Umschreiben wieder freigegeben."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La reescritura usa unos 3 GB de memoria. El modelo se carga cuando pulsas el atajo en una app de abajo y se libera tras 10 minutos sin reescribir."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La réécriture utilise environ 3 Go de mémoire. Le modèle est chargé quand vous appuyez sur le raccourci dans une app ci-dessous et libéré après 10 minutes sans réécriture."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La riscrittura usa circa 3 GB di memoria. Il modello viene caricato quando premi la scorciatoia in un'app qui sotto e liberato dopo 10 minuti senza riscritture."
           }
         }
       }

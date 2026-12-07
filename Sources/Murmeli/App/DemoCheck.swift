@@ -90,6 +90,9 @@ enum DemoCheck {
                 fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected 4")
             }
             // Voice notes (#85): the folder row.
+            if pane == .rewriting, UIProbe.count("rewriting.notes") != 1 {
+                fail("settings", pane.rawValue, "the notes style appeared \(UIProbe.count("rewriting.notes")) times, expected once")
+            }
             if pane == .dictation, UIProbe.count("notes.folder") != 1 {
                 fail("settings", pane.rawValue, "the notes folder appeared \(UIProbe.count("notes.folder")) times, expected once")
             }

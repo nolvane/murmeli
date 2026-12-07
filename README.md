@@ -233,7 +233,10 @@ Set a shortcut for Voice note in Settings → Dictation (off by default, ⌥⇧N
 with no text field, speak, and press it again: the pill shows a note symbol and "Note" while you speak, then
 "Saved to Murmeli Notes". The note gets the same clean-up as a dictation (your dictionary, fillers and
 self-corrections, Swiss spelling, "new line") and is saved as a Markdown file holding only the text, named
-with the date, the time and its first words, for example `2026-12-07 14.32 Call the garage.md`. Nothing is
+with the date, the time and a title, for example `2026-12-07 14.32 Call the garage.md`. With rewriting on
+(Settings → Rewriting), the language model on your Mac writes the title in German, French, Italian and English,
+and can rewrite the note in a style of its own; otherwise, or when its title fails the check, the title is the
+note's first words. Nothing is
 pasted, the clipboard stays as it is, and notes don't go to the history (the statistics count them). Esc
 drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents when you turn the
 shortcut on), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
@@ -249,8 +252,9 @@ you pick: **formal** (the polite form of address), **informal** (the familiar on
 the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
-  checksum). It uses about 3 GB of memory while you dictate into an app with a rule, loads when you
-  press the shortcut there and is freed after ten minutes without a rewrite. "Remove" deletes it.
+  checksum). It uses about 3 GB of memory while you dictate into an app with a rule or record a voice
+  note, loads when you press the shortcut there or the voice note's and is freed after ten minutes without
+  a rewrite. "Remove" deletes it.
 - Websites: in Safari, Chrome and other browsers, a rule for the website you are on (for example
   `mail.google.com`) wins over the rule for the browser and covers its subdomains; without one, the
   browser's rule applies. Murmeli reads the page's address only to pick the rule, compares only its host,
@@ -265,8 +269,11 @@ the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing 
   refused, or it took too long, your dictation is pasted as you said it. Numbers written as words
   ("half past nine") are not checked, so read a rewrite before you send it.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
+- Voice notes: notes keep what you said by default; "Voice notes" sets a style for them (notes up to 150
+  words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and
+  loads while you speak it. A note waits up to about 4 seconds for its title, longer with a style.
 
-<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, and the websites mail.google.com formal and web.whatsapp.com informal"></p>
+<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, and the websites mail.google.com formal and web.whatsapp.com informal, and voice notes as spoken"></p>
 
 ## Languages
 
