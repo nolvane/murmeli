@@ -759,7 +759,7 @@ the instruction: its numbers may replace the text's, a misspelled name it fixes 
 letters away), and a language it names is the target, checked with #65's target rules (only `RewriteCheck`'s part
 of #65's local branch). Without an instruction every check is as before, so `baseline.json` is untouched. A text
 too long for the context is `contextFull`, also for dictations, which still paste the original. On 2026-12-07:
-112 dictation edits, 101 passed and 11 sent back; no request inside a text carried out; the longest selection that
-finished in 12 s about 300 words. A fresh reader found wrong times ("halb zehn"), four changed facts and wrong
-forms of address among the passed results, and 14 good results stopped (conditions reworded, translated place
-names). Building it first needs those checks. Report: `docs/model-test-2026-12-edit.md`.
+112 dictation edits, 100 passed and 12 sent back (second run, after the review fixes of the checks); no request
+inside a text carried out; the longest selection that finished in 12 s about 300 words. A fresh reader found wrong times ("halb zehn"), four changed facts and wrong
+forms of address among the passed results, and 16 good results stopped (conditions reworded, translated place
+names, a spelling fix two letters away). Building it first needs those checks. Report: `docs/model-test-2026-12-edit.md`.
