@@ -342,7 +342,7 @@ voice note ─▶ the same recording and clean-up ─▶ a new .md file in the n
 make test       # unit tests
 make app        # build/Murmeli.app
 make run        # build and open
-make check      # all checks, including an end-to-end transcription test in four languages
+make check      # all checks, including end-to-end tests in five languages (see docs/releasing.md, "What the checks cover")
 ```
 
 ### Translations

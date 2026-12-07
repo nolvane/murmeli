@@ -803,3 +803,10 @@ duration line per check.
   sent. The feed and archive come from `scripts/update-feed-server.py`. D-16 and D-39 hold for every other
   build; the release stage checks that `build/Murmeli.app` keeps Info.plist's feed and, if it has a key, the
   release key.
+
+## D-46: What the checks cover lives in the release guide and the release issue (#99, part 7 of #84)
+`docs/releasing.md` has a section "What the checks cover": every step of `scripts/check.sh` by stage with what
+it drives and what it checks, and what stays for a person with the reason. A change to what Local CI checks
+updates it in the same pull request. At each release it is copied into the release issue, from the commit the
+test build was built from, next to "What to try". It never goes into the release notes, because Sparkle shows
+those to every user (#84).

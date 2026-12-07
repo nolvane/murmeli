@@ -53,6 +53,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   and style rewrites fewer or sends more back than `scripts/model-test/baseline.json`; it prints every changed
   result, and a fresh reader reads them all for a changed fact, a lost warning, number or condition, or a
   wrong form of address, before merging. Re-record the baseline (`--record`) only when it got better.
+- A change to what Local CI checks updates "What the checks cover" in `docs/releasing.md` in the same pull
+  request (#99, D-46).
 - A change to what the app reads, stores, logs or sends, or a new download or network request, updates
   `SECURITY.md` ("What Murmeli does with your data") and the README's privacy statements in the same
   pull request (#52).
@@ -97,6 +99,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 ## Releasing
 - Version: `CFBundleShortVersionString` in `Resources/Info.plist`, semantic versions. The build number is
   the commit count, set by `scripts/make-release.sh`, which refuses a version that differs from Info.plist.
+- The release issue gets "What the checks cover" from `docs/releasing.md`, copied from the commit the test build was
+  built from, next to "What to try" (#99, D-46); never in the release notes.
 - `CHANGELOG.md` (Keep a Changelog). Release notes: `packaging/release-notes/<version>.md`, in English,
   because Sparkle's update window shows that one file as it is; translations go in the release issue.
 - Test build: `scripts/make-release.sh <version> packaging/release-notes/<version>.md` on `origin/main`
