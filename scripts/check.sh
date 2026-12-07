@@ -112,9 +112,9 @@ if at_least release; then
   # search can see them.
   for build in build/test/Murmeli.app build/Murmeli.app; do
     found=$(strings "$build/Contents/MacOS/Murmeli" \
-      | grep -E -c -- '--test-(model-folder|model-mirror|rewriting-by-app)|io\.github\.nolvane\.murmeli\.test\.web' || true)
-    if [ "$build" = build/test/Murmeli.app ] && [ "$found" -lt 4 ]; then
-      echo "the test build shows $found of the 4 test session strings, so the check below would prove nothing" >&2
+      | grep -E -c -- '--test-(model-folder|model-mirror|rewriting-by-app|no-microphone)|io\.github\.nolvane\.murmeli\.test\.web' || true)
+    if [ "$build" = build/test/Murmeli.app ] && [ "$found" -lt 5 ]; then
+      echo "the test build shows $found of the 5 test session strings, so the check below would prove nothing" >&2
       exit 1
     fi
     if [ "$build" = build/test/Murmeli.app ] && [ "$found" = 0 ]; then
@@ -139,6 +139,9 @@ if at_least release; then
 
   step "End-to-end dictionary in a chosen folder"
   ./scripts/test-dictionary-folder.sh
+
+  step "End-to-end screen lock, wake and no microphone"
+  ./scripts/test-lock-wake-mic.sh
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"

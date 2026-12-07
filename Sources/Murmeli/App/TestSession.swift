@@ -25,6 +25,8 @@ struct TestSession {
     static let websiteHost = "rewrite-test.example"
     /// `--test-rewriting-by-app`: rewriting by app on, with the rules above and the notes style formal (#95).
     static let rewriting = CommandLine.arguments.contains("--test-rewriting-by-app")
+    /// `--test-no-microphone`: the microphone check runs (D-26) and finds no device (#98).
+    static let noMicrophone = CommandLine.arguments.contains("--test-no-microphone")
 
     /// Whether the front app's focused web page is `expected`, read the way a website rule reads it (D-40), up to
     /// 5 s while WebKit builds its page for Accessibility (#95). Yes/no only, never the host.
@@ -203,8 +205,12 @@ final class FileAudioSource: AudioCapturing, @unchecked Sendable {
         self.timer = timer
     }
 
+    /// Called when a running clip is stopped (#98): the test session logs it.
+    var onStop: (() -> Void)?
+
     @discardableResult
     func stop() -> [Float] {
+        if timer != nil { onStop?() }
         timer?.invalidate()
         timer = nil
         let result = snapshot()

@@ -55,6 +55,8 @@ final class DictationController: ObservableObject {
     private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
     private let checksMicrophone: Bool
+    /// Which microphone records (D-26); a test session without a microphone passes one that finds none (#98).
+    private let inputChoice: (String?) -> InputDeviceChoice.Result
 
     private var recordingStarted = Date.distantPast
     /// How long the microphone took to start for the current dictation, `nil` while it is starting.
@@ -111,8 +113,10 @@ final class DictationController: ObservableObject {
          history: HistoryStore, languageUsage: LanguageUsageStore, rewriting: Rewriting? = nil,
          muter: OutputMuter? = nil, corrections: CorrectionStore? = nil, notes: NoteStore? = nil,
          recorder: AudioCapturing = AudioRecorder(),
-         checksMicrophone: Bool = true) {
+         checksMicrophone: Bool = true,
+         inputChoice: @escaping (String?) -> InputDeviceChoice.Result = AudioDevices.inputChoice) {
         self.recorder = recorder
+        self.inputChoice = inputChoice
         self.checksMicrophone = checksMicrophone
         self.settings = settings
         self.engine = engine
@@ -181,6 +185,7 @@ final class DictationController: ObservableObject {
             overlay.hide()
         }
         Log.app.info("Dictation cancelled: the screen was locked or another user took over")
+        onStep?("cancelled: screen locked")
     }
 
     var isRecording: Bool {
@@ -250,12 +255,13 @@ final class DictationController: ObservableObject {
                 return
             }
 
-            switch AudioDevices.inputChoice(preferredUID: settings.microphoneUID) {
+            switch inputChoice(settings.microphoneUID) {
             case .preferred(let uid): deviceUID = uid
             case .systemDefault: deviceUID = nil
             case .none:
                 overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
                 if settings.playSounds { Sounds.playError() }
+                onStep?("message no microphone, overlay \(overlay.panel?.isVisible == true ? "on screen" : "hidden")")
                 return
             }
         }

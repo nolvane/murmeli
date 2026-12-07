@@ -201,12 +201,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settings.noteStyle = .formal
             rewritingSetup = .init(model: rewriteModel, rewriter: rewriter)
         }
+        let clip = FileAudioSource(clipURL: session.clipURL)
+        clip.onStop = { session.log("audio source stopped") }
+        // Without a microphone (#98): the real check (D-26) runs on an empty device list, with microphone access
+        // taken as granted, so macOS never asks the test build for it.
+        let noMicrophone = TestSession.noMicrophone
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
+            permissions: noMicrophone ? Permissions(preview: .authorized, accessibility: AXIsProcessTrusted()) : permissions,
+            hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
             languageUsage: languageUsage, rewriting: rewritingSetup, corrections: corrections, notes: notes,
-            recorder: FileAudioSource(clipURL: session.clipURL),
-            checksMicrophone: false)
+            recorder: clip,
+            checksMicrophone: noMicrophone,
+            inputChoice: { _ in InputDeviceChoice.choose(preferredUID: nil, defaultUID: nil, devices: []) })
         dictation.onStep = { step in session.log(step) }
         finishLaunching(showSettings: false)
         if TestSession.rewriting {
@@ -301,6 +308,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             },
             "close-settings": { [unowned self] _ in settingsWindow.window?.close() },
+            // A screen lock and a wake, inside this process only (#98): never the system-wide notifications, which
+            // other apps react to.
+            "lock": { _ in
+                NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.sessionDidResignActiveNotification,
+                                                           object: NSWorkspace.shared)
+            },
+            "wake": { _ in
+                NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
+            },
             // Chooses a dictionary folder as Settings → Dictionary does, without the panel (#96): the rest of the
             // line is the path, so a space works. Logs the outcome as a state.
             "dictionary-folder": { [unowned self] arguments in

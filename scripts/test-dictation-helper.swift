@@ -83,6 +83,10 @@ case "hold":
     Thread.sleep(forTimeInterval: seconds)
     post(flagsChanged(down: false))
 
+case "press":
+    // Right Control down and never up: a release a screen lock swallowed (#98). The cleanup's "hold 0" lets go.
+    post(flagsChanged(down: true))
+
 case "toggle", "note":
     let functionKey = arguments[0] == "note" ? f18KeyCode : f19KeyCode
     // As a keyboard sends it: left Control, Option and Shift go down one after another, F19 is pressed with

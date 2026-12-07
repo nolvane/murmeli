@@ -785,3 +785,10 @@ duration line per check.
   dictionary's counts (`dictionary <n> terms <m> replacements`) and the word boosting list's
   (`vocabulary active <n>|off|failed`), never a word. A replacement, not a spoken name, shows the reload, so the
   check never depends on how the model hears a made-up name.
+- **Lock, wake, no microphone** (`scripts/test-lock-wake-mic.sh`, #98): the commands `lock` and `wake` post
+  `sessionDidResignActive` and `didWake` on the test build's own workspace notification center, never the
+  system-wide `com.apple.screenIsLocked`, which other apps react to. Lines `cancelled: screen locked`, `audio
+  source stopped`, `message no microphone, overlay on screen|hidden`. `--test-no-microphone` runs D-26's real
+  check on an empty device list, with microphone access taken as granted, so macOS never asks the test build;
+  without it the test session skips the check as before. The key helper's `press` holds right Control without
+  a release, as a lock that swallows it (#11).
