@@ -14,6 +14,9 @@ All notable changes to Murmeli are listed here. The format follows
   you dictate and come back afterwards; an output you had muted stays muted (#74).
 - Settings → Rewriting says that a rewrite adds about a second and that the first one after 10 minutes
   without rewriting can take a moment longer (#81).
+- Rewriting rules for websites (Settings → Rewriting → Websites): in a browser, a rule like
+  "mail.google.com: formal" wins over the browser's rule and covers subdomains. Only the page's host is
+  read, to pick the rule, and never kept (#79).
 
 ### Changed
 - Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period

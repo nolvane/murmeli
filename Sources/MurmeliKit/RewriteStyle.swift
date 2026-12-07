@@ -67,15 +67,21 @@ public enum AppTemplates {
 public enum RewriteDecision {
 
     /// At the key press: the style when the feature is on, the model is ready and the front app has a rule.
+    /// In a browser, `host` is the page's host (D-40): a website rule for it wins over the browser's app rule.
+    /// The caller passes a host only for browsers, so a website rule never applies in another app.
     public static func style(enabled: Bool, modelReady: Bool, bundleID: String?, templates: [AppTemplate],
-                             ownBundleID: String?) -> RewriteStyle? {
-        guard enabled, modelReady else { return nil }
-        return AppTemplates.style(for: bundleID, in: templates, ownBundleID: ownBundleID)
+                             ownBundleID: String?, host: String? = nil,
+                             websiteTemplates: [WebsiteTemplate] = []) -> RewriteStyle? {
+        guard enabled, modelReady, AppTemplates.mayRewrite(bundleID: bundleID, ownBundleID: ownBundleID) else { return nil }
+        return WebsiteTemplates.style(forHost: host, in: websiteTemplates)
+            ?? AppTemplates.style(for: bundleID, in: templates, ownBundleID: ownBundleID)
     }
 
     public enum Skip: Equatable, Sendable {
         /// Another app is in front now than at the key press: its rule doesn't apply.
         case otherApp
+        /// Another website is in front now than at the key press, in a browser where website rules apply (D-40).
+        case otherWebsite
         /// A password field has the focus, or that can't be told.
         case secureField
         /// No worked examples for the language.
@@ -83,9 +89,13 @@ public enum RewriteDecision {
     }
 
     /// After the transcript: why a dictation with a rule is still pasted as it was, `nil` to rewrite it.
+    /// `pressedHost` is the page's host at the key press, read only in a browser while website rules exist
+    /// (D-40); `nil` otherwise. Then another website read after it pastes the dictation as dictated; a page
+    /// that can't be read then (focus in the address bar) doesn't count as another one.
     public static func skip(pressedApp: String?, currentApp: String?, secureFieldFocused: Bool,
-                            language: String?) -> Skip? {
+                            language: String?, pressedHost: String? = nil, currentHost: String? = nil) -> Skip? {
         if pressedApp != currentApp { return .otherApp }
+        if let pressedHost, let currentHost, pressedHost != currentHost { return .otherWebsite }
         if secureFieldFocused { return .secureField }
         if !RewritePrompt.supports(language) { return .unsupportedLanguage }
         return nil

@@ -145,12 +145,14 @@ enum DemoCheck {
         controller.show(.rewriting, activating: false)
         await pause(0.7)
         func measure(_ moment: String) {
-            guard let content = controller.window?.contentView,
-                  let table = descendants(of: content).compactMap({ $0 as? NSTableView }).first else {
+            guard let content = controller.window?.contentView else {
                 fail("settings", "rewriting styles", "no apps list")
                 return
             }
-            let popups = descendants(of: table).compactMap { $0 as? NSPopUpButton }.filter { !$0.isHidden }
+            // The apps list and the websites list (#79).
+            let tables = descendants(of: content).compactMap { $0 as? NSTableView }
+            if tables.count < 2 { fail("settings", "rewriting styles", "\(tables.count) lists, expected apps and websites") }
+            let popups = tables.flatMap { descendants(of: $0) }.compactMap { $0 as? NSPopUpButton }.filter { !$0.isHidden }
             if popups.isEmpty { fail("settings", "rewriting styles", "no style picker \(moment)") }
             for popup in popups {
                 // The title's own width against the room the popup gives it next to its arrows.
@@ -189,6 +191,21 @@ enum DemoCheck {
         settings.appTemplates.remove(at: 1)
         await pause(0.4)
         measure("after removing an app")
+        // Websites (#79): change a style, add one, remove one; the demo has two.
+        if settings.websiteTemplates.isEmpty {
+            fail("settings", "rewriting styles", "no sample websites")
+        } else {
+            settings.websiteTemplates[0].style = .short
+            await pause(0.4)
+            measure("after changing a website's style")
+            settings.websiteTemplates = WebsiteTemplates.adding(WebsiteTemplate(host: "example.org", style: .informal),
+                                                                to: settings.websiteTemplates)
+            await pause(0.4)
+            measure("after adding a website")
+            settings.websiteTemplates.removeAll { $0.host == "example.org" }
+            await pause(0.4)
+            measure("after removing a website")
+        }
         controller.window?.close()
     }
 

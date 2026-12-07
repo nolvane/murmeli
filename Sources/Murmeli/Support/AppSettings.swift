@@ -23,6 +23,7 @@ final class AppSettings: ObservableObject {
         static let screenWords = "screenWords"
         static let rewriteByApp = "rewriteByApp"
         static let appTemplates = "appTemplates"
+        static let websiteTemplates = "websiteTemplates"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -93,6 +94,10 @@ final class AppSettings: ObservableObject {
     @Published var appTemplates: [AppTemplate] {
         didSet { defaults.set(AppTemplates.encode(appTemplates), forKey: Key.appTemplates) }
     }
+    /// Rules for websites in browsers (#79, D-40): hosts and styles only.
+    @Published var websiteTemplates: [WebsiteTemplate] {
+        didSet { defaults.set(WebsiteTemplates.encode(websiteTemplates), forKey: Key.websiteTemplates) }
+    }
     /// How long dictations stay in the history.
     @Published var historyRetention: HistoryRetention {
         didSet { defaults.set(historyRetention.rawValue, forKey: Key.historyRetention) }
@@ -144,6 +149,7 @@ final class AppSettings: ObservableObject {
         useScreenWords = defaults.object(forKey: Key.screenWords) as? Bool ?? false
         rewriteByApp = defaults.object(forKey: Key.rewriteByApp) as? Bool ?? false
         appTemplates = AppTemplates.decode(defaults.data(forKey: Key.appTemplates))
+        websiteTemplates = WebsiteTemplates.decode(defaults.data(forKey: Key.websiteTemplates))
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.

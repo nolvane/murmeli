@@ -57,8 +57,12 @@ final class DictationController: ObservableObject {
     private var screenTask: Task<Void, Never>?
     /// Rewriting by app (#38): the model and the rewriter, `nil` where the app runs without them.
     private let rewriting: Rewriting?
-    /// The front app at the key press and its rule's style, `nil` without a rule.
-    private var rewriteTarget: (bundleID: String?, style: RewriteStyle)?
+    /// What the key press decided: the app, the page's host when website rules apply there (D-40), the style.
+    private var rewriteTarget: (bundleID: String?, readsPage: Bool, host: String?, style: RewriteStyle)?
+    /// The key press's decision while the page is read off the main thread (D-40); the rewrite waits for it.
+    private var rewriteDecision: Task<Void, Never>?
+    /// Apps macOS opens web links with, read once off the main thread (D-40).
+    private nonisolated static let browsers = AccessibilityReader.browserBundleIDs()
     /// Stops the rewrite under way (screen lock).
     private var cancelRewrite: (() -> Void)?
     /// Mutes the sound output while recording (#74), `nil` in a test session.
@@ -400,15 +404,47 @@ final class DictationController: ObservableObject {
     /// At the key press: notes the front app's rule and loads the model while you speak.
     private func prepareRewriting() {
         rewriteTarget = nil
+        rewriteDecision?.cancel()
+        rewriteDecision = nil
         guard let rewriting else { return }
         // A model file deleted while Murmeli runs: paste as dictated, without the rewriting pill (#83).
         if settings.rewriteByApp { rewriting.model.checkFile() }
-        let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let app = NSWorkspace.shared.frontmostApplication
+        let bundleID = app?.bundleIdentifier
+        // Website rules (D-40): the page is read only when one could apply, off the main thread.
+        guard settings.rewriteByApp, rewriting.model.isReady, !settings.websiteTemplates.isEmpty,
+              AppTemplates.mayRewrite(bundleID: bundleID, ownBundleID: Bundle.main.bundleIdentifier)
+        else {
+            decideRewriting(bundleID: bundleID, readsPage: false, host: nil)
+            return
+        }
+        let processID = app?.processIdentifier
+        let currentSession = session
+        rewriteDecision = Task { [weak self] in
+            let page = await Task.detached { () -> (browser: Bool, host: String?) in
+                guard let bundleID, Self.browsers.contains(bundleID) else { return (false, nil) }
+                // Chromium builds its page for Accessibility only when asked.
+                if let processID { _ = AccessibilityReader.requestAccessibilityOnce(of: processID) }
+                return (true, AccessibilityReader.focusedPageHost())
+            }.value
+            // A later key press started its own decision.
+            guard let self, !Task.isCancelled, currentSession == session else { return }
+            decideRewriting(bundleID: bundleID, readsPage: page.browser, host: page.host)
+        }
+    }
+
+    /// The style for this app (or page) and the model warmed for it; nothing without a rule.
+    private func decideRewriting(bundleID: String?, readsPage: Bool, host: String?) {
+        guard let rewriting else { return }
         guard let style = RewriteDecision.style(
             enabled: settings.rewriteByApp, modelReady: rewriting.model.isReady, bundleID: bundleID,
-            templates: settings.appTemplates, ownBundleID: Bundle.main.bundleIdentifier)
+            templates: settings.appTemplates, ownBundleID: Bundle.main.bundleIdentifier,
+            host: readsPage ? host : nil, websiteTemplates: settings.websiteTemplates)
         else { return }
-        rewriteTarget = (bundleID, style)
+        if WebsiteTemplates.style(forHost: readsPage ? host : nil, in: settings.websiteTemplates) != nil {
+            Log.engine.info("Website rule")
+        }
+        rewriteTarget = (bundleID, readsPage, host, style)
         let spoken = settings.spokenLanguages.map(SpeechLanguages.baseCode)
         let likely = [SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage),
                       languageUsage.usage.mostUsed(among: settings.spokenLanguages)]
@@ -420,13 +456,25 @@ final class DictationController: ObservableObject {
     /// The text to paste: rewritten when the app has a rule and every check passes, else as dictated. Apps
     /// without a rule return at once. Only lengths, times and reasons are logged, never the text.
     private func rewrite(_ cleaned: Cleaned, session currentSession: Int) async -> String {
-        guard let target = rewriteTarget, let rewriting, !cleaned.text.isEmpty else { return cleaned.text }
+        // The key press's decision may still be reading the page (D-40).
+        if let decision = rewriteDecision {
+            await decision.value
+            // A later key press may have started its own decision meanwhile: leave that one alone.
+            if rewriteDecision == decision { rewriteDecision = nil }
+        }
+        guard currentSession == session, let target = rewriteTarget, let rewriting, !cleaned.text.isEmpty else {
+            return cleaned.text
+        }
         rewriteTarget = nil
         let started = Date()
-        let secure = await Task.detached { AccessibilityReader.secureFieldHasFocus() }.value
+        let readsPage = target.readsPage
+        let (secure, host) = await Task.detached {
+            (AccessibilityReader.secureFieldHasFocus(), readsPage ? AccessibilityReader.focusedPageHost() : nil)
+        }.value
         let currentApp = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         if let skip = RewriteDecision.skip(pressedApp: target.bundleID, currentApp: currentApp,
-                                           secureFieldFocused: secure, language: cleaned.language) {
+                                           secureFieldFocused: secure, language: cleaned.language,
+                                           pressedHost: target.host, currentHost: host) {
             Log.engine.info("Not rewritten: \(String(describing: skip), privacy: .public)")
             return cleaned.text
         }
@@ -450,6 +498,15 @@ final class DictationController: ObservableObject {
         if case .rewritten = outcome, NSWorkspace.shared.frontmostApplication?.bundleIdentifier != target.bundleID {
             Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherApp), privacy: .public) while rewriting")
             return cleaned.text
+        }
+        // The same for another tab or website (D-40).
+        if case .rewritten = outcome, let pressedHost = target.host {
+            let now = await Task.detached { AccessibilityReader.focusedPageHost() }.value
+            // Only another website read for sure counts; a page that can't be read now keeps the rewrite.
+            if let now, now != pressedHost {
+                Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherWebsite), privacy: .public) while rewriting")
+                return cleaned.text
+            }
         }
         switch outcome {
         case .rewritten(let text):

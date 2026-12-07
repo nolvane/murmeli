@@ -633,3 +633,25 @@ daily check. Updates still wait for the user (`SUAutomaticallyUpdate` stays unse
 the test build still never check (no `SUPublicEDKey`), and GitHub still sees only the IP address and the
 version. SECURITY.md, the README and CLAUDE.md say so. Whether a check on by default needs consent first
 under Swiss or EU data protection law is a question for a professional, not answered here.
+
+## D-40: Rewriting rules for websites, by host, in browsers only (#79)
+Rules can name a website as well as an app. A website rule is a host (lowercase, without `www.`, an
+international name in its ASCII form); it covers its subdomains and the most specific rule wins (owner's
+decision 2026-12-06), so "google.com" and "mail.google.com" can differ. In a browser, the rule for the page
+wins over the browser's app rule; without one the app rule applies as before. "Browser" means an app macOS
+opens web links with (`urlsForApplications(toOpen:)`), so an app that only shows a website (Slack, Electron)
+keeps its app rule. Murmeli reads the page only when rewriting is on, the model is ready and a website rule
+exists, never in Murmeli or the password apps of D-27: off the main thread (D-31), from the focused field up
+to the outermost `AXWebArea` (a field in an embedded frame counts for the page you see), whose `AXURL`
+gives the host; only http and https count, and only the host leaves the reader. Chromium browsers are asked
+for their page (`AXManualAccessibility`) at the key press; Brave 158 refuses that, builds no page for
+Accessibility and reports no focus, so when no focus is reported the host comes from the address bar of the
+front window (the text field with the shortcut ⌘L, Chromium shows the address there without its scheme),
+never while that field has the focus, searched for at most 0.3 s and 400 elements (checked in Safari and
+Brave with the test build's `--test-page-host` probe). The host is compared again after the transcript
+and after the rewrite: another tab or website pastes the dictation as dictated, like another app (D-30). The
+address is held for that dictation only and never stored, logged or sent; logs say "Website rule" or the
+skip reason. Where a browser doesn't tell the address (focus in the address bar), the app rule applies, and
+a page that can't be read after the key press doesn't count as another website. The page walk stops after
+0.5 s. Known limits: an app that registers for web links but is no browser counts as one, which matters only
+if it also shows a web page with an http address; the list of browsers is read once per launch.

@@ -47,6 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startTestSession(testSession)
             return
         }
+        if let probe = PageHostProbe.from(CommandLine.arguments) {
+            probe.run()
+            return
+        }
         #endif
         // An output left muted by a quit or crash during a dictation is unmuted first (#74).
         muter.restore()

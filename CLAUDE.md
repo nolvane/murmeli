@@ -14,7 +14,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - Rewriting by app (#38, D-30): Qwen3.5 4B through llama.cpp's prebuilt `llama.framework` (binary target,
   embedded and signed by `build-app.sh`). Prompt, check and fallback are pure in MurmeliKit
   (`RewritePrompt`, `RewriteCheck`, `RewriteFlow`); the original is pasted whenever a check fails.
-  llama.cpp's log stays off and no dictated or rewritten text is logged.
+  llama.cpp's log stays off and no dictated or rewritten text is logged. Website rules (#79, D-40) read the
+  page's host in browsers only, for one dictation, never logged or stored.
 - `scripts/build-app.sh` assembles and signs `build/Murmeli.app` (Info.plist and entitlements in `Resources/`),
   with Sparkle embedded. `scripts/make-release.sh` makes the notarized disk image, the appcast and the
   Homebrew cask (template in `packaging/homebrew/`) into `dist/`; see `docs/releasing.md`.

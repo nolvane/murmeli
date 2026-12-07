@@ -42,6 +42,43 @@ struct TestSession {
     }
 }
 
+/// Checks the page read of website rules (#79, D-40) in a real browser: `Murmeli --test-page-host <host> <file>`
+/// reads the front browser's page for up to 10 s and writes to the file only whether the app counts as a
+/// browser, whether a host was read and whether it is the expected one, never the host itself.
+struct PageHostProbe {
+    let expected: String
+    let output: URL
+
+    static func from(_ arguments: [String]) -> PageHostProbe? {
+        guard let index = arguments.firstIndex(of: "--test-page-host"), index + 2 < arguments.count else { return nil }
+        return PageHostProbe(expected: arguments[index + 1], output: URL(fileURLWithPath: arguments[index + 2]))
+    }
+
+    @MainActor
+    func run() {
+        let expected = expected
+        let output = output
+        Task {
+            let result = await Task.detached { () -> String in
+                // The browser may still be coming to the front.
+                var browser = false
+                var host: String?
+                for _ in 0..<20 where host == nil {
+                    let front = NSWorkspace.shared.frontmostApplication
+                    browser = front?.bundleIdentifier.map { AccessibilityReader.browserBundleIDs().contains($0) } ?? false
+                    if let processID = front?.processIdentifier { _ = AccessibilityReader.requestAccessibilityOnce(of: processID) }
+                    host = browser ? AccessibilityReader.focusedPageHost() : nil
+                    if host == nil { try? await Task.sleep(for: .milliseconds(500)) }
+                }
+                return "browser \(browser ? "yes" : "no"); host read \(host != nil ? "yes" : "no"); "
+                    + "matches \(host == expected ? "yes" : "no")\n"
+            }.value
+            try? Data(result.utf8).write(to: output)
+            NSApp.terminate(nil)
+        }
+    }
+}
+
 /// Plays a clip in real time into the same 16 kHz buffer the microphone fills, so holds, the live preview
 /// and the release behave as when speaking. After the clip it delivers silence until stopped.
 final class FileAudioSource: AudioCapturing, @unchecked Sendable {
