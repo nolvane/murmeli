@@ -9,7 +9,7 @@
 //   hold <seconds>             holds right Control (push-to-talk) for that long
 //   toggle                     presses Control-Option-Shift-F19 (hands-free) once
 //   note                       presses Control-Option-Shift-F18 (voice note, #85) once
-//   escape                     presses Esc once
+//   escape                     presses Esc once (a key command, run in the key app)
 //   frontmost <bundle id>      fails unless that app is in front
 //   clipboard-save <folder>    saves every item of the clipboard
 //   clipboard-restore <folder> puts the saved items back

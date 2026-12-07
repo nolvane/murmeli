@@ -278,7 +278,7 @@ echo "ok   note: $(basename "$note_file")"
 step="note: Esc"
 cancelled="$(steps "cancelled")"
 record_note
-"$helper" escape
+keys escape || fail "the key helper failed"
 wait_step "cancelled" 3 "$cancelled" || fail "Esc did not cancel the note within 3 s"
 sleep 1
 [ "$(note_files)" = 1 ] || fail "Esc during a note still saved a file"
