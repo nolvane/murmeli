@@ -55,19 +55,26 @@ final class TextInserter {
         /// Up to three characters after the cursor or the selection (D-38), only for this paste.
         let after: TextAfterCursor?
         let acceptsText: Bool
+        /// The text around the cursor, only when words from corrections are on (D-41).
+        var field: FieldSnapshot? = nil
     }
 
     /// Reads the focused field off the main thread (#56): each Accessibility call waits for the other app,
     /// up to 0.1 s, and the overlay would freeze meanwhile. Only plain values come back.
-    func target() async -> Target {
+    /// With `readField`, also the text around the cursor for words from corrections (D-41), never in Murmeli
+    /// or the password apps of D-27.
+    func target(readField: Bool = false) async -> Target {
         guard AXIsProcessTrusted() else {
             return Target(trusted: false, processID: nil, before: nil, after: nil, acceptsText: false)
         }
-        let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        return await Task.detached { Self.readTarget(of: app) }.value
+        let front = NSWorkspace.shared.frontmostApplication
+        let app = front?.processIdentifier
+        let readsField = readField && ScreenTextPolicy.mayRead(bundleID: front?.bundleIdentifier,
+                                                               ownBundleID: Bundle.main.bundleIdentifier)
+        return await Task.detached { Self.readTarget(of: app, readField: readsField) }.value
     }
 
-    private nonisolated static func readTarget(of app: pid_t?) -> Target {
+    private nonisolated static func readTarget(of app: pid_t?, readField: Bool) -> Target {
         var focused = AccessibilityReader.focusedElement()
         var context = focused.flatMap(textBeforeCursor)
         if context == nil, let app, AccessibilityReader.requestAccessibilityOnce(of: app) {
@@ -75,20 +82,26 @@ final class TextInserter {
             focused = AccessibilityReader.focusedElement()
             context = focused.flatMap(textBeforeCursor)
         }
+        let acceptsText = focused.map(acceptsText) ?? false
+        var field: FieldSnapshot?
+        if readField, acceptsText, let focused, let app { field = FieldSnapshot.read(focused, processID: app) }
         return Target(trusted: true, processID: app, before: context, after: focused.flatMap(textAfterCursor),
-                      acceptsText: focused.map(acceptsText) ?? false)
+                      acceptsText: acceptsText, field: field)
     }
 
     /// Pastes `text` and calls `completion` once the outcome is known: at once without Accessibility, else when
     /// the app read the text or `PasteWatch.timeout` ran out (D-38); `nil` when a later paste came first.
     /// The main thread is never held while waiting (D-31).
+    /// Returns the text as pasted (with the capital and spaces it got).
+    @discardableResult
     func insert(_ text: String, into target: Target, smartSpacing: Bool, capitalize: Bool,
-                restoreClipboard: Bool, completion: @escaping (Outcome?) -> Void) {
+                restoreClipboard: Bool, completion: @escaping (Outcome?) -> Void) -> String {
         guard target.trusted else {
             // Without Accessibility nothing tells what is before the cursor: a dictation starts a sentence.
-            copyToClipboard(capitalize ? SentenceStart.capitalize(text) : text)
+            let copied = capitalize ? SentenceStart.capitalize(text) : text
+            copyToClipboard(copied)
             completion(.copiedOnly)
-            return
+            return copied
         }
 
         let app = target.processID
@@ -135,6 +148,7 @@ final class TextInserter {
             lastInsertion.remember(output, processID: app)
             watchForActivity()
         }
+        return output
     }
 
     /// Ends a paste still waiting, when Murmeli quits: the original comes back, or the dictation stays as

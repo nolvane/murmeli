@@ -40,6 +40,9 @@ final class DictationController: ObservableObject {
     private let languageUsage: LanguageUsageStore
     private let recorder: AudioCapturing
     private let inserter = TextInserter()
+    /// Words from corrections (#77, D-41): the store, and the watch of the field after a paste.
+    private let corrections: CorrectionStore?
+    private let correctionWatcher = CorrectionWatcher()
     /// Counts pastes and recording starts, so only the latest paste's outcome shows (D-38).
     private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
@@ -90,7 +93,7 @@ final class DictationController: ObservableObject {
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
          history: HistoryStore, languageUsage: LanguageUsageStore, rewriting: Rewriting? = nil,
-         muter: OutputMuter? = nil, recorder: AudioCapturing = AudioRecorder(),
+         muter: OutputMuter? = nil, corrections: CorrectionStore? = nil, recorder: AudioCapturing = AudioRecorder(),
          checksMicrophone: Bool = true) {
         self.recorder = recorder
         self.checksMicrophone = checksMicrophone
@@ -105,6 +108,7 @@ final class DictationController: ObservableObject {
         self.languageUsage = languageUsage
         self.rewriting = rewriting
         self.muter = muter
+        self.corrections = corrections
 
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
@@ -244,6 +248,8 @@ final class DictationController: ObservableObject {
         phase = .recording(hold: mode == .hold)
         // A paste still waiting for its app must not replace the listening pill (D-38).
         latestPaste += 1
+        // The field of the last dictation is read now, before this one is pasted into it (D-41).
+        correctionWatcher.finish()
         overlay.showListening()
         hotkeys.setEscapeActive(true)
         if settings.playSounds { Sounds.playStart() }
@@ -602,12 +608,12 @@ final class DictationController: ObservableObject {
             return
         }
         // The focused field is read off the main thread, so the pill keeps moving meanwhile (#56).
-        let target = await inserter.target()
+        let target = await inserter.target(readField: settings.learnFromCorrections && corrections != nil)
         guard currentSession == session else { return }
         lastTranscript = text
         lastTranscriptEntry = nil
         let pasting = CACurrentMediaTime()
-        paste(text, into: target)
+        paste(text, into: target, dictated: dictated)
         reportMainThread("paste", since: pasting)
         // The bookkeeping after the checkmark has started, so the pill doesn't wait for it.
         let appName = Self.frontmostAppName()
@@ -616,6 +622,8 @@ final class DictationController: ObservableObject {
         stats.record(text: dictated, speakingSeconds: speakingSeconds)
         lastTranscriptEntry = history.add(text, appName: appName)
         reportMainThread("bookkeeping", since: bookkeeping)
+        // Words from corrections found while this dictation ran go into the dictionary now (D-41).
+        corrections?.addWaiting()
     }
 
     /// Pastes the last dictation again where the cursor is (#76): as it was pasted (rewritten when it was),
@@ -633,15 +641,40 @@ final class DictationController: ObservableObject {
 
     /// The paste and what the pill says about it, shared by a dictation and "Paste last dictation". The pill
     /// speaks once the app took the text or the wait ran out (D-38), unless a dictation started since.
-    private func paste(_ text: String, into target: TextInserter.Target) {
+    /// With `dictated` (a dictation, not "Paste last dictation") and the field read, the field is watched for
+    /// a hand correction once the paste arrived (D-41).
+    private func paste(_ text: String, into target: TextInserter.Target, dictated: String? = nil) {
         latestPaste += 1
         let paste = latestPaste
-        inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
-                        capitalize: settings.capitalizeSentenceStart,
-                        restoreClipboard: settings.restoreClipboard) { [weak self] outcome in
-            guard let self, let outcome, PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
+        var pasted = text
+        pasted = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
+                                 capitalize: settings.capitalizeSentenceStart,
+                                 restoreClipboard: settings.restoreClipboard) { [weak self] outcome in
+            guard let self, let outcome else { return }
+            if outcome == .pasted, let field = target.field, let dictated, settings.learnFromCorrections {
+                watchForCorrection(field, pasted: pasted, dictated: dictated)
+            }
+            guard PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
             showPasteOutcome(outcome)
         }
+    }
+
+    private func watchForCorrection(_ field: FieldSnapshot, pasted: String, dictated: String) {
+        guard let corrections else { return }
+        correctionWatcher.watch(field, pasted: pasted, dictated: dictated) { [weak self] pair in
+            guard let self, settings.learnFromCorrections else { return }
+            Task {
+                await corrections.record(pair, spokenLanguages: self.settings.spokenLanguages,
+                                         dictationRunning: self.phase != .idle)
+                self.onStep?("correction counted")
+            }
+        }
+    }
+
+    /// Words from corrections turned off: the watch ends without reading and the pairs seen once are forgotten.
+    func stopLearningFromCorrections() {
+        correctionWatcher.stop()
+        corrections?.forgetPending()
     }
 
     /// Ends a paste still waiting for its app when Murmeli quits (D-38).

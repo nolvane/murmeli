@@ -19,6 +19,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
   into are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
+- **Words from corrections** (beta, off unless you turn it on): a name you correct by hand twice right
+  after dictating it goes into your dictionary by itself, marked so you can remove it with one click.
 - **Rewrite by app** (beta, off unless you turn it on): rules like "Mail: formal", "Messages:
   informal" or, for a website in your browser, "mail.google.com: formal" rewrite what you dictate there
   before it is pasted, with a language model that runs
@@ -102,7 +104,9 @@ clipboard so you can paste it with ⌘V (some apps, such as Chrome, don't always
 focus; there the text is pasted and stays on the clipboard too). If no app takes the text within
 3 seconds, it stays on the clipboard and the pill says "Not pasted. Press ⌘V to paste". To fit the text
 into what you write, Murmeli reads up to three characters before and after the cursor, for that paste
-only, and never stores or logs them.
+only, and never stores or logs them. With [Words from corrections](#words-from-corrections) on, it also
+reads the text around the cursor before the paste and once more when you leave the field, to find a
+word you corrected; that text stays in memory and only the word pair is kept.
 
 The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn).
@@ -139,6 +143,8 @@ next column -> \t
   casing you write is always applied to exact matches.
 - **Words on screen** (beta): names and terms in the window you dictate into, see
   [Words on screen](#words-on-screen).
+- **Words from corrections** (beta): names you correct by hand after dictating, see
+  [Words from corrections](#words-from-corrections).
 - **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
   line-break command are removed. Spoken line and paragraph breaks ("new line", "neuer Absatz")
@@ -159,11 +165,32 @@ Password fields, and Passwords, Keychain Access, 1Password, Bitwarden and KeePas
 Nothing read is stored, logged or sent; your dictation itself goes to the history as always. The small
 keyword model (~100 MB) is downloaded once when you turn it on.
 
+### Words from corrections
+
+Turn on Add words from my corrections in Settings → Dictionary (beta, off by default). After a dictation
+is pasted, Murmeli watches the field until you leave it, leave the app or start the next dictation, at
+most a minute. It reads up to 1,500 characters on each side of the cursor before the paste and the same
+stretch at the end, through Accessibility. When you replaced one word or a short name of up to three
+words inside the dictation with a similar spelling ("Cloud" to "Claude"), and the word you replaced is
+one you said (not one only rewriting wrote), it notes the pair. Common words (known to the spell
+checker in your languages), changed endings and plurals, several changes and bigger rewrites never
+count. The second time the same correction is seen, the right spelling goes into your dictionary file:
+as a word when the two spellings are at least 70 % alike or the wrong one is an ordinary word, else as a
+replacement. Added entries carry a ✨ mark in Settings → Dictionary, with a button that removes them;
+a removed word is not added again for 30 days. The menu says how many words were added since you last
+opened the pane.
+
+The field's text stays in memory for that watch only and is never stored, logged or sent. Only word
+pairs seen once, the words you removed and which entries Murmeli added are kept, in `Corrections.json`
+in Murmeli's folder, and pairs and removed words are deleted after 30 days. Password fields, and
+Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC, are never read. Turning it off forgets
+the pairs seen once; the added words stay in your dictionary.
+
 ## Settings
 
 The settings window has eight panes: General, Dictation, Statistics, Languages, Dictionary, Rewriting, History and About.
-The settings with more behind them (words and names, words on screen, rewriting, your languages, filler
-words and self-corrections) have an info button that explains them and links to their section here.
+The settings with more behind them (words and names, words on screen, words from corrections,
+rewriting, your languages, filler words and self-corrections) have an info button that explains them and links to their section here.
 
 | Setting | What it does |
 | --- | --- |
@@ -185,6 +212,7 @@ words and self-corrections) have an info button that explains them and links to 
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
 | Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into (see [Words on screen](#words-on-screen)) |
+| Add words from my corrections | Beta, off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal or short (see [Rewriting](#rewriting)) |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
@@ -270,6 +298,8 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
            rewritten with Qwen3.5 4B via llama.cpp (only in apps and websites with a rule, then checked)
               ▼
            clipboard ─▶ ⌘V ─▶ app reads it ─▶ clipboard restored
+              ▼
+           field watched for a hand correction (only with Words from corrections on)
 ```
 
 - `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, fillers and self-corrections,

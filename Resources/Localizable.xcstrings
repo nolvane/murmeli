@@ -639,6 +639,34 @@
         }
       }
     },
+    "About words from corrections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Wörter aus Korrekturen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de las palabras de tus correcciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos des mots tirés de vos corrections"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni sulle parole dalle correzioni"
+          }
+        }
+      }
+    },
     "About words on screen": {
       "localizations": {
         "de": {
@@ -919,6 +947,34 @@
         }
       }
     },
+    "Add words from my corrections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter aus meinen Korrekturen aufnehmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir palabras de mis correcciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter les mots de mes corrections"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi parole dalle mie correzioni"
+          }
+        }
+      }
+    },
     "Add words to turn it on": {
       "localizations": {
         "de": {
@@ -975,6 +1031,34 @@
         }
       }
     },
+    "Added from your corrections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deinen Korrekturen aufgenommen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadida a partir de tus correcciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté à partir de vos corrections"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiunta dalle tue correzioni"
+          }
+        }
+      }
+    },
     "Address": {
       "localizations": {
         "de": {
@@ -999,6 +1083,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Indirizzo"
+          }
+        }
+      }
+    },
+    "After a dictation, Murmeli watches the field until you leave it, at most a minute. When you replace one word or a short name with a similar spelling, it notes the pair; the second time, the word goes into your dictionary, marked with ✨, and one click removes it. Common words and changed endings never count. Only the word pair is kept, for 30 days, never the text around it. Password fields and password apps are never read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einem Diktat beobachtet Murmeli das Feld, bis du es verlässt, höchstens eine Minute. Ersetzt du ein Wort oder einen kurzen Namen durch eine ähnliche Schreibweise, merkt es sich das Paar; beim zweiten Mal kommt das Wort in dein Wörterbuch, markiert mit ✨, und ein Klick entfernt es. Gewöhnliche Wörter und geänderte Endungen zählen nie. Gespeichert wird nur das Wortpaar, 30 Tage lang, nie der Text darum herum. Passwortfelder und Passwort-Apps werden nie gelesen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de un dictado, Murmeli observa el campo hasta que lo dejas, como mucho un minuto. Si sustituyes una palabra o un nombre corto por una grafía parecida, anota el par; la segunda vez, la palabra entra en tu diccionario, marcada con ✨, y un clic la quita. Las palabras corrientes y las terminaciones cambiadas nunca cuentan. Solo se guarda el par de palabras, durante 30 días, nunca el texto de alrededor. Los campos de contraseña y las apps de contraseñas nunca se leen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après une dictée, Murmeli observe le champ jusqu’à ce que vous le quittiez, une minute au plus. Si vous remplacez un mot ou un nom court par une orthographe proche, il note la paire ; la deuxième fois, le mot entre dans votre dictionnaire, marqué de ✨, et un clic le retire. Les mots courants et les terminaisons modifiées ne comptent jamais. Seule la paire de mots est conservée, 30 jours, jamais le texte autour. Les champs de mot de passe et les apps de mots de passe ne sont jamais lus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo una dettatura, Murmeli osserva il campo finché non lo lasci, al massimo un minuto. Se sostituisci una parola o un nome breve con una grafia simile, annota la coppia; la seconda volta la parola entra nel tuo dizionario, segnata con ✨, e un clic la rimuove. Le parole comuni e le desinenze cambiate non contano mai. Viene conservata solo la coppia di parole, per 30 giorni, mai il testo intorno. I campi password e le app di password non vengono mai letti."
           }
         }
       }
@@ -7259,6 +7371,34 @@
         }
       }
     },
+    "Words added from your corrections: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter aus deinen Korrekturen aufgenommen: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras añadidas a partir de tus correcciones: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mots ajoutés à partir de vos corrections : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parole aggiunte dalle tue correzioni: %lld"
+          }
+        }
+      }
+    },
     "Words and names": {
       "localizations": {
         "de": {
@@ -7367,6 +7507,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "palabras por minuto"
+          }
+        }
+      }
+    },
+    "Words you correct twice right after dictating. Only the word pair is kept, for 30 days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter, die du direkt nach dem Diktieren zweimal korrigierst. Nur das Wortpaar bleibt, 30 Tage lang."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las palabras que corriges dos veces justo después de dictar. Solo se guarda el par de palabras, durante 30 días."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les mots que vous corrigez deux fois juste après une dictée. Seule la paire de mots est conservée, 30 jours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le parole che correggi due volte subito dopo la dettatura. Resta solo la coppia di parole, per 30 giorni."
           }
         }
       }

@@ -15,11 +15,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let updater: Updater
     private let openSettings: () -> Void
     private let openHistory: () -> Void
+    /// Words from corrections (#77, D-41): the menu line and where it leads.
+    private let corrections: CorrectionStore?
+    private let openDictionarySettings: () -> Void
     private var cancellables: Set<AnyCancellable> = []
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
          dictionaryStore: DictionaryStore, stats: StatsStore, history: HistoryStore, updater: Updater,
-         openSettings: @escaping () -> Void, openHistory: @escaping () -> Void) {
+         openSettings: @escaping () -> Void, openHistory: @escaping () -> Void,
+         corrections: CorrectionStore? = nil, openDictionarySettings: @escaping () -> Void = {}) {
         self.settings = settings
         self.engine = engine
         self.dictation = dictation
@@ -29,6 +33,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         self.updater = updater
         self.openSettings = openSettings
         self.openHistory = openHistory
+        self.corrections = corrections
+        self.openDictionarySettings = openDictionarySettings
         super.init()
 
         let menu = NSMenu()
@@ -230,6 +236,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        if let unseen = corrections?.learning.unseen, unseen > 0 {
+            let added = NSMenuItem(title: String(localized: "Words added from your corrections: \(unseen)"),
+                                   action: #selector(showAddedWords), keyEquivalent: "")
+            added.target = self
+            added.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
+            menu.addItem(added)
+        }
+
         let dictionary = NSMenuItem(title: String(localized: "Open dictionary…"), action: #selector(openDictionary), keyEquivalent: "")
         dictionary.target = self
         menu.addItem(dictionary)
@@ -333,6 +347,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
     @objc private func showHistory() { openHistory() }
     @objc private func openDictionary() { dictionaryStore.open() }
+    @objc private func showAddedWords() { openDictionarySettings() }
     @objc private func openHowItWorks() { NSWorkspace.shared.open(AppInfo.howItWorksURL) }
     @objc private func showSettings() { openSettings() }
     @objc private func checkForUpdates() { updater.checkForUpdates() }

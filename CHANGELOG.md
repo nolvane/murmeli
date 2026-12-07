@@ -7,6 +7,11 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Words from corrections (beta, off by default, Settings → Dictionary): a word or short name you correct
+  by hand twice right after dictating it goes into your dictionary by itself, marked ✨ with a button that
+  removes it; the menu says how many were added. Only the word pairs are kept, for 30 days; the text of
+  the field is read through Accessibility, kept in memory and never stored, and never from password fields
+  or password apps (#77).
 - A third shortcut, "Paste last dictation" (Settings → Dictation, off until you set it, ⌥⇧V suggested),
   pastes your last dictation again where the cursor is. "Copy last dictation" in the menu now also works
   after a restart, from the history (#76).

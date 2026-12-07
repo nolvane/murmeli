@@ -5,6 +5,7 @@ import Foundation
 public enum HelpTopic: String, CaseIterable, Sendable {
     case wordsAndNames
     case wordsOnScreen
+    case corrections
     case rewriting
     case languages
     case fillers
@@ -17,6 +18,7 @@ public enum HelpTopic: String, CaseIterable, Sendable {
         switch self {
         case .wordsAndNames: return "dictionary"
         case .wordsOnScreen: return "words-on-screen"
+        case .corrections: return "words-from-corrections"
         case .rewriting: return "rewriting"
         case .languages: return "languages"
         case .fillers: return "fillers-and-self-corrections"

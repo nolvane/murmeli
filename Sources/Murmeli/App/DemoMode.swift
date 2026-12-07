@@ -151,8 +151,10 @@ enum DemoMode {
             .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nchat gpt -> ChatGPT\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
+        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
+        // One word added from corrections (#77), with its mark and its remove button.
+        let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])
         let permissions = Permissions()
         let hotkeys = HotkeyManager()
         let updater = Updater(preview: true)
@@ -177,7 +179,7 @@ enum DemoMode {
                 WebsiteTemplate(host: "web.whatsapp.com", style: .informal),
             ]
         }
-        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys, updater,
+        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, corrections, permissions, hotkeys, updater,
                                       rewriteModel] as [AnyObject])
         return { pane in
             switch pane {
@@ -185,7 +187,8 @@ enum DemoMode {
             case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
             case .statistics: AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
-            case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore))
+            case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
+                                                     corrections: corrections))
             case .rewriting: AnyView(RewritingPane(settings: settings, model: rewriteModel, unloadModel: {}))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
             case .about: AnyView(AboutPane(updater: updater))

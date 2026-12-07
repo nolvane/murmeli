@@ -93,6 +93,13 @@ enum DemoCheck {
             if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
                 fail("settings", pane.rawValue, "the mute switch appeared \(UIProbe.count("dictation.mute")) times, expected once")
             }
+            // Words from corrections (#77): the switch, and the sample word added from corrections with its remove button.
+            if pane == .dictionary, UIProbe.count("dictionary.corrections") != 1 {
+                fail("settings", pane.rawValue, "the corrections switch appeared \(UIProbe.count("dictionary.corrections")) times, expected once")
+            }
+            if pane == .dictionary, UIProbe.count("dictionary.removeAdded") != 1 {
+                fail("settings", pane.rawValue, "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
+            }
             // The sample statistics start a year ago, so the pane says since when (#67).
             if pane == .statistics, UIProbe.count("stats.journey") != 1 {
                 fail("settings", pane.rawValue, "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
@@ -130,7 +137,7 @@ enum DemoCheck {
         switch pane {
         case .general: return [.fillers]
         case .languages: return [.languages]
-        case .dictionary: return [.wordsAndNames, .wordsOnScreen]
+        case .dictionary: return [.wordsAndNames, .wordsOnScreen, .corrections]
         case .rewriting: return [.rewriting]
         default: return []
         }
@@ -396,11 +403,15 @@ enum DemoCheck {
             permissions: Permissions(preview: .authorized, accessibility: true), hotkeys: hotkeys,
             overlay: OverlayController(), stats: stats, history: history,
             languageUsage: LanguageUsageStore(defaults: defaults))
+        // One word added from corrections not seen yet: the menu says so (#77).
+        let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")],
+                                                    seen: false)
         let controller = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
-            stats: stats, history: history, updater: Updater(preview: true), openSettings: {}, openHistory: {})
+            stats: stats, history: history, updater: Updater(preview: true), openSettings: {}, openHistory: {},
+            corrections: corrections)
         DemoMode.keepAlive.append(contentsOf: [engine, stats, history, dictionaryStore, hotkeys, dictation,
-                                               controller] as [AnyObject])
+                                               controller, corrections] as [AnyObject])
 
         let menu = NSMenu()
         UIProbe.reset()
@@ -414,6 +425,7 @@ enum DemoCheck {
             String(localized: "History"), String(localized: "Open dictionary…"),
             String(localized: "How Murmeli works"), String(localized: "Settings…"),
             String(localized: "Check for updates…"), String(localized: "Quit \(AppInfo.name)"),
+            String(localized: "Words added from your corrections: \(1)"),
         ], in: titles).forEach { fail("menu", "items", $0) }
         let entries = menu.items.first { $0.title == String(localized: "History") }?.submenu?.items
             .filter { $0.action != nil && $0.representedObject is String }.count ?? 0
