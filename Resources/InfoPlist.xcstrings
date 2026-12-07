@@ -37,6 +37,40 @@
           }
         }
       }
+    },
+    "NSDocumentsFolderUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli saves your voice notes in the Murmeli Notes folder in Documents, or in a folder you choose."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli speichert deine Sprachnotizen im Ordner Murmeli Notes in Dokumente oder in einem Ordner, den du wählst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli enregistre vos notes vocales dans le dossier Murmeli Notes de Documents, ou dans un dossier que vous choisissez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli salva le tue note vocali nella cartella Murmeli Notes in Documenti o in una cartella che scegli tu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli guarda tus notas de voz en la carpeta Murmeli Notes de Documentos o en una carpeta que elijas."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

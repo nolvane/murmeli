@@ -240,6 +240,56 @@ grep "^main thread corrections" "$session/steps.log" | sed "s/^/     /" \
 grep "^main thread" "$session/steps.log" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
   && fail "the main thread was busy for longer than $main_thread_limit_ms ms: $(grep "^main thread" "$session/steps.log" | sort -k4 -n | tail -1)"
 
+# Voice notes (#85, D-42): the note shortcut twice around the clip saves one Markdown file in the session's
+# notes folder; nothing is pasted and the clipboard keeps its marker. Esc drops a note; a folder that can't be
+# written keeps no file, and the text goes to the clipboard.
+notes_dir="$session/Notes"
+note_files() { find "$notes_dir" -name '*.md' 2>/dev/null | wc -l | tr -d ' '; }
+record_note() {
+  local recordings speak
+  speak="$(echo "$clip_seconds - 0.2" | bc)"
+  recordings="$(steps "recording started")"
+  "$helper" frontmost io.github.nolvane.murmeli.test.target || fail "see above"
+  keys note || fail "the key helper failed"
+  wait_step "recording started" 5 "$recordings" || fail "the note shortcut did not start a recording within 5 s"
+  sleep "$speak"
+}
+
+step="note: saved"
+"$helper" clipboard-mark "murmeli-test-marker"
+saved="$(steps "note saved")"
+record_note
+keys note || fail "the key helper failed"
+wait_step "note saved" 20 "$saved" || fail "no note was saved within 20 s"
+[ "$(note_files)" = 1 ] || fail "expected one note file, found $(note_files)"
+note_file="$(find "$notes_dir" -name '*.md' | head -1)"
+note_text="$(tr '[:upper:]' '[:lower:]' <"$note_file")"
+for word in "${expected[@]}"; do
+  [[ " $note_text " =~ [^a-z]$word[^a-z] ]] || fail "missing $word in the note: $(cat "$note_file")"
+done
+[[ "$(basename "$note_file")" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}\.[0-9]{2}\ .+\.md$ ]] \
+  || fail "the note's name does not start with the date and time: $(basename "$note_file")"
+[ -s "$session/field.txt" ] && fail "the note was pasted into the text field: $(cat "$session/field.txt")"
+"$helper" clipboard-wait "murmeli-test-marker" 1 || fail "the note changed the clipboard"
+echo "ok   note: $(basename "$note_file")"
+
+step="note: Esc"
+record_note
+"$helper" escape
+sleep 2
+[ "$(note_files)" = 1 ] || fail "Esc during a note still saved a file"
+echo "ok   note: Esc saves nothing"
+
+step="note: folder not writable"
+chmod a-w "$notes_dir"
+failed="$(steps "note not saved")"
+record_note
+keys note || fail "the key helper failed"
+wait_step "note not saved" 20 "$failed" || { chmod u+w "$notes_dir"; fail "a note into a read-only folder did not say it was not saved"; }
+chmod u+w "$notes_dir"
+[ "$(note_files)" = 1 ] || fail "a file appeared in the read-only folder"
+echo "ok   note: read-only folder, text kept on the clipboard"
+
 step="owner's data"
 [ "$(owner_state)" = "$before" ] || fail "the owner's settings or history changed during the test"
 echo "All dictation checks passed"

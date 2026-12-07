@@ -1452,6 +1452,34 @@
         }
       }
     },
+    "Each note is saved as a Markdown file named with the date, the time and its first words. Nothing is pasted, and notes don't go to the history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Notiz wird als Markdown-Datei gespeichert, benannt mit Datum, Uhrzeit und ihren ersten Wörtern. Nichts wird eingefügt, und Notizen kommen nicht in den Verlauf."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada nota se guarda como archivo Markdown con la fecha, la hora y sus primeras palabras en el nombre. No se pega nada y las notas no van al historial."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque note est enregistrée comme fichier Markdown nommé avec la date, l’heure et ses premiers mots. Rien n’est collé, et les notes ne vont pas dans l’historique."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni nota viene salvata come file Markdown con la data, l’ora e le sue prime parole nel nome. Non viene incollato nulla e le note non finiscono nella cronologia."
+          }
+        }
+      }
+    },
     "Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation. Your typing speed stays as it is.": {
       "localizations": {
         "de": {
@@ -3665,6 +3693,34 @@
         }
       }
     },
+    "Murmeli saves your voice notes in this folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli speichert deine Sprachnotizen in diesem Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli guarda tus notas de voz en esta carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli enregistre vos notes vocales dans ce dossier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli salva le tue note vocali in questa cartella."
+          }
+        }
+      }
+    },
     "Murmeli uses the dictionary in this folder, or puts a copy of yours there.": {
       "localizations": {
         "de": {
@@ -4029,6 +4085,62 @@
         }
       }
     },
+    "Note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
+          }
+        }
+      }
+    },
+    "Note not saved. It is on the clipboard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz nicht gespeichert. Sie ist in der Zwischenablage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota no guardada. Está en el portapapeles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note non enregistrée. Elle est dans le presse-papiers"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota non salvata. È negli appunti"
+          }
+        }
+      }
+    },
     "Nothing to paste yet": {
       "localizations": {
         "de": {
@@ -4347,6 +4459,34 @@
         }
       }
     },
+    "Open last note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Notiz öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la última nota"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la dernière note"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri l’ultima nota"
+          }
+        }
+      }
+    },
     "Open Settings": {
       "localizations": {
         "de": {
@@ -4651,6 +4791,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pulsa un atajo…"
+          }
+        }
+      }
+    },
+    "Press to start, press again to save it as a note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücken zum Starten, nochmals drücken, um es als Notiz zu speichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa para empezar, pulsa otra vez para guardarlo como nota"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez pour commencer, appuyez à nouveau pour l’enregistrer comme note"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premi per iniziare, premi di nuovo per salvarla come nota"
           }
         }
       }
@@ -5411,6 +5579,34 @@
         }
       }
     },
+    "Saved to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardada en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrée dans %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvata in %@"
+          }
+        }
+      }
+    },
     "Search": {
       "localizations": {
         "de": {
@@ -5659,6 +5855,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar archivos del modelo"
+          }
+        }
+      }
+    },
+    "Show notes folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizordner zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la carpeta de notas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le dossier des notes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra la cartella delle note"
           }
         }
       }
@@ -7199,6 +7423,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versión %@"
+          }
+        }
+      }
+    },
+    "Voice note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnotiz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota de voz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note vocale"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota vocale"
+          }
+        }
+      }
+    },
+    "Voice notes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnotizen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas de voz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes vocales"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note vocali"
           }
         }
       }

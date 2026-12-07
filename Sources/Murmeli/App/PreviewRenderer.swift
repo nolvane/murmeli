@@ -21,6 +21,8 @@ enum PreviewRenderer {
 
         let overlayStates: [(String, OverlayModel.Phase, String)] = [
             ("overlay-listening", .listening, "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren"),
+            ("overlay-note", .listening, "Garage anrufen wegen der Winterreifen"),
+            ("overlay-note-saved", .message(String(localized: "Saved to \("Murmeli Notes")"), symbol: "note.text"), ""),
             ("overlay-transcribing", .transcribing, ""),
             ("overlay-rewriting", .rewriting(RewriteStyle.formal.title),
              "Können Sie mir bitte den Bericht bis Freitag schicken?"),
@@ -33,6 +35,8 @@ enum PreviewRenderer {
             for step in 0..<40 {
                 model.meter.push(Float(0.55 + 0.4 * sin(Double(step) * 0.8)))
             }
+            // A voice note (#85) listens with its own look.
+            model.isNote = name == "overlay-note"
             model.phase = phase
             model.previewText = text
             let view = OverlayView(model: model)

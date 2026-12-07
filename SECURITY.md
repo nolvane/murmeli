@@ -39,6 +39,11 @@ Do not open a public issue for security problems.
   focus, or in Murmeli, Passwords, Keychain Access, 1Password, Bitwarden or KeePassXC. A password
   another app shows as plain text could be read, but strings shaped like keys or tokens are never
   picked. The dictation itself goes to the history as always.
+- Voice notes (off until you set their shortcut): a note is saved as a plain Markdown file in
+  `Documents/Murmeli Notes` or the folder you choose, holding only what you said, and stays there until
+  you delete it. In iCloud Drive it syncs like any file there. A note is never pasted, never goes to
+  the history and leaves the clipboard alone, except when it can't be saved: then the text is put on
+  the clipboard so it isn't lost. macOS asks once for access to Documents when you turn the shortcut on.
 - Words from corrections (beta, off by default): after a dictation is pasted, Murmeli reads up to
   1,500 characters on each side of the cursor of that field through Accessibility, before the paste
   and once more when you leave the field, the app or start the next dictation (at most a minute

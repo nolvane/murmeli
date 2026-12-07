@@ -8,6 +8,8 @@
 //   shortcuts                  fails if the installed Murmeli uses a test shortcut (reads its settings only)
 //   hold <seconds>             holds right Control (push-to-talk) for that long
 //   toggle                     presses Control-Option-Shift-F19 (hands-free) once
+//   note                       presses Control-Option-Shift-F18 (voice note, #85) once
+//   escape                     presses Esc once
 //   frontmost <bundle id>      fails unless that app is in front
 //   clipboard-save <folder>    saves every item of the clipboard
 //   clipboard-restore <folder> puts the saved items back
@@ -27,6 +29,7 @@ func fail(_ message: String) -> Never {
 let rightControlKeyCode: CGKeyCode = 62
 let rightControlDeviceBit: UInt64 = 0x2000
 let f19KeyCode: CGKeyCode = 80
+let f18KeyCode: CGKeyCode = 79
 
 func post(_ event: CGEvent?) {
     event?.post(tap: .cghidEventTap)
@@ -68,7 +71,7 @@ case "shortcuts":
         let kind = shortcut["kind"] as? String
         let flags = shortcut["modifiers"] as? Int ?? 0
         if (kind == "modifierKey" && keyCode == Int(rightControlKeyCode))
-            || (kind == "keyCombo" && keyCode == Int(f19KeyCode) && flags == modifiers) {
+            || (kind == "keyCombo" && [Int(f19KeyCode), Int(f18KeyCode)].contains(keyCode) && flags == modifiers) {
             fail("The installed Murmeli uses a test shortcut (\(key)): it would dictate too. Change it in its settings.")
         }
     }
@@ -79,7 +82,8 @@ case "hold":
     Thread.sleep(forTimeInterval: seconds)
     post(flagsChanged(down: false))
 
-case "toggle":
+case "toggle", "note":
+    let functionKey = arguments[0] == "note" ? f18KeyCode : f19KeyCode
     // As a keyboard sends it: left Control, Option and Shift go down one after another, F19 is pressed with
     // all three held, then they come up. Left keys, so the right Control of push-to-talk is never touched.
     let modifiers: [(key: CGKeyCode, flag: CGEventFlags, deviceBit: UInt64)] = [
@@ -98,7 +102,7 @@ case "toggle":
         modifier(entry.key)
     }
     for down in [true, false] {
-        let event = CGEvent(keyboardEventSource: nil, virtualKey: f19KeyCode, keyDown: down)
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: functionKey, keyDown: down)
         // A keyboard marks its function keys with the fn flag; without it macOS matches no hot key.
         event?.flags = CGEventFlags(rawValue: flags | CGEventFlags.maskSecondaryFn.rawValue)
         post(event)
@@ -107,6 +111,12 @@ case "toggle":
     for entry in modifiers.reversed() {
         flags &= ~(entry.flag.rawValue | entry.deviceBit)
         modifier(entry.key)
+    }
+
+case "escape":
+    for down in [true, false] {
+        post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down))
+        Thread.sleep(forTimeInterval: 0.05)
     }
 
 case "frontmost":

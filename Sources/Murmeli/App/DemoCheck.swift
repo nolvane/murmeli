@@ -86,8 +86,12 @@ enum DemoCheck {
                 if popoverShown() { fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open") }
             }
             // Push to talk, hands-free and paste last dictation (#76).
-            if pane == .dictation, UIProbe.count("shortcut.row") != 3 {
-                fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected 3")
+            if pane == .dictation, UIProbe.count("shortcut.row") != 4 {
+                fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected 4")
+            }
+            // Voice notes (#85): the folder row.
+            if pane == .dictation, UIProbe.count("notes.folder") != 1 {
+                fail("settings", pane.rawValue, "the notes folder appeared \(UIProbe.count("notes.folder")) times, expected once")
             }
             // Mute sound while dictating (#74).
             if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
@@ -409,9 +413,15 @@ enum DemoCheck {
         let controller = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
             stats: stats, history: history, updater: Updater(preview: true), openSettings: {}, openHistory: {},
-            corrections: corrections)
+            corrections: corrections,
+            notes: NoteStore(settings: settings, defaultFolder: FileManager.default.temporaryDirectory
+                .appendingPathComponent("murmeli-check-notes-\(UUID().uuidString)", isDirectory: true)))
         DemoMode.keepAlive.append(contentsOf: [engine, stats, history, dictionaryStore, hotkeys, dictation,
                                                controller, corrections] as [AnyObject])
+        // With a note shortcut set, the menu offers the notes (#85).
+        let noteShortcut = settings.note
+        settings.note = .defaultNote
+        defer { settings.note = noteShortcut }
 
         let menu = NSMenu()
         UIProbe.reset()
@@ -422,7 +432,8 @@ enum DemoCheck {
         let titles = menu.items.map(\.title)
         UICheck.missingTitles([
             String(localized: "Start dictation"), String(localized: "Copy last dictation"),
-            String(localized: "History"), String(localized: "Words added from your corrections: \(1)"),
+            String(localized: "History"), String(localized: "Open last note"), String(localized: "Show notes folder"),
+            String(localized: "Words added from your corrections: \(1)"),
             String(localized: "Open dictionary…"),
             String(localized: "How Murmeli works"), String(localized: "Settings…"),
             String(localized: "Check for updates…"), String(localized: "Quit \(AppInfo.name)"),

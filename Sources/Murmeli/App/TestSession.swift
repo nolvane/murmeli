@@ -16,6 +16,8 @@ struct TestSession {
     static let pushToTalk = Shortcut.modifierKey(.rightControl)
     /// ⌃⌥⇧F19.
     static let toggle = Shortcut.combo(keyCode: 80, modifiers: [.control, .option, .shift])
+    /// ⌃⌥⇧F18, the voice note (#85).
+    static let note = Shortcut.combo(keyCode: 79, modifiers: [.control, .option, .shift])
 
     let folder: URL
 

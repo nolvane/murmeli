@@ -76,6 +76,8 @@ out of Time Machine so a dictation is really gone once its time is up. Entries a
 dictate, when the setting changes and every five minutes. The menu shows the latest eight; the window
 shows all of them with search. Each entry stores the date, the text and the app that was in front.
 
+→ D-42: voice notes are a second place: files in the notes folder you chose, kept until you delete them.
+
 ## D-11: Spoken languages limit the alphabet, not the language
 Parakeet TDT v3 picks the language itself, and FluidAudio's language hint only filters tokens by
 alphabet (Latin, Cyrillic, Greek); models that take a language (Canary, Cohere Transcribe) were slower
@@ -130,6 +132,8 @@ so there is one folder to find, back up or delete. FluidAudio's default is a sha
 first start of a newer version, moves models from the shared folder there (a rename on the same disk,
 nothing is downloaded again). Settings and statistics stay in UserDefaults, where macOS expects them.
 → D-25 lets the dictionary alone move to a folder you choose.
+
+→ D-42: voice notes go to Documents/Murmeli Notes or a folder you choose.
 
 ## D-16: Signed disk image, Sparkle updates and an own Homebrew tap
 Murmeli ships as a disk image signed with a Developer ID and notarized, because macOS only opens
@@ -692,3 +696,26 @@ counts and "Word added from corrections". Turning it off forgets the pairs seen 
 words. Known limits: apps that don't report their field's text through Accessibility (some Electron apps)
 learn nothing; a correction combined with another change inside the same dictation is missed; an edit
 before the read stretch that shifts it hides a correction.
+
+## D-42: Voice notes: a fourth shortcut saves what you say as a Markdown file (#85)
+A shortcut for voice notes (Settings → Dictation, off until you set it, ⌥⇧N suggested; a combination or a single
+modifier key like the other shortcuts, checked against all of them) starts a note in any app, also with no text
+field; pressing it again, or hands-free's shortcut, saves it; Esc or a screen lock drops it. The note runs the
+dictation's recording and clean-up (dictionary, fillers and self-corrections, Swiss spelling, line-break
+commands, words on screen) but is never pasted: no clipboard, no history, never "Paste last dictation"; the
+statistics count it (owner's decision 2026-12-06). No app or website rule applies to a note. The file goes to
+`Documents/Murmeli Notes` (owner's decision: notes work from the first press and stay on the Mac), or a folder you
+choose (`notesFolder`), for example in iCloud Drive; a chosen folder that is gone is an error, never a silent
+fallback. The default folder is created when the note shortcut is turned on, so macOS asks for Documents in
+Settings and not during a note (`NSDocumentsFolderUsageDescription`). The file holds only the text with a final
+line break; its name is the date and time of the key press, then a title (`2026-12-07 14.32 Call the garage.md`,
+`.` for the time because Finder forbids `:`), cleaned of characters file names can't hold and cut at 60
+characters; a taken name gets ` 2`, ` 3` … The file is created inside a coordinated write with
+`.withoutOverwriting` (D-25), off the main thread (D-31), so an existing note is never replaced. In this first
+part the title is the note's first words up to the first comma or period (at most 50 characters); the title by
+the local model and a rewriting style for notes (owner's decisions) follow in a second pull request. When a
+note can't be saved, the pill says so and the text goes to the clipboard, so it isn't lost. The pill shows a
+note symbol and "Note" while recording and "Saved to <folder>" after. The menu offers "Open last note" (the
+note saved in this run, else the newest by name in the folder, listed off the main thread) and "Show notes
+folder"; no notification (owner's decision). The notes folder is the second place Murmeli stores what you said
+(D-10) and the second outside its own folder (D-15, D-25); notes stay until you delete them.

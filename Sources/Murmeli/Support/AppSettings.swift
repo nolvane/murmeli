@@ -8,6 +8,8 @@ final class AppSettings: ObservableObject {
         static let pushToTalk = "shortcut.pushToTalk"
         static let toggle = "shortcut.toggle"
         static let pasteLast = "shortcut.pasteLast"
+        static let note = "shortcut.note"
+        static let notesFolder = "notesFolder"
         static let playSounds = "playSounds"
         static let muteWhileDictating = "muteWhileDictating"
         static let livePreview = "livePreview"
@@ -50,6 +52,10 @@ final class AppSettings: ObservableObject {
     @Published var pushToTalk: Shortcut? { didSet { store(pushToTalk, forKey: Key.pushToTalk) } }
     @Published var toggle: Shortcut? { didSet { store(toggle, forKey: Key.toggle) } }
     @Published var pasteLast: Shortcut? { didSet { store(pasteLast, forKey: Key.pasteLast) } }
+    /// Starts and saves a voice note (#85); off until you set it.
+    @Published var note: Shortcut? { didSet { store(note, forKey: Key.note) } }
+    /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
+    @Published var notesFolder: String? { didSet { defaults.set(notesFolder, forKey: Key.notesFolder) } }
     @Published var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Key.playSounds) } }
     /// Mutes the sound output while recording (#74, D-37); off unless turned on.
     @Published var muteWhileDictating: Bool {
@@ -130,6 +136,8 @@ final class AppSettings: ObservableObject {
         toggle = Self.loadShortcut(defaults, Key.toggle, fallback: .defaultToggle)
         // Off on new installations and after an update: no fallback for a key never set (#76).
         pasteLast = Self.loadShortcut(defaults, Key.pasteLast, fallback: nil)
+        note = Self.loadShortcut(defaults, Key.note, fallback: nil)
+        notesFolder = defaults.string(forKey: Key.notesFolder)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         muteWhileDictating = defaults.bool(forKey: Key.muteWhileDictating)
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
