@@ -66,7 +66,8 @@ nothing; publishing is done by hand, as below.
    installed Murmeli must not use those; it takes the keyboard for about a minute. The first-start check
    (#93) adds about a minute and a few seconds of keys; it downloads nothing from the internet. The rewriting
    check (#95) needs the rewriting model in Murmeli's Models folder (`scripts/test-rewriting.sh` downloads it on its
-   first run) and takes the keyboard for about two more minutes.
+   first run) and takes the keyboard for about two more minutes. The model files check (#94) works on a clone
+   of your models and takes a few minutes more, most of it preparing the speech model again after its restart.
 
 ## Each release
 

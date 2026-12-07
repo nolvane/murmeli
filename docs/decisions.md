@@ -773,3 +773,9 @@ duration line per check.
   16 ms from another thread while the model works, under the 50 ms of D-31. Two voice notes: without a style the
   model must title it; with the formal style it must be rewritten, its title only reported. The release build
   must contain none of the options nor the stand-in browser's identifier.
+- **Model files deleted** (`scripts/test-model-files.sh`, #94): on a clone of the owner's models in the session
+  folder, with a mirror of a second clone. The test build logs the rewriting model's state (`rewriting model
+  absent|downloading|verifying|ready|failed`, each change once) and `rewriting model absent at key press`; the
+  commands `open-settings <pane>` and `close-settings` show a Settings pane without the focus and log what it
+  marked (`settings languages: files deleted yes|no, show model files on|off`, `settings rewriting: not downloaded
+  yes|no`). The script deletes only paths it proved to be inside the session folder.

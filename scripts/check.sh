@@ -133,6 +133,9 @@ if at_least release; then
 
   step "End-to-end rewriting by app (app and website rules, voice note)"
   ./scripts/test-rewriting-apps.sh
+
+  step "End-to-end model files deleted while running and after a restart"
+  ./scripts/test-model-files.sh
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"
