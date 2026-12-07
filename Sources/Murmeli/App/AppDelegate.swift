@@ -334,7 +334,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 switch arguments.first {
                 case "install": titles = ["Install Update"]
                 case "relaunch": titles = ["Install and Relaunch", "Relaunch"]
-                default: titles = ["OK", "Done", "Cancel", "Remind Me Later"]
+                // Never "Cancel": that button of the "Checking for updates" window would end the check.
+                default: titles = ["Cancel Update", "OK", "Done", "Remind Me Later"]
                 }
                 session.log("update press \(arguments.first ?? "") \(UpdateTestLog.press(titles))")
             },
