@@ -1,7 +1,7 @@
 import Foundation
 import MurmeliKit
 
-/// `Murmeli rewrite --input <file.jsonl> [--model <file.gguf>] [--download]`
+/// `Murmeli rewrite --input <file.jsonl> [--model <file.gguf>] [--download] [--style-file <file.json>]`
 ///
 /// Runs rewriting by app (#38) the way a dictation does, with the real model, the time limit and the check.
 /// Each input line is `{"id": …, "text": …, "language": "de", "style": "formal", "swiss": true}`; each output
@@ -9,6 +9,8 @@ import MurmeliKit
 /// and `"ms"`. `--download` fetches the model into Murmeli's folder first when it is missing.
 /// A line with `"task": "title"` (and no style) asks for a voice note's title instead (#85, D-42): the outcome is
 /// `titled` (the model's title passed the check), `timedOut` or `firstWords`, the result the title the note would get.
+/// `--style-file` (#100) reads a candidate style of the model test (`style` text and `examples` per language);
+/// lines without a `style` are rewritten in it, with the same prompt rules, limit and check. Never in Settings.
 @MainActor
 enum RewriteTool {
 
@@ -32,7 +34,7 @@ enum RewriteTool {
 
     static func run(_ arguments: [String]) async -> Int32 {
         guard let input = value(after: "--input", in: arguments) else {
-            printError("Usage: Murmeli rewrite --input <file.jsonl> [--model <file.gguf>] [--download]")
+            printError("Usage: Murmeli rewrite --input <file.jsonl> [--model <file.gguf>] [--download] [--style-file <file.json>]")
             return 2
         }
         let modelURL: URL
@@ -65,6 +67,16 @@ enum RewriteTool {
             return 1
         }
 
+        var candidate: RewritePrompt.Candidate?
+        if let path = value(after: "--style-file", in: arguments) {
+            do {
+                candidate = try JSONDecoder().decode(RewritePrompt.Candidate.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+            } catch {
+                printError("Can't read the style file \(path): \(error)")
+                return 1
+            }
+        }
+
         let rewriter = LlamaRewriter(modelURL: modelURL)
         defer { rewriter.unload(wait: true) }
         rewriter.prepare()
@@ -90,17 +102,22 @@ enum RewriteTool {
                      encoder: encoder)
                 continue
             }
-            guard let style = item.style else {
-                printError("Line \(item.id) has neither a style nor \"task\": \"title\"")
-                return 1
-            }
-            let outcome = await RewriteFlow.run(
-                item.text, language: item.language, style: style, swissSpelling: item.swiss ?? false,
-                isKnownWord: ScreenWords.knownWordCheck(spokenLanguages: item.language.map { [$0] } ?? [])
-            ) { prompt in
+            let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: item.language.map { [$0] } ?? [])
+            let modelCall = { @Sendable (prompt: String) async throws -> String in
                 let text = try await rewriter.rewrite(prompt)
                 written.text = text
                 return text
+            }
+            let outcome: RewriteFlow.Outcome
+            if let style = item.style {
+                outcome = await RewriteFlow.run(item.text, language: item.language, style: style,
+                                                swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord, model: modelCall)
+            } else if let candidate {
+                outcome = await RewriteFlow.run(item.text, language: item.language, candidate: candidate,
+                                                swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord, model: modelCall)
+            } else {
+                printError("Line \(item.id) has neither a style nor \"task\": \"title\" (or --style-file)")
+                return 1
             }
             let name: String
             var model: String?

@@ -40,9 +40,25 @@ public enum RewriteFlow {
     public static func run(_ text: String, language: String?, style: RewriteStyle, swissSpelling: Bool,
                            timeLimit: Duration? = nil, isKnownWord: (@Sendable (String) -> Bool)? = nil,
                            model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
-        guard let language, let prompt = RewritePrompt.chatML(for: text, language: language, style: style) else {
-            return .original(.unsupportedLanguage)
-        }
+        let prompt = language.flatMap { RewritePrompt.chatML(for: text, language: $0, style: style) }
+        return await run(text, language: language, prompt: prompt, style: style, swissSpelling: swissSpelling,
+                         timeLimit: timeLimit, isKnownWord: isKnownWord, model: model)
+    }
+
+    /// The same flow in a candidate style of the model test (#100): same limit, spelling and check, the check
+    /// without a style's own rules.
+    public static func run(_ text: String, language: String?, candidate: RewritePrompt.Candidate, swissSpelling: Bool,
+                           timeLimit: Duration? = nil, isKnownWord: (@Sendable (String) -> Bool)? = nil,
+                           model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
+        let prompt = language.flatMap { RewritePrompt.chatML(for: text, language: $0, candidate: candidate) }
+        return await run(text, language: language, prompt: prompt, style: nil, swissSpelling: swissSpelling,
+                         timeLimit: timeLimit, isKnownWord: isKnownWord, model: model)
+    }
+
+    static func run(_ text: String, language: String?, prompt: String?, style: RewriteStyle?, swissSpelling: Bool,
+                    timeLimit: Duration?, isKnownWord: (@Sendable (String) -> Bool)?,
+                    model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
+        guard let language, let prompt else { return .original(.unsupportedLanguage) }
         let limit = timeLimit ?? Self.timeLimit(words: DictationStats.wordCount(of: text))
         guard let reply = await firstOf(limit: limit, { try await model(prompt) }) else {
             return .original(.timedOut)

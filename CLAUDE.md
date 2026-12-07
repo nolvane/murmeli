@@ -42,6 +42,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
 - `Murmeli rewrite --input <file.jsonl>` runs rewriting with the real model (`scripts/test-rewriting.sh`).
+  `--style-file <file.json>` tries a candidate style that is not in the app (#100, D-44); report only, no baseline.
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language.
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it

@@ -41,15 +41,49 @@ public enum RewritePrompt {
         public let content: String
     }
 
+    /// A style being tried in the model test before it may reach the app (#100, D-30, D-44): its style text and worked
+    /// examples per language, read from a file by `Murmeli rewrite --style-file`. Never offered in Settings.
+    public struct Candidate: Codable, Equatable, Sendable {
+        public struct Example: Codable, Equatable, Sendable {
+            public let text: String
+            public let rewrite: String
+
+            public init(text: String, rewrite: String) {
+                self.text = text
+                self.rewrite = rewrite
+            }
+        }
+
+        public let style: String
+        public let examples: [String: [Example]]
+
+        public init(style: String, examples: [String: [Example]]) {
+            self.style = style
+            self.examples = examples
+        }
+    }
+
     /// The chat for one rewrite: the rules, the worked examples as earlier turns, then the dictation.
     public static func messages(for text: String, language: String, style: RewriteStyle) -> [Message]? {
-        guard let name = languageNames[language], let examples = examples[language] else { return nil }
+        guard let examples = examples[language] else { return nil }
+        return messages(for: text, language: language, styleText: styleText(style),
+                        examples: examples.map { Candidate.Example(text: $0.text, rewrite: $0.rewrite(style)) })
+    }
+
+    /// The same chat in a candidate style (#100), with the same rules around it.
+    public static func messages(for text: String, language: String, candidate: Candidate) -> [Message]? {
+        guard let examples = candidate.examples[language], !examples.isEmpty else { return nil }
+        return messages(for: text, language: language, styleText: candidate.style, examples: examples)
+    }
+
+    static func messages(for text: String, language: String, styleText: String, examples: [Candidate.Example]) -> [Message]? {
+        guard let name = languageNames[language] else { return nil }
         let rules = system.replacingOccurrences(of: "{language}", with: name)
-            .replacingOccurrences(of: "{style}", with: styleText(style))
+            .replacingOccurrences(of: "{style}", with: styleText)
         var chat = [Message(role: "system", content: rules)]
         for example in examples {
             chat.append(Message(role: "user", content: "<dictation>\(example.text)</dictation>"))
-            chat.append(Message(role: "assistant", content: example.rewrite(style)))
+            chat.append(Message(role: "assistant", content: example.rewrite))
         }
         chat.append(Message(role: "user", content: "<dictation>\(text)</dictation>"))
         return chat
@@ -58,9 +92,17 @@ public enum RewritePrompt {
     /// The chat in Qwen's ChatML with thinking off, exactly as llama.cpp renders the model's own template with
     /// `enable_thinking: false` (checked against `llama-server`'s `/apply-template`).
     public static func chatML(for text: String, language: String, style: RewriteStyle) -> String? {
-        guard let chat = messages(for: text, language: language, style: style) else { return nil }
-        let turns = chat.map { "<|im_start|>\($0.role)\n\($0.content)<|im_end|>\n" }.joined()
-        return turns + "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+        messages(for: text, language: language, style: style).map(render)
+    }
+
+    /// The ChatML of a candidate style (#100).
+    public static func chatML(for text: String, language: String, candidate: Candidate) -> String? {
+        messages(for: text, language: language, candidate: candidate).map(render)
+    }
+
+    static func render(_ chat: [Message]) -> String {
+        chat.map { "<|im_start|>\($0.role)\n\($0.content)<|im_end|>\n" }.joined()
+            + "<|im_start|>assistant\n<think>\n\n</think>\n\n"
     }
 
     /// A prompt split before the dictation's turn: the rules and examples stay the same between dictations of

@@ -735,3 +735,16 @@ folder"; no notification (owner's decision). "Open last note" after a restart pi
 created last. A chosen folder gets a test write right away, so macOS asks for Desktop, Downloads or a drive in
 Settings; going back to the default folder with the shortcut set creates it then. The notes folder is the second place Murmeli stores what you said
 (D-10) and the second outside its own folder (D-15, D-25); notes stay until you delete them.
+
+## D-44: Developer style measured, not built: the owner decides on the results (#100, part 1 of #80)
+A candidate style is measured with the app's own prompt, flow, time limit, saved prompt start and checks,
+never offered in Settings (D-30): `Murmeli rewrite --style-file <file.json>` takes a style text and three
+worked examples per language (`RewritePrompt.Candidate`), and `scripts/test-rewriting.sh --style-file` runs
+the candidate's own dictations and every existing one in it, reports per language and prints every result. That
+mode never reads or writes `baseline.json` (D-32) and fails only when results are missing or a restored prompt
+start differs from a fresh one. The developer candidate (`scripts/model-test/developer.json`, the owner's
+decisions on #80) on 2026-12-07: developer dictations 25 of 28 rewritten (3 sent back by the number check), the
+existing ones 27 of 28 rewritten and all unchanged (1 sent back for a lost warning), median 0.4 to 0.9 s,
+slowest 1.1 s; a fresh reader found nothing wrong pasted, and 17 of 28 expected terms right. Building the style
+first needs a number check that accepts a number spoken in words and written as digits. Report:
+`docs/model-test-2026-12-developer.md`.

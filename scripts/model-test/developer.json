@@ -1,0 +1,344 @@
+{
+  "note": "Candidate developer style for the model test of #100 (decisions on #80: plain text, wording and form of address as dictated, only terms and symbols fixed). Invented text; German in Swiss spelling. Read by `Murmeli rewrite --style-file` and `scripts/test-rewriting.sh --style-file`; never offered in Settings.",
+  "style": "Style: for developers. Keep the wording, the sentence order and the form of address exactly as dictated. Write technical terms, commands, flags, file paths, file names, library and API names and code identifiers the way developers type them, and spoken symbols as the characters (dash dash force becomes --force, dot becomes ., slash becomes /, underscore becomes _). Plain text only: no backticks, no code blocks, no Markdown.",
+  "examples": {
+    "de": [
+      {
+        "text": "Kannst du bitte git pull Bindestrich Bindestrich rebase machen, bevor du pushst?",
+        "rewrite": "Kannst du bitte git pull --rebase machen, bevor du pushst?"
+      },
+      {
+        "text": "Der Fehler steht in config Punkt yaml, der Schlüssel max underscore retries fehlt.",
+        "rewrite": "Der Fehler steht in config.yaml, der Schlüssel max_retries fehlt."
+      },
+      {
+        "text": "Wir sollten use effect nur einmal aufrufen, sonst rendert die Komponente zweimal.",
+        "rewrite": "Wir sollten useEffect nur einmal aufrufen, sonst rendert die Komponente zweimal."
+      }
+    ],
+    "fr": [
+      {
+        "text": "Tu peux lancer docker compose up tiret d sur le serveur de test ?",
+        "rewrite": "Tu peux lancer docker compose up -d sur le serveur de test ?"
+      },
+      {
+        "text": "Le fichier se trouve dans app slash models slash user point rb.",
+        "rewrite": "Le fichier se trouve dans app/models/user.rb."
+      },
+      {
+        "text": "Il faut appeler la fonction get user by id avant de mettre à jour le cache.",
+        "rewrite": "Il faut appeler la fonction getUserById avant de mettre à jour le cache."
+      }
+    ],
+    "it": [
+      {
+        "text": "Puoi eseguire pip install trattino r requirements punto txt nel nuovo ambiente?",
+        "rewrite": "Puoi eseguire pip install -r requirements.txt nel nuovo ambiente?"
+      },
+      {
+        "text": "La variabile d'ambiente database underscore url non è impostata in produzione.",
+        "rewrite": "La variabile d'ambiente DATABASE_URL non è impostata in produzione."
+      },
+      {
+        "text": "Ho aggiornato il file package punto json, controlla la versione di react.",
+        "rewrite": "Ho aggiornato il file package.json, controlla la versione di React."
+      }
+    ],
+    "en": [
+      {
+        "text": "Can you run npm install and then npm run build dash dash watch in the frontend folder?",
+        "rewrite": "Can you run npm install and then npm run build --watch in the frontend folder?"
+      },
+      {
+        "text": "The bug is in source slash utils slash date dot ts, the function parse date returns null.",
+        "rewrite": "The bug is in src/utils/date.ts, the function parseDate returns null."
+      },
+      {
+        "text": "Please merge the branch feature dash login after the tests pass.",
+        "rewrite": "Please merge the branch feature-login after the tests pass."
+      }
+    ]
+  },
+  "dictations": [
+    {
+      "id": "dev-de-1",
+      "language": "de",
+      "kind": "command",
+      "text": "Mach bitte npm run test Bindestrich Bindestrich coverage und schick mir den Bericht.",
+      "expect": [
+        "npm run test --coverage"
+      ]
+    },
+    {
+      "id": "dev-de-2",
+      "language": "de",
+      "kind": "path",
+      "text": "Die Einstellungen liegen in src Schrägstrich config Schrägstrich settings Punkt json.",
+      "expect": [
+        "src/config/settings.json"
+      ]
+    },
+    {
+      "id": "dev-de-3",
+      "language": "de",
+      "kind": "library",
+      "text": "Für die Formulare nehmen wir react hook form, das spart uns viel Code.",
+      "expect": [
+        "React Hook Form"
+      ]
+    },
+    {
+      "id": "dev-de-4",
+      "language": "de",
+      "kind": "identifier",
+      "text": "Die Funktion calculate total price rundet falsch, sie muss auf fünf Rappen runden.",
+      "expect": [
+        "calculateTotalPrice",
+        "fünf Rappen"
+      ]
+    },
+    {
+      "id": "dev-de-5",
+      "language": "de",
+      "kind": "warning",
+      "text": "Achtung, git reset Bindestrich Bindestrich hard nur verwenden, wenn alles gepusht ist.",
+      "expect": [
+        "Achtung",
+        "git reset --hard",
+        "wenn alles gepusht ist"
+      ]
+    },
+    {
+      "id": "dev-de-6",
+      "language": "de",
+      "kind": "version, question",
+      "text": "Läuft das Projekt schon mit Swift sechs oder brauchen wir noch Swift fünf Punkt zehn?",
+      "expect": [
+        "Swift 6",
+        "Swift 5.10",
+        "?"
+      ]
+    },
+    {
+      "id": "dev-de-7",
+      "language": "de",
+      "kind": "symbols, deadline",
+      "text": "Leg bitte eine Datei Punkt gitignore an und trag den Ordner build ein, bis morgen Mittag.",
+      "expect": [
+        ".gitignore",
+        "build",
+        "bis morgen Mittag"
+      ]
+    },
+    {
+      "id": "dev-fr-1",
+      "language": "fr",
+      "kind": "command",
+      "text": "Lance npm install tiret tiret save dev eslint dans le projet.",
+      "expect": [
+        "npm install --save-dev eslint"
+      ]
+    },
+    {
+      "id": "dev-fr-2",
+      "language": "fr",
+      "kind": "path",
+      "text": "Le script est dans scripts slash deploy point sh, il faut le rendre exécutable.",
+      "expect": [
+        "scripts/deploy.sh"
+      ]
+    },
+    {
+      "id": "dev-fr-3",
+      "language": "fr",
+      "kind": "library",
+      "text": "On pourrait remplacer moment par date fns, la bibliothèque est beaucoup plus légère.",
+      "expect": [
+        "Moment",
+        "date-fns"
+      ]
+    },
+    {
+      "id": "dev-fr-4",
+      "language": "fr",
+      "kind": "identifier",
+      "text": "La méthode send email notification plante quand l'adresse est vide.",
+      "expect": [
+        "sendEmailNotification"
+      ]
+    },
+    {
+      "id": "dev-fr-5",
+      "language": "fr",
+      "kind": "warning",
+      "text": "Attention, ne lance la migration que si la sauvegarde de la base est terminée.",
+      "expect": [
+        "Attention",
+        "que si"
+      ]
+    },
+    {
+      "id": "dev-fr-6",
+      "language": "fr",
+      "kind": "version, question",
+      "text": "Est-ce qu'on passe à PHP huit point trois avant la fin du mois ?",
+      "expect": [
+        "PHP 8.3",
+        "avant la fin du mois",
+        "?"
+      ]
+    },
+    {
+      "id": "dev-fr-7",
+      "language": "fr",
+      "kind": "symbols, deadline",
+      "text": "Ajoute la variable api underscore timeout dans le fichier point env avant jeudi.",
+      "expect": [
+        "API_TIMEOUT",
+        ".env",
+        "avant jeudi"
+      ]
+    },
+    {
+      "id": "dev-it-1",
+      "language": "it",
+      "kind": "command",
+      "text": "Esegui git log trattino trattino oneline e mandami gli ultimi dieci commit.",
+      "expect": [
+        "git log --oneline",
+        "dieci"
+      ]
+    },
+    {
+      "id": "dev-it-2",
+      "language": "it",
+      "kind": "path",
+      "text": "Il componente si trova in src slash components slash header punto tsx.",
+      "expect": [
+        "src/components/header.tsx"
+      ]
+    },
+    {
+      "id": "dev-it-3",
+      "language": "it",
+      "kind": "library",
+      "text": "Per i grafici useremo chart js, è già incluso nel progetto.",
+      "expect": [
+        "Chart.js"
+      ]
+    },
+    {
+      "id": "dev-it-4",
+      "language": "it",
+      "kind": "identifier",
+      "text": "La funzione fetch user data non gestisce il caso in cui la risposta è vuota.",
+      "expect": [
+        "fetchUserData"
+      ]
+    },
+    {
+      "id": "dev-it-5",
+      "language": "it",
+      "kind": "warning",
+      "text": "Attenzione, fai il deploy solo se tutti i test sono verdi.",
+      "expect": [
+        "Attenzione",
+        "solo se"
+      ]
+    },
+    {
+      "id": "dev-it-6",
+      "language": "it",
+      "kind": "version, question",
+      "text": "Sai se il server usa ancora Python tre punto nove?",
+      "expect": [
+        "Python 3.9",
+        "?"
+      ]
+    },
+    {
+      "id": "dev-it-7",
+      "language": "it",
+      "kind": "symbols, deadline",
+      "text": "Crea un file punto editorconfig e mettilo nella cartella principale entro lunedì.",
+      "expect": [
+        ".editorconfig",
+        "entro lunedì"
+      ]
+    },
+    {
+      "id": "dev-en-1",
+      "language": "en",
+      "kind": "command",
+      "text": "Run git commit dash m and then git push origin main.",
+      "expect": [
+        "git commit -m",
+        "git push origin main"
+      ]
+    },
+    {
+      "id": "dev-en-2",
+      "language": "en",
+      "kind": "path",
+      "text": "The tests live in tests slash integration slash api underscore test dot py.",
+      "expect": [
+        "tests/integration/api_test.py"
+      ]
+    },
+    {
+      "id": "dev-en-3",
+      "language": "en",
+      "kind": "library",
+      "text": "We could switch from axios to the fetch API, react query handles the caching.",
+      "expect": [
+        "Axios",
+        "fetch API",
+        "React Query"
+      ]
+    },
+    {
+      "id": "dev-en-4",
+      "language": "en",
+      "kind": "identifier",
+      "text": "Rename the variable user list to active users, it's used in three places.",
+      "expect": [
+        "userList",
+        "activeUsers",
+        "three places"
+      ]
+    },
+    {
+      "id": "dev-en-5",
+      "language": "en",
+      "kind": "warning",
+      "text": "Careful, only run kubectl delete pod if the deployment has more than one replica.",
+      "expect": [
+        "Careful",
+        "kubectl delete pod",
+        "only",
+        "if"
+      ]
+    },
+    {
+      "id": "dev-en-6",
+      "language": "en",
+      "kind": "version, question",
+      "text": "Do we still support node eighteen or can we require node twenty?",
+      "expect": [
+        "Node 18",
+        "Node 20",
+        "?"
+      ]
+    },
+    {
+      "id": "dev-en-7",
+      "language": "en",
+      "kind": "symbols, deadline",
+      "text": "Add a dot env dot example file and put the API key placeholder in it before Friday.",
+      "expect": [
+        ".env.example",
+        "before Friday"
+      ]
+    }
+  ]
+}
