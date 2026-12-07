@@ -422,10 +422,10 @@ enum DemoCheck {
         let titles = menu.items.map(\.title)
         UICheck.missingTitles([
             String(localized: "Start dictation"), String(localized: "Copy last dictation"),
-            String(localized: "History"), String(localized: "Open dictionary…"),
+            String(localized: "History"), String(localized: "Words added from your corrections: \(1)"),
+            String(localized: "Open dictionary…"),
             String(localized: "How Murmeli works"), String(localized: "Settings…"),
             String(localized: "Check for updates…"), String(localized: "Quit \(AppInfo.name)"),
-            String(localized: "Words added from your corrections: \(1)"),
         ], in: titles).forEach { fail("menu", "items", $0) }
         let entries = menu.items.first { $0.title == String(localized: "History") }?.submenu?.items
             .filter { $0.action != nil && $0.representedObject is String }.count ?? 0
