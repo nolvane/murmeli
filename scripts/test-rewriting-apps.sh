@@ -42,6 +42,15 @@ dictate_into "app rule, plain field" "$RULE_ID" "$session/rule.txt" plain
 expect_rewritten formal
 echo "ok   app rule, plain field: $(echo "$case_lines" | grep "^rewritten")"
 
+# WebKit builds its page for Accessibility on demand; ask for it before pasting into the web field.
+step="app rule, web field: page"
+rm -f "$session/rule.txt.focused"
+echo web >"$session/rule.txt.focus"
+for _ in $(seq 1 50); do [ -f "$session/rule.txt.focused" ] && break; sleep 0.1; done
+"$helper" frontmost "$RULE_ID" || fail "see above"
+hosts="$(steps "page host")"
+send_command page-host rewrite-test.example
+wait_step "page host" 8 "$hosts" || fail "no page host line within 8 s"
 dictate_into "app rule, web field" "$RULE_ID" "$session/rule.txt" web
 expect_rewritten formal
 echo "ok   app rule, web field: $(echo "$case_lines" | grep "^rewritten")"
@@ -67,7 +76,8 @@ echo "ok   website rule: $(echo "$case_lines" | grep "^rewritten")"
 notes_dir="$session/Notes"
 record_note() {
 local expected_line=$1 count
-count="$(find "$notes_dir" -name '*.md' 2>/dev/null | wc -l | tr -d ' ')"
+mkdir -p "$notes_dir"
+count="$(find "$notes_dir" -name '*.md' | wc -l | tr -d ' ')"
 before="$(wc -l <"$session/steps.log")"
 saved="$(steps "note saved")"
 rm -f "$session/none.txt"
@@ -81,7 +91,7 @@ sleep "$(echo "$clip_seconds - 0.2" | bc)"
 keys note || fail "the key helper failed"
 wait_step "note saved" 30 "$saved" || fail "no note was saved within 30 s"
 case_lines="$(tail -n +"$((before + 1))" "$session/steps.log")"
-note_line="$(echo "$case_lines" | grep "^note " | tail -1 || true)"
+note_line="$(echo "$case_lines" | grep -E "^note (as spoken|rewritten|not rewritten)" | tail -1 || true)"
 [[ "$note_line" == "$expected_line"* ]] || fail "expected \"$expected_line\", the note said: $note_line"
 [ "$(find "$notes_dir" -name '*.md' | wc -l | tr -d ' ')" = $((count + 1)) ] || fail "expected one note file more"
 note_file="$(ls -t "$notes_dir"/*.md | head -1)"

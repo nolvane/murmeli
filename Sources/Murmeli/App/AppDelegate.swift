@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var testCommands: TestCommands?
     /// The model lines already written, each once (#93).
     private var testModelLines: Set<String> = []
+    /// Keeps a test session out of App Nap while it measures the main thread (#95).
+    private var testActivity: NSObjectProtocol?
     #endif
 
     override init() {
@@ -226,7 +228,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dictation.onStep = { step in session.log(step) }
         finishLaunching(showSettings: false)
         if TestSession.rewriting {
-            // Loaded before "started", so the first dictation never waits for a cold model.
+            // Loaded right after the start ("rewriting model loaded"), so the first dictation never waits for a cold
+            // model; the check waits for that line. Held as latency-critical work, so App Nap never delays the
+            // main thread the check measures.
+            testActivity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .latencyCritical], reason: "Murmeli rewriting check")
             if rewriteModel.isReady {
                 let started = Date()
                 let rewriter = rewriter!
