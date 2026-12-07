@@ -41,7 +41,8 @@ Do not open a public issue for security problems.
   picked. The dictation itself goes to the history as always.
 - Voice notes (off until you set their shortcut): a note is saved as a plain Markdown file in
   `Documents/Murmeli Notes` or the folder you choose, holding only what you said, and stays there until
-  you delete it. In iCloud Drive it syncs like any file there. A note is never pasted, never goes to
+  you delete it. In iCloud Drive, or in Documents when iCloud's Desktop & Documents Folders is on, it
+  syncs to iCloud like any file there, and Time Machine backs it up. A note is never pasted, never goes to
   the history and leaves the clipboard alone, except when it can't be saved: then the text is put on
   the clipboard so it isn't lost. macOS asks once for access to Documents when you turn the shortcut on.
 - Words from corrections (beta, off by default): after a dictation is pasted, Murmeli reads up to

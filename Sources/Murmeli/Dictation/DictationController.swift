@@ -671,6 +671,8 @@ final class DictationController: ObservableObject {
         do {
             _ = try await notes.save(text, title: VoiceNote.fallbackTitle(from: text), date: started)
             onStep?("note saved")
+            // Locked meanwhile: the file is written, but nothing more is shown or counted.
+            guard currentSession == session else { return }
             overlay.showMessage(String(localized: "Saved to \(notes.folder.lastPathComponent)"), symbol: "note.text", duration: 2)
             stats.record(text: text, speakingSeconds: speakingSeconds)
         } catch {
@@ -783,6 +785,7 @@ final class DictationController: ObservableObject {
         stopScreenWords()
         hotkeys.setEscapeActive(false)
         phase = .idle
+        onStep?("cancelled")
         if silently {
             overlay.hide()
         } else {

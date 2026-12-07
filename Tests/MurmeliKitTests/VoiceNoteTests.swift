@@ -37,10 +37,16 @@ struct VoiceNoteTests {
         #expect(VoiceNote.fallbackTitle(from: "   ") == "")
     }
 
-    @Test func newestNoteByItsName() {
-        let names = ["2026-12-07 09.00 Old.md", "notes.txt", "2026-12-07 14.12 New.md", "2026-12-06 23.59 Before.md"]
-        #expect(VoiceNote.newest(in: names) == "2026-12-07 14.12 New.md")
-        #expect(VoiceNote.newest(in: ["readme.md", "x.txt"]) == nil)
+    @Test func newestNoteIsTheOneCreatedLast() {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let files: [(name: String, created: Date)] = [
+            ("2026-12-07 14.12 Call.md", t), ("2026-12-07 14.12 Call 2.md", t.addingTimeInterval(20)),
+            ("notes.txt", t.addingTimeInterval(99)), ("2026-12-07 readme.md", t.addingTimeInterval(99)),
+        ]
+        #expect(VoiceNote.newest(files) == "2026-12-07 14.12 Call 2.md")
+        #expect(VoiceNote.newest([("readme.md", t)]) == nil)
+        #expect(VoiceNote.isNoteName("2026-12-07 14.12 Note.md"))
+        #expect(!VoiceNote.isNoteName("2026-12-07 Note.md"))
     }
 
     @Test func contentIsTheTextWithAFinalLineBreak() {

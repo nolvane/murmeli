@@ -121,10 +121,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
 
         // Turning the note shortcut on makes the default folder, so macOS asks for Documents then (D-42).
-        settings.$note
-            .removeDuplicates()
+        settings.$note.combineLatest(settings.$notesFolder)
             .dropFirst()
-            .filter { $0 != nil }
+            .filter { note, folder in note != nil && folder == nil }
             .sink { [unowned self] _ in notes.prepareFolder() }
             .store(in: &cancellables)
 

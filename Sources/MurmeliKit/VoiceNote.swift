@@ -27,9 +27,14 @@ public enum VoiceNote {
         return cut(part.trimmingCharacters(in: .whitespaces), to: fallbackLength)
     }
 
-    /// The newest note among the names in a folder, by its date-first name.
-    public static func newest(in names: [String]) -> String? {
-        names.filter { $0.hasSuffix(".md") && $0.first?.isNumber == true && $0.count > 17 }.max()
+    /// Whether a file name looks like a note's: `YYYY-MM-DD HH.MM <title>.md`.
+    public static func isNoteName(_ name: String) -> Bool {
+        name.range(of: #"^\d{4}-\d{2}-\d{2} \d{2}\.\d{2} .+\.md$"#, options: .regularExpression) != nil
+    }
+
+    /// The newest note: among the note names, the one created last (names of one minute sort by title).
+    public static func newest(_ files: [(name: String, created: Date)]) -> String? {
+        files.filter { isNoteName($0.name) }.max { $0.created < $1.created }?.name
     }
 
     /// What the file holds: the text, ending with one line break.

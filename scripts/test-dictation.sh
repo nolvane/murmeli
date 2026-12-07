@@ -48,6 +48,8 @@ cleanup() {
   [ -n "$app_pid" ] && kill "$app_pid" 2>/dev/null || true
   pkill -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" 2>/dev/null || true
   [ "$saved_clipboard" = 1 ] && "$helper" clipboard-restore "$session/clipboard" 2>/dev/null || true
+  # A folder left read-only by the notes check must not keep dictated text behind.
+  chmod -R u+w "$session" 2>/dev/null || true
   rm -rf "$session"
 }
 trap cleanup EXIT
@@ -274,9 +276,11 @@ done
 echo "ok   note: $(basename "$note_file")"
 
 step="note: Esc"
+cancelled="$(steps "cancelled")"
 record_note
 "$helper" escape
-sleep 2
+wait_step "cancelled" 3 "$cancelled" || fail "Esc did not cancel the note within 3 s"
+sleep 1
 [ "$(note_files)" = 1 ] || fail "Esc during a note still saved a file"
 echo "ok   note: Esc saves nothing"
 
@@ -288,7 +292,13 @@ keys note || fail "the key helper failed"
 wait_step "note not saved" 20 "$failed" || { chmod u+w "$notes_dir"; fail "a note into a read-only folder did not say it was not saved"; }
 chmod u+w "$notes_dir"
 [ "$(note_files)" = 1 ] || fail "a file appeared in the read-only folder"
+"$helper" clipboard-has quarterly || fail "the note that could not be saved is not on the clipboard"
 echo "ok   note: read-only folder, text kept on the clipboard"
+
+# Every main-thread step of the run, notes included, stays within the limit (D-31).
+step="main thread"
+grep "^main thread" "$session/steps.log" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
+  && fail "the main thread was busy for longer than $main_thread_limit_ms ms: $(grep "^main thread" "$session/steps.log" | sort -k4 -n | tail -1)"
 
 step="owner's data"
 [ "$(owner_state)" = "$before" ] || fail "the owner's settings or history changed during the test"

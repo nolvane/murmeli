@@ -236,7 +236,9 @@ self-corrections, Swiss spelling, "new line") and is saved as a Markdown file ho
 with the date, the time and its first words, for example `2026-12-07 14.32 Call the garage.md`. Nothing is
 pasted, the clipboard stays as it is, and notes don't go to the history (the statistics count them). Esc
 drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents when you turn the
-shortcut on), or a folder you choose, for example in iCloud Drive to read them on your iPhone. A file is never
+shortcut on), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
+ordinary files: they sync to iCloud when their folder does (also Documents with iCloud's Desktop & Documents
+Folders on), Time Machine backs them up, and they stay until you delete them. A file is never
 overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and
 the text is on the clipboard. The menu bar menu has Open last note and Show notes folder.
 
@@ -382,7 +384,8 @@ also removes the speech and rewriting models, your dictionary, the history and t
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
 2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, your dictionary and the history are all
-   in there. A dictionary in a folder you chose stays where it is; delete it there if you want.
+   in there. A dictionary in a folder you chose stays where it is; delete it there if you want. Voice notes stay
+   in `Documents/Murmeli Notes` or the folder you chose.
 3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 

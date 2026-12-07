@@ -6,10 +6,12 @@ import SwiftUI
 struct DictationPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var hotkeys: HotkeyManager
-    /// Where voice notes go when no folder is chosen (#85, D-42); previews and checks pass a throwaway one.
+    /// Where voice notes go when no folder is chosen (#85, D-42). The pane only shows the path; it touches the
+    /// folder only through "Show in Finder" and choosing a folder.
     var notesDefaultFolder: URL = NoteStore.documentsFolder
 
     @State private var microphones: [AudioInputDevice] = []
+    @State private var notesFailure: String?
 
     var body: some View {
         SettingsPane {
@@ -94,6 +96,13 @@ struct DictationPane: View {
 
         }
         .onAppear { microphones = AudioDevices.inputDevices() }
+        .alert(String(localized: "Could not use this folder"), isPresented: Binding(
+            get: { notesFailure != nil }, set: { if !$0 { notesFailure = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(notesFailure ?? "")
+        }
     }
 
     private var notesFolder: URL {
@@ -112,7 +121,17 @@ struct DictationPane: View {
         panel.directoryURL = FileManager.default.fileExists(atPath: notesFolder.path) ? notesFolder
             : notesFolder.deletingLastPathComponent()
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        settings.notesFolder = url.path
+        // A test write now, so macOS asks for access here and not during a note.
+        Task.detached {
+            let writable = NoteStore.tryWriting(in: url)
+            await MainActor.run {
+                if writable {
+                    settings.notesFolder = url.path
+                } else {
+                    notesFailure = String(localized: "Murmeli can't write to this folder. Choose another one.")
+                }
+            }
+        }
     }
 
     private func showNotesFolder() {

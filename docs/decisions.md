@@ -704,7 +704,8 @@ field; pressing it again, or hands-free's shortcut, saves it; Esc or a screen lo
 dictation's recording and clean-up (dictionary, fillers and self-corrections, Swiss spelling, line-break
 commands, words on screen) but is never pasted: no clipboard, no history, never "Paste last dictation"; the
 statistics count it (owner's decision 2026-12-06). No app or website rule applies to a note. The file goes to
-`Documents/Murmeli Notes` (owner's decision: notes work from the first press and stay on the Mac), or a folder you
+`Documents/Murmeli Notes` (owner's decision: notes work from the first press; with iCloud's Desktop & Documents
+Folders on they sync like everything in Documents, and Time Machine backs them up), or a folder you
 choose (`notesFolder`), for example in iCloud Drive; a chosen folder that is gone is an error, never a silent
 fallback. The default folder is created when the note shortcut is turned on, so macOS asks for Documents in
 Settings and not during a note (`NSDocumentsFolderUsageDescription`). The file holds only the text with a final
@@ -717,5 +718,7 @@ the local model and a rewriting style for notes (owner's decisions) follow in a 
 note can't be saved, the pill says so and the text goes to the clipboard, so it isn't lost. The pill shows a
 note symbol and "Note" while recording and "Saved to <folder>" after. The menu offers "Open last note" (the
 note saved in this run, else the newest by name in the folder, listed off the main thread) and "Show notes
-folder"; no notification (owner's decision). The notes folder is the second place Murmeli stores what you said
+folder"; no notification (owner's decision). "Open last note" after a restart picks the note-named file
+created last. A chosen folder gets a test write right away, so macOS asks for Desktop, Downloads or a drive in
+Settings; going back to the default folder with the shortcut set creates it then. The notes folder is the second place Murmeli stores what you said
 (D-10) and the second outside its own folder (D-15, D-25); notes stay until you delete them.

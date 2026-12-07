@@ -15,6 +15,7 @@
 //   clipboard-restore <folder> puts the saved items back
 //   clipboard-mark <text>      puts a marker text on the clipboard
 //   clipboard-wait <text> <s>  waits until the clipboard holds that text again (the restore after a paste)
+//   clipboard-has <word>       fails unless the clipboard's text contains that word (ignoring case)
 import AppKit
 import CoreGraphics
 
@@ -172,6 +173,11 @@ case "clipboard-wait":
         Thread.sleep(forTimeInterval: 0.1)
     }
     fail("The clipboard was not put back after the paste within \(Int(seconds)) s.")
+
+case "clipboard-has":
+    guard arguments.count > 1 else { fail("usage: clipboard-has <word>") }
+    let text = NSPasteboard.general.string(forType: .string)?.lowercased() ?? ""
+    if !text.contains(arguments[1].lowercased()) { fail("The clipboard does not hold \"\(arguments[1])\".") }
 
 default:
     fail("usage: test-dictation-helper preflight|shortcuts|hold|toggle|clipboard-save|clipboard-restore|clipboard-mark|clipboard-wait")

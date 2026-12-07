@@ -53,6 +53,15 @@ final class NoteStore: ObservableObject {
         Task.detached { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
     }
 
+    /// Writes and removes a small file in a folder you just chose, so macOS asks for access now (Desktop,
+    /// Downloads, a drive) and not during a note. False when it can't be written.
+    nonisolated static func tryWriting(in folder: URL) -> Bool {
+        let probe = folder.appendingPathComponent(".murmeli-\(UUID().uuidString)")
+        guard (try? Data().write(to: probe, options: [.withoutOverwriting])) != nil else { return false }
+        try? FileManager.default.removeItem(at: probe)
+        return true
+    }
+
     func showFolder() {
         let folder = folder
         Task.detached {
@@ -69,8 +78,13 @@ final class NoteStore: ObservableObject {
         }
         let folder = folder
         Task.detached {
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-            let url = VoiceNote.newest(in: names).map { folder.appendingPathComponent($0) }
+            let urls = (try? FileManager.default.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
+            let files = urls.map { url in
+                (name: url.lastPathComponent,
+                 created: (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast)
+            }
+            let url = VoiceNote.newest(files).map { folder.appendingPathComponent($0) }
             await MainActor.run { _ = NSWorkspace.shared.open(url ?? folder) }
         }
     }
