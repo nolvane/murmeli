@@ -216,12 +216,29 @@ dictate() {
   echo "$busy" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
     && fail "the main thread was busy for longer than $main_thread_limit_ms ms, the overlay would stop"
   echo "ok   $how: $(cat "$session/field.txt")"
+  # Words from corrections (#77, D-41): "quarterly" corrected by hand to "Kwarterly", then the field is left;
+  # the watch reads the field once more and counts the correction.
+  step="$how: correction"
+  local corrections
+  corrections="$(steps "correction counted")"
+  echo "quarterly Kwarterly" >"$session/field.txt.correct"
+  wait_step "correction counted" 5 "$corrections" || fail "the hand correction was not counted within 5 s: $(cat "$session/field.txt" 2>/dev/null)"
   rm -f "$session/field.txt"
   sleep 0.6
 }
 
 dictate hold
 dictate toggle
+
+# The same correction twice: the word is in the session's dictionary now.
+step="word from corrections"
+grep -qx "Kwarterly" "$session/Dictionary.txt" || fail "\"Kwarterly\" is not in the dictionary after two corrections"
+echo "ok   word from corrections: Kwarterly added"
+# Writing the word (main thread "corrections") stays within the limit too (D-31).
+grep "^main thread corrections" "$session/steps.log" | sed "s/^/     /" \
+  || fail "no main thread timing for writing the word from corrections"
+grep "^main thread" "$session/steps.log" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
+  && fail "the main thread was busy for longer than $main_thread_limit_ms ms: $(grep "^main thread" "$session/steps.log" | sort -k4 -n | tail -1)"
 
 step="owner's data"
 [ "$(owner_state)" = "$before" ] || fail "the owner's settings or history changed during the test"

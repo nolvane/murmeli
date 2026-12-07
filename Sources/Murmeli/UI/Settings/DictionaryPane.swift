@@ -7,6 +7,8 @@ struct DictionaryPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var engine: TranscriptionEngine
     @ObservedObject var dictionaryStore: DictionaryStore
+    /// Words from corrections (#77, D-41): which entries Murmeli added, for their AI mark.
+    @ObservedObject var corrections: CorrectionStore
 
     @State private var selectedTerm: Int?
     @State private var selectedRule: Int?
@@ -25,7 +27,14 @@ struct DictionaryPane: View {
                     ScrollViewReader { proxy in
                         List(selection: $selectedTerm) {
                             ForEach(Array(terms.enumerated()), id: \.offset) { index, term in
-                                Text(term).tag(index).background(PersistentScrollBar())
+                                HStack {
+                                    Text(term)
+                                    if corrections.isAdded(.term(term)) {
+                                        Spacer()
+                                        AddedMark { removeAdded(.term(term)) }
+                                    }
+                                }
+                                .tag(index).background(PersistentScrollBar())
                             }
                         }
                         .dictionaryList(isEmpty: terms.isEmpty, emptyText: "No words yet")
@@ -59,7 +68,14 @@ struct DictionaryPane: View {
                     ScrollViewReader { proxy in
                         List(selection: $selectedRule) {
                             ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
-                                ReplacementRow(rule: rule).tag(index).background(PersistentScrollBar())
+                                HStack {
+                                    ReplacementRow(rule: rule)
+                                    if corrections.isAdded(.replacement(rule)) {
+                                        Spacer()
+                                        AddedMark { removeAdded(.replacement(rule)) }
+                                    }
+                                }
+                                .tag(index).background(PersistentScrollBar())
                             }
                         }
                         .dictionaryList(isEmpty: rules.isEmpty, emptyText: "No replacements yet")
@@ -95,6 +111,12 @@ struct DictionaryPane: View {
                                 detail: "Names in the window you dictate into. Never passwords, nothing saved.",
                                 beta: true, help: .wordsOnScreen)
                 }
+                Toggle(isOn: $settings.learnFromCorrections) {
+                    DetailLabel(title: "Add words from my corrections",
+                                detail: "Words you correct twice right after dictating. Only the word pair is kept, for 30 days.",
+                                beta: true, help: .corrections)
+                }
+                .uiProbe("dictionary.corrections")
                 LabeledContent("Folder") {
                     Text(verbatim: Self.displayPath(of: dictionaryStore.fileURL.deletingLastPathComponent()))
                         .foregroundStyle(.secondary)
@@ -130,7 +152,11 @@ struct DictionaryPane: View {
             }
         }
         // The folder watcher misses editors that save in place: look again when coming back.
-        .onAppear { dictionaryStore.reload() }
+        .onAppear {
+            dictionaryStore.reload()
+            // The menu's line about added words has been answered.
+            corrections.markSeen()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             dictionaryStore.reload()
         }
@@ -227,6 +253,15 @@ struct DictionaryPane: View {
         remove(.replacement(rules[index]))
     }
 
+    /// One click on an added entry's mark: removed, and not added again for 30 days (D-41).
+    private func removeAdded(_ entry: DictionaryEntry) {
+        do {
+            try corrections.remove(entry)
+        } catch {
+            failure = Self.message(for: error)
+        }
+    }
+
     private func remove(_ entry: DictionaryEntry) {
         do {
             try dictionaryStore.remove(entry)
@@ -281,6 +316,27 @@ struct SectionHeader: View {
             if let help { HelpButton(topic: help) }
             Spacer()
             Text(count, format: .number).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Marks an entry Murmeli added from your corrections, with a button that removes it (D-41).
+private struct AddedMark: View {
+    let remove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "sparkles")
+                .foregroundStyle(.secondary)
+                .help(Text("Added from your corrections"))
+                .accessibilityLabel(Text("Added from your corrections"))
+            Button(action: remove) {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .help(Text("Remove"))
+            .accessibilityLabel(Text("Remove"))
+            .uiProbe("dictionary.removeAdded")
         }
     }
 }

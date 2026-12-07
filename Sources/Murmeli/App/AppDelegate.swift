@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let muter: OutputMuter
     private var rewriter: LlamaRewriter!
     private var dictionaryStore: DictionaryStore!
+    private var corrections: CorrectionStore!
     private var dictation: DictationController!
     private var statusItem: StatusItemController!
     private var history: HistoryStore!
@@ -55,12 +56,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // An output left muted by a quit or crash during a dictation is unmuted first (#74).
         muter.restore()
         dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
+        corrections = CorrectionStore(dictionaryStore: dictionaryStore)
         history = HistoryStore(retention: settings.historyRetention)
         rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
-            languageUsage: languageUsage, rewriting: .init(model: rewriteModel, rewriter: rewriter), muter: muter)
+            languageUsage: languageUsage, rewriting: .init(model: rewriteModel, rewriter: rewriter), muter: muter,
+            corrections: corrections)
         finishLaunching()
     }
 
@@ -77,7 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .languages:
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
             case .dictionary:
-                AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore))
+                AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
+                                       corrections: corrections))
             case .rewriting:
                 AnyView(RewritingPane(settings: settings, model: rewriteModel,
                                       unloadModel: { [unowned self] in rewriter.unload() }))
@@ -100,7 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
             stats: stats, history: history, updater: updater,
             openSettings: { [unowned self] in settingsWindow.show() },
-            openHistory: { [unowned self] in historyWindow.show() })
+            openHistory: { [unowned self] in historyWindow.show() },
+            corrections: corrections, openDictionarySettings: { [unowned self] in settingsWindow.show(.dictionary) })
 
         settings.$historyRetention
             .sink { [unowned self] retention in history.retention = retention }
@@ -113,7 +118,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
 
         dictionaryStore.$dictionary
-            .sink { [unowned self] dictionary in engine.updateVocabulary(dictionary) }
+            .sink { [unowned self] dictionary in
+                engine.updateVocabulary(dictionary)
+                corrections.dictionaryChanged(dictionary)
+            }
+            .store(in: &cancellables)
+
+        settings.$learnFromCorrections
+            .dropFirst()
+            .filter { !$0 }
+            .sink { [unowned self] _ in dictation.stopLearningFromCorrections() }
             .store(in: &cancellables)
 
         settings.$useScreenWords
@@ -146,14 +160,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.spokenLanguages = ["en"]
         settings.playSounds = false
         settings.historyRetention = .week
+        // Words from corrections on, so the harness checks a hand correction and the main thread with it (#77).
+        settings.learnFromCorrections = true
         settings.pushToTalk = TestSession.pushToTalk
         settings.toggle = TestSession.toggle
         dictionaryStore = DictionaryStore(fileURL: session.dictionaryURL)
+        corrections = CorrectionStore(dictionaryStore: dictionaryStore,
+                                      fileURL: session.dictionaryURL.deletingLastPathComponent()
+                                          .appendingPathComponent("Corrections.json"))
         history = HistoryStore(retention: .week, directory: nil)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
-            languageUsage: languageUsage, recorder: FileAudioSource(clipURL: session.clipURL), checksMicrophone: false)
+            languageUsage: languageUsage, corrections: corrections, recorder: FileAudioSource(clipURL: session.clipURL),
+            checksMicrophone: false)
         dictation.onStep = { step in session.log(step) }
         finishLaunching(showSettings: false)
         session.log(hotkeys.unavailable.isEmpty ? "shortcuts registered" : "shortcut unavailable")

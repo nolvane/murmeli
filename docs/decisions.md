@@ -329,6 +329,8 @@ from the key press on, on a background queue, and boosts its special words for t
   German, French, Italian and Spanish (new voice Mónica); `demo check` walks a test window with a password
   field when the build has Accessibility (the end-to-end setup of #45), else it says it skipped.
 
+Words from corrections (D-41) read the field you dictate into under the same exclusions.
+
 ## D-28: The end-to-end dictation test drives a test build from outside
 `scripts/test-dictation.sh` (Local CI's release stage, owner's decision on #39) starts the real app as a
 user would and checks the whole flow: shortcut, recording, transcription, paste into another app (#45).
@@ -564,7 +566,8 @@ speed stays.
 ## D-35: Info buttons explain the settings with the most behind them (#66)
 Five settings get an info button (ⓘ) whose popover says in a few sentences what happens, with "Learn
 more" opening their section of the README on GitHub: Words and names, Use words on screen, Rewrite by app,
-Languages you speak and Remove filler words and self-corrections. The owner asked for an explanation on
+Languages you speak and Remove filler words and self-corrections (a sixth, Add words from my corrections,
+came with D-41). The owner asked for an explanation on
 every setting with a lot of function; these five do work you can't see (extra models, reading the screen,
 a language model, rules that delete words). Keep dictations and the update check already say everything
 in the footnote under them, so a button there would repeat it. The texts are written from the README,
@@ -655,3 +658,37 @@ skip reason. Where a browser doesn't tell the address (focus in the address bar)
 a page that can't be read after the key press doesn't count as another website. The page walk stops after
 0.5 s. Known limits: an app that registers for web links but is no browser counts as one, which matters only
 if it also shows a web page with an http address; the list of browsers is read once per launch.
+
+## D-41: Words from corrections: a word corrected twice goes into the dictionary (#77)
+With "Add words from my corrections" on (Settings → Dictionary, beta, off by default), a word or short
+name you correct by hand right after a dictation is added to the dictionary the second time the same
+correction is seen, marked with ✨ and removable with one click (owner's decisions 2026-12-06: automatic
+instead of a suggestion to accept, a file for the pairs because corrections come on different days and
+a restart would clear memory, a line in the menu, watched until you leave the field or the app, at most
+60 s, beta). What is read: when a dictation is pasted into a field that takes text, not a secure field,
+not in Murmeli or the password apps of D-27, up to 1,500 characters on each side of the cursor
+(`kAXStringForRangeParameterizedAttribute`, never the whole document), in the same detached read as the
+paste's target (D-31). After the paste arrived (D-38), a detached watch checks once a second whether the
+field still has the focus and its app is in front, and ends when not, after 60 s, or when the next
+recording starts; then it reads the same stretch once more. A field that lost most of the dictation (a
+chat app sent and emptied it) ends the watch without a result. How a pair is chosen
+(`CorrectionDetector`, MurmeliKit): the words of the two stretches are compared (longest common
+subsequence); exactly one changed stretch may touch the dictation, lie inside it and replace one to three
+words by one to three; changes outside the dictation (typing on, an edit elsewhere) are ignored, an
+insertion or deletion inside it means no correction; the dictation must have at least two words (a single
+word has no context); the spellings must be at least 50 % alike (Murmeli's own edit distance over the
+longer length, folded case and accents, spaces removed; not FluidAudio's measure of D-3), not differ only
+by case, accents, punctuation or an added ending, and the wrong words must be in the transcript before
+rewriting (so a word only rewriting changed doesn't count); key-shaped strings never count. What is kept
+(`CorrectionLearning`, `Corrections.json` in Murmeli's folder): pairs seen once with their count and date,
+right spellings you removed with the date, both deleted after 30 days, and the added entries as their AI
+mark (the entry itself, no wrong side, no date); never any other text. A right spelling whose words are
+all known to the spell checker in a spoken language is never added; neither is one already in the
+dictionary, or one removed in the last 30 days. The entry is a word when the spellings are at least 70 %
+alike or the wrong side is an ordinary word (so an ordinary word is never replaced everywhere), else a
+replacement; it is written through `DictionaryStore.add` (D-18), after the dictation in progress ends, and a
+failed write keeps the pair counted to try again. Spell checks run on `ScreenWords.queue`. Logs say only
+counts and "Word added from corrections". Turning it off forgets the pairs seen once and keeps the added
+words. Known limits: apps that don't report their field's text through Accessibility (some Electron apps)
+learn nothing; a correction combined with another change inside the same dictation is missed; an edit
+before the read stretch that shifts it hides a correction.

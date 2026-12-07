@@ -1,6 +1,7 @@
 // The text field the end-to-end dictation test pastes into (#45, D-28): a window with one text field that
 // writes its text to a file on every change, clears itself when that file is emptied by the harness, and
-// quits after a time limit. Usage: dictation-target <text file> <seconds>
+// quits after a time limit. For words from corrections (#77, D-41) it corrects a word by hand when the harness
+// writes "<old> <new>" to "<text file>.correct", then hides itself, as leaving the app does. Usage: dictation-target <text file> <seconds>
 import AppKit
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -42,6 +43,7 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
         window.makeFirstResponder(field)
         Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
             self?.clearIfAsked()
+            self?.correctIfAsked()
             self?.writeIfChanged()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + limit) { NSApp.terminate(nil) }
@@ -59,6 +61,22 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
         guard text != written, FileManager.default.fileExists(atPath: output.path) else { return }
         written = text
         try? Data(text.utf8).write(to: output)
+    }
+
+    /// Replaces the first `<old>` in the field by `<new>`, as typing over it would, then leaves the app; clearing
+    /// the field brings it back.
+    private func correctIfAsked() {
+        let request = output.appendingPathExtension("correct")
+        guard let text = try? String(contentsOf: request, encoding: .utf8) else { return }
+        try? FileManager.default.removeItem(at: request)
+        let parts = text.split(separator: " ").map(String.init)
+        guard parts.count == 2, let editor = field.currentEditor() else { return }
+        let range = (editor.string as NSString).range(of: parts[0])
+        guard range.location != NSNotFound else { return }
+        editor.replaceCharacters(in: range, with: parts[1])
+        field.stringValue = editor.string
+        writeIfChanged()
+        NSApp.hide(nil)
     }
 
     /// The harness removes the file to clear the field between two cases.

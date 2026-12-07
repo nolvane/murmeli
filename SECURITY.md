@@ -39,6 +39,15 @@ Do not open a public issue for security problems.
   focus, or in Murmeli, Passwords, Keychain Access, 1Password, Bitwarden or KeePassXC. A password
   another app shows as plain text could be read, but strings shaped like keys or tokens are never
   picked. The dictation itself goes to the history as always.
+- Words from corrections (beta, off by default): after a dictation is pasted, Murmeli reads up to
+  1,500 characters on each side of the cursor of that field through Accessibility, before the paste
+  and once more when you leave the field, the app or start the next dictation (at most a minute
+  later), to find one word or short name you corrected by hand. That text stays in memory for the
+  watch and is never stored, logged or sent. Kept in `Corrections.json` in Murmeli's folder: word
+  pairs seen once (wrong and right spelling) and the words you removed, each deleted after 30 days,
+  and which dictionary entries Murmeli added. The second time a pair is seen, the right spelling is
+  written to your dictionary file. Password fields, Murmeli, Passwords, Keychain Access, 1Password,
+  Bitwarden and KeePassXC are never read, and strings shaped like keys or tokens never count.
 - Rewriting by app (beta, off by default): the dictation is rewritten on your Mac by a language model
   run with llama.cpp; nothing is sent anywhere. It never runs in password fields, in Murmeli or in
   password apps. With a rule for a website, Murmeli reads the address of the page you dictate into, in a
