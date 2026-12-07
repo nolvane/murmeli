@@ -108,9 +108,15 @@ if at_least release; then
     echo "build/Murmeli.app contains the test hooks" >&2
     exit 1
   fi
-  # Nor the test session's options of D-43 (#93); the test build has them, so the search can see them.
+  # Nor the test session's options of D-43 (#93, #95) or the stand-in browser; the test build has them, so the
+  # search can see them.
   for build in build/test/Murmeli.app build/Murmeli.app; do
-    found=$(strings "$build/Contents/MacOS/Murmeli" | grep -E -c -- '--test-model-(folder|mirror)' || true)
+    found=$(strings "$build/Contents/MacOS/Murmeli" \
+      | grep -E -c -- '--test-(model-folder|model-mirror|rewriting-by-app)|io\.github\.nolvane\.murmeli\.test\.web' || true)
+    if [ "$build" = build/test/Murmeli.app ] && [ "$found" -lt 4 ]; then
+      echo "the test build shows $found of the 4 test session strings, so the check below would prove nothing" >&2
+      exit 1
+    fi
     if [ "$build" = build/test/Murmeli.app ] && [ "$found" = 0 ]; then
       echo "the test build shows no test session option, so the check below would prove nothing" >&2
       exit 1
@@ -124,6 +130,9 @@ if at_least release; then
 
   step "End-to-end first start from a local model mirror"
   ./scripts/test-first-start.sh
+
+  step "End-to-end rewriting by app (app and website rules, voice note)"
+  ./scripts/test-rewriting-apps.sh
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"

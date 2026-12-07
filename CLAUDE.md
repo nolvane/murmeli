@@ -82,7 +82,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     in `docs/releasing.md`; without them it fails saying what to fix, before any key is sent. Then
     `scripts/test-first-start.sh` (#93, D-43): the test build starts with an empty model folder and downloads
     the models from a local mirror of the owner's models (`scripts/model-mirror.py`, 127.0.0.1 only), then
-    dictates once; with the mirror stopped it must fail. The checks share `scripts/test-session.sh`.
+    dictates once; with the mirror stopped it must fail. Then `scripts/test-rewriting-apps.sh` (#95, D-43):
+    rewriting by app in stand-in apps with an app rule, a website rule and none, and voice notes, with the
+    rewriting model from Murmeli's Models folder. The checks share `scripts/test-session.sh`.
 - Runs on the Mac only: it builds and runs a macOS app and needs the speech model on disk.
 
 ## Releasing

@@ -2,6 +2,7 @@
 # Shared harness of the end-to-end checks of the release stage (#45, #93, D-28, D-43). Sourced by a check
 # script after it sets CHECK (its name, for the failure line). Provides:
 #   fail, steps, wait_step, keys, owner_state, start_test_build, start_target, send_command, model_clone,
+#   extra_pids (stand-ins a check starts itself, quit by the cleanup),
 #   a cleanup trap that quits the test processes and the mirror, puts the clipboard back, compares the owner's
 #   data also when a check fails midway or is interrupted, removes the session folder and prints the duration.
 # One-time setup (docs/releasing.md): Accessibility for "Murmeli Test" (build/test/Murmeli.app) and for
@@ -56,6 +57,8 @@ app_pid=""
 target_pid=""
 hold_pid=""
 mirror_pid=""
+# More stand-in apps a check starts (#95); quit with the others.
+extra_pids=""
 owner_before=""
 cleanup() {
   local status=$?
@@ -66,10 +69,11 @@ cleanup() {
   [ -n "$target_pid" ] && kill "$target_pid" 2>/dev/null || true
   [ -n "$app_pid" ] && kill "$app_pid" 2>/dev/null || true
   [ -n "$mirror_pid" ] && kill "$mirror_pid" 2>/dev/null || true
+  for pid in $extra_pids; do kill "$pid" 2>/dev/null || true; done
   [ -n "$session" ] && pkill -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" 2>/dev/null
   # Until they are gone, so nothing still writes into the folder removed below.
   local pid
-  for pid in $app_pid $mirror_pid $target_pid; do
+  for pid in $app_pid $mirror_pid $target_pid $extra_pids; do
     for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
   done
   [ "$saved_clipboard" = 1 ] && "$helper" clipboard-restore "$session/clipboard" 2>/dev/null || true

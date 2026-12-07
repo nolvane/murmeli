@@ -64,7 +64,9 @@ nothing; publishing is done by hand, as below.
    which sends the test's keystrokes. Both grants stay across rebuilds as long as the signing identity
    stays, whether Terminal or an agent runs the checks. The test uses right Control and Control-Option-Shift-F19, so your
    installed Murmeli must not use those; it takes the keyboard for about a minute. The first-start check
-   (#93) adds about a minute and a few seconds of keys; it downloads nothing from the internet.
+   (#93) adds about a minute and a few seconds of keys; it downloads nothing from the internet. The rewriting
+   check (#95) needs the rewriting model in Murmeli's Models folder (`scripts/test-rewriting.sh` downloads it on its
+   first run) and takes the keyboard for about two more minutes.
 
 ## Each release
 

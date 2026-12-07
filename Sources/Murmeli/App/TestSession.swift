@@ -19,6 +19,28 @@ struct TestSession {
     /// ⌃⌥⇧F18, the voice note (#85).
     static let note = Shortcut.combo(keyCode: 79, modifiers: [.control, .option, .shift])
 
+    /// The stand-ins of the rewriting check (#95, D-43): no rule, an app rule, and a "browser" with a website rule.
+    static let ruleAppBundleID = "io.github.nolvane.murmeli.test.rule"
+    static let browserBundleID = "io.github.nolvane.murmeli.test.web"
+    static let websiteHost = "rewrite-test.example"
+    /// `--test-rewriting-by-app`: rewriting by app on, with the rules above and the notes style formal (#95).
+    static let rewriting = CommandLine.arguments.contains("--test-rewriting-by-app")
+
+    /// Whether the front app's focused web page is `expected`, read the way a website rule reads it (D-40), up to
+    /// 5 s while WebKit builds its page for Accessibility (#95). Yes/no only, never the host.
+    static func pageHostLine(expected: String) async -> String {
+        await Task.detached { () -> String in
+            var host: String?
+            for _ in 0..<10 where host != expected {
+                let front = NSWorkspace.shared.frontmostApplication
+                if let processID = front?.processIdentifier { _ = AccessibilityReader.requestAccessibilityOnce(of: processID) }
+                host = AccessibilityReader.focusedPageHost()
+                if host != expected { try? await Task.sleep(for: .milliseconds(500)) }
+            }
+            return "page host read \(host != nil ? "yes" : "no"), matches \(host == expected ? "yes" : "no")"
+        }.value
+    }
+
     let folder: URL
 
     var clipURL: URL { folder.appendingPathComponent("clip.aiff") }
@@ -207,6 +229,39 @@ final class FileAudioSource: AudioCapturing, @unchecked Sendable {
         }
         lock.unlock()
         onLevel?(from < clip.count ? 0.4 : 0)
+    }
+}
+/// How long the main thread was busy at most, while something works in the background (#95, D-31): a timer off
+/// the main thread asks the main queue to answer every 16 ms and keeps the longest wait for the answer.
+final class MainThreadWatch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var longest: Double = 0
+    private var stopped = false
+    private let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "murmeli.test.main-thread-watch"))
+
+    init() {
+        timer.schedule(deadline: .now(), repeating: .milliseconds(16))
+        timer.setEventHandler { [weak self] in
+            let asked = CACurrentMediaTime()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let waited = (CACurrentMediaTime() - asked) * 1000
+                self.lock.lock()
+                if !self.stopped { self.longest = max(self.longest, waited) }
+                self.lock.unlock()
+            }
+        }
+        timer.resume()
+    }
+
+    /// Ends the watch: the longest wait in whole milliseconds.
+    func stop() -> Int {
+        timer.cancel()
+        lock.lock()
+        stopped = true
+        let result = Int(longest.rounded())
+        lock.unlock()
+        return result
     }
 }
 #endif

@@ -762,3 +762,14 @@ duration line per check.
   order, every file from the mirror, the keyword model too through one dictionary word), then a dictation
   lands in the text field; a second start with the mirror stopped must fail within its limit, naming the missing model folders (about a second
   measured) and never get ready. The real download from Hugging Face stays untested by Local CI.
+- **Rewriting by app** (`scripts/test-rewriting-apps.sh`, #95): `--test-rewriting-by-app` turns rewriting on in the
+  throwaway settings with an app rule (formal), a website rule (`rewrite-test.example`, short) and the notes style,
+  and loads the model from Murmeli's Models folder (read only) before the first dictation. Three copies of the
+  text field app under other bundle identifiers stand in for an app without a rule, one with a rule and a browser;
+  each has a plain field and a web field (a `WKWebView` page loaded from a string with the base URL
+  `https://rewrite-test.example/`, no network). Only the test build counts the third as a browser, and the
+  `page-host` command reads its page's host as a website rule does before that case. Step lines name styles,
+  reasons and milliseconds, never text; `main thread rewriting` is the longest wait of the main queue, asked every
+  16 ms from another thread while the model works, under the 50 ms of D-31. Two voice notes: without a style the
+  model must title it; with the formal style it must be rewritten, its title only reported. The release build
+  must contain none of the options nor the stand-in browser's identifier.

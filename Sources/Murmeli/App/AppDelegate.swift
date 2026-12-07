@@ -1,4 +1,5 @@
 import AppKit
+import MurmeliKit
 import SwiftUI
 import Combine
 
@@ -190,14 +191,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                           .appendingPathComponent("Corrections.json"))
         notes = NoteStore(settings: settings, defaultFolder: session.folder.appendingPathComponent("Notes", isDirectory: true))
         history = HistoryStore(retention: .week, directory: nil)
+        // Rewriting by app (#95): the model from the models folder (read only), an app rule, a website rule and a
+        // notes style, in the throwaway settings only.
+        var rewritingSetup: DictationController.Rewriting?
+        if TestSession.rewriting {
+            settings.rewriteByApp = true
+            settings.appTemplates = [AppTemplate(bundleID: TestSession.ruleAppBundleID, appName: "Rule Target", style: .formal)]
+            settings.websiteTemplates = [WebsiteTemplate(host: TestSession.websiteHost, style: .short)]
+            settings.noteStyle = .formal
+            rewritingSetup = .init(model: rewriteModel, rewriter: rewriter)
+        }
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
-            languageUsage: languageUsage, corrections: corrections, notes: notes,
+            languageUsage: languageUsage, rewriting: rewritingSetup, corrections: corrections, notes: notes,
             recorder: FileAudioSource(clipURL: session.clipURL),
             checksMicrophone: false)
         dictation.onStep = { step in session.log(step) }
         finishLaunching(showSettings: false)
+        if TestSession.rewriting {
+            // Loaded before "started", so the first dictation never waits for a cold model.
+            if rewriteModel.isReady {
+                let started = Date()
+                let rewriter = rewriter!
+                Task { @MainActor in
+                    let loaded = await rewriter.loadForTest()
+                    session.log(loaded ? "rewriting model loaded \(Int(Date().timeIntervalSince(started) * 1000)) ms"
+                                       : "rewriting model failed")
+                }
+            } else {
+                session.log("rewriting model missing")
+            }
+        }
         session.log(hotkeys.unavailable.isEmpty ? "shortcuts registered" : "shortcut unavailable")
         // Last, so the harness reads the lines above as soon as it sees this one.
         session.log("started \(TestSession.marker)")
@@ -221,6 +246,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
         testCommands = TestCommands(session: session, handlers: [
             "quit": { _ in NSApp.terminate(nil) },
+            // Reads the front page's host as a website rule would and logs whether it matches (#95).
+            "page-host": { arguments in
+                Task { session.log(await TestSession.pageHostLine(expected: arguments.first ?? "")) }
+            },
+            // The notes style: a style's raw value or "none" (#95).
+            "note-style": { [unowned self] arguments in
+                settings.noteStyle = arguments.first.flatMap(RewriteStyle.init(rawValue:))
+            },
         ])
         testCommands?.start()
     }
