@@ -284,6 +284,7 @@ final class DictationController: ObservableObject {
             rewriteTarget = nil
             rewriteDecision?.cancel()
             rewriteDecision = nil
+            prepareNote()
         } else {
             prepareRewriting()
         }
@@ -418,7 +419,7 @@ final class DictationController: ObservableObject {
                 onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
                 let speakingSeconds = Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate
                 if noteSession == currentSession {
-                    await saveNote(cleaned.text, speakingSeconds: speakingSeconds, session: currentSession)
+                    await saveNote(cleaned, speakingSeconds: speakingSeconds, session: currentSession)
                     if currentSession == session { phase = .idle }
                     return
                 }
@@ -482,12 +483,70 @@ final class DictationController: ObservableObject {
             Log.engine.info("Website rule")
         }
         rewriteTarget = (bundleID, readsPage, host, style)
+        rewriting.rewriter.prepare(fixedPart: likelyRewriteLanguage().flatMap { RewritePrompt.fixedPart(language: $0, style: style) })
+    }
+
+    /// The language a rewrite most likely needs: the one the context points to, else your most used one.
+    private func likelyRewriteLanguage() -> String? {
         let spoken = settings.spokenLanguages.map(SpeechLanguages.baseCode)
-        let likely = [SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage),
-                      languageUsage.usage.mostUsed(among: settings.spokenLanguages)]
+        return [SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage),
+                languageUsage.usage.mostUsed(among: settings.spokenLanguages)]
             .compactMap { $0 }.first { RewritePrompt.supports($0) }
             ?? spoken.first(where: RewritePrompt.supports)
-        rewriting.rewriter.prepare(fixedPart: likely.flatMap { RewritePrompt.fixedPart(language: $0, style: style) })
+    }
+
+    /// At the key press of a voice note (#85, D-42): with rewriting on and the model ready, the model loads
+    /// while you speak, for the notes style or the title; not when none of your languages can have either.
+    private func prepareNote() {
+        guard let rewriting, settings.rewriteByApp else { return }
+        rewriting.model.checkFile()
+        guard rewriting.model.isReady, let language = likelyRewriteLanguage() else { return }
+        let style = settings.noteStyle
+        rewriting.rewriter.prepare(fixedPart: style.flatMap { RewritePrompt.fixedPart(language: language, style: $0) }
+            ?? NoteTitle.fixedPart(language: language))
+    }
+
+    /// A voice note with rewriting on (#85, D-42): rewritten in the notes style when one is set and the note is
+    /// short enough (with the checks and fallback of rewriting by app), then titled by the model. `nil` for the
+    /// title when the model's failed its check or took too long: the caller takes the first words. A screen lock
+    /// meanwhile stops the model and keeps the note as spoken. Logs only times and outcomes.
+    private func rewriteNote(_ cleaned: Cleaned, session currentSession: Int) async -> (text: String, title: String?) {
+        guard let rewriting, settings.rewriteByApp, rewriting.model.isReady else { return (cleaned.text, nil) }
+        let style = NoteTitle.rewritesInStyle(cleaned.text) ? settings.noteStyle : nil
+        if let style, RewritePrompt.supports(cleaned.language) {
+            overlay.showRewriting(style: style, text: settings.livePreview ? cleaned.text : "")
+        }
+        let rewriter = rewriting.rewriter
+        let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
+        let started = Date()
+        let task = Task { () -> (text: String, style: String, title: NoteTitle.Outcome) in
+            var text = cleaned.text
+            var styleOutcome = "as spoken"
+            if let style {
+                let outcome = await RewriteFlow.run(
+                    cleaned.text, language: cleaned.language, style: style, swissSpelling: cleaned.swiss,
+                    isKnownWord: isKnownWord) { prompt in try await rewriter.rewrite(prompt) }
+                text = outcome.text(original: cleaned.text)
+                switch outcome {
+                case .rewritten: styleOutcome = "rewritten"
+                case .original(let reason): styleOutcome = "not rewritten: \(reason)"
+                }
+            }
+            guard !Task.isCancelled else { return (text, styleOutcome, .timedOut) }
+            let title = await NoteTitle.run(text, language: cleaned.language) { prompt in
+                try await rewriter.rewrite(prompt, maxTokens: NoteTitle.maxTokens)
+            }
+            return (text, styleOutcome, title)
+        }
+        cancelRewrite = { task.cancel() }
+        let result = await task.value
+        if currentSession == session { cancelRewrite = nil }
+        if result.style.hasSuffix("failed") || result.title == .failed { rewriting.model.checkFile() }
+        Log.engine.info(
+            "Note \(result.style, privacy: .public), title \(String(describing: result.title).hasPrefix("titled") ? "by the model" : String(describing: result.title), privacy: .public), \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+        // Locked meanwhile: the note is kept as spoken, with its first words (D-42).
+        guard currentSession == session else { return (cleaned.text, nil) }
+        return (result.text, result.title.title.map { cleaned.swiss ? SwissSpelling.apply($0) : $0 })
     }
 
     /// The text to paste: rewritten when the app has a rule and every check passes, else as dictated. Apps
@@ -659,22 +718,25 @@ final class DictationController: ObservableObject {
 
     /// Saves a voice note (#85, D-42): a new file in the notes folder, counted in the statistics, never pasted,
     /// never in the history or "Paste last dictation". When it can't be saved, the text goes to the clipboard.
-    private func saveNote(_ text: String, speakingSeconds: Double, session currentSession: Int) async {
+    private func saveNote(_ cleaned: Cleaned, speakingSeconds: Double, session currentSession: Int) async {
         guard let notes else { return }
-        guard !text.isEmpty else {
+        guard !cleaned.text.isEmpty else {
             overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
             return
         }
         // Esc or a screen lock after the transcript drops the note.
         guard currentSession == session else { return }
         let started = recordingStarted
+        // A screen lock while the model works still saves the note, as spoken (D-42).
+        let (text, modelTitle) = await rewriteNote(cleaned, session: currentSession)
         do {
-            _ = try await notes.save(text, title: VoiceNote.fallbackTitle(from: text), date: started)
+            _ = try await notes.save(text, title: modelTitle ?? VoiceNote.fallbackTitle(from: text), date: started)
             onStep?("note saved")
             // Locked meanwhile: the file is written, but nothing more is shown or counted.
             guard currentSession == session else { return }
             overlay.showMessage(String(localized: "Saved to \(notes.folder.lastPathComponent)"), symbol: "note.text", duration: 2)
-            stats.record(text: text, speakingSeconds: speakingSeconds)
+            // What you said counts, not its rewrite, as for a dictation.
+            stats.record(text: cleaned.text, speakingSeconds: speakingSeconds)
         } catch {
             Log.app.error("Note not saved: \(String(describing: type(of: error)), privacy: .public)")
             onStep?("note not saved")

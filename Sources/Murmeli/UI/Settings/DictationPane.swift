@@ -73,7 +73,7 @@ struct DictationPane: View {
             } header: {
                 Text("Voice notes")
             } footer: {
-                Text("Each note is saved as a Markdown file named with the date, the time and its first words. Nothing is pasted, and notes don't go to the history.")
+                Text("Each note is saved as a Markdown file named with the date, the time and a short title. Nothing is pasted, and notes don't go to the history.")
                     .settingsFootnote()
             }
 

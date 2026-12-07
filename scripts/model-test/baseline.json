@@ -1,6 +1,6 @@
 {
   "note": "Rewriting results of scripts/test-rewriting.sh that later runs must not fall below (#57, D-32). Recorded with --record, only when nothing got worse.",
-  "recorded": "2026-12-06",
+  "recorded": "2026-12-07",
   "counts": {
     "de": {
       "formal": {
@@ -58,6 +58,12 @@
         "sentBack": 0
       }
     }
+  },
+  "titleCounts": {
+    "de": 7,
+    "fr": 7,
+    "it": 7,
+    "en": 7
   },
   "results": {
     "de-1-formal": {
@@ -395,6 +401,118 @@
     "en-7-short": {
       "outcome": "rewritten",
       "result": "Hi Owen, careful, the lift in block B is out of order again. You can use the loading ramp, only if the van is not parked there."
+    },
+    "de-1-title": {
+      "outcome": "titled",
+      "result": "Zug in Olten stehen geblieben"
+    },
+    "de-2-title": {
+      "outcome": "titled",
+      "result": "Danke für Ihre Offerte"
+    },
+    "de-3-title": {
+      "outcome": "titled",
+      "result": "Sitzung Donnerstag verschoben, Zahlen bringen"
+    },
+    "de-4-title": {
+      "outcome": "titled",
+      "result": "Baustelle Bahnhofstrasse"
+    },
+    "de-5-title": {
+      "outcome": "titled",
+      "result": "Zusammenfassung des Berichts"
+    },
+    "de-6-title": {
+      "outcome": "titled",
+      "result": "Budget Sommerfest und Catering"
+    },
+    "de-7-title": {
+      "outcome": "titled",
+      "result": "Achtung: Treppe frisch gestrichen"
+    },
+    "fr-1-title": {
+      "outcome": "titled",
+      "result": "Annulation de la réunion de mardi"
+    },
+    "fr-2-title": {
+      "outcome": "titled",
+      "result": "Livraison des 25 chaises"
+    },
+    "fr-3-title": {
+      "outcome": "titled",
+      "result": "Présentation terminée"
+    },
+    "fr-4-title": {
+      "outcome": "titled",
+      "result": "Heure de fermeture boulangerie Martin"
+    },
+    "fr-5-title": {
+      "outcome": "titled",
+      "result": "Traduire et envoyer à Monsieur Favre"
+    },
+    "fr-6-title": {
+      "outcome": "titled",
+      "result": "Deuxième offre pour Rochat"
+    },
+    "fr-7-title": {
+      "outcome": "titled",
+      "result": "Parking de la gare fermé"
+    },
+    "it-1-title": {
+      "outcome": "titled",
+      "result": "Conferma cena venerdì"
+    },
+    "it-2-title": {
+      "outcome": "titled",
+      "result": "Prodotto non disponibile"
+    },
+    "it-3-title": {
+      "outcome": "titled",
+      "result": "Controllare i conti di gennaio"
+    },
+    "it-4-title": {
+      "outcome": "titled",
+      "result": "Verificare orario treno Lugano"
+    },
+    "it-5-title": {
+      "outcome": "titled",
+      "result": "Risposta al cliente"
+    },
+    "it-6-title": {
+      "outcome": "titled",
+      "result": "Riunione con la ditta Moretti"
+    },
+    "it-7-title": {
+      "outcome": "titled",
+      "result": "Attenzione ponte sulla Maggia"
+    },
+    "en-1-title": {
+      "outcome": "titled",
+      "result": "Running late for the call"
+    },
+    "en-2-title": {
+      "outcome": "titled",
+      "result": "Order 12 licences starting March 1st"
+    },
+    "en-3-title": {
+      "outcome": "titled",
+      "result": "New version on test server"
+    },
+    "en-4-title": {
+      "outcome": "titled",
+      "result": "Meeting room availability"
+    },
+    "en-5-title": {
+      "outcome": "titled",
+      "result": "Summary of project status"
+    },
+    "en-6-title": {
+      "outcome": "titled",
+      "result": "Halden Systems quote"
+    },
+    "en-7-title": {
+      "outcome": "titled",
+      "result": "Lift in block B is out of order"
     }
   }
 }

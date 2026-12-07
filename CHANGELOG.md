@@ -9,8 +9,9 @@ All notable changes to Murmeli are listed here. The format follows
 ### Added
 - Voice notes: a fourth shortcut (Settings → Dictation, off until you set it, ⌥⇧N suggested) saves what you
   say as a Markdown file in Documents/Murmeli Notes or a folder you choose, named with the date, the time and
-  its first words. Nothing is pasted and notes don't go to the history; the menu has Open last note and Show
-  notes folder (#85).
+  a short title. With rewriting on, the language model on your Mac writes the title and can rewrite notes in a
+  style set in Settings → Rewriting; otherwise the title is the first words. Nothing is pasted and notes
+  don't go to the history; the menu has Open last note and Show notes folder (#85).
 - Words from corrections (beta, off by default, Settings → Dictionary): a word or short name you correct
   by hand twice right after dictating it goes into your dictionary by itself, marked ✨ with a button that
   removes it; the menu says how many were added. Only the word pairs are kept, for 30 days; the text of

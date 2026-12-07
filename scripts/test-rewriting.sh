@@ -5,6 +5,8 @@
 # It must not do worse than the recorded baseline (#57, D-32): per language and style, no fewer rewrites and
 # no more results sent back by the check than in scripts/model-test/baseline.json. Every result that differs
 # from the baseline is printed, for reading. `--record` writes a new baseline, only when nothing got worse.
+# The same dictations also get a voice note's title (#85, D-42): per language, no fewer titles by the model
+# (the rest keep their first words) than in the baseline.
 # Needs build/Murmeli.app (scripts/build-app.sh) and the rewriting model; the first run downloads it
 # (2.7 GB) into Murmeli's folder, as turning the feature on does. MURMELI_REWRITE_MODEL=<file.gguf> uses
 # another copy of the same file instead.
@@ -53,6 +55,10 @@ with open(sys.argv[2], "w") as out:
     for language, style in (("de", "formal"), ("fr", "informal"), ("it", "short"), ("en", "formal")):
         item = [d for d in dictations if d["language"] == language][1]
         out.write(line(item, style, "-again"))
+    # Voice note titles (#85), after every rewrite.
+    for item in dictations:
+        out.write(json.dumps({"id": f'{item["id"]}-title', "text": item["text"], "language": item["language"],
+                              "task": "title", "swiss": item["language"] == "de"}, ensure_ascii=False) + "\n")
 PY
 
 rewrite "$work/input.jsonl" "$work/output.jsonl"
@@ -94,7 +100,9 @@ for key, again in everything.items():
         elif (first.get("outcome"), first.get("result")) != (again["outcome"], again["result"]):
             failures.append(f"{key}: a restored state gave another result than a fresh one")
 everything.update(retried)
-outputs = [out for key, out in everything.items() if key != "warm-up" and not key.endswith("-again")]
+titles = [out for key, out in everything.items() if key.endswith("-title")]
+outputs = [out for key, out in everything.items()
+           if key != "warm-up" and not key.endswith("-again") and not key.endswith("-title")]
 
 STYLES = ("formal", "informal", "short")
 LANGUAGES = ("de", "fr", "it", "en")
@@ -124,8 +132,24 @@ for language in LANGUAGES:
         if counts[language][style]["timedOut"]:
             failures.append(f'{language} {style}: {counts[language][style]["timedOut"]} timed out twice')
 
+# Titles (#85): titled by the model or the first words; a timeout counts as first words, as in a note.
+title_counts = {language: 0 for language in LANGUAGES}
+for out in titles:
+    item = inputs[out["id"]]
+    if out["outcome"] == "titled":
+        title_counts[item["language"]] += 1
+    elif out["outcome"] == "timedOut":
+        # Ran once more already: a busy Mac, reported as such rather than as a worse model.
+        failures.append(f'{out["id"]}: timed out twice')
+    if item["swiss"] and "ß" in out["result"]:
+        failures.append(f'{out["id"]}: ß with Swiss spelling')
+    if not out["result"].strip():
+        failures.append(f'{out["id"]}: empty title')
+if len(titles) != sum(1 for key in inputs if key.endswith("-title")):
+    failures.append(f"{len(titles)} titles for {sum(1 for key in inputs if key.endswith('-title'))} lines")
+
 # Against the baseline: never fewer rewritten, never more sent back by the check, per language and style.
-results = {out["id"]: {"outcome": out["outcome"], "result": out["result"]} for out in outputs}
+results = {out["id"]: {"outcome": out["outcome"], "result": out["result"]} for out in outputs + titles}
 baseline = json.load(open(baseline_path)) if os.path.exists(baseline_path) else None
 worse = []
 if baseline is None:
@@ -141,6 +165,13 @@ else:
                 worse.append(f'{language} {style}: {now["rewritten"]} rewritten, baseline {then["rewritten"]}')
             if now["sentBack"] > then["sentBack"]:
                 worse.append(f'{language} {style}: {now["sentBack"]} sent back by the check, baseline {then["sentBack"]}')
+    if "titleCounts" in baseline:
+        for language in LANGUAGES:
+            if title_counts[language] < baseline["titleCounts"].get(language, 0):
+                worse.append(f'{language} titles: {title_counts[language]} by the model, baseline {baseline["titleCounts"].get(language, 0)}')
+    elif not record:
+        # The first title baseline is recorded like the first baseline: whatever passes the other checks.
+        worse.append("no title counts in the baseline: record them with --record")
     changed = 0
     for key in sorted(results):
         old = baseline["results"].get(key)
@@ -172,6 +203,7 @@ for language in LANGUAGES:
                                          f'({unchanged[language, style]} unchanged) '
                                          f'{counts[language][style]["sentBack"]} sent back' for style in STYLES)
           + f", {not_shorter[language]} short not shorter")
+print(f"Titles by the model: {title_counts} of {len(titles)}")
 print(f"Unchanged: " + ", ".join(f"{style} {sum(unchanged[l, style] for l in LANGUAGES)}" for style in STYLES)
       + f"; short changed but not shorter: {sum(not_shorter.values())}")
 
@@ -188,7 +220,8 @@ if record:
     with open(baseline_path, "w") as file:
         json.dump({"note": "Rewriting results of scripts/test-rewriting.sh that later runs must not fall below "
                            "(#57, D-32). Recorded with --record, only when nothing got worse.",
-                   "recorded": datetime.date.today().isoformat(), "counts": counts, "results": results},
+                   "recorded": datetime.date.today().isoformat(), "counts": counts, "titleCounts": title_counts,
+                   "results": results},
                   file, ensure_ascii=False, indent=2)
         file.write("\n")
     print(f"Baseline recorded in {baseline_path}")

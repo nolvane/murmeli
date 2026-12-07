@@ -24,7 +24,7 @@ struct RewritingPane: View {
                                 beta: true, help: .rewriting)
                 }
                 LabeledContent("Language model") { modelStatus }
-                Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below and freed after 10 minutes without a rewrite.",
+                Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below or for a voice note, and freed after 10 minutes without a rewrite.",
                       systemImage: "memorychip")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -110,6 +110,28 @@ struct RewritingPane: View {
                 SectionHeader(title: "Websites", count: settings.websiteTemplates.count)
             } footer: {
                 Text("In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it.")
+                    .settingsFootnote()
+            }
+
+            // Voice notes (#85, D-42): a style of their own, and the title written by the model.
+            Section {
+                HStack(spacing: 8) {
+                    Image(systemName: "note.text")
+                        .frame(width: 18, height: 18)
+                    Text("Voice notes")
+                    Spacer(minLength: 4)
+                    Picker("Style", selection: $settings.noteStyle) {
+                        Text("As spoken").tag(RewriteStyle?.none)
+                        ForEach(RewriteStyle.allCases, id: \.self) { style in
+                            Text(style.title).tag(RewriteStyle?.some(style))
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .uiProbe("rewriting.notes")
+                }
+            } footer: {
+                Text("While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words.")
                     .settingsFootnote()
             }
         }

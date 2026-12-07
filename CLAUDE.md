@@ -30,7 +30,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   after the user turns rewriting on and confirms) and Sparkle's update check, which only release builds
   (`RELEASE=1`, with `SUPublicEDKey`) make, once a day by default and switchable in Settings → About (D-39).
 - Voice notes (#85, D-42): saved as `.md` files in `Documents/Murmeli Notes` or a chosen folder, never pasted,
-  never in the history; files are created with `.withoutOverwriting`, off the main thread.
+  never in the history; files are created with `.withoutOverwriting`, off the main thread. With rewriting on,
+  `NoteTitle` (MurmeliKit) has the model write the title, checked, with the first words as fallback.
 - Words from corrections (#77, D-41): the field's text around the cursor is read before a paste and when you
   leave the field, kept in memory for that watch only; only word pairs (30 days) and the AI marks of added
   entries are stored, in `Corrections.json`. Logs counts only.
@@ -47,7 +48,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   must leave alone.
 - Statistics store counts only, never dictated text.
 - Rewriting prompts (#57, D-32): a change to the style texts, the rules or the worked examples
-  (`RewritePrompt`, `scripts/model-test/examples.json`, kept equal to `run.py`) may make them as detailed as
+  (`RewritePrompt`, `NoteTitle`, `scripts/model-test/examples.json`, kept equal to `run.py`) may make them as detailed as
   the result needs, and must not make the result worse. `scripts/test-rewriting.sh` fails when a language
   and style rewrites fewer or sends more back than `scripts/model-test/baseline.json`; it prints every changed
   result, and a fresh reader reads them all for a changed fact, a lost warning, number or condition, or a
@@ -66,8 +67,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     screen words. Needs the voices Daniel (English, UK), Anna (German), Flo (French, France), Alice
     (Italian), Eddy (German) and Mónica (Spanish, Spain),
     picked by name and locale so any system language works, and the model (downloaded on first run).
-    Then `scripts/test-rewriting.sh` (the model test's dictations rewritten in every style with the real
-    model, 2.7 GB downloaded on the first run, against the recorded baseline) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
+    Then `scripts/test-rewriting.sh` (the model test's dictations rewritten in every style and titled as voice
+    notes with the real model, 2.7 GB downloaded on the first run, against the recorded baseline) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
     between them, the style pickers of Settings → Rewriting, the permissions section and the Accessibility grant, the history window and the menu)
     in five languages, with throwaway settings, without taking the keyboard except for one moment per
     language when it simulates the Accessibility grant (the real `show()` activates the app).
