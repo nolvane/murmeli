@@ -454,7 +454,10 @@ final class DictationController: ObservableObject {
         rewriteDecision = nil
         guard let rewriting else { return }
         // A model file deleted while Murmeli runs: paste as dictated, without the rewriting pill (#83).
-        if settings.rewriteByApp { rewriting.model.checkFile() }
+        if settings.rewriteByApp {
+            rewriting.model.checkFile()
+            if !rewriting.model.isReady { onStep?("rewriting model absent at key press") }
+        }
         let app = NSWorkspace.shared.frontmostApplication
         let bundleID = app?.bundleIdentifier
         // Website rules (D-40): the page is read only when one could apply, off the main thread.

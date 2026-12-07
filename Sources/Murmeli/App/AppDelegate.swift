@@ -234,6 +234,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.onTestProgress = { progress in
             if case .downloading(_, let total) = progress.phase, total > 0 { once("model downloading") }
         }
+        // The rewriting model's state, each change once (#94, D-43).
+        rewriteModel.$state
+            .map { state -> String in
+                switch state {
+                case .absent: return "absent"
+                case .downloading: return "downloading"
+                case .verifying: return "verifying"
+                case .ready: return "ready"
+                case .failed: return "failed"
+                }
+            }
+            .removeDuplicates()
+            .sink { name in session.log("rewriting model \(name)") }
+            .store(in: &cancellables)
         engine.$state
             .sink { state in
                 switch state {
@@ -250,6 +264,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "page-host": { arguments in
                 Task { session.log(await TestSession.pageHostLine(expected: arguments.first ?? "")) }
             },
+            // Shows a Settings pane without taking the focus and logs what it showed (#94): states only.
+            "open-settings": { [unowned self] arguments in
+                guard let pane = arguments.first.flatMap(SettingsWindowController.Pane.init(rawValue:)) else { return }
+                UIProbe.isRecording = true
+                UIProbe.reset()
+                settingsWindow.show(pane, activating: false)
+                Task { @MainActor [unowned self] in
+                    try? await Task.sleep(for: .milliseconds(700))
+                    switch pane {
+                    case .languages:
+                        session.log("settings languages: files deleted \(UIProbe.count("languages.filesDeleted") > 0 ? "yes" : "no"), show model files \(self.engine.modelOnDisk ? "on" : "off")")
+                    case .rewriting:
+                        session.log("settings rewriting: not downloaded \(UIProbe.count("rewriting.modelAbsent") > 0 ? "yes" : "no")")
+                    default:
+                        session.log("settings \(pane.rawValue) shown")
+                    }
+                }
+            },
+            "close-settings": { [unowned self] _ in settingsWindow.window?.close() },
             // The notes style: a style's raw value or "none" (#95).
             "note-style": { [unowned self] arguments in
                 settings.noteStyle = arguments.first.flatMap(RewriteStyle.init(rawValue:))

@@ -181,6 +181,7 @@ struct RewritingPane: View {
                 Text("Not downloaded").foregroundStyle(.secondary)
                 Button("Download…") { confirmingDownload = true }
             }
+            .uiProbe("rewriting.modelAbsent")
         case .downloading(let fraction):
             HStack {
                 ProgressView(value: fraction).frame(width: 120)
