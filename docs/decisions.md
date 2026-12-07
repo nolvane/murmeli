@@ -644,7 +644,11 @@ keeps its app rule. Murmeli reads the page only when rewriting is on, the model 
 exists, never in Murmeli or the password apps of D-27: off the main thread (D-31), from the focused field up
 to the outermost `AXWebArea` (a field in an embedded frame counts for the page you see), whose `AXURL`
 gives the host; only http and https count, and only the host leaves the reader. Chromium browsers are asked
-for their page (`AXManualAccessibility`) at the key press. The host is compared again after the transcript
+for their page (`AXManualAccessibility`) at the key press; Brave 158 refuses that, builds no page for
+Accessibility and reports no focus, so when no focus is reported the host comes from the address bar of the
+front window (the text field with the shortcut ⌘L, Chromium shows the address there without its scheme),
+never while that field has the focus, searched for at most 0.3 s and 400 elements (checked in Safari and
+Brave with the test build's `--test-page-host` probe). The host is compared again after the transcript
 and after the rewrite: another tab or website pastes the dictation as dictated, like another app (D-30). The
 address is held for that dictation only and never stored, logged or sent; logs say "Website rule" or the
 skip reason. Where a browser doesn't tell the address (focus in the address bar), the app rule applies, and

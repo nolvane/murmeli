@@ -31,6 +31,21 @@ struct WebsiteRulesTests {
         #expect(WebsiteTemplates.host(fromURL: nil) == nil)
     }
 
+    @Test func chromiumAddressBarTellsTheHostOnlyWhenNotBeingEdited() {
+        // Chromium shows the address without its scheme and refuses nothing it doesn't show (D-40).
+        #expect(AddressBar.isAddressBar(role: "AXTextField", keyShortcuts: "⌘L"))
+        #expect(!AddressBar.isAddressBar(role: "AXTextField", keyShortcuts: nil))
+        #expect(!AddressBar.isAddressBar(role: "AXTextArea", keyShortcuts: "⌘L"))
+        #expect(AddressBar.host(value: "mail.google.com/mail/u/0", focused: false) == "mail.google.com")
+        #expect(AddressBar.host(value: "https://www.example.com/a", focused: false) == "example.com")
+        // Focus in the address bar: you may be typing there, so the app rule applies.
+        #expect(AddressBar.host(value: "mail.google.com", focused: true) == nil)
+        // Search words, browser pages and files are no website.
+        for value in ["best pizza near me", "weather", "brave://settings", "chrome://newtab", "file:///Users/x/a.html", "", nil] {
+            #expect(AddressBar.host(value: value, focused: false) == nil, "\(String(describing: value))")
+        }
+    }
+
     @Test func aDomainCoversItsSubdomainsAndTheMostSpecificRuleWins() {
         let rules = [WebsiteTemplate(host: "google.com", style: .informal),
                      WebsiteTemplate(host: "mail.google.com", style: .formal)]

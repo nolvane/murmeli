@@ -85,3 +85,19 @@ public enum WebsiteTemplates {
         return ascii.lowercased()
     }
 }
+
+/// The address bar of a Chromium browser (Chrome, Brave, Edge): those build no page for Accessibility
+/// unless a screen reader runs, and then report no focus at all, but their address bar still shows the
+/// address (D-40). It is the text field with the shortcut ⌘L.
+public enum AddressBar {
+    public static func isAddressBar(role: String?, keyShortcuts: String?) -> Bool {
+        role == "AXTextField" && keyShortcuts == "⌘L"
+    }
+
+    /// The host it shows, `nil` while it has the focus (you may be typing there) or when it shows no
+    /// website (search words, a browser page, a file).
+    public static func host(value: String?, focused: Bool) -> String? {
+        guard !focused, let value else { return nil }
+        return WebsiteTemplates.host(fromInput: value)
+    }
+}
