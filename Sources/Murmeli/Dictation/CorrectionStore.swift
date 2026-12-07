@@ -10,6 +10,8 @@ final class CorrectionStore: ObservableObject {
 
     private let fileURL: URL
     private let dictionaryStore: DictionaryStore
+    /// The file is written here, off the main thread, in order.
+    private let fileQueue = DispatchQueue(label: "Murmeli.Corrections", qos: .utility)
     /// Entries waiting for the dictation in progress to end, so the file isn't written during one.
     private var waiting: [(entry: DictionaryEntry, pair: CorrectionPair)] = []
 
@@ -38,22 +40,24 @@ final class CorrectionStore: ObservableObject {
 
     func isAdded(_ entry: DictionaryEntry) -> Bool { learning.isAdded(entry) }
 
-    /// Counts a correction. The spell checker runs on its own queue (`ScreenWords.queue`), never here.
-    func record(_ pair: CorrectionPair, spokenLanguages: [String], dictationRunning: Bool) async {
-        var copy = learning
-        let dictionary = dictionaryStore.dictionary
+    var hasWaiting: Bool { !waiting.isEmpty }
+
+    /// Counts a correction. The spell checker runs on its own queue (`ScreenWords.queue`), never here; the
+    /// count itself is applied to the current state on the main actor, so nothing changed meanwhile is lost.
+    @discardableResult
+    func record(_ pair: CorrectionPair, spokenLanguages: [String], dictationRunning: Bool) async -> CorrectionLearning.Outcome {
         let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: spokenLanguages)
-        let (entry, updated) = await Task.detached { () -> (DictionaryEntry?, CorrectionLearning) in
-            let entry = copy.record(pair, now: Date(), dictionary: dictionary, isKnownWord: isKnownWord)
-            return (entry, copy)
-        }.value
-        learning = updated
-        if let entry {
+        let words = CorrectionLearning.wordsToCheck(pair)
+        let known = await Task.detached { Set(words.filter(isKnownWord)) }.value
+        let outcome = learning.count(pair, now: Date(), dictionary: dictionaryStore.dictionary,
+                                     isKnownWord: { known.contains($0) })
+        if case .add(let entry) = outcome {
             waiting.append((entry, pair))
             if !dictationRunning { addWaiting() }
         }
-        save()
-        Log.app.info("Correction counted (\(self.learning.pending.count) waiting for a second time)")
+        if outcome != .ignored { save() }
+        Log.app.info("Correction \(outcome == .ignored ? "ignored" : "counted", privacy: .public) (\(self.learning.pending.count) waiting for a second time)")
+        return outcome
     }
 
     /// Adds the entries found while a dictation ran, once it is over.
@@ -103,15 +107,19 @@ final class CorrectionStore: ObservableObject {
     }
 
     private func save() {
-        do {
-            if learning.isEmpty {
-                try? FileManager.default.removeItem(at: fileURL)
-                return
+        let url = fileURL
+        let data = learning.isEmpty ? nil : try? JSONEncoder().encode(learning)
+        fileQueue.async {
+            do {
+                guard let data else {
+                    try? FileManager.default.removeItem(at: url)
+                    return
+                }
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: url, options: .atomic)
+            } catch {
+                Log.app.error("Could not save corrections: \(error.localizedDescription, privacy: .public)")
             }
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(learning).write(to: fileURL, options: .atomic)
-        } catch {
-            Log.app.error("Could not save corrections: \(error.localizedDescription, privacy: .public)")
         }
     }
 }

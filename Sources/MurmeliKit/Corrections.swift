@@ -232,23 +232,39 @@ public struct CorrectionLearning: Codable, Equatable, Sendable {
     /// - Parameter isKnownWord: Whether the spell checker knows a word in a spoken language.
     public mutating func record(_ pair: CorrectionPair, now: Date, dictionary: UserDictionary,
                                 isKnownWord: (String) -> Bool) -> DictionaryEntry? {
+        if case .add(let entry) = count(pair, now: now, dictionary: dictionary, isKnownWord: isKnownWord) { return entry }
+        return nil
+    }
+
+    public enum Outcome: Equatable, Sendable {
+        /// Not counted: an ordinary word, already in the dictionary, or removed lately.
+        case ignored
+        /// Counted, not the second time yet.
+        case counted
+        /// The second time: add this entry.
+        case add(DictionaryEntry)
+    }
+
+    /// `record` with its outcome.
+    public mutating func count(_ pair: CorrectionPair, now: Date, dictionary: UserDictionary,
+                               isKnownWord: (String) -> Bool) -> Outcome {
         prune(now: now)
         let rightWords = CorrectionDetector.tokens(pair.right).map(\.text)
-        guard !rightWords.isEmpty, !rightWords.allSatisfy({ isKnownWord($0.lowercased()) }) else { return nil }
+        guard !rightWords.isEmpty, !rightWords.allSatisfy({ isKnownWord($0.lowercased()) }) else { return .ignored }
         let right = pair.right.lowercased(), wrong = pair.wrong.lowercased()
         if dictionary.terms.contains(where: { $0.lowercased() == right })
             || dictionary.replacements.contains(where: { $0.replacement.lowercased() == right || $0.pattern.lowercased() == wrong }) {
-            return nil
+            return .ignored
         }
-        guard !removed.contains(where: { $0.right == right }) else { return nil }
+        guard !removed.contains(where: { $0.right == right }) else { return .ignored }
 
         if let index = pending.firstIndex(where: { $0.pair.wrong.lowercased() == wrong && $0.pair.right == pair.right }) {
             pending[index].count += 1
-            return Self.entry(for: pair, isKnownWord: isKnownWord)
+            return .add(Self.entry(for: pair, isKnownWord: isKnownWord))
         }
         pending.append(Pending(pair: pair, count: 1, firstSeen: now))
         if pending.count > Self.maxPending { pending.removeFirst(pending.count - Self.maxPending) }
-        return nil
+        return .counted
     }
 
     /// A word when the spellings are alike or the wrong one is an ordinary word (never replaced everywhere),
@@ -309,6 +325,13 @@ public struct CorrectionLearning: Codable, Equatable, Sendable {
     public mutating func prune(now: Date) {
         pending.removeAll { now.timeIntervalSince($0.firstSeen) > Self.keepDays }
         removed.removeAll { now.timeIntervalSince($0.date) > Self.keepDays }
+    }
+
+    /// The words whose spell check `record` asks for, to check them once beforehand off the main thread.
+    public static func wordsToCheck(_ pair: CorrectionPair) -> [String] {
+        let words = CorrectionDetector.tokens(pair.right).map { $0.text.lowercased() }
+            + CorrectionDetector.tokens(pair.wrong).flatMap { [$0.text, $0.text.lowercased()] }
+        return Array(Set(words))
     }
 
     public var isEmpty: Bool { pending.isEmpty && added.isEmpty && removed.isEmpty }

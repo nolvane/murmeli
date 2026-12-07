@@ -155,6 +155,15 @@ struct CorrectionLearningTests {
         #expect(record(&learning, pair, at: start) != nil)
     }
 
+    @Test func tellsWhetherAPairWasCounted() {
+        var learning = CorrectionLearning()
+        #expect(learning.count(pair, now: start, dictionary: .empty, isKnownWord: known) == .counted)
+        #expect(learning.count(pair, now: start, dictionary: .empty, isKnownWord: known) == .add(.term("Claude")))
+        let toCommon = CorrectionPair(wrong: "Hause", right: "Haus")
+        #expect(learning.count(toCommon, now: start, dictionary: .empty, isKnownWord: known) == .ignored)
+        #expect(Set(CorrectionLearning.wordsToCheck(pair)) == ["claude", "Cloud", "cloud"])
+    }
+
     @Test func roundTripsAndIsCapped() throws {
         var learning = CorrectionLearning()
         for index in 0..<(CorrectionLearning.maxPending + 20) {

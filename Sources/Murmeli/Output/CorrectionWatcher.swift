@@ -72,6 +72,7 @@ final class CorrectionWatcher {
 
     private var task: Task<Void, Never>?
     private var finishNow: (@Sendable () -> Void)?
+    private var cancelNow: (@Sendable () -> Void)?
     private var watchCount = 0
 
     /// Starts watching after a paste. `pasted` is the text as pasted, `dictated` the transcript before rewriting.
@@ -82,6 +83,7 @@ final class CorrectionWatcher {
         let id = watchCount
         let signal = FinishSignal()
         finishNow = { signal.fire() }
+        cancelNow = { signal.cancel() }
         task = Task { [weak self] in
             let pair = await Task.detached {
                 await Self.run(snapshot, pasted: pasted, dictated: dictated, signal: signal)
@@ -90,6 +92,7 @@ final class CorrectionWatcher {
             guard let self, self.watchCount == id else { return }
             self.task = nil
             self.finishNow = nil
+            self.cancelNow = nil
             if let pair { found(pair) }
         }
     }
@@ -101,6 +104,8 @@ final class CorrectionWatcher {
 
     /// Ends the watch without reading (the setting was turned off).
     func stop() {
+        cancelNow?()
+        cancelNow = nil
         watchCount += 1
         task?.cancel()
         task = nil
@@ -118,16 +123,18 @@ final class CorrectionWatcher {
         let emptied = { (count: Int) in count < snapshot.count - replaced + pastedLength / 2 }
 
         let started = Date()
-        while !Task.isCancelled, !signal.fired, Date().timeIntervalSince(started) < longest {
+        // Turned off or replaced by a later watch: nothing more is read (checked before every read).
+        while !signal.cancelled, !signal.fired, Date().timeIntervalSince(started) < longest {
             // Short steps, so the next dictation's start is answered before its paste.
-            for _ in 0..<4 where !signal.fired && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(250)) }
-            if signal.fired || Task.isCancelled { break }
+            for _ in 0..<4 where !signal.fired && !signal.cancelled { try? await Task.sleep(for: .milliseconds(250)) }
+            if signal.cancelled { return nil }
+            if signal.fired { break }
             guard let count = FieldSnapshot.count(of: field), !emptied(count) else { return nil }
             let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
             let focused = AccessibilityReader.focusedElement()
             if front != snapshot.processID || focused.map({ !CFEqual($0, field) }) ?? true { break }
         }
-        guard !Task.isCancelled, let count = FieldSnapshot.count(of: field), !emptied(count) else { return nil }
+        guard !signal.cancelled, let count = FieldSnapshot.count(of: field), !emptied(count) else { return nil }
 
         // The same stretch as before the paste, grown by what you typed since.
         let local = snapshot.selection.location - snapshot.windowStart
@@ -138,7 +145,8 @@ final class CorrectionWatcher {
         let expected = head + pasted + tail
         let grown = max(0, count - expectedCount)
         let length = min(count - snapshot.windowStart, expected.utf16.count + grown)
-        guard length > 0, let actual = FieldSnapshot.string(of: field, from: snapshot.windowStart, length: length)
+        guard length > 0, !signal.cancelled,
+              let actual = FieldSnapshot.string(of: field, from: snapshot.windowStart, length: length)
         else { return nil }
         let start = head.utf16.count
         return CorrectionDetector.detect(expected: expected, actual: actual, pasted: start..<(start + pastedLength),
@@ -146,10 +154,13 @@ final class CorrectionWatcher {
     }
 }
 
-/// Set once from the main actor, read by the watch.
+/// Set from the main actor, read by the watch: read now (`fire`), or stop without reading (`cancel`).
 private final class FinishSignal: @unchecked Sendable {
     private let lock = NSLock()
     private var value = false
+    private var stopped = false
     var fired: Bool { lock.withLock { value } }
+    var cancelled: Bool { lock.withLock { stopped } }
     func fire() { lock.withLock { value = true } }
+    func cancel() { lock.withLock { stopped = true } }
 }

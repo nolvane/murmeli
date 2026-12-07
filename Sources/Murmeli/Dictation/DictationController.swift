@@ -17,7 +17,10 @@ final class DictationController: ObservableObject {
         case transcribing
     }
 
-    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var phase: Phase = .idle {
+        // A dictation that ended without a paste (cancelled, nothing heard) lets waiting words in too (D-41).
+        didSet { if phase == .idle, oldValue != .idle { addWordsFromCorrections() } }
+    }
     @Published private(set) var lastTranscript: String?
     /// The history entry of `lastTranscript`, so deleting it there forgets it here too (#76).
     private var lastTranscriptEntry: DictationHistory.Entry.ID?
@@ -623,7 +626,7 @@ final class DictationController: ObservableObject {
         lastTranscriptEntry = history.add(text, appName: appName)
         reportMainThread("bookkeeping", since: bookkeeping)
         // Words from corrections found while this dictation ran go into the dictionary now (D-41).
-        corrections?.addWaiting()
+        addWordsFromCorrections()
     }
 
     /// Pastes the last dictation again where the cursor is (#76): as it was pasted (rewritten when it was),
@@ -650,11 +653,10 @@ final class DictationController: ObservableObject {
         pasted = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
                                  capitalize: settings.capitalizeSentenceStart,
                                  restoreClipboard: settings.restoreClipboard) { [weak self] outcome in
-            guard let self, let outcome else { return }
+            guard let self, let outcome, PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
             if outcome == .pasted, let field = target.field, let dictated, settings.learnFromCorrections {
                 watchForCorrection(field, pasted: pasted, dictated: dictated)
             }
-            guard PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
             showPasteOutcome(outcome)
         }
     }
@@ -664,11 +666,19 @@ final class DictationController: ObservableObject {
         correctionWatcher.watch(field, pasted: pasted, dictated: dictated) { [weak self] pair in
             guard let self, settings.learnFromCorrections else { return }
             Task {
-                await corrections.record(pair, spokenLanguages: self.settings.spokenLanguages,
-                                         dictationRunning: self.phase != .idle)
-                self.onStep?("correction counted")
+                let outcome = await corrections.record(pair, spokenLanguages: self.settings.spokenLanguages,
+                                                       dictationRunning: self.phase != .idle)
+                self.onStep?(outcome == .ignored ? "correction ignored" : "correction counted")
             }
         }
+    }
+
+    /// Writes the words from corrections that waited for the dictation to end, timed like the other steps (D-31).
+    private func addWordsFromCorrections() {
+        guard let corrections, corrections.hasWaiting else { return }
+        let started = CACurrentMediaTime()
+        corrections.addWaiting()
+        reportMainThread("corrections", since: started)
     }
 
     /// Words from corrections turned off: the watch ends without reading and the pairs seen once are forgotten.

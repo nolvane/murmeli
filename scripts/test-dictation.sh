@@ -234,6 +234,10 @@ dictate toggle
 step="word from corrections"
 grep -qx "Kwarterly" "$session/Dictionary.txt" || fail "\"Kwarterly\" is not in the dictionary after two corrections"
 echo "ok   word from corrections: Kwarterly added"
+# Writing the word (main thread "corrections") stays within the limit too (D-31).
+grep "^main thread corrections" "$session/steps.log" | sed "s/^/     /" || true
+grep "^main thread" "$session/steps.log" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
+  && fail "the main thread was busy for longer than $main_thread_limit_ms ms: $(grep "^main thread" "$session/steps.log" | sort -k4 -n | tail -1)"
 
 step="owner's data"
 [ "$(owner_state)" = "$before" ] || fail "the owner's settings or history changed during the test"
