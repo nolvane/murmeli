@@ -779,3 +779,9 @@ duration line per check.
   commands `open-settings <pane>` and `close-settings` show a Settings pane without the focus and log what it
   marked (`settings languages: files deleted yes|no, show model files on|off`, `settings rewriting: not downloaded
   yes|no`). The script deletes only paths it proved to be inside the session folder.
+- **Dictionary folder** (`scripts/test-dictionary-folder.sh`, #96): the command `dictionary-folder <path>` chooses a
+  folder through the same function as Settings → Dictionary (`DictionaryStore.choose`, D-25), without the panel,
+  and logs `dictionary folder copied|used existing|default|unreachable|failed`. The test build logs the
+  dictionary's counts (`dictionary <n> terms <m> replacements`) and the word boosting list's
+  (`vocabulary active <n>|off|failed`), never a word. A replacement, not a spoken name, shows the reload, so the
+  check never depends on how the model hears a made-up name.

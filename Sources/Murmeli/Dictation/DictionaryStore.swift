@@ -40,6 +40,26 @@ final class DictionaryStore: ObservableObject {
         return result
     }
 
+    /// Whether `folder` is Murmeli's own folder.
+    func isDefaultFolder(_ folder: URL) -> Bool {
+        folder.standardizedFileURL.resolvingSymlinksInPath()
+            == defaultFileURL.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
+    }
+
+    /// Choosing a folder, from Settings or a test session (#96): Murmeli's own folder goes back to it (`nil`),
+    /// any other is adopted (D-25) and kept in the settings. Throws as `chooseFolder` and `useDefaultFolder` do.
+    @discardableResult
+    func choose(_ folder: URL, settings: AppSettings) throws -> DictionaryLocation.Adoption? {
+        if isDefaultFolder(folder) {
+            defer { settings.dictionaryFolder = nil }
+            try useDefaultFolder()
+            return nil
+        }
+        let adoption = try chooseFolder(folder)
+        settings.dictionaryFolder = folder.path
+        return adoption
+    }
+
     /// Goes back to Murmeli's own folder, taking the shared dictionary along. Throws when the shared one
     /// could not be copied back; the switch happens anyway, with this Mac's dictionary as it was.
     func useDefaultFolder() throws {

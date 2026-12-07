@@ -136,6 +136,9 @@ if at_least release; then
 
   step "End-to-end model files deleted while running and after a restart"
   ./scripts/test-model-files.sh
+
+  step "End-to-end dictionary in a chosen folder"
+  ./scripts/test-dictionary-folder.sh
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"

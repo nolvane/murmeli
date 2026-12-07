@@ -234,6 +234,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.onTestProgress = { progress in
             if case .downloading(_, let total) = progress.phase, total > 0 { once("model downloading") }
         }
+        // The dictionary in use and the word boosting list, as counts only (#96, D-43).
+        dictionaryStore.$dictionary
+            .map { "dictionary \($0.terms.count) terms \($0.replacements.count) replacements" }
+            .removeDuplicates()
+            .sink { line in session.log(line) }
+            .store(in: &cancellables)
+        engine.$vocabularyState
+            .compactMap { state -> String? in
+                switch state {
+                case .active(let count): return "vocabulary active \(count)"
+                case .off: return "vocabulary off"
+                case .failed: return "vocabulary failed"
+                case .loading: return nil
+                }
+            }
+            .removeDuplicates()
+            .sink { line in session.log(line) }
+            .store(in: &cancellables)
         // The rewriting model's state, each change once (#94, D-43).
         rewriteModel.$state
             .map { state -> String in
@@ -283,6 +301,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             },
             "close-settings": { [unowned self] _ in settingsWindow.window?.close() },
+            // Chooses a dictionary folder as Settings → Dictionary does, without the panel (#96): the rest of the
+            // line is the path, so a space works. Logs the outcome as a state.
+            "dictionary-folder": { [unowned self] arguments in
+                let folder = URL(fileURLWithPath: arguments.joined(separator: " "), isDirectory: true)
+                do {
+                    switch try dictionaryStore.choose(folder, settings: settings) {
+                    case .copied: session.log("dictionary folder copied")
+                    case .usedExisting: session.log("dictionary folder used existing")
+                    case nil: session.log("dictionary folder default")
+                    }
+                } catch DictionaryLocation.Failure.unreachable {
+                    session.log("dictionary folder unreachable")
+                } catch {
+                    session.log("dictionary folder failed")
+                }
+            },
             // The notes style: a style's raw value or "none" (#95).
             "note-style": { [unowned self] arguments in
                 settings.noteStyle = arguments.first.flatMap(RewriteStyle.init(rawValue:))
