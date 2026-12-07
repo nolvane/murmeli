@@ -23,7 +23,31 @@ struct TestSession {
 
     var clipURL: URL { folder.appendingPathComponent("clip.aiff") }
     var dictionaryURL: URL { folder.appendingPathComponent("Dictionary.txt") }
+    /// One command per line, written by the harness while the test build runs (#93, D-43).
+    var commandsURL: URL { folder.appendingPathComponent("commands") }
     private var logURL: URL { folder.appendingPathComponent("steps.log") }
+
+    /// The model folder of `--test-models <folder>` (#93, D-43): the speech, keyword and rewriting models go
+    /// there instead of the owner's folder. Derived from the arguments, never assigned later, so the models of
+    /// `AppDelegate`'s stored properties, created before the test session starts, use it too.
+    static let modelsOverride: URL? = value(after: "--test-models").map { URL(fileURLWithPath: $0, isDirectory: true) }
+
+    /// The download host of `--test-registry <url>` (#93, D-43): only a local mirror, `http://127.0.0.1:<port>`.
+    /// Anything else is refused, and with `--test-models` set the models are then never downloaded from anywhere.
+    static let registry: String? = value(after: "--test-registry").flatMap(loopback)
+    static var registryRefused: Bool { value(after: "--test-registry") != nil && registry == nil }
+
+    static func loopback(_ text: String) -> String? {
+        guard let url = URL(string: text), url.scheme == "http", url.host == "127.0.0.1", let port = url.port,
+              port > 0, url.path.isEmpty || url.path == "/", url.query == nil, url.user == nil else { return nil }
+        return "http://127.0.0.1:\(port)"
+    }
+
+    private static func value(after flag: String) -> String? {
+        let arguments = CommandLine.arguments
+        guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1]
+    }
 
     /// The session of `--test-session <folder>`, if given.
     static func from(_ arguments: [String]) -> TestSession? {
@@ -40,6 +64,47 @@ struct TestSession {
             try? handle.close()
         } else {
             try? line.write(to: logURL)
+        }
+    }
+}
+
+/// The commands file of a test session (#93, D-43): the harness appends a line, the test build runs it once and
+/// logs `command <name> done` or `command <name> unknown`. Read every 0.2 s; only complete lines count.
+@MainActor
+final class TestCommands {
+    private let session: TestSession
+    private var handlers: [String: ([String]) -> Void]
+    private var done = 0
+    private var timer: Timer?
+
+    init(session: TestSession, handlers: [String: ([String]) -> Void]) {
+        self.session = session
+        self.handlers = handlers
+    }
+
+    func start() {
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.poll() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private func poll() {
+        guard let text = try? String(contentsOf: session.commandsURL, encoding: .utf8) else { return }
+        var lines = text.components(separatedBy: "\n")
+        // The last piece has no line break yet: still being written.
+        lines.removeLast()
+        while done < lines.count {
+            let words = lines[done].split(separator: " ").map(String.init)
+            done += 1
+            guard let name = words.first else { continue }
+            guard let handler = handlers[name] else {
+                session.log("command \(name) unknown")
+                continue
+            }
+            session.log("command \(name) done")
+            handler(Array(words.dropFirst()))
         }
     }
 }

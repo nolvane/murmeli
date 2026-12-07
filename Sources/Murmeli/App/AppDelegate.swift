@@ -27,6 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables: Set<AnyCancellable> = []
     #if MURMELI_TEST_HOOKS
     private let testSession = TestSession.from(CommandLine.arguments)
+    private var testCommands: TestCommands?
+    /// The model lines already written, each once (#93).
+    private var testModelLines: Set<String> = []
     #endif
 
     override init() {
@@ -167,6 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Rewriting is off in the throwaway settings; the rewriter exists so quitting can unload it (#38).
         rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         session.log(AXIsProcessTrusted() ? "accessibility trusted" : "accessibility missing")
+        if TestSession.registryRefused { session.log("test registry refused") }
         settings.spokenLanguages = ["en"]
         settings.playSounds = false
         settings.historyRetention = .week
@@ -194,10 +198,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         session.log(hotkeys.unavailable.isEmpty ? "shortcuts registered" : "shortcut unavailable")
         // Last, so the harness reads the lines above as soon as it sees this one.
         session.log("started \(TestSession.marker)")
+        // Each model state once, states only (#93, D-43). FluidAudio also reports "downloading" for files already
+        // on disk and loads in several passes, so downloading counts only with files to fetch.
+        let once = { [unowned self] (line: String) in
+            if testModelLines.insert(line).inserted { session.log(line) }
+        }
+        engine.onTestProgress = { progress in
+            if case .downloading(_, let total) = progress.phase, total > 0 { once("model downloading") }
+        }
         engine.$state
-            .first { $0 == .ready || { if case .failed = $0 { return true } else { return false } }($0) }
-            .sink { state in session.log(state == .ready ? "model ready" : "model failed") }
+            .sink { state in
+                switch state {
+                case .compiling, .loading: once("model preparing")
+                case .ready: once("model ready")
+                case .failed: once("model failed")
+                case .idle, .downloading: break
+                }
+            }
             .store(in: &cancellables)
+        testCommands = TestCommands(session: session, handlers: [
+            "quit": { _ in NSApp.terminate(nil) },
+        ])
+        testCommands?.start()
     }
     #endif
 

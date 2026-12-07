@@ -7,7 +7,8 @@
 #            notarization check (fake notarytool), app bundle
 #   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
 #            UI checks of settings, history and menu in five languages, the test build compiles
-#   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test
+#   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test and
+#            the first start from a local model mirror
 #            (needs an unlocked screen and the one-time setup in docs/releasing.md)
 set -euo pipefail
 
@@ -107,7 +108,15 @@ if at_least release; then
     echo "build/Murmeli.app contains the test hooks" >&2
     exit 1
   fi
+  # Nor the test session's options of D-43 (#93).
+  if strings build/Murmeli.app/Contents/MacOS/Murmeli | grep -E -c -- '--test-(models|registry)' >/dev/null; then
+    echo "build/Murmeli.app contains a test session option" >&2
+    exit 1
+  fi
   ./scripts/test-dictation.sh
+
+  step "End-to-end first start from a local model mirror"
+  ./scripts/test-first-start.sh
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"

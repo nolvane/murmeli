@@ -369,6 +369,7 @@ clip instead of the microphone; it needs the one-time setup in `docs/releasing.m
 ```bash
 TEST_HOOKS=1 scripts/build-app.sh
 scripts/test-dictation.sh
+scripts/test-first-start.sh   # first start with no models, from a local mirror
 ```
 
 Render the overlay states and the settings window to PNG files:

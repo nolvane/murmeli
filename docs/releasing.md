@@ -63,7 +63,8 @@ nothing; publishing is done by hand, as below.
    (`build/test/Murmeli.app`, add it with +) and "Murmeli Test Keys" (`build/test/Murmeli Test Keys.app`),
    which sends the test's keystrokes. Both grants stay across rebuilds as long as the signing identity
    stays, whether Terminal or an agent runs the checks. The test uses right Control and Control-Option-Shift-F19, so your
-   installed Murmeli must not use those; it takes the keyboard for about a minute.
+   installed Murmeli must not use those; it takes the keyboard for about a minute. The first-start check
+   (#93) adds about a minute and a few seconds of keys; it downloads nothing from the internet.
 
 ## Each release
 
