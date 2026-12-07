@@ -744,11 +744,11 @@ the key app, the text field app, the owner's data compared before and after also
 is interrupted (now with the owner's model folders, names and sizes, and FluidAudio's shared folder), and a
 duration line per check.
 
-- **Own model folder** (`--test-models <folder>`, test builds only): `TranscriptionEngine.modelsDirectory`
+- **Own model folder** (`--test-model-folder <folder>`, test builds only): `TranscriptionEngine.modelsDirectory`
   returns it, read from the arguments, so the speech, keyword and rewriting models all follow, also those
   created before the test session starts. The move from FluidAudio's shared folder is skipped then, so the
   owner's files are never moved.
-- **Local mirror** (`--test-registry http://127.0.0.1:<port>`, test builds only, loopback only):
+- **Local mirror** (`--test-model-mirror http://127.0.0.1:<port>`, test builds only, loopback only):
   `scripts/model-mirror.py` serves a clone (`cp -c`, instant and without extra disk) of the owner's models
   in FluidAudio's two shapes (tree listing, file). A test build with its own model folder and no accepted
   mirror sets FluidAudio's offline mode: it never falls back to the internet. The shipped app keeps D-17's
@@ -760,5 +760,5 @@ duration line per check.
   system-wide notification other apps could see. This part has `quit`; the next checks add theirs.
 - **First start** (`scripts/test-first-start.sh`): an empty model folder fills from the mirror (states in
   order, every file from the mirror, the keyword model too through one dictionary word), then a dictation
-  lands in the text field; a second start with the mirror stopped must fail within its limit (about a second
+  lands in the text field; a second start with the mirror stopped must fail within its limit, naming the missing model folders (about a second
   measured) and never get ready. The real download from Hugging Face stays untested by Local CI.

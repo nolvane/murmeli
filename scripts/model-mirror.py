@@ -68,7 +68,8 @@ class Mirror(http.server.BaseHTTPRequestHandler):
         directory = inside(root, relative) if root else None
         if kind == "tree" and directory and os.path.isdir(directory):
             items = []
-            for name in sorted(os.listdir(directory)):
+            # Hidden files (Finder's .DS_Store, FluidAudio's own marker) are local, never part of a model.
+            for name in sorted(n for n in os.listdir(directory) if not n.startswith(".")):
                 full = os.path.join(directory, name)
                 item = os.path.join(relative, name) if relative else name
                 if os.path.isdir(full):

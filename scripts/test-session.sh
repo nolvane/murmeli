@@ -19,6 +19,9 @@ check_started=$SECONDS
 
 step="preconditions"
 session=""
+# A command that fails outside a condition still ends with the one failure line (#93).
+set -E
+trap 'fail "the command \"$BASH_COMMAND\" failed (line $LINENO)"' ERR
 fail() {
   echo "FAIL ${CHECK:-check}, step \"$step\": $1" >&2
   if [ -n "$session" ] && [ -s "$session/steps.log" ]; then
@@ -40,20 +43,11 @@ owner_state() {
   local folder
   folder="$(defaults read "$OWNER_DOMAIN" dictionaryFolder 2>/dev/null || echo "$OWNER_SUPPORT")"
   if [ -f "$folder/Dictionary.txt" ]; then shasum -a 256 "$folder/Dictionary.txt"; fi
-  local models
-  for models in "$OWNER_MODELS" "$SHARED_MODELS"; do
-    [ -d "$models" ] && (cd "$models" && find . -type f -exec stat -f '%z %N' {} + | sort)
-  done
+  [ -d "$OWNER_MODELS" ] && (cd "$OWNER_MODELS" && find . -type f -exec stat -f '%z %N' {} + | sort)
+  # FluidAudio's shared folder: only whether it and its model folders are there (other apps may write in it).
+  [ -d "$SHARED_MODELS" ] && (cd "$SHARED_MODELS" && find . -maxdepth 2 -type d | sort)
   return 0
 }
-
-for app in "$TEST_APP" "$KEYS_APP"; do
-  [ -d "$app" ] || fail "missing $app: run TEST_HOOKS=1 scripts/build-app.sh first"
-  if codesign -dv "$app" 2>&1 | grep -c "Signature=adhoc" >/dev/null; then
-    fail "$app is signed ad hoc, so macOS forgets its Accessibility access: rebuild it with a signing identity"
-  fi
-done
-[ -d "$OWNER_MODELS/parakeet-ultra" ] || fail "the speech model is not on this Mac: start Murmeli once and let it download the model"
 
 session="$(mktemp -d)"
 helper="$session/helper"
@@ -65,12 +59,19 @@ mirror_pid=""
 owner_before=""
 cleanup() {
   local status=$?
+  set +e
+  trap - ERR
   # An interrupted hold must not leave Control down.
   if [ -n "$hold_pid" ]; then kill "$hold_pid" 2>/dev/null || true; keys hold 0 2>/dev/null || true; fi
   [ -n "$target_pid" ] && kill "$target_pid" 2>/dev/null || true
   [ -n "$app_pid" ] && kill "$app_pid" 2>/dev/null || true
   [ -n "$mirror_pid" ] && kill "$mirror_pid" 2>/dev/null || true
-  pkill -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" 2>/dev/null || true
+  [ -n "$session" ] && pkill -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" 2>/dev/null
+  # Until they are gone, so nothing still writes into the folder removed below.
+  local pid
+  for pid in $app_pid $mirror_pid $target_pid; do
+    for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+  done
   [ "$saved_clipboard" = 1 ] && "$helper" clipboard-restore "$session/clipboard" 2>/dev/null || true
   # Also after a failure or Ctrl-C: the owner's data must be unchanged (#93).
   if [ -n "$owner_before" ] && [ "$(owner_state)" != "$owner_before" ]; then
@@ -78,13 +79,23 @@ cleanup() {
     status=1
   fi
   # A folder left read-only by a check must not keep dictated text behind.
-  chmod -R u+w "$session" 2>/dev/null || true
-  rm -rf "$session"
+  if [ -n "$session" ]; then
+    chmod -R u+w "$session" 2>/dev/null
+    rm -rf "$session"
+  fi
   echo "     ${CHECK:-check}: $((SECONDS - check_started)) s"
   exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
+
+for app in "$TEST_APP" "$KEYS_APP"; do
+  [ -d "$app" ] || fail "missing $app: run TEST_HOOKS=1 scripts/build-app.sh first"
+  if codesign -dv "$app" 2>&1 | grep -c "Signature=adhoc" >/dev/null; then
+    fail "$app is signed ad hoc, so macOS forgets its Accessibility access: rebuild it with a signing identity"
+  fi
+done
+[ -d "$OWNER_MODELS/parakeet-ultra" ] || fail "the speech model is not on this Mac: start Murmeli once and let it download the model"
 
 # Runs a key command in the signed key app, so macOS asks that app for the grant to post keys. It succeeds
 # when the app printed "ok"; otherwise its message goes to stderr.
@@ -147,9 +158,11 @@ wait_step() {
 start_test_build() {
   step="app start"
   : >"$session/steps.log"
-  open -n "$TEST_APP" --args --test-session "$session" "$@"
+  rm -f "$session/commands"
+  open -n "$TEST_APP" --args --test-session "$session" "$@" || fail "could not open $TEST_APP"
   wait_step "started" 20 || fail "the test build did not start within 20 s"
   app_pid="$(pgrep -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" | head -1 || true)"
+  [ -n "$app_pid" ] || fail "the test build started but its process was not found"
   if grep -q "^accessibility missing" "$session/steps.log"; then
     fail "Murmeli Test has no Accessibility access: allow it once in System Settings → Privacy & Security → Accessibility"
   fi
@@ -193,5 +206,6 @@ send_command() {
 # Clones the owner's model folder $1 (relative to Models) into $2, instantly and without extra disk (APFS).
 model_clone() {
   mkdir -p "$(dirname "$2")"
-  cp -cR "$OWNER_MODELS/$1" "$2" 2>/dev/null || fail "could not clone the model folder $1 (needs APFS)"
+  [ -d "$OWNER_MODELS/$1" ] || fail "the model $1 is not on this Mac: start Murmeli once and let it download it"
+  cp -cR "$OWNER_MODELS/$1" "$2" || fail "could not clone the model folder $1 (an APFS clone, see the message above)"
 }

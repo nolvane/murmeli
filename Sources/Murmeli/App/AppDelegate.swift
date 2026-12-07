@@ -170,7 +170,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Rewriting is off in the throwaway settings; the rewriter exists so quitting can unload it (#38).
         rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         session.log(AXIsProcessTrusted() ? "accessibility trusted" : "accessibility missing")
-        if TestSession.registryRefused { session.log("test registry refused") }
+        // A mirror without its own model folder would download into the owner's folder: refused too.
+        if TestSession.registryRefused || (TestSession.registry != nil && TestSession.modelsOverride == nil) {
+            session.log("test registry refused")
+        }
         settings.spokenLanguages = ["en"]
         settings.playSounds = false
         settings.historyRetention = .week

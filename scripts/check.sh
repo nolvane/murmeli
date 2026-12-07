@@ -108,11 +108,18 @@ if at_least release; then
     echo "build/Murmeli.app contains the test hooks" >&2
     exit 1
   fi
-  # Nor the test session's options of D-43 (#93).
-  if strings build/Murmeli.app/Contents/MacOS/Murmeli | grep -E -c -- '--test-(models|registry)' >/dev/null; then
-    echo "build/Murmeli.app contains a test session option" >&2
-    exit 1
-  fi
+  # Nor the test session's options of D-43 (#93); the test build has them, so the search can see them.
+  for build in build/test/Murmeli.app build/Murmeli.app; do
+    found=$(strings "$build/Contents/MacOS/Murmeli" | grep -E -c -- '--test-model-(folder|mirror)' || true)
+    if [ "$build" = build/test/Murmeli.app ] && [ "$found" = 0 ]; then
+      echo "the test build shows no test session option, so the check below would prove nothing" >&2
+      exit 1
+    fi
+    if [ "$build" = build/Murmeli.app ] && [ "$found" != 0 ]; then
+      echo "build/Murmeli.app contains a test session option" >&2
+      exit 1
+    fi
+  done
   ./scripts/test-dictation.sh
 
   step "End-to-end first start from a local model mirror"

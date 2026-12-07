@@ -27,15 +27,15 @@ struct TestSession {
     var commandsURL: URL { folder.appendingPathComponent("commands") }
     private var logURL: URL { folder.appendingPathComponent("steps.log") }
 
-    /// The model folder of `--test-models <folder>` (#93, D-43): the speech, keyword and rewriting models go
+    /// The model folder of `--test-model-folder <folder>` (#93, D-43): the speech, keyword and rewriting models go
     /// there instead of the owner's folder. Derived from the arguments, never assigned later, so the models of
     /// `AppDelegate`'s stored properties, created before the test session starts, use it too.
-    static let modelsOverride: URL? = value(after: "--test-models").map { URL(fileURLWithPath: $0, isDirectory: true) }
+    static let modelsOverride: URL? = value(after: "--test-model-folder").map { URL(fileURLWithPath: $0, isDirectory: true) }
 
-    /// The download host of `--test-registry <url>` (#93, D-43): only a local mirror, `http://127.0.0.1:<port>`.
-    /// Anything else is refused, and with `--test-models` set the models are then never downloaded from anywhere.
-    static let registry: String? = value(after: "--test-registry").flatMap(loopback)
-    static var registryRefused: Bool { value(after: "--test-registry") != nil && registry == nil }
+    /// The download host of `--test-model-mirror <url>` (#93, D-43): only a local mirror, `http://127.0.0.1:<port>`.
+    /// Anything else is refused, and with `--test-model-folder` set the models are then never downloaded from anywhere.
+    static let registry: String? = value(after: "--test-model-mirror").flatMap(loopback)
+    static var registryRefused: Bool { value(after: "--test-model-mirror") != nil && registry == nil }
 
     static func loopback(_ text: String) -> String? {
         guard let url = URL(string: text), url.scheme == "http", url.host == "127.0.0.1", let port = url.port,
@@ -83,6 +83,10 @@ final class TestCommands {
     }
 
     func start() {
+        // Lines from an earlier run on the same folder were for that run.
+        if let text = try? String(contentsOf: session.commandsURL, encoding: .utf8) {
+            done = text.components(separatedBy: "\n").count - 1
+        }
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }

@@ -73,7 +73,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     in five languages, with throwaway settings, without taking the keyboard except for one moment per
     language when it simulates the Accessibility grant (the real `show()` activates the app).
     Then compiles the test build of the end-to-end dictation test (`.build/test-hooks`, not run).
-  - release: adds signature, entitlement and bundle checks, that the app has no test hooks, and
+  - release: adds signature, entitlement and bundle checks, that the app has no test hooks or test model options, and
     `scripts/test-dictation.sh` (#45, D-28): the test build "Murmeli Test" (`TEST_HOOKS=1
     scripts/build-app.sh`, `build/test/`) dictates a spoken clip through both test shortcuts into a text
     field of another app, and fails when a step holds the main thread over 50 ms (D-31). It takes the

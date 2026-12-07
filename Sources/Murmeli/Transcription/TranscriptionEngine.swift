@@ -121,6 +121,7 @@ final class TranscriptionEngine: ObservableObject {
         AppLogger.minimumLevel = .error
         #if MURMELI_TEST_HOOKS
         let testModels = TestSession.modelsOverride != nil
+        // Only with its own model folder (#93): a mirror alone would fill the owner's folder.
         #else
         let testModels = false
         #endif
