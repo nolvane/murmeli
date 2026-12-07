@@ -76,6 +76,8 @@ cleanup() {
   for pid in $app_pid $mirror_pid $target_pid $extra_pids; do
     for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
   done
+  # A check's own cleanup (#97), also after a failure.
+  if declare -F check_cleanup >/dev/null; then check_cleanup; fi
   [ "$saved_clipboard" = 1 ] && "$helper" clipboard-restore "$session/clipboard" 2>/dev/null || true
   # Also after a failure or Ctrl-C: the owner's data must be unchanged (#93).
   if [ -n "$owner_before" ] && [ "$(owner_state)" != "$owner_before" ]; then
