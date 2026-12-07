@@ -34,13 +34,13 @@ folder_command() {
   count="$(steps "dictionary folder")"
   send_command dictionary-folder "$1"
   wait_step "dictionary folder" 5 "$count" || fail "the dictionary-folder command did not answer within 5 s"
-  last_line "dictionary folder"
 }
 
 step="empty folder"
 empty="$session/Empty share"
 mkdir -p "$empty"
-line="$(folder_command "$empty")"
+folder_command "$empty"
+line="$(last_line "dictionary folder")"
 [ "$line" = "dictionary folder copied" ] || fail "$line"
 cmp -s "$empty/Dictionary.txt" "$session/Dictionary.txt" || fail "the folder's dictionary is not a copy of the one in use"
 [ "$(shasum -a 256 "$session/Dictionary.txt")" = "$own_sum" ] || fail "the session's own dictionary changed"
@@ -52,13 +52,16 @@ mkdir -p "$shared"
 printf 'Kalbsrolle\nWunderbach\n' >"$shared/Dictionary.txt"
 shared_sum="$(shasum -a 256 "$shared/Dictionary.txt")"
 dictionaries="$(steps "dictionary 2 terms 0 replacements")"
-line="$(folder_command "$shared")"
+# The session's own dictionary has one term, so startup already logged "vocabulary active 1".
+vocabularies="$(steps "vocabulary active 2$")"
+folder_command "$shared"
+line="$(last_line "dictionary folder")"
 [ "$line" = "dictionary folder used existing" ] || fail "$line"
 wait_step "dictionary 2 terms 0 replacements" 3 "$dictionaries" || fail "the folder's dictionary is not in use: $(last_line "dictionary [0-9]")"
 [ "$(shasum -a 256 "$shared/Dictionary.txt")" = "$shared_sum" ] || fail "the folder's own dictionary changed"
 [ "$(shasum -a 256 "$session/Dictionary.txt")" = "$own_sum" ] || fail "the session's own dictionary changed"
 echo "ok   folder with its own dictionary: used as it is"
-wait_step "vocabulary active" 30 || fail "the word boosting list was not loaded within 30 s"
+wait_step "vocabulary active 2$" 30 "$vocabularies" || fail "the folder's word boosting list was not loaded within 30 s: $(last_line "vocabulary")"
 
 # One push-to-talk dictation into the text field; leaves the text in $text (lower case).
 dictate() {
@@ -89,17 +92,16 @@ echo "ok   before the edit: $(cat "$session/field.txt")"
 
 # Saved as an editor saves it: a new file renamed over the old one.
 step="edit"
-vocabulary_before="$(last_line "vocabulary active" | awk '{ print $3 }')"
 reloads="$(steps "dictionary 2 terms 1 replacements")"
 printf 'Kalbsrolle\nWunderbach\nquarterly -> Zentrovar\n' >"$shared/.Dictionary.txt.new"
 mv "$shared/.Dictionary.txt.new" "$shared/Dictionary.txt"
 wait_step "dictionary 2 terms 1 replacements" 3 "$reloads" || fail "the edit was not reloaded within 3 s: $(last_line "dictionary [0-9]")"
 deadline=$((SECONDS + 30))
-until [ "$(last_line "vocabulary active" | awk '{ print $3 }')" = "$((vocabulary_before + 1))" ]; do
-  [ "$SECONDS" -lt "$deadline" ] || fail "the word boosting list did not grow by one within 30 s: $(last_line "vocabulary")"
+until [ "$(last_line "vocabulary")" = "vocabulary active 3" ]; do
+  [ "$SECONDS" -lt "$deadline" ] || fail "the word boosting list did not grow from 2 to 3 within 30 s: $(last_line "vocabulary")"
   sleep 0.2
 done
-echo "ok   edit: reloaded before any key, word boosting list $vocabulary_before -> $((vocabulary_before + 1))"
+echo "ok   edit: reloaded before any key, word boosting list 2 -> 3"
 
 step="dictation after the edit"
 dictate
@@ -110,7 +112,8 @@ echo "ok   after the edit: $(cat "$session/field.txt")"
 
 step="missing folder"
 dictionaries="$(steps "dictionary [0-9]")"
-line="$(folder_command "$session/Unplugged")"
+folder_command "$session/Unplugged"
+line="$(last_line "dictionary folder")"
 [ "$line" = "dictionary folder unreachable" ] || fail "$line"
 [ -e "$session/Unplugged" ] && fail "a missing folder was created"
 sleep 1

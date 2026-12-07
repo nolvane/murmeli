@@ -26,7 +26,7 @@ web_app="$(stand_in "Web Target" "$WEB_ID")"
 
 # Opens a stand-in ($1: app bundle) writing to $2 and keeps its process for the cleanup.
 open_stand_in() {
-  open -n "$1" --args "$2" 300
+  open -n "$1" --args "$2" 1200
   for _ in $(seq 1 25); do [ -f "$2" ] && break; sleep 0.2; done
   [ -f "$2" ] || fail "the stand-in $(basename "$1") did not start"
   extra_pids="$extra_pids $(pgrep -f "$1/Contents/MacOS/dictation-target" | head -1 || true)"
@@ -87,7 +87,7 @@ check_main_thread() {
 expect_rewritten() {
   local line
   line="$(echo "$case_lines" | grep -E "^(rewritten|not rewritten)" | tail -1 || true)"
-  [ -n "$line" ] || fail "no rewriting step: $(echo "$case_lines" | grep -E '^rewriting' | tr '\n' ';')"
+  [ -n "$line" ] || fail "no rewriting step: $(echo "$case_lines" | grep -E '^rewriting' | tr '\n' ';' || true)"
   [[ "$line" == "rewritten $1 "* ]] || fail "$line"
   echo "$case_lines" | grep -q "^main thread rewriting" || fail "no main thread timing while rewriting"
 }

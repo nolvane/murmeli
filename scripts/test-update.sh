@@ -30,6 +30,11 @@ check_cleanup() {
   pkill -f "$UPDATE_ID" 2>/dev/null || true
   pkill -f "$session/.*/Autoupdate" 2>/dev/null || true
   [ -n "${feed_pid:-}" ] && kill "$feed_pid" 2>/dev/null || true
+  # A dying app or Sparkle can still write its defaults; wait until they are gone, at most 5 s.
+  for _ in $(seq 1 50); do
+    pgrep -f "$UPDATE_ID|$session/Applications/Murmeli.app|$session/.*/Autoupdate" >/dev/null || break
+    sleep 0.1
+  done
   defaults delete "$UPDATE_ID" >/dev/null 2>&1 || true
   rm -rf "$HOME/Library/Caches/$UPDATE_ID" "$HOME/Library/HTTPStorages/$UPDATE_ID" \
     "$HOME/Library/HTTPStorages/$UPDATE_ID.binarycookies" "$HOME/Library/Saved Application State/$UPDATE_ID.savedState"
@@ -44,8 +49,10 @@ swiftc -O scripts/update-keys.swift -o "$session/update-keys" || fail "the key m
 mkdir -p "$session/keys"
 "$session/update-keys" "$session/keys/a.priv" "$session/keys/a.pub"
 "$session/update-keys" "$session/keys/b.priv" "$session/keys/b.pub"
-[ "$(cat "$session/keys/a.pub")" != "$(tr -d '[:space:]' < packaging/sparkle-public-key.txt 2>/dev/null)" ] \
-  || fail "the run's key equals the release key"
+if [ -s packaging/sparkle-public-key.txt ]; then
+  [ "$(cat "$session/keys/a.pub")" != "$(tr -d '[:space:]' < packaging/sparkle-public-key.txt)" ] \
+    || fail "the run's key equals the release key"
+fi
 
 step="feed"
 feed="$session/feed"
@@ -108,8 +115,9 @@ press() {
   local count
   for _ in $(seq 1 20); do
     count="$(steps "update press $1 pressed")"
+    lines="$(steps "update press $1")"
     send_command update-press "$1"
-    wait_step "update press $1" 3 || true
+    wait_step "update press $1" 3 "$lines" || true
     [ "$(steps "update press $1 pressed")" -gt "$count" ] && return 0
     sleep 0.5
   done
@@ -118,13 +126,21 @@ press() {
 
 step="feed signed with another key"
 cp "$session/appcast-b.xml" "$feed/appcast.xml"
-refused="$(steps "update refused")"
+answers="$(steps "update refused\|update found\|update none")"
 send_command update-check
-wait_step "update refused\|update found\|update none" 30 "$refused" || fail "Sparkle did not answer within 30 s"
+# On a check the user started, Sparkle shows its error window first and may report the abort only once that
+# window is dismissed; so dismiss whatever error window is up until Sparkle answers.
+deadline=$((SECONDS + 30))
+until [ "$(steps "update refused\|update found\|update none")" -gt "$answers" ]; do
+  [ "$SECONDS" -lt "$deadline" ] || fail "Sparkle did not answer within 30 s"
+  sleep 1
+  grep -q "^update found" "$session/steps.log" || send_command update-press dismiss
+done
 grep -q "^update found" "$session/steps.log" && fail "Sparkle accepted a feed signed with another key"
 grep -q "^update refused" "$session/steps.log" || fail "$(grep "^update " "$session/steps.log" | tail -1)"
 echo "     $(grep "^update refused" "$session/steps.log" | tail -1)"
-press dismiss
+# The error window, if Sparkle reported before it was dismissed.
+send_command update-press dismiss
 grep -q "Murmeli-0.0.2.zip" "$session/feed.log" && fail "the archive was downloaded although the feed was refused"
 [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$installed/Contents/Info.plist")" = 0.0.1 ] \
   || fail "the app changed although the feed was refused"

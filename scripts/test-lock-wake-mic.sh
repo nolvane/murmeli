@@ -48,12 +48,17 @@ sleep 5
 "$helper" clipboard-wait "murmeli-test-marker" 1 || fail "the clipboard changed"
 echo "ok   lock during a hold: cancelled, nothing transcribed or pasted"
 
+# Right Control is pressed without a release below; let go of it if the check stops before the next hold does.
+pressed=0
+check_cleanup() { if [ "$pressed" = 1 ]; then keys hold 0 || true; fi; }
+
 step="wake after a lost release"
 send_command wake
 recordings="$(steps "recording started")"
 locks="$(steps "cancelled: screen locked")"
 # Right Control goes down and never up, as when the lock swallows the release (#11).
 keys press || fail "the key helper failed"
+pressed=1
 wait_step "recording started" 5 "$recordings" || fail "the press did not start a recording within 5 s"
 send_command lock
 wait_step "cancelled: screen locked" 3 "$locks" || fail "the lock did not cancel the dictation"
@@ -68,6 +73,7 @@ hold_pid=$!
 wait_step "recording started" 5 "$recordings" || fail "after the wake the first hold did not start a recording"
 wait "$hold_pid" || fail "the key helper failed"
 hold_pid=""
+pressed=0
 wait_step "pasted\|copied only" 20 "$pastes" || fail "nothing was pasted within 20 s after the wake"
 [ "$(steps "recording started")" = "$((recordings + 1))" ] || fail "expected one recording after the wake, saw $(( $(steps "recording started") - recordings ))"
 sleep 0.5
@@ -96,7 +102,8 @@ for attempt in 1 2; do
   line="$(grep "^message no microphone" "$session/steps.log" | tail -1)"
   [ "$line" = "message no microphone, overlay on screen" ] || fail "hold $attempt: $line"
   [ "$(steps "recording started")" = "$recordings" ] || fail "hold $attempt started a recording without a microphone"
-  sleep 0.5
+  # The message stays 2.6 s; the second hold must show a pill of its own, not the first one's.
+  sleep 3
 done
 [ -s "$session/field.txt" ] && fail "something was pasted without a microphone: $(cat "$session/field.txt")"
 echo "ok   no microphone: both holds say so with the pill on screen, nothing recorded or pasted"
