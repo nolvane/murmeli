@@ -16,6 +16,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Line and paragraph breaks**: say "new paragraph" or "new line" ("neuer Absatz", "neue Zeile",
   "nouveau paragraphe", "a capo", "nuevo párrafo") on its own, between pauses.
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
+- **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
+  without pasting anything.
 - **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
   into are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
@@ -95,6 +97,7 @@ On first launch Murmeli:
 | Cancel | **Esc** while dictating, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 | Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
+| Voice note | Turn on **Voice note** in Settings → Dictation (default ⌥⇧N), press it to start and again to save; see [Voice notes](#voice-notes) |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
@@ -194,7 +197,8 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 
 | Setting | What it does |
 | --- | --- |
-| Push to talk, Hands-free, Paste last dictation | The three shortcuts, or off; Paste last dictation is off until you set it |
+| Push to talk, Hands-free, Paste last dictation, Voice note | The four shortcuts, or off; Paste last dictation and Voice note are off until you set them |
+| Voice notes folder | Where notes are saved: Documents/Murmeli Notes, or a folder you choose, for example in iCloud Drive |
 | Microphone | System default or a specific input |
 | Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. Off until you turn it on |
 | Overview, Activity | Statistics: your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, and a heatmap of the last 53 weeks |
@@ -222,6 +226,21 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 Time saved in the statistics compares speaking with typing at your typing speed.
 
 <p align="center"><img src="docs/settings-statistics.png" width="540" alt="Settings, Statistics: the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
+
+## Voice notes
+
+Set a shortcut for Voice note in Settings → Dictation (off by default, ⌥⇧N suggested). Press it anywhere, also
+with no text field, speak, and press it again: the pill shows a note symbol and "Note" while you speak, then
+"Saved to Murmeli Notes". The note gets the same clean-up as a dictation (your dictionary, fillers and
+self-corrections, Swiss spelling, "new line") and is saved as a Markdown file holding only the text, named
+with the date, the time and its first words, for example `2026-12-07 14.32 Call the garage.md`. Nothing is
+pasted, the clipboard stays as it is, and notes don't go to the history (the statistics count them). Esc
+drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents when you turn the
+shortcut on), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
+ordinary files: they sync to iCloud when their folder does (also Documents with iCloud's Desktop & Documents
+Folders on), Time Machine backs them up, and they stay until you delete them. A file is never
+overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and
+the text is on the clipboard. The menu bar menu has Open last note and Show notes folder.
 
 ## Rewriting
 
@@ -300,6 +319,8 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
            clipboard ─▶ ⌘V ─▶ app reads it ─▶ clipboard restored
               ▼
            field watched for a hand correction (only with Words from corrections on)
+
+voice note ─▶ the same recording and clean-up ─▶ a new .md file in the notes folder (never pasted)
 ```
 
 - `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, fillers and self-corrections,
@@ -363,7 +384,8 @@ also removes the speech and rewriting models, your dictionary, the history and t
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
 2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, your dictionary and the history are all
-   in there. A dictionary in a folder you chose stays where it is; delete it there if you want.
+   in there. A dictionary in a folder you chose stays where it is; delete it there if you want. Voice notes stay
+   in `Documents/Murmeli Notes` or the folder you chose.
 3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 

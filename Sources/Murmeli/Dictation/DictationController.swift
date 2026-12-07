@@ -9,6 +9,8 @@ final class DictationController: ObservableObject {
     enum Mode {
         case hold
         case toggle
+        /// A voice note (#85): press to start, press again to save; nothing is pasted.
+        case note
     }
 
     enum Phase: Equatable {
@@ -46,6 +48,9 @@ final class DictationController: ObservableObject {
     /// Words from corrections (#77, D-41): the store, and the watch of the field after a paste.
     private let corrections: CorrectionStore?
     private let correctionWatcher = CorrectionWatcher()
+    /// Voice notes (#85, D-42): where they go, and the session of the note being recorded, if any.
+    private let notes: NoteStore?
+    private var noteSession: Int?
     /// Counts pastes and recording starts, so only the latest paste's outcome shows (D-38).
     private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
@@ -96,7 +101,8 @@ final class DictationController: ObservableObject {
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
          history: HistoryStore, languageUsage: LanguageUsageStore, rewriting: Rewriting? = nil,
-         muter: OutputMuter? = nil, corrections: CorrectionStore? = nil, recorder: AudioCapturing = AudioRecorder(),
+         muter: OutputMuter? = nil, corrections: CorrectionStore? = nil, notes: NoteStore? = nil,
+         recorder: AudioCapturing = AudioRecorder(),
          checksMicrophone: Bool = true) {
         self.recorder = recorder
         self.checksMicrophone = checksMicrophone
@@ -112,6 +118,7 @@ final class DictationController: ObservableObject {
         self.rewriting = rewriting
         self.muter = muter
         self.corrections = corrections
+        self.notes = notes
 
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
@@ -193,6 +200,13 @@ final class DictationController: ObservableObject {
         case .pasteLast:
             // Never during a dictation, so it can't end or disturb one.
             if phase == .idle { Task { await pasteLast() } }
+        case .note:
+            // Starts a note, or saves the one being recorded; never ends a dictation.
+            if phase == .idle, notes != nil {
+                start(.note)
+            } else if phase == .recording(hold: false), noteSession == session {
+                finish()
+            }
         }
     }
 
@@ -248,12 +262,13 @@ final class DictationController: ObservableObject {
         let currentSession = session
         recordingStarted = pressed
         microphoneDelay = nil
+        noteSession = mode == .note ? currentSession : nil
         phase = .recording(hold: mode == .hold)
         // A paste still waiting for its app must not replace the listening pill (D-38).
         latestPaste += 1
         // The field of the last dictation is read now, before this one is pasted into it (D-41).
         correctionWatcher.finish()
-        overlay.showListening()
+        overlay.showListening(note: mode == .note)
         hotkeys.setEscapeActive(true)
         if settings.playSounds { Sounds.playStart() }
         if settings.muteWhileDictating, let muter {
@@ -264,7 +279,14 @@ final class DictationController: ObservableObject {
             }
         }
         startScreenWords(session: currentSession)
-        prepareRewriting()
+        if mode == .note {
+            // A note goes to no app: no app or website rule applies (D-42).
+            rewriteTarget = nil
+            rewriteDecision?.cancel()
+            rewriteDecision = nil
+        } else {
+            prepareRewriting()
+        }
         // The next turn of the main loop, so the pill is drawn before the recorder blocks.
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
@@ -394,6 +416,12 @@ final class DictationController: ObservableObject {
                 Log.engine.info(
                     "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
                 onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
+                let speakingSeconds = Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate
+                if noteSession == currentSession {
+                    await saveNote(cleaned.text, speakingSeconds: speakingSeconds, session: currentSession)
+                    if currentSession == session { phase = .idle }
+                    return
+                }
                 let pasted = await rewrite(cleaned, session: currentSession)
                 guard currentSession == session else { return }
                 // Up to the release: the tail is not speaking time (#74).
@@ -629,6 +657,34 @@ final class DictationController: ObservableObject {
         addWordsFromCorrections()
     }
 
+    /// Saves a voice note (#85, D-42): a new file in the notes folder, counted in the statistics, never pasted,
+    /// never in the history or "Paste last dictation". When it can't be saved, the text goes to the clipboard.
+    private func saveNote(_ text: String, speakingSeconds: Double, session currentSession: Int) async {
+        guard let notes else { return }
+        guard !text.isEmpty else {
+            overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
+            return
+        }
+        // Esc or a screen lock after the transcript drops the note.
+        guard currentSession == session else { return }
+        let started = recordingStarted
+        do {
+            _ = try await notes.save(text, title: VoiceNote.fallbackTitle(from: text), date: started)
+            onStep?("note saved")
+            // Locked meanwhile: the file is written, but nothing more is shown or counted.
+            guard currentSession == session else { return }
+            overlay.showMessage(String(localized: "Saved to \(notes.folder.lastPathComponent)"), symbol: "note.text", duration: 2)
+            stats.record(text: text, speakingSeconds: speakingSeconds)
+        } catch {
+            Log.app.error("Note not saved: \(String(describing: type(of: error)), privacy: .public)")
+            onStep?("note not saved")
+            inserter.copyToClipboard(text)
+            overlay.showMessage(String(localized: "Note not saved. It is on the clipboard"), symbol: "exclamationmark.triangle",
+                                duration: 3.5)
+            if settings.playSounds { Sounds.playError() }
+        }
+    }
+
     /// Pastes the last dictation again where the cursor is (#76): as it was pasted (rewritten when it was),
     /// with the same spacing, capital and clipboard rules, no new history entry and no statistics.
     private func pasteLast() async {
@@ -729,6 +785,7 @@ final class DictationController: ObservableObject {
         stopScreenWords()
         hotkeys.setEscapeActive(false)
         phase = .idle
+        onStep?("cancelled")
         if silently {
             overlay.hide()
         } else {

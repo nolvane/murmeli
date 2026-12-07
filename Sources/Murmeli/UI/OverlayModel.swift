@@ -15,6 +15,9 @@ final class OverlayModel: ObservableObject {
         case message(String, symbol: String)
     }
 
+    /// Listening for a voice note (#85): the pill shows a note symbol and "Note" instead of the microphone.
+    @Published var isNote = false
+
     @Published var phase: Phase = .hidden {
         didSet {
             guard phase != oldValue else { return }

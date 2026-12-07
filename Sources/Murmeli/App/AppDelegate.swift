@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var rewriter: LlamaRewriter!
     private var dictionaryStore: DictionaryStore!
     private var corrections: CorrectionStore!
+    private var notes: NoteStore!
     private var dictation: DictationController!
     private var statusItem: StatusItemController!
     private var history: HistoryStore!
@@ -57,13 +58,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         muter.restore()
         dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
         corrections = CorrectionStore(dictionaryStore: dictionaryStore)
+        notes = NoteStore(settings: settings)
         history = HistoryStore(retention: settings.historyRetention)
         rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
             languageUsage: languageUsage, rewriting: .init(model: rewriteModel, rewriter: rewriter), muter: muter,
-            corrections: corrections)
+            corrections: corrections, notes: notes)
         finishLaunching()
     }
 
@@ -105,16 +107,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             stats: stats, history: history, updater: updater,
             openSettings: { [unowned self] in settingsWindow.show() },
             openHistory: { [unowned self] in historyWindow.show() },
-            corrections: corrections, openDictionarySettings: { [unowned self] in settingsWindow.show(.dictionary) })
+            corrections: corrections, openDictionarySettings: { [unowned self] in settingsWindow.show(.dictionary) },
+            notes: notes)
 
         settings.$historyRetention
             .sink { [unowned self] retention in history.retention = retention }
             .store(in: &cancellables)
 
-        settings.$pushToTalk.combineLatest(settings.$toggle, settings.$pasteLast)
-            .sink { [unowned self] pushToTalk, toggle, pasteLast in
-                hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle, pasteLast: pasteLast)
+        settings.$pushToTalk.combineLatest(settings.$toggle, settings.$pasteLast, settings.$note)
+            .sink { [unowned self] pushToTalk, toggle, pasteLast, note in
+                hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle, pasteLast: pasteLast, note: note)
             }
+            .store(in: &cancellables)
+
+        // Turning the note shortcut on makes the default folder, so macOS asks for Documents then (D-42).
+        settings.$note.combineLatest(settings.$notesFolder)
+            .dropFirst()
+            .filter { note, folder in note != nil && folder == nil }
+            .sink { [unowned self] _ in notes.prepareFolder() }
             .store(in: &cancellables)
 
         dictionaryStore.$dictionary
@@ -164,15 +174,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.learnFromCorrections = true
         settings.pushToTalk = TestSession.pushToTalk
         settings.toggle = TestSession.toggle
+        // Voice notes (#85) into the session's own folder.
+        settings.note = TestSession.note
+        settings.notesFolder = nil
         dictionaryStore = DictionaryStore(fileURL: session.dictionaryURL)
         corrections = CorrectionStore(dictionaryStore: dictionaryStore,
                                       fileURL: session.dictionaryURL.deletingLastPathComponent()
                                           .appendingPathComponent("Corrections.json"))
+        notes = NoteStore(settings: settings, defaultFolder: session.folder.appendingPathComponent("Notes", isDirectory: true))
         history = HistoryStore(retention: .week, directory: nil)
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
             permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
-            languageUsage: languageUsage, corrections: corrections, recorder: FileAudioSource(clipURL: session.clipURL),
+            languageUsage: languageUsage, corrections: corrections, notes: notes,
+            recorder: FileAudioSource(clipURL: session.clipURL),
             checksMicrophone: false)
         dictation.onStep = { step in session.log(step) }
         finishLaunching(showSettings: false)
