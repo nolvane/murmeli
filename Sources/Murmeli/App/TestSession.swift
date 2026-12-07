@@ -122,9 +122,12 @@ final class TestCommands {
         // The last piece has no line break yet: still being written.
         lines.removeLast()
         while done < lines.count {
-            let words = lines[done].split(separator: " ").map(String.init)
+            // Split on single spaces with empty pieces kept, so a path with double or trailing spaces survives
+            // the join in its handler.
+            let line = lines[done]
             done += 1
-            guard let name = words.first else { continue }
+            let words = line.isEmpty ? [] : line.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+            guard let name = words.first, !name.isEmpty else { continue }
             guard let handler = handlers[name] else {
                 session.log("command \(name) unknown")
                 continue
