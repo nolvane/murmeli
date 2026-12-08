@@ -152,9 +152,16 @@ send_command update-check
 wait_step "update found 0.0.2" 30 || fail "Sparkle did not find 0.0.2 within 30 s: $(grep "^update " "$session/steps.log" | tail -1)"
 press install
 wait_step "update downloaded" 60 || fail "the update was not downloaded within 60 s: $(grep "^update " "$session/steps.log" | tail -1)"
-press relaunch
 old_pid="$update_pids"
-wait_step "version 0.0.2 2" 60 || fail "0.0.2 did not start by itself within 60 s"
+# Sparkle may install and relaunch straight after "Install Update", or first show "Install and Relaunch"; press
+# that button only while nothing is installing yet.
+deadline=$((SECONDS + 60))
+until [ "$(steps "version 0.0.2 2")" -gt 0 ]; do
+  [ "$SECONDS" -lt "$deadline" ] || fail "0.0.2 did not start within 60 s: $(grep "^update " "$session/steps.log" | tail -1)"
+  sleep 1
+  # Written without waiting for an answer: the old app may quit before it reads it.
+  grep -q "^update installing" "$session/steps.log" || echo "update-press relaunch" >>"$session/commands"
+done
 new_pid="$(pgrep -f "$installed/Contents/MacOS/Murmeli" | head -1 || true)"
 update_pids="$new_pid"
 [ -n "$new_pid" ] && [ "$new_pid" != "$old_pid" ] || fail "0.0.2 is not a new process"
