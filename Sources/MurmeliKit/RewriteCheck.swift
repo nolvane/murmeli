@@ -44,8 +44,10 @@ public enum RewriteCheck {
     /// - Parameter style: the style of the rewrite; `nil` skips the checks that depend on it.
     /// - Parameter instruction: a spoken edit instruction (#101, D-45, model test only): its numbers may replace the
     ///   text's, and a misspelled name it fixes is still the name. `nil` checks as always.
+    /// - Parameter spokenNumbers: for the developer style (#80, D-47): a number the dictation says in words may
+    ///   come back as digits ("Swift sechs" as "Swift 6"), never after "halb" or "half" (a time).
     public static func failure(original: String, rewritten: String, language: String, style: RewriteStyle? = nil,
-                               target: String? = nil, instruction: String? = nil,
+                               target: String? = nil, instruction: String? = nil, spokenNumbers: Bool = false,
                                isKnownWord: ((String) -> Bool)? = nil) -> Failure? {
         let into = target ?? language
         let translating = into != language
@@ -56,7 +58,11 @@ public enum RewriteCheck {
         if let instruction, !numbers(in: instruction).isEmpty {
             if numbersChanged(original: original, result: result, instruction: instruction) { return .numberChanged }
         } else if numbers(in: original) != numbers(in: result) {
-            return .numberChanged
+            let explained = (spokenNumbers || style == .developer) && SpokenNumbers.explain(
+                original: numbers(in: original), result: numbers(in: result),
+                spoken: SpokenNumbers.values(in: original, language: language),
+                spokenInResult: SpokenNumbers.values(in: result, language: language))
+            if !explained { return .numberChanged }
         }
         // Translated, the dictation's phrases are counted in its language and the result's in the target's:
         // the lists mean the same in each. Plain words for "if" and "by" count on the result's side only then,

@@ -51,7 +51,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   must leave alone.
 - Statistics store counts only, never dictated text.
 - Rewriting prompts (#57, D-32): a change to the style texts, the rules or the worked examples
-  (`RewritePrompt`, `NoteTitle`, `scripts/model-test/examples.json`, kept equal to `run.py`) may make them as detailed as
+  (`RewritePrompt`, `NoteTitle`, `scripts/model-test/examples.json`, kept equal to `run.py`; the developer style
+  kept equal to `scripts/model-test/developer.json`, #80, D-47) may make them as detailed as
   the result needs, and must not make the result worse. `scripts/test-rewriting.sh` fails when a language
   and style rewrites fewer or sends more back than `scripts/model-test/baseline.json`; it prints every changed
   result, and a fresh reader reads them all for a changed fact, a lost warning, number or condition, or a

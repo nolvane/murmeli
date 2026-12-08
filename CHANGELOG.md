@@ -7,6 +7,10 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Rewriting: a developer style (beta). Your wording stays; commands, flags, paths, file names, library names
+  and code identifiers come out the way developers type them ("dash dash force" becomes --force, "Swift
+  sechs" becomes Swift 6), in German, French, Italian and English. Check commands before you run them: it
+  got the expected terms right in about nine of ten test dictations (#80).
 - Voice notes: a fourth shortcut (Settings → Dictation, off until you set it, ⌥⇧N suggested) saves what you
   say as a Markdown file in Documents/Murmeli Notes or a folder you choose, named with the date, the time and
   a short title. With rewriting on, the language model on your Mac writes the title and can rewrite notes in a

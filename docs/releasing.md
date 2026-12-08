@@ -127,7 +127,7 @@ to every user.
 | Step | What it drives | What it checks |
 |---|---|---|
 | End-to-end transcription | `scripts/test-transcription.sh`, macOS voices in five languages | transcripts, the dictionary and the words on screen |
-| End-to-end rewriting | `scripts/test-rewriting.sh`, the real rewriting model | no language and style rewrites fewer or sends more back than `baseline.json`; voice note titles |
+| End-to-end rewriting | `scripts/test-rewriting.sh`, the real rewriting model | no language and style rewrites fewer or sends more back than `baseline.json`; voice note titles; the developer style keeps all expected terms in no fewer of its 56 dictations than the baseline (#80) |
 | UI checks | `Murmeli demo check` in five languages | every settings pane and switching between them, the style pickers, permissions and the Accessibility grant, the history window and the menu |
 | Test build | `.build/test-hooks` | the test build of the end-to-end dictation compiles |
 

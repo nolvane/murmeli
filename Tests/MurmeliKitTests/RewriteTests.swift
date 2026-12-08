@@ -78,9 +78,7 @@ struct RewriteTests {
             for language in ["de", "fr", "it", "en"] {
                 let candidate = RewritePrompt.Candidate(
                     style: RewritePrompt.styleText(style),
-                    examples: [language: RewritePrompt.examples[language]!.map {
-                        RewritePrompt.Candidate.Example(text: $0.text, rewrite: $0.rewrite(style))
-                    }])
+                    examples: [language: try #require(RewritePrompt.workedExamples(language: language, style: style))])
                 #expect(RewritePrompt.chatML(for: "Kannst du kommen?", language: language, candidate: candidate)
                         == RewritePrompt.chatML(for: "Kannst du kommen?", language: language, style: style))
             }
@@ -291,9 +289,32 @@ struct RewriteTests {
             }.joined()
         }
         #expect(try literals(after: "SYSTEM_GUIDED = (", until: "\n)\n") == RewritePrompt.system)
-        for style in RewriteStyle.allCases {
+        // The developer style is not in run.py: it is kept equal to developer.json (`developerMatchesModelTest`).
+        for style in RewriteStyle.allCases where style != .developer {
             #expect(try literals(after: "\"\(style.rawValue)\": ", until: ",\n") == RewritePrompt.styleText(style))
         }
+    }
+
+    @Test("The developer style is the one its model test measured (#80)")
+    func developerMatchesModelTest() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("scripts/model-test/developer.json")
+        let tested = try JSONDecoder().decode(RewritePrompt.Candidate.self, from: Data(contentsOf: file))
+        #expect(tested.style == RewritePrompt.styleText(.developer))
+        #expect(tested.examples == RewritePrompt.developerExamples)
+        #expect(tested.numbersInWords == true)
+        for examples in RewritePrompt.developerExamples.values {
+            #expect(examples.allSatisfy { !($0.text + $0.rewrite).contains("ß") })
+        }
+    }
+
+    @Test("The developer style takes a version said in words as digits; the other styles don't")
+    func developerNumbers() {
+        let original = "Läuft das schon mit Swift sechs?"
+        let result = "Läuft das schon mit Swift 6?"
+        #expect(RewriteCheck.failure(original: original, rewritten: result, language: "de", style: .developer) == nil)
+        #expect(RewriteCheck.failure(original: original, rewritten: result, language: "de", style: .formal)
+                == .numberChanged)
     }
 
     @Test("Every short example keeps a question a question, as the check asks (#57)")

@@ -218,7 +218,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | Beta, off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
-| Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal or short (see [Rewriting](#rewriting)) |
+| Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short or for developers (see [Rewriting](#rewriting)) |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
@@ -248,8 +248,9 @@ the text is on the clipboard. The menu bar menu has Open last note and Show note
 ## Rewriting
 
 Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps and websites you list, in the style
-you pick: **formal** (the polite form of address), **informal** (the familiar one) or **short** (only
-the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
+you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (only
+the facts) or **developer** (your wording, with terms, commands, paths and spoken symbols as developers
+type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6"). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
   checksum). It uses about 3 GB of memory while you dictate into an app with a rule or record a voice
@@ -267,7 +268,9 @@ the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing 
 - Every rewrite is checked before it is pasted: if a number went missing or appeared, a name went
   missing, the language changed, the text got much longer, a question stopped being one, the model
   refused, or it took too long, your dictation is pasted as you said it. Numbers written as words
-  ("half past nine") are not checked, so read a rewrite before you send it.
+  ("half past nine") are not checked, so read a rewrite before you send it. The developer style may write a
+  number you said in words as digits (a version such as "Node eighteen"), never a time like "halb zehn"; it
+  got the expected terms right in about nine of ten test dictations, so check commands before you run them.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
 - Voice notes: notes keep what you said by default; "Voice notes" sets a style for them (notes up to 150
   words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and

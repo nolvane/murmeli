@@ -7,9 +7,14 @@
 # from the baseline is printed, for reading. `--record` writes a new baseline, only when nothing got worse.
 # The same dictations also get a voice note's title (#85, D-42): per language, no fewer titles by the model
 # (the rest keep their first words) than in the baseline.
+# The developer style (#80, D-47) rewrites the dictations of developer.json and developer-holdout.json: no fewer
+# of them may have all their expected terms in the pasted text than in the baseline.
 # `--style-file <file.json>` (#100, D-44) runs a candidate style of the model test instead (style text, examples and
 # dictations in that file, plus every dictation of dictations.json) and only reports: it never reads or writes the
 # baseline, and fails only when results are missing or a restored prompt state differs from a fresh one.
+# `--dictations <file.json>` after it (#80) takes the dictations from that file instead of the style file's own,
+# such as the held-out ones (`developer-holdout.json`). Every candidate dictation is scored: its expected terms
+# must all be in the pasted text.
 # Needs build/Murmeli.app (scripts/build-app.sh) and the rewriting model; the first run downloads it
 # (2.7 GB) into Murmeli's folder, as turning the feature on does. MURMELI_REWRITE_MODEL=<file.gguf> uses
 # another copy of the same file instead.
@@ -17,14 +22,22 @@ set -euo pipefail
 
 record=0
 style_file=""
+dictations_file=""
+usage="usage: $0 [--record | --style-file <file.json> [--dictations <file.json>]]"
 case "${1:-}" in
   "") ;;
   --record) record=1 ;;
   --style-file)
     style_file="${2:-}"; [ -f "$style_file" ] || { echo "no style file: $style_file" >&2; exit 2; }
     # Relative to where the script was called from, before the cd below.
-    style_file="$(cd "$(dirname "$style_file")" && pwd)/$(basename "$style_file")" ;;
-  *) echo "usage: $0 [--record | --style-file <file.json>]" >&2; exit 2 ;;
+    style_file="$(cd "$(dirname "$style_file")" && pwd)/$(basename "$style_file")"
+    if [ "${3:-}" = --dictations ]; then
+      dictations_file="${4:-}"; [ -f "$dictations_file" ] || { echo "no dictations file: $dictations_file" >&2; exit 2; }
+      dictations_file="$(cd "$(dirname "$dictations_file")" && pwd)/$(basename "$dictations_file")"
+    elif [ -n "${3:-}" ]; then
+      echo "$usage" >&2; exit 2
+    fi ;;
+  *) echo "$usage" >&2; exit 2 ;;
 esac
 cd "$(dirname "$0")/.."
 BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
@@ -33,6 +46,17 @@ BASELINE="scripts/model-test/baseline.json"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+
+if [ -n "$dictations_file" ]; then
+  # The style file's style and examples with the other file's dictations.
+  python3 -I - "$style_file" "$dictations_file" "$work/style.json" <<'PY'
+import json, sys
+style = json.load(open(sys.argv[1]))
+style["dictations"] = json.load(open(sys.argv[2]))["dictations"]
+json.dump(style, open(sys.argv[3], "w"), ensure_ascii=False)
+PY
+  style_file="$work/style.json"
+fi
 
 rewrite() {
   local extra=()
@@ -134,6 +158,12 @@ for out in sorted(scored, key=lambda o: o["id"]):
         print(f'  model    {out["model"]}')
     if out["id"] in candidate:
         print(f'  expect   {" | ".join(candidate[out["id"]]["expect"])}')
+right = [out["id"] for out in scored if out["id"] in candidate
+         and all(term in (out["result"] if out["outcome"] == "rewritten" else inputs[out["id"]]["text"])
+                 for term in candidate[out["id"]]["expect"])]
+missed = sorted(key for key in candidate if key not in right)
+print(f"\nExpected terms in the pasted text: {len(right)} of {len(candidate)} "
+      f"({100 * len(right) / max(1, len(candidate)):.0f} %); missed: {missed}")
 for failure in failures:
     print("FAIL", failure)
 sys.exit(1 if failures else 0)
@@ -141,9 +171,11 @@ PY
   exit $?
 fi
 
-python3 -I - scripts/model-test/dictations.json "$work/input.jsonl" <<'PY'
+python3 -I - scripts/model-test/dictations.json "$work/input.jsonl" scripts/model-test/developer.json \
+  scripts/model-test/developer-holdout.json <<'PY'
 import json, sys
 dictations = json.load(open(sys.argv[1]))["dictations"]
+developer = json.load(open(sys.argv[3]))["dictations"] + json.load(open(sys.argv[4]))["dictations"]
 with open(sys.argv[2], "w") as out:
     # A first line wakes the GPU: the first use of a new build compiles its shaders, longer than the limit.
     out.write(json.dumps({"id": "warm-up", "text": "Kannst du mir bitte die Unterlagen schicken?", "language": "de",
@@ -162,6 +194,12 @@ with open(sys.argv[2], "w") as out:
     for language, style in (("de", "formal"), ("fr", "informal"), ("it", "short"), ("en", "formal")):
         item = [d for d in dictations if d["language"] == language][1]
         out.write(line(item, style, "-again"))
+    # The developer style (#80) on its own dictations, grouped by language.
+    for language in ("de", "fr", "it", "en"):
+        for item in developer:
+            if item["language"] == language:
+                out.write(json.dumps({"id": f'{item["id"]}-developer', "text": item["text"], "language": language,
+                                      "style": "developer", "swiss": language == "de"}, ensure_ascii=False) + "\n")
     # Voice note titles (#85), after every rewrite.
     for item in dictations:
         out.write(json.dumps({"id": f'{item["id"]}-title', "text": item["text"], "language": item["language"],
@@ -189,7 +227,8 @@ else
   : > "$work/retried.jsonl"
 fi
 
-python3 -I - "$work/input.jsonl" "$work/output.jsonl" "$work/retried.jsonl" "$BASELINE" "$record" <<'PY'
+python3 -I - "$work/input.jsonl" "$work/output.jsonl" "$work/retried.jsonl" "$BASELINE" "$record" \
+  scripts/model-test/developer.json scripts/model-test/developer-holdout.json <<'PY'
 import collections, datetime, json, os, statistics, sys
 inputs = {item["id"]: item for item in map(json.loads, open(sys.argv[1]))}
 everything = {out["id"]: out for out in map(json.loads, open(sys.argv[2]))}
@@ -208,8 +247,28 @@ for key, again in everything.items():
             failures.append(f"{key}: a restored state gave another result than a fresh one")
 everything.update(retried)
 titles = [out for key, out in everything.items() if key.endswith("-title")]
+developer_outputs = [out for key, out in everything.items() if inputs[key].get("style") == "developer"]
 outputs = [out for key, out in everything.items()
-           if key != "warm-up" and not key.endswith("-again") and not key.endswith("-title")]
+           if key != "warm-up" and not key.endswith("-again") and not key.endswith("-title")
+           and inputs[key].get("style") != "developer"]
+
+# The developer style (#80): every expected term in the pasted text (the dictation when it was sent back).
+expected = {f'{d["id"]}-developer': d["expect"]
+            for path in sys.argv[6:8] for d in json.load(open(path))["dictations"]}
+developer_terms = 0
+for out in developer_outputs:
+    item = inputs[out["id"]]
+    pasted = out["result"] if out["outcome"] == "rewritten" else item["text"]
+    if all(term in pasted for term in expected[out["id"]]):
+        developer_terms += 1
+    if out["outcome"] != "rewritten" and out["result"] != item["text"]:
+        failures.append(f'{out["id"]}: not rewritten ({out["outcome"]}) but the text changed')
+    if item["swiss"] and "ß" in out["result"]:
+        failures.append(f'{out["id"]}: ß with Swiss spelling')
+    if out["outcome"] == "timedOut":
+        failures.append(f'{out["id"]}: timed out twice')
+if len(developer_outputs) != len(expected):
+    failures.append(f"{len(developer_outputs)} developer results for {len(expected)} lines")
 
 STYLES = ("formal", "informal", "short")
 LANGUAGES = ("de", "fr", "it", "en")
@@ -256,7 +315,8 @@ if len(titles) != sum(1 for key in inputs if key.endswith("-title")):
     failures.append(f"{len(titles)} titles for {sum(1 for key in inputs if key.endswith('-title'))} lines")
 
 # Against the baseline: never fewer rewritten, never more sent back by the check, per language and style.
-results = {out["id"]: {"outcome": out["outcome"], "result": out["result"]} for out in outputs + titles}
+results = {out["id"]: {"outcome": out["outcome"], "result": out["result"]}
+           for out in outputs + titles + developer_outputs}
 baseline = json.load(open(baseline_path)) if os.path.exists(baseline_path) else None
 worse = []
 if baseline is None:
@@ -279,6 +339,11 @@ else:
     elif not record:
         # The first title baseline is recorded like the first baseline: whatever passes the other checks.
         worse.append("no title counts in the baseline: record them with --record")
+    if "developerTerms" in baseline:
+        if developer_terms < baseline["developerTerms"]:
+            worse.append(f'developer style: expected terms in {developer_terms} dictations, baseline {baseline["developerTerms"]}')
+    elif not record:
+        worse.append("no developer terms in the baseline: record them with --record")
     changed = 0
     for key in sorted(results):
         old = baseline["results"].get(key)
@@ -311,6 +376,7 @@ for language in LANGUAGES:
                                          f'{counts[language][style]["sentBack"]} sent back' for style in STYLES)
           + f", {not_shorter[language]} short not shorter")
 print(f"Titles by the model: {title_counts} of {len(titles)}")
+print(f"Developer style: expected terms in {developer_terms} of {len(developer_outputs)} dictations")
 print(f"Unchanged: " + ", ".join(f"{style} {sum(unchanged[l, style] for l in LANGUAGES)}" for style in STYLES)
       + f"; short changed but not shorter: {sum(not_shorter.values())}")
 
@@ -328,7 +394,7 @@ if record:
         json.dump({"note": "Rewriting results of scripts/test-rewriting.sh that later runs must not fall below "
                            "(#57, D-32). Recorded with --record, only when nothing got worse.",
                    "recorded": datetime.date.today().isoformat(), "counts": counts, "titleCounts": title_counts,
-                   "results": results},
+                   "developerTerms": developer_terms, "results": results},
                   file, ensure_ascii=False, indent=2)
         file.write("\n")
     print(f"Baseline recorded in {baseline_path}")

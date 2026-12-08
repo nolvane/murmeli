@@ -31,6 +31,8 @@ public enum RewritePrompt {
             return "Style: formal and polite, with the polite form of address in every pronoun and verb that addresses the reader (Sie können, vous pouvez, Lei può, passi pure; a polite tone in English): a familiar form becomes the polite one (Weisst du becomes Wissen Sie). Pronouns for other people stay as dictated, a man stays a man (gli, lo, ihm, lui)."
         case .informal:
             return "Style: relaxed and informal, with the familiar form of address (du, tu). A request stays a request: never add a question mark to it."
+        case .developer:
+            return developerStyleText
         case .short:
             return "Style: shorter than the dictation: drop filler words, repetitions and sign-offs, and keep the greeting with the name of the person you write to, every fact (also small words like about, also and already), every warning, condition and deadline and the form of address of the dictation. A question stays a question; never turn it into an instruction."
         }
@@ -56,18 +58,28 @@ public enum RewritePrompt {
 
         public let style: String
         public let examples: [String: [Example]]
+        /// Numbers said in words may come back as digits (the developer style, #80, D-47).
+        public let numbersInWords: Bool?
 
-        public init(style: String, examples: [String: [Example]]) {
+        public init(style: String, examples: [String: [Example]], numbersInWords: Bool? = nil) {
             self.style = style
             self.examples = examples
+            self.numbersInWords = numbersInWords
         }
     }
 
     /// The chat for one rewrite: the rules, the worked examples as earlier turns, then the dictation.
     public static func messages(for text: String, language: String, style: RewriteStyle) -> [Message]? {
-        guard let examples = examples[language] else { return nil }
-        return messages(for: text, language: language, styleText: styleText(style),
-                        examples: examples.map { Candidate.Example(text: $0.text, rewrite: $0.rewrite(style)) })
+        guard let examples = workedExamples(language: language, style: style) else { return nil }
+        return messages(for: text, language: language, styleText: styleText(style), examples: examples)
+    }
+
+    /// The worked examples of a style: the shared dictations rewritten in it, or the developer style's own.
+    static func workedExamples(language: String, style: RewriteStyle) -> [Candidate.Example]? {
+        if style == .developer { return developerExamples[language] }
+        return examples[language]?.compactMap { example in
+            example.rewrite(style).map { Candidate.Example(text: example.text, rewrite: $0) }
+        }
     }
 
     /// The same chat in a candidate style (#100), with the same rules around it.
@@ -125,14 +137,63 @@ public enum RewritePrompt {
         public let informal: String
         public let short: String
 
-        func rewrite(_ style: RewriteStyle) -> String {
+        func rewrite(_ style: RewriteStyle) -> String? {
             switch style {
             case .formal: return formal
             case .informal: return informal
             case .short: return short
+            case .developer: return nil
             }
         }
     }
+
+    /// The developer style (#80, D-47), tuned in its model test: the same text and examples as
+    /// `scripts/model-test/developer.json`, which a test keeps equal.
+    static let developerStyleText = "Style: for developers. Keep the wording, the sentence order, the language and the form of address exactly as dictated, and never put in a word from another language. Write technical terms the way developers type them: spoken symbols as the characters (dash dash force becomes --force, dot becomes ., slash becomes /, underscore becomes _); commands, flags, file paths and file names exactly as typed; names of functions, methods and variables spoken as separate words in camelCase, in every language (get user name becomes getUserName, the variable order count becomes orderCount); never snake_case unless the underscores are spoken; environment variables in upper case with underscores (database underscore url becomes DATABASE_URL); library, framework and product names in a sentence as their makers write them (express becomes Express, vue becomes Vue), but a package inside a command as the package is named; a version said in words as digits (Node zweiundzwanzig becomes Node 22, Kotlin two point zero becomes Kotlin 2.0), while other numbers stay as dictated. Plain text only: no backticks, no code blocks, no Markdown."
+
+    /// The developer style's own worked examples: developer dictations, none from its test sets.
+    static let developerExamples: [String: [Candidate.Example]] = [
+        "de": [
+            Candidate.Example(text: "Kannst du bitte git pull Bindestrich Bindestrich rebase machen, bevor du pushst?",
+                              rewrite: "Kannst du bitte git pull --rebase machen, bevor du pushst?"),
+            Candidate.Example(text: "Der Fehler steht in config Punkt yaml, der Schlüssel max underscore retries fehlt.",
+                              rewrite: "Der Fehler steht in config.yaml, der Schlüssel max_retries fehlt."),
+            Candidate.Example(text: "Wir sollten use effect nur einmal aufrufen, sonst rendert die Komponente zweimal.",
+                              rewrite: "Wir sollten useEffect nur einmal aufrufen, sonst rendert die Komponente zweimal."),
+            Candidate.Example(text: "Bevor wir auf Node zweiundzwanzig gehen, prüf bitte, ob express noch läuft.",
+                              rewrite: "Bevor wir auf Node 22 gehen, prüf bitte, ob Express noch läuft."),
+        ],
+        "fr": [
+            Candidate.Example(text: "Tu peux lancer docker compose up tiret d sur le serveur de test ?",
+                              rewrite: "Tu peux lancer docker compose up -d sur le serveur de test ?"),
+            Candidate.Example(text: "Le fichier se trouve dans app slash models slash user point rb.",
+                              rewrite: "Le fichier se trouve dans app/models/user.rb."),
+            Candidate.Example(text: "Il faut appeler la fonction get user by id avant de mettre à jour le cache.",
+                              rewrite: "Il faut appeler la fonction getUserById avant de mettre à jour le cache."),
+            Candidate.Example(text: "Avec vue trois, il faut appeler create app au lieu de new vue, et définir la variable app underscore mode.",
+                              rewrite: "Avec Vue 3, il faut appeler createApp au lieu de new Vue, et définir la variable APP_MODE."),
+        ],
+        "it": [
+            Candidate.Example(text: "Puoi eseguire pip install trattino r requirements punto txt nel nuovo ambiente?",
+                              rewrite: "Puoi eseguire pip install -r requirements.txt nel nuovo ambiente?"),
+            Candidate.Example(text: "La variabile d'ambiente database underscore url non è impostata in produzione.",
+                              rewrite: "La variabile d'ambiente DATABASE_URL non è impostata in produzione."),
+            Candidate.Example(text: "Ho aggiornato il file package punto json, controlla la versione di react.",
+                              rewrite: "Ho aggiornato il file package.json, controlla la versione di React."),
+            Candidate.Example(text: "Dopo il passaggio a Kotlin due punto zero la funzione load settings non compila più.",
+                              rewrite: "Dopo il passaggio a Kotlin 2.0 la funzione loadSettings non compila più."),
+        ],
+        "en": [
+            Candidate.Example(text: "Can you run npm install and then npm run build dash dash watch in the frontend folder?",
+                              rewrite: "Can you run npm install and then npm run build --watch in the frontend folder?"),
+            Candidate.Example(text: "The bug is in src slash utils slash date dot ts, the function parse date returns null.",
+                              rewrite: "The bug is in src/utils/date.ts, the function parseDate returns null."),
+            Candidate.Example(text: "Please rename the variable item count to total items and merge the branch feature dash login after the tests pass.",
+                              rewrite: "Please rename the variable itemCount to totalItems and merge the branch feature-login after the tests pass."),
+            Candidate.Example(text: "Careful, only bump django to version five if the variable max retries is set in all three configs.",
+                              rewrite: "Careful, only bump Django to version 5 if the variable maxRetries is set in all three configs."),
+        ],
+    ]
 
     /// Invented, none from the test set; German in Swiss spelling.
     public static let examples: [String: [Example]] = [
