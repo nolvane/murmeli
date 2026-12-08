@@ -116,8 +116,10 @@ public enum RewriteFlow {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { gate.attach($0) }
         } onCancel: {
-            task.cancel()
+            // Settled first: cancelled work may return at once ("late" after a cancelled sleep), and that result
+            // must never win over the cancellation.
             gate.resolve(nil)
+            task.cancel()
         }
     }
 
