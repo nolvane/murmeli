@@ -1,6 +1,6 @@
 import Foundation
 
-/// The checks an edit by voice needs on top of a rewrite's (#78, D-48), found by the model test of #101: times
+/// The checks an edit by voice needs on top of a rewrite's (#78, D-48), found by the model test of #101 (D-48): times
 /// of day in words, place names a translation writes in its own language, and the formal address that "more
 /// formal" asks for. Used only with a spoken instruction, so rewriting by app checks as before.
 enum EditChecks {
