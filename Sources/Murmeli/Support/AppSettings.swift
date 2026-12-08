@@ -96,7 +96,7 @@ final class AppSettings: ObservableObject {
     }
     /// Boost special words of the window you dictate into (#37, beta). Off by default, also after an update.
     @Published var useScreenWords: Bool { didSet { defaults.set(useScreenWords, forKey: Key.screenWords) } }
-    /// Add words you correct twice right after dictating to the dictionary (#77, D-41, beta). Off by default,
+    /// Add words you correct twice right after dictating to the dictionary (#77, D-41, D-49). Off by default,
     /// also after an update.
     @Published var learnFromCorrections: Bool {
         didSet { defaults.set(learnFromCorrections, forKey: Key.learnFromCorrections) }

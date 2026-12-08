@@ -31,6 +31,7 @@ enum DemoCheck {
         Task { @MainActor in
             // Windows are laid out and measured the same with the screen locked or the display asleep
             // (checked on 2026-12-04), so the check runs then too, as an agent's Local CI may.
+            checkDefaults()
             let panes = DemoMode.samplePanes(settings: settings, history: history)
             await checkPanes(defaults: defaults, makePane: panes)
             await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
@@ -45,6 +46,13 @@ enum DemoCheck {
     }
 
     // MARK: - Settings
+
+    /// Settings never set read as their defaults (D-49): muting while dictating on, words from corrections off.
+    private static func checkDefaults() {
+        let fresh = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.defaults"))
+        if !fresh.muteWhileDictating { fail("settings", "defaults", "mute sound while dictating is off, expected on") }
+        if fresh.learnFromCorrections { fail("settings", "defaults", "words from corrections is on, expected off") }
+    }
 
     private static func checkPanes(defaults: UserDefaults,
                                    makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
@@ -68,6 +76,12 @@ enum DemoCheck {
             let help = Set(HelpTopic.allCases.filter { UIProbe.seen["help.button"]?.contains($0.rawValue) == true })
             if help != Self.helpTopics(of: pane) {
                 fail("settings", pane.rawValue, "info buttons \(help.map(\.rawValue).sorted()), expected \(Self.helpTopics(of: pane).map(\.rawValue).sorted())")
+            }
+            // Only the settings still being tried out show the Beta tag; words from corrections no longer does (D-49).
+            let betas = UIProbe.seen["beta.tag"] ?? []
+            let expectedBetas = Set(Self.betaTopics(of: pane).map(\.rawValue))
+            if betas != expectedBetas {
+                fail("settings", pane.rawValue, "Beta tags \(betas.sorted()), expected \(expectedBetas.sorted())")
             }
             // A click on each opens its explanation, also inside a toggle's label; a second click closes it.
             for topic in help.sorted(by: { $0.rawValue < $1.rawValue }) {
@@ -138,6 +152,15 @@ enum DemoCheck {
 
     private static func popoverShown() -> Bool {
         NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+    }
+
+    /// The settings of each pane that show the Beta tag, by their info button's topic (D-49).
+    private static func betaTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {
+        switch pane {
+        case .dictionary: return [.wordsOnScreen]
+        case .rewriting: return [.rewriting]
+        default: return []
+        }
     }
 
     private static func helpTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {

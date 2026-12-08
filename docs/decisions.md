@@ -864,9 +864,8 @@ pasted any more, two false alarms pass. The four changed facts of D-45 are still
 The feature itself (#78) is not built; the owner decides on these results. Report:
 `docs/model-test-2026-12-edit.md`, section 5.
 
-
 ## D-49: Words from corrections is no longer a beta; muting while dictating is on by default (owner's decision 2026-12-08)
-
 "Add words from my corrections" (D-41, #77) loses its Beta tag and stays off by default. "Mute sound while
 dictating" (D-37, #74) is on by default: a key never set reads as on, so it is on after the update for everyone
-who never changed it, and a choice made earlier stays. Both before 1.2.0, so neither was ever released the old way.
+who never changed it, and a choice made earlier stays. `demo check` checks both defaults and which settings show the
+Beta tag. Both before 1.2.0, so neither was ever released the old way.
