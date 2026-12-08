@@ -31,10 +31,12 @@ enum DemoCheck {
         Task { @MainActor in
             // Windows are laid out and measured the same with the screen locked or the display asleep
             // (checked on 2026-12-04), so the check runs then too, as an agent's Local CI may.
+            checkDefaults()
             let panes = DemoMode.samplePanes(settings: settings, history: history)
             await checkPanes(defaults: defaults, makePane: panes)
             await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
             await checkSwitching(defaults: defaults, makePane: panes)
+            await checkSmallScreen(defaults: defaults, makePane: panes)
             await checkPermissions(settings: settings, defaults: defaults)
             await checkHistory(settings: settings)
             await checkMenu(settings: settings, defaults: defaults)
@@ -45,6 +47,13 @@ enum DemoCheck {
     }
 
     // MARK: - Settings
+
+    /// Settings never set read as their defaults (D-49): muting while dictating on, words from corrections off.
+    private static func checkDefaults() {
+        let fresh = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.defaults"))
+        if !fresh.muteWhileDictating { fail("settings", "defaults", "mute sound while dictating is off, expected on") }
+        if fresh.learnFromCorrections { fail("settings", "defaults", "words from corrections is on, expected off") }
+    }
 
     private static func checkPanes(defaults: UserDefaults,
                                    makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
@@ -68,6 +77,12 @@ enum DemoCheck {
             let help = Set(HelpTopic.allCases.filter { UIProbe.seen["help.button"]?.contains($0.rawValue) == true })
             if help != Self.helpTopics(of: pane) {
                 fail("settings", pane.rawValue, "info buttons \(help.map(\.rawValue).sorted()), expected \(Self.helpTopics(of: pane).map(\.rawValue).sorted())")
+            }
+            // Only the settings still being tried out show the Beta tag; words from corrections no longer does (D-49).
+            let betas = UIProbe.seen["beta.tag"] ?? []
+            let expectedBetas = Set(Self.betaTopics(of: pane).map(\.rawValue))
+            if betas != expectedBetas {
+                fail("settings", pane.rawValue, "Beta tags \(betas.sorted()), expected \(expectedBetas.sorted())")
             }
             // A click on each opens its explanation, also inside a toggle's label; a second click closes it.
             for topic in help.sorted(by: { $0.rawValue < $1.rawValue }) {
@@ -111,7 +126,9 @@ enum DemoCheck {
             if pane == .statistics, UIProbe.count("stats.journey") != 1 {
                 fail("settings", pane.rawValue, "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
             }
-            let paneHeight = shown.fittingSize.height.rounded(.up)
+            // The pane sits in its own scroll view (D-50) and is shown at most as tall as the screen allows.
+            let available = window.contentRect(forFrameRect: screen.visibleFrame).height.rounded(.down)
+            let paneHeight = min(((shown as? PaneScrollView)?.pane ?? shown).fittingSize.height.rounded(.up), available)
             // The outer form's scroll view sits at the top of every pane; lists inside a pane sit lower, so
             // the smallest gap is the one that must be 0. A pane without a scroll view is covered by its height.
             let gaps = DemoMode.visibleScrollViewGaps(in: window)
@@ -122,6 +139,35 @@ enum DemoCheck {
                 contentHeight: content.frame.height, paneHeight: paneHeight, contentGap: gaps.min() ?? 0,
                 toolbarVisible: visible, toolbarTotal: total, window: window.frame, screen: screen.visibleFrame)
             problems.forEach { fail("settings", pane.rawValue, $0) }
+        }
+        controller.window?.close()
+    }
+
+    /// On a screen too short for a pane, the window stays inside it and the pane scrolls from its top (D-50).
+    private static func checkSmallScreen(defaults: UserDefaults,
+                                         makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
+        let limit: CGFloat = 600
+        SettingsWindowController.heightLimitForChecks = limit
+        defer { SettingsWindowController.heightLimitForChecks = nil }
+        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        DemoMode.keepAlive.append(controller)
+        for pane in [SettingsWindowController.Pane.dictionary, .general, .rewriting] {
+            controller.show(pane, activating: false)
+            await pause(0.7)
+            guard let window = controller.window, let content = window.contentView,
+                  let shown = content.subviews.last(where: { !$0.isHidden && $0.alphaValue > 0.99 }) as? PaneScrollView else {
+                fail("settings", "small screen", "\(pane.rawValue): no pane shown")
+                continue
+            }
+            let needed = shown.pane.fittingSize.height.rounded(.up)
+            let expected = min(needed, limit)
+            if abs(content.frame.height - expected) > 1 {
+                fail("settings", "small screen", String(format: "%@: content %.0f pt tall, expected %.0f", pane.rawValue,
+                                                        content.frame.height, expected))
+            }
+            if needed > limit + 1, !shown.scrolls { fail("settings", "small screen", "\(pane.rawValue): the pane does not scroll") }
+            if !shown.isAtTop { fail("settings", "small screen", "\(pane.rawValue): the pane does not start at its top") }
+            if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
         }
         controller.window?.close()
     }
@@ -138,6 +184,15 @@ enum DemoCheck {
 
     private static func popoverShown() -> Bool {
         NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+    }
+
+    /// The settings of each pane that show the Beta tag, by their info button's topic (D-49).
+    private static func betaTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {
+        switch pane {
+        case .dictionary: return [.wordsOnScreen]
+        case .rewriting: return [.rewriting]
+        default: return []
+        }
     }
 
     private static func helpTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {

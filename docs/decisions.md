@@ -602,7 +602,7 @@ After the release (push to talk, or the second press hands-free) the microphone 
 is not in the recording. The minimum hold and words per minute are measured up to the release; a lost
 microphone or the 10-minute limit ends without a tail. 0.25 s covers the end of a word that people let go
 on (the end-to-end test lets go 0.2 s before its clip ends) and keeps the text at most about 0.3 s later.
-"Mute sound while dictating" (Settings → Dictation, off by default, owner's decision 2026-12-06) uses Core
+"Mute sound while dictating" (Settings → Dictation, off by default, owner's decision 2026-12-06; on by default since D-49) uses Core
 Audio's mute switch of the default output, never the volume: a switch is undone exactly, a volume change
 would fight the user's own. It mutes after the start sound has played and unmutes before the stop sound, on
 cancel, screen lock, sleep, quit and at the next start after a crash; a dictation that goes on after
@@ -665,7 +665,7 @@ a page that can't be read after the key press doesn't count as another website. 
 if it also shows a web page with an http address; the list of browsers is read once per launch.
 
 ## D-41: Words from corrections: a word corrected twice goes into the dictionary (#77)
-With "Add words from my corrections" on (Settings → Dictionary, beta, off by default), a word or short
+With "Add words from my corrections" on (Settings → Dictionary, off by default; no longer a beta, D-49), a word or short
 name you correct by hand right after a dictation is added to the dictionary the second time the same
 correction is seen, marked with ✨ and removable with one click (owner's decisions 2026-12-06: automatic
 instead of a suggestion to accept, a file for the pairs because corrections come on different days and
@@ -864,3 +864,19 @@ pasted any more, two false alarms pass. The four changed facts of D-45 are still
 The feature itself (#78) is not built; the owner decides on these results. Report:
 `docs/model-test-2026-12-edit.md`, section 5.
 
+## D-49: Words from corrections is no longer a beta; muting while dictating is on by default (owner's decision 2026-12-08)
+"Add words from my corrections" (D-41, #77) loses its Beta tag and stays off by default. "Mute sound while
+dictating" (D-37, #74) is on by default: a key never set reads as on, so it is on after the update for everyone
+who never changed it, and a choice made earlier stays. `demo check` checks both defaults and which settings show the
+Beta tag. Both before 1.2.0, so neither was ever released the old way.
+
+## D-50: The settings window fits the screen, scrolls and can be resized
+
+The settings window took each pane's full height, so Dictionary (about 1000 points) ran past the bottom of a
+14-inch MacBook's screen. Each pane now sits in its own scroll view (`PaneScrollView`): the window is at most as
+tall as the screen it is on (`visibleFrame`) and is moved back inside it, and a pane that is taller scrolls,
+starting at its top. The window can be dragged shorter or up to the pane's own height; the height you leave it
+at is the most any pane is shown at, until you drag it back to full height, and is not stored across launches.
+The crossfade and the one-movement resize of the switch stay as they were. `demo check` simulates a screen
+600 points tall (`heightLimitForChecks`) and fails when a pane does not fit or does not scroll from its top;
+`Murmeli demo settings-small` saves that view as an image.

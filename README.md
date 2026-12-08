@@ -21,7 +21,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
   into are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
-- **Words from corrections** (beta, off unless you turn it on): a name you correct by hand twice right
+- **Words from corrections** (off unless you turn it on): a name you correct by hand twice right
   after dictating it goes into your dictionary by itself, marked so you can remove it with one click.
 - **Rewrite by app** (beta, off unless you turn it on): rules like "Mail: formal", "Messages:
   informal" or, for a website in your browser, "mail.google.com: formal" rewrite what you dictate there
@@ -146,7 +146,7 @@ next column -> \t
   casing you write is always applied to exact matches.
 - **Words on screen** (beta): names and terms in the window you dictate into, see
   [Words on screen](#words-on-screen).
-- **Words from corrections** (beta): names you correct by hand after dictating, see
+- **Words from corrections**: names you correct by hand after dictating, see
   [Words from corrections](#words-from-corrections).
 - **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
@@ -170,7 +170,7 @@ keyword model (~100 MB) is downloaded once when you turn it on.
 
 ### Words from corrections
 
-Turn on Add words from my corrections in Settings → Dictionary (beta, off by default). After a dictation
+Turn on Add words from my corrections in Settings → Dictionary (off by default). After a dictation
 is pasted, Murmeli watches the field until you leave it, leave the app or start the next dictation, at
 most a minute. It reads up to 1,500 characters on each side of the cursor before the paste and the same
 stretch at the end, through Accessibility. When you replaced one word or a short name of up to three
@@ -200,7 +200,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Push to talk, Hands-free, Paste last dictation, Voice note | The four shortcuts, or off; Paste last dictation and Voice note are off until you set them |
 | Voice notes folder | Where notes are saved: Documents/Murmeli Notes, or a folder you choose, for example in iCloud Drive |
 | Microphone | System default or a specific input |
-| Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. Off until you turn it on |
+| Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
 | Overview, Activity | Statistics: your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, and a heatmap of the last 53 weeks |
 | Your typing speed | Used for the time saved in the statistics (60 words per minute until you set it) |
 | Reset statistics | Starts all counts from zero |
@@ -216,7 +216,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
 | Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into (see [Words on screen](#words-on-screen)) |
-| Add words from my corrections | Beta, off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
+| Add words from my corrections | Off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short or for developers (see [Rewriting](#rewriting)) |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |

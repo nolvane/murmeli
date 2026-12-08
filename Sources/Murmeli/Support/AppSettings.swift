@@ -58,7 +58,7 @@ final class AppSettings: ObservableObject {
     /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
     @Published var notesFolder: String? { didSet { defaults.set(notesFolder, forKey: Key.notesFolder) } }
     @Published var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Key.playSounds) } }
-    /// Mutes the sound output while recording (#74, D-37); off unless turned on.
+    /// Mutes the sound output while recording (#74, D-37, D-49); on unless turned off.
     @Published var muteWhileDictating: Bool {
         didSet { defaults.set(muteWhileDictating, forKey: Key.muteWhileDictating) }
     }
@@ -96,7 +96,7 @@ final class AppSettings: ObservableObject {
     }
     /// Boost special words of the window you dictate into (#37, beta). Off by default, also after an update.
     @Published var useScreenWords: Bool { didSet { defaults.set(useScreenWords, forKey: Key.screenWords) } }
-    /// Add words you correct twice right after dictating to the dictionary (#77, D-41, beta). Off by default,
+    /// Add words you correct twice right after dictating to the dictionary (#77, D-41, D-49). Off by default,
     /// also after an update.
     @Published var learnFromCorrections: Bool {
         didSet { defaults.set(learnFromCorrections, forKey: Key.learnFromCorrections) }
@@ -142,7 +142,7 @@ final class AppSettings: ObservableObject {
         note = Self.loadShortcut(defaults, Key.note, fallback: nil)
         notesFolder = defaults.string(forKey: Key.notesFolder)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
-        muteWhileDictating = defaults.bool(forKey: Key.muteWhileDictating)
+        muteWhileDictating = defaults.object(forKey: Key.muteWhileDictating) as? Bool ?? true
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true
         smartSpacing = defaults.object(forKey: Key.smartSpacing) as? Bool ?? true

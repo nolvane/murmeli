@@ -45,7 +45,8 @@ struct DetailLabel: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Text(title)
-                if beta { BetaTag() }
+                // Marked for `demo check` by its info button's topic, so it can tell which settings show the tag.
+                if beta { BetaTag().uiProbe("beta.tag", item: help?.rawValue ?? "") }
                 if let help { HelpButton(topic: help) }
             }
             Text(detail).font(.callout).foregroundStyle(.secondary)
