@@ -10,6 +10,9 @@
 # `--style-file <file.json>` (#100, D-44) runs a candidate style of the model test instead (style text, examples and
 # dictations in that file, plus every dictation of dictations.json) and only reports: it never reads or writes the
 # baseline, and fails only when results are missing or a restored prompt state differs from a fresh one.
+# `--dictations <file.json>` after it (#80) takes the dictations from that file instead of the style file's own,
+# such as the held-out ones (`developer-holdout.json`). Every candidate dictation is scored: its expected terms
+# must all be in the pasted text.
 # Needs build/Murmeli.app (scripts/build-app.sh) and the rewriting model; the first run downloads it
 # (2.7 GB) into Murmeli's folder, as turning the feature on does. MURMELI_REWRITE_MODEL=<file.gguf> uses
 # another copy of the same file instead.
@@ -17,14 +20,22 @@ set -euo pipefail
 
 record=0
 style_file=""
+dictations_file=""
+usage="usage: $0 [--record | --style-file <file.json> [--dictations <file.json>]]"
 case "${1:-}" in
   "") ;;
   --record) record=1 ;;
   --style-file)
     style_file="${2:-}"; [ -f "$style_file" ] || { echo "no style file: $style_file" >&2; exit 2; }
     # Relative to where the script was called from, before the cd below.
-    style_file="$(cd "$(dirname "$style_file")" && pwd)/$(basename "$style_file")" ;;
-  *) echo "usage: $0 [--record | --style-file <file.json>]" >&2; exit 2 ;;
+    style_file="$(cd "$(dirname "$style_file")" && pwd)/$(basename "$style_file")"
+    if [ "${3:-}" = --dictations ]; then
+      dictations_file="${4:-}"; [ -f "$dictations_file" ] || { echo "no dictations file: $dictations_file" >&2; exit 2; }
+      dictations_file="$(cd "$(dirname "$dictations_file")" && pwd)/$(basename "$dictations_file")"
+    elif [ -n "${3:-}" ]; then
+      echo "$usage" >&2; exit 2
+    fi ;;
+  *) echo "$usage" >&2; exit 2 ;;
 esac
 cd "$(dirname "$0")/.."
 BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
@@ -33,6 +44,17 @@ BASELINE="scripts/model-test/baseline.json"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+
+if [ -n "$dictations_file" ]; then
+  # The style file's style and examples with the other file's dictations.
+  python3 -I - "$style_file" "$dictations_file" "$work/style.json" <<'PY'
+import json, sys
+style = json.load(open(sys.argv[1]))
+style["dictations"] = json.load(open(sys.argv[2]))["dictations"]
+json.dump(style, open(sys.argv[3], "w"), ensure_ascii=False)
+PY
+  style_file="$work/style.json"
+fi
 
 rewrite() {
   local extra=()
@@ -134,6 +156,12 @@ for out in sorted(scored, key=lambda o: o["id"]):
         print(f'  model    {out["model"]}')
     if out["id"] in candidate:
         print(f'  expect   {" | ".join(candidate[out["id"]]["expect"])}')
+right = [out["id"] for out in scored if out["id"] in candidate
+         and all(term in (out["result"] if out["outcome"] == "rewritten" else inputs[out["id"]]["text"])
+                 for term in candidate[out["id"]]["expect"])]
+missed = sorted(key for key in candidate if key not in right)
+print(f"\nExpected terms in the pasted text: {len(right)} of {len(candidate)} "
+      f"({100 * len(right) / max(1, len(candidate)):.0f} %); missed: {missed}")
 for failure in failures:
     print("FAIL", failure)
 sys.exit(1 if failures else 0)

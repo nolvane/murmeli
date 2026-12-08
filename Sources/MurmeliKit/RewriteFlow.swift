@@ -59,7 +59,8 @@ public enum RewriteFlow {
                            model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
         let prompt = language.flatMap { RewritePrompt.chatML(for: text, language: $0, candidate: candidate) }
         return await run(text, language: language, prompt: prompt, style: nil, swissSpelling: swissSpelling,
-                         timeLimit: timeLimit, isKnownWord: isKnownWord, model: model)
+                         timeLimit: timeLimit, spokenNumbers: candidate.numbersInWords ?? false,
+                         isKnownWord: isKnownWord, model: model)
     }
 
     /// A spoken instruction carried out on a selected text, for the model test of #101 (D-45; never in the app, D-30):
@@ -76,7 +77,7 @@ public enum RewriteFlow {
     }
 
     static func run(_ text: String, language: String?, prompt: String?, style: RewriteStyle?, swissSpelling: Bool,
-                    timeLimit: Duration?, target: String? = nil, instruction: String? = nil,
+                    timeLimit: Duration?, target: String? = nil, instruction: String? = nil, spokenNumbers: Bool = false,
                     isKnownWord: (@Sendable (String) -> Bool)?,
                     model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
         guard let language, let prompt else { return .original(.unsupportedLanguage) }
@@ -92,7 +93,8 @@ public enum RewriteFlow {
         var cleaned = result.trimmingCharacters(in: .whitespacesAndNewlines)
         if swissSpelling { cleaned = SwissSpelling.apply(cleaned) }
         if let failure = RewriteCheck.failure(original: text, rewritten: cleaned, language: language, style: style,
-                                                target: target, instruction: instruction, isKnownWord: isKnownWord) {
+                                                target: target, instruction: instruction,
+                                                spokenNumbers: spokenNumbers, isKnownWord: isKnownWord) {
             return .original(.check(failure))
         }
         return .rewritten(cleaned)

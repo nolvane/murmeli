@@ -56,10 +56,13 @@ public enum RewritePrompt {
 
         public let style: String
         public let examples: [String: [Example]]
+        /// Numbers said in words may come back as digits (the developer style, #80, D-47).
+        public let numbersInWords: Bool?
 
-        public init(style: String, examples: [String: [Example]]) {
+        public init(style: String, examples: [String: [Example]], numbersInWords: Bool? = nil) {
             self.style = style
             self.examples = examples
+            self.numbersInWords = numbersInWords
         }
     }
 

@@ -1,6 +1,6 @@
 {
-  "note": "Candidate developer style for the model test of #100 (decisions on #80: plain text, wording and form of address as dictated, only terms and symbols fixed). Invented text; German in Swiss spelling. Read by `Murmeli rewrite --style-file` and `scripts/test-rewriting.sh --style-file`; never offered in Settings.",
-  "style": "Style: for developers. Keep the wording, the sentence order and the form of address exactly as dictated. Write technical terms, commands, flags, file paths, file names, library and API names and code identifiers the way developers type them, and spoken symbols as the characters (dash dash force becomes --force, dot becomes ., slash becomes /, underscore becomes _). Plain text only: no backticks, no code blocks, no Markdown.",
+  "note": "Candidate developer style for the model test of #100 (decisions on #80: plain text, wording and form of address as dictated, only terms and symbols fixed). Invented text; German in Swiss spelling. Read by `Murmeli rewrite --style-file` and `scripts/test-rewriting.sh --style-file`; never offered in Settings. Tuned for #80 (D-47): explicit conventions and a fourth example per language; numbersInWords lets a version said in words come back as digits.",
+  "style": "Style: for developers. Keep the wording, the sentence order, the language and the form of address exactly as dictated, and never put in a word from another language. Write technical terms the way developers type them: spoken symbols as the characters (dash dash force becomes --force, dot becomes ., slash becomes /, underscore becomes _); commands, flags, file paths and file names exactly as typed; names of functions, methods and variables spoken as separate words in camelCase, in every language (get user name becomes getUserName, the variable order count becomes orderCount); never snake_case unless the underscores are spoken; environment variables in upper case with underscores (database underscore url becomes DATABASE_URL); library, framework and product names in a sentence as their makers write them (express becomes Express, vue becomes Vue), but a package inside a command as the package is named; a version said in words as digits (Node zweiundzwanzig becomes Node 22, Kotlin two point zero becomes Kotlin 2.0), while other numbers stay as dictated. Plain text only: no backticks, no code blocks, no Markdown.",
   "examples": {
     "de": [
       {
@@ -14,6 +14,10 @@
       {
         "text": "Wir sollten use effect nur einmal aufrufen, sonst rendert die Komponente zweimal.",
         "rewrite": "Wir sollten useEffect nur einmal aufrufen, sonst rendert die Komponente zweimal."
+      },
+      {
+        "text": "Bevor wir auf Node zweiundzwanzig gehen, prüf bitte, ob express noch läuft.",
+        "rewrite": "Bevor wir auf Node 22 gehen, prüf bitte, ob Express noch läuft."
       }
     ],
     "fr": [
@@ -28,6 +32,10 @@
       {
         "text": "Il faut appeler la fonction get user by id avant de mettre à jour le cache.",
         "rewrite": "Il faut appeler la fonction getUserById avant de mettre à jour le cache."
+      },
+      {
+        "text": "Avec vue trois, il faut appeler create app au lieu de new vue, et définir la variable app underscore mode.",
+        "rewrite": "Avec Vue 3, il faut appeler createApp au lieu de new Vue, et définir la variable APP_MODE."
       }
     ],
     "it": [
@@ -42,6 +50,10 @@
       {
         "text": "Ho aggiornato il file package punto json, controlla la versione di react.",
         "rewrite": "Ho aggiornato il file package.json, controlla la versione di React."
+      },
+      {
+        "text": "Dopo il passaggio a Kotlin due punto zero la funzione load settings non compila più.",
+        "rewrite": "Dopo il passaggio a Kotlin 2.0 la funzione loadSettings non compila più."
       }
     ],
     "en": [
@@ -54,8 +66,12 @@
         "rewrite": "The bug is in src/utils/date.ts, the function parseDate returns null."
       },
       {
-        "text": "Please merge the branch feature dash login after the tests pass.",
-        "rewrite": "Please merge the branch feature-login after the tests pass."
+        "text": "Please rename the variable item count to total items and merge the branch feature dash login after the tests pass.",
+        "rewrite": "Please rename the variable itemCount to totalItems and merge the branch feature-login after the tests pass."
+      },
+      {
+        "text": "Careful, only bump django to version five if the variable max retries is set in all three configs.",
+        "rewrite": "Careful, only bump Django to version 5 if the variable maxRetries is set in all three configs."
       }
     ]
   },
@@ -340,5 +356,6 @@
         "before Friday"
       ]
     }
-  ]
+  ],
+  "numbersInWords": true
 }
