@@ -186,7 +186,7 @@ public enum RewritePrompt {
         "en": [
             Candidate.Example(text: "Can you run npm install and then npm run build dash dash watch in the frontend folder?",
                               rewrite: "Can you run npm install and then npm run build --watch in the frontend folder?"),
-            Candidate.Example(text: "The bug is in source slash utils slash date dot ts, the function parse date returns null.",
+            Candidate.Example(text: "The bug is in src slash utils slash date dot ts, the function parse date returns null.",
                               rewrite: "The bug is in src/utils/date.ts, the function parseDate returns null."),
             Candidate.Example(text: "Please rename the variable item count to total items and merge the branch feature dash login after the tests pass.",
                               rewrite: "Please rename the variable itemCount to totalItems and merge the branch feature-login after the tests pass."),

@@ -22,6 +22,9 @@ struct SpokenNumbersTests {
         #expect(SpokenNumbers.values(in: "Java ventuno e ventotto", language: "it") == ["21": 1, "28": 1])
         #expect(SpokenNumbers.values(in: "Ruby three point one", language: "en") == ["31": 1])
         #expect(SpokenNumbers.values(in: "twenty one pilots", language: "en") == ["21": 1])
+        // Punctuation ends a number, and "ten fifteen" is two numbers outside French.
+        #expect(SpokenNumbers.values(in: "Node twenty, one more thing", language: "en") == ["20": 1])
+        #expect(SpokenNumbers.values(in: "macOS ten fifteen", language: "en") == ["10": 1, "15": 1])
     }
 
     @Test("A time and an article are no plain number")
@@ -58,5 +61,8 @@ struct SpokenNumbersTests {
                                      language: "en", spokenNumbers: true) == .numberChanged)
         #expect(RewriteCheck.failure(original: "Order 40 pieces for Swift six.", rewritten: "Order 40 pieces for Swift 6.",
                                      language: "en", spokenNumbers: true) == nil)
+        // The digit takes the word's place: a word that stays licenses no digit elsewhere.
+        #expect(RewriteCheck.failure(original: "zwei Server mit Swift sechs", rewritten: "6 Server mit Swift sechs",
+                                     language: "de", spokenNumbers: true) == .numberChanged)
     }
 }

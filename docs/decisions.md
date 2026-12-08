@@ -846,8 +846,8 @@ spelling for libraries, versions said in words as digits) and a fourth worked ex
 expected terms from 17 to 26 of the 28 developer dictations. On 28 held-out dictations written before tuning
 (`scripts/model-test/developer-holdout.json`) it reached 25 of 28, together 51 of 56 (91 %). Qwen3.5 9B reached the
 same 91 %, and more rules in the style text made Qwen3.5 4B worse (79 % held-out), so 4B stays. The misses are
-mostly library names (axios, date-fns, lodash, react-hook-form), one "Bindestrich t" written "--t" and one
-"Vorsicht" written "Achtung". The owner decided to build it at 91 % as a beta (2026-12-08). The check accepts
+mostly library names (axios and lodash left in lower case, date-fns written "Date-FNS"), one "Bindestrich t"
+written "--t" and one "Vorsicht" written "Achtung". The owner decided to build it at 91 % as a beta (2026-12-08). The check accepts
 a number said in words as digits in this style only (`SpokenNumbers`, `RewriteCheck` with `.developer`), never
 after "halb", "half", "demi" or "mezzo", so "halb zehn" written "10" is still sent back. `developer.json` holds
 the measured style and is kept equal to `RewritePrompt`'s developer style by a test; `scripts/test-rewriting.sh`

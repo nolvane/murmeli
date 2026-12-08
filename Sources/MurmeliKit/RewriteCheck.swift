@@ -67,7 +67,8 @@ public enum RewriteCheck {
         } else if numbers(in: numbersOriginal) != numbers(in: numbersResult) {
             let explained = (spokenNumbers || style == .developer) && SpokenNumbers.explain(
                 original: numbers(in: original), result: numbers(in: result),
-                spoken: SpokenNumbers.values(in: original, language: language))
+                spoken: SpokenNumbers.values(in: original, language: language),
+                spokenInResult: SpokenNumbers.values(in: result, language: language))
             if !explained { return .numberChanged }
         }
         if let instruction, EditChecks.timeChanged(original: original, result: result, language: language, target: into,

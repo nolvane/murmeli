@@ -95,9 +95,8 @@ The built style is the 26-of-28 one: 51 of 56 together (91 %). Every dictation w
 and the existing dictations stayed word for word except "5 per cento" written "5%" once.
 
 What still goes wrong:
-- Library names in the makers' spelling: "axios", "lodash" and "react-hook-form" stay in lower case or npm
-  spelling, "date-fns" becomes "Date-Fns". Whether "axios" is wrong in a sentence is debatable; the expectations
-  were kept as written.
+- Library names in the makers' spelling: "axios" and "lodash" stay in lower case, "date-fns" becomes "Date-FNS".
+  Whether "axios" is wrong in a sentence is debatable; the expectations were kept as written.
 - In a held-out dictation, "Bindestrich t" became "--t" instead of "-t" and the "." for the current folder went
   missing: a wrong command would have been pasted.
 - "Vorsicht" became "Achtung" once: the warning stays, the word changes.
