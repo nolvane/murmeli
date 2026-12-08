@@ -28,10 +28,27 @@ enum EditChecks {
     }
 
     static func times(in text: String, language: String) -> [Int: Int] {
+        let (digits, words) = parsedTimes(in: text, language: language)
+        return words.merging(twelveHour(digits)) { $0 + $1 }
+    }
+
+    /// Minutes of a 24-hour day folded to a 12-hour clock, counted.
+    static func twelveHour(_ times: [Int: Int]) -> [Int: Int] {
+        times.reduce(into: [:]) { $0[$1.key % 720, default: 0] += $1.value }
+    }
+
+    /// The times of day of a text: in digits as written, in minutes of a 24-hour day ("15 Uhr" is 15:00, "3 pm"
+    /// too, "3 Uhr" is 3:00), and in words in minutes of a 12-hour clock, since "halb zehn" may be either.
+    static func parsedTimes(in text: String, language: String) -> (digits: [Int: Int], words: [Int: Int]) {
+        var digitCounts: [Int: Int] = [:]
         var counts: [Int: Int] = [:]
         func add(_ hour: Int, _ minute: Int) {
             guard (0...24).contains(hour), (0..<60).contains(minute) else { return }
             counts[((hour % 12) * 60 + minute + 720) % 720, default: 0] += 1
+        }
+        func addDigits(_ hour: Int, _ minute: Int) {
+            guard (0...24).contains(hour), (0..<60).contains(minute) else { return }
+            digitCounts[(hour % 24) * 60 + minute, default: 0] += 1
         }
         let lower = text.lowercased()
         // Digits: "9:30", "9.30 Uhr", "21h30", "8h", "8 h", "10 Uhr", "7 o'clock", "7 am".
@@ -47,11 +64,15 @@ enum EditChecks {
                     minute = Int(lower[minuteRange]) ?? 0
                 }
                 taken.append(range)
-                add(hour, minute)
+                let written = lower[range]
+                if hour < 12, written.hasSuffix("pm") || written.hasSuffix("p.m.") { addDigits(hour + 12, minute) }
+                else if hour == 12, written.hasSuffix("am") || written.hasSuffix("a.m.") {
+                    addDigits(0, minute)
+                } else { addDigits(hour, minute) }
             }
         }
         // Words.
-        guard let words = SpokenNumbers.simple[language] else { return counts }
+        guard let words = SpokenNumbers.simple[language] else { return (digitCounts, counts) }
         let tokens = lower.replacingOccurrences(of: "ß", with: "ss").replacingOccurrences(of: "’", with: "'")
             .split(whereSeparator: { !$0.isLetter && $0 != "'" }).map { String($0).trimmingCharacters(in: CharacterSet(charactersIn: "'")) }
         func number(at index: Int) -> (Int, Int)? {
@@ -123,20 +144,33 @@ enum EditChecks {
             }
             index += 1
         }
-        return counts.filter { $0.value > 0 }
+        return (digitCounts, counts.filter { $0.value > 0 })
     }
 
     /// True when the edit names other times of day than the text: one lost, changed or added ("halb zehn"
-    /// became "zehn" or "half past ten"), unless the instruction names it.
+    /// became "zehn" or "half past ten"), or one in digits written as another in digits ("15 Uhr" as "3 Uhr").
+    /// A time the instruction names may come, go or take the place of one of the text's; the others stay.
     static func timeChanged(original: String, result: String, language: String, target: String,
                             instruction: String) -> Bool {
-        let had = times(in: original, language: language)
-        let has = times(in: result, language: target)
-        if had == has { return false }
-        let named = times(in: instruction, language: language)
-            .merging(times(in: instruction, language: target)) { max($0, $1) }
-        if !named.isEmpty { return has.keys.contains { had[$0] == nil && named[$0] == nil } }
-        return true
+        let had = parsedTimes(in: original, language: language)
+        let has = parsedTimes(in: result, language: target)
+        let hadTimes = had.words.merging(twelveHour(had.digits)) { $0 + $1 }
+        let hasTimes = has.words.merging(twelveHour(has.digits)) { $0 + $1 }
+        let named = Set(times(in: instruction, language: language).keys)
+            .union(times(in: instruction, language: target).keys)
+        var lost = 0, namedGained = 0
+        for key in Set(hadTimes.keys).union(hasTimes.keys) {
+            let before = hadTimes[key] ?? 0, after = hasTimes[key] ?? 0
+            if named.contains(key) { namedGained += after - before; continue }
+            if after > before { return true }
+            if after < before { lost += before - after; continue }
+            // As many times on the clock: a time in digits may only become words and back, never other digits.
+            let hadDigits = had.digits.filter { $0.key % 720 == key }, hasDigits = has.digits.filter { $0.key % 720 == key }
+            let gone = hadDigits.reduce(0) { $0 + max(0, $1.value - (hasDigits[$1.key] ?? 0)) }
+            let come = hasDigits.reduce(0) { $0 + max(0, $1.value - (hadDigits[$1.key] ?? 0)) }
+            if gone > (has.words[key] ?? 0) || come > (had.words[key] ?? 0) { return true }
+        }
+        return lost > max(0, namedGained)
     }
 
     // MARK: - Place names in another language

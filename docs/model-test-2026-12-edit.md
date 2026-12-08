@@ -131,7 +131,8 @@ The owner asked for the missing checks first and a new run (2026-12-08). Four ch
 (`EditChecks`, `RewriteCheck` with an instruction); rewriting by app checks as before:
 - Times of day: "halb zehn", "huit heures et demie", "alle otto e mezza", "half past nine" and digits ("9:30",
   "8h-12h") are read as times; an edit that loses, changes or adds one is sent back (`timeChanged`), unless the
-  instruction names it. Times in digits are compared by this check, not by the number check.
+  instruction names it (it may then take the place of one; the text's other times stay). Times in digits are
+  compared by this check, not by the number check, and as written: "15 Uhr" may become "drei Uhr" but not "3 Uhr".
 - Place names: a translation may write a place in its own language ("Zürichsee" as "Lake Zurich", "Winterthur" as
   "Winterthour"), from a list of Swiss and nearby places.
 - Conditions: an edit may word a condition in its own way; plain "wenn", "si", "se", "if" and "à condition de",

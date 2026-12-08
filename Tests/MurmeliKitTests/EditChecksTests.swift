@@ -43,10 +43,33 @@ struct EditChecksTests {
                                      language: "de", instruction: "mach es kürzer") == nil)
     }
 
+    @Test("A time in digits is the time as written: other digits on the same clock are another time")
+    func digitTimes() {
+        let check = { (text: String, result: String) in
+            RewriteCheck.failure(original: text, rewritten: result, language: "de", instruction: "mach es kürzer")
+        }
+        #expect(check("Wir treffen uns morgen um 15 Uhr im Büro.", "Treffen morgen um 3 Uhr im Büro.") == .timeChanged)
+        #expect(check("Wir treffen uns morgen um 9:30 im Büro.", "Treffen morgen um 21:30 im Büro.") == .timeChanged)
+        // A number before the German "am" is read as a time and so stays exactly.
+        #expect(check("Wir liefern 20 am Montag und 5 am Dienstag.", "Wir liefern 8 am Montag und 5 am Dienstag.") == .timeChanged)
+        #expect(check("Wir treffen uns morgen um 15 Uhr im Büro.", "Treffen morgen um 15:00 im Büro.") == nil)
+        #expect(EditChecks.parsedTimes(in: "at 2 pm", language: "en").digits == [840: 1])
+        #expect(RewriteCheck.failure(original: "We meet at 2 pm.", rewritten: "We meet at 14:00.", language: "en",
+                                     instruction: "make it shorter") == nil)
+        #expect(RewriteCheck.failure(original: "La livraison est prévue entre 8 heures et midi.",
+                                     rewritten: "Livraison 8h-12h.", language: "fr", instruction: "raccourcis ce texte") == nil)
+    }
+
     @Test("A time the instruction names may replace the text's")
     func namedTime() {
         #expect(RewriteCheck.failure(original: "Wir treffen uns um acht Uhr.", rewritten: "Wir treffen uns um neun Uhr.",
                                      language: "de", instruction: "ändere die Zeit auf neun Uhr") == nil)
+        // Another time of the text still may not go.
+        #expect(RewriteCheck.failure(original: "Treffen um 9 Uhr, Mittagessen um 12 Uhr.", rewritten: "Treffen um 10 Uhr.",
+                                     language: "de", instruction: "ändere 9 Uhr auf 10 Uhr") == .timeChanged)
+        #expect(RewriteCheck.failure(original: "Treffen um 9 Uhr, Mittagessen um 12 Uhr.",
+                                     rewritten: "Treffen um 10 Uhr, Mittagessen um 12 Uhr.",
+                                     language: "de", instruction: "ändere 9 Uhr auf 10 Uhr") == nil)
     }
 
     @Test("A translated place name is still the name")

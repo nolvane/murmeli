@@ -857,7 +857,7 @@ fails when fewer of the 56 developer dictations keep all their expected terms th
 ## D-48: Edits by voice get four more checks; whether the feature is built is decided again (#78)
 On the results of D-45 the owner asked for the missing checks and a new run first (2026-12-08). With a spoken
 instruction only, `RewriteCheck` now reads times of day in words and digits and sends back an edit that changes
-one (`timeChanged`), accepts place names a translation writes in its own language, counts plain condition words
+one (`timeChanged`; digits count as written, so "15 Uhr" never passes as "3 Uhr"), accepts place names a translation writes in its own language, counts plain condition words
 on an edit's side, and sends back a "more formal" result that keeps the familiar address (`informalAddress`). On
 the same model texts: 98 of 112 edits pass (100 before), none of the four wrong times or the familiar address is
 pasted any more, two false alarms pass. The four changed facts of D-45 are still pasted; no check catches them.
