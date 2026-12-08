@@ -62,7 +62,7 @@ public enum RewriteFlow {
                          timeLimit: timeLimit, isKnownWord: isKnownWord, model: model)
     }
 
-    /// A spoken instruction carried out on a selected text, for the model test of #101 (never in the app, D-30):
+    /// A spoken instruction carried out on a selected text, for the model test of #101 (D-45; never in the app, D-30):
     /// `EditPrompt`, the same limits and fallback, the check with the instruction's numbers and the language it
     /// names. `swissSpelling` applies only when the result is German.
     public static func edit(_ text: String, language: String?, instruction: String, swissSpelling: Bool,

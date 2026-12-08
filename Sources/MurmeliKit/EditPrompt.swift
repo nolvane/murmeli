@@ -1,6 +1,6 @@
 import Foundation
 
-/// A spoken instruction carried out on a selected text, for the model test of #101 (part 1 of #78): only measured,
+/// A spoken instruction carried out on a selected text, for the model test of #101 (part 1 of #78, D-45): only measured,
 /// never offered in the app (D-30: free instructions wait for their own test). The selection is data, the
 /// instruction the only task. Same ChatML as `RewritePrompt`, with the worked examples before the last user turn,
 /// so `RewritePrompt.split` keeps the rules and examples as the saved prompt start.
@@ -110,7 +110,8 @@ public enum EditPrompt {
     }
 }
 
-/// What a spoken instruction names (#101): the language it asks for and its numbers.
+/// What a spoken instruction names (#101, D-45): the language it asks for (`target(of:)`); its numbers are
+/// read by `RewriteCheck`.
 public enum EditInstruction {
 
     /// Whole words that name a language, in German, French, Italian and English, without accents.

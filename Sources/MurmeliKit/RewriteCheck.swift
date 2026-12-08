@@ -42,7 +42,7 @@ public enum RewriteCheck {
     /// - Parameter isKnownWord: the spell checker of your languages. A capitalized word inside a sentence that
     ///   it doesn't know counts as a name too, since the name tagger misses many (German above all).
     /// - Parameter style: the style of the rewrite; `nil` skips the checks that depend on it.
-    /// - Parameter instruction: a spoken edit instruction (#101, model test only): its numbers may replace the
+    /// - Parameter instruction: a spoken edit instruction (#101, D-45, model test only): its numbers may replace the
     ///   text's, and a misspelled name it fixes is still the name. `nil` checks as always.
     public static func failure(original: String, rewritten: String, language: String, style: RewriteStyle? = nil,
                                target: String? = nil, instruction: String? = nil,
