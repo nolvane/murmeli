@@ -36,6 +36,8 @@ check_cleanup() {
     sleep 0.1
   done
   defaults delete "$UPDATE_ID" >/dev/null 2>&1 || true
+  # cfprefsd keeps an empty file behind after the delete.
+  rm -f "$HOME/Library/Preferences/$UPDATE_ID.plist"
   rm -rf "$HOME/Library/Caches/$UPDATE_ID" "$HOME/Library/HTTPStorages/$UPDATE_ID" \
     "$HOME/Library/HTTPStorages/$UPDATE_ID.binarycookies" "$HOME/Library/Saved Application State/$UPDATE_ID.savedState"
   local lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
