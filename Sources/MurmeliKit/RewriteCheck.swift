@@ -32,6 +32,10 @@ public enum RewriteCheck {
         /// An informal or short result asks where the dictation asked nothing ("envoie-le … avant ce soir ?"),
         /// #70. Formal rewrites may turn a request into a polite question ("Könnten Sie …?").
         case questionAdded
+        /// An edit names another time of day than the text ("halb zehn" became "zehn"), #78.
+        case timeChanged
+        /// An edit asked to be more formal still addresses the reader familiarly ("Weisst du"), #78.
+        case informalAddress
     }
 
     /// Below this many words the language of the result is not judged.
@@ -55,21 +59,31 @@ public enum RewriteCheck {
         if result.isEmpty { return .empty }
         if isWrapped(result) { return .wrapped }
         if refuses(result, original: original, translating: translating) { return .refusal }
+        // An edit's times of day in digits are compared by the time check below, not as numbers (#78).
+        let numbersOriginal = instruction == nil ? original : EditChecks.withoutDigitTimes(original)
+        let numbersResult = instruction == nil ? result : EditChecks.withoutDigitTimes(result)
         if let instruction, !numbers(in: instruction).isEmpty {
-            if numbersChanged(original: original, result: result, instruction: instruction) { return .numberChanged }
-        } else if numbers(in: original) != numbers(in: result) {
+            if numbersChanged(original: numbersOriginal, result: numbersResult, instruction: instruction) { return .numberChanged }
+        } else if numbers(in: numbersOriginal) != numbers(in: numbersResult) {
             let explained = (spokenNumbers || style == .developer) && SpokenNumbers.explain(
                 original: numbers(in: original), result: numbers(in: result),
                 spoken: SpokenNumbers.values(in: original, language: language),
                 spokenInResult: SpokenNumbers.values(in: result, language: language))
             if !explained { return .numberChanged }
         }
+        if let instruction, EditChecks.timeChanged(original: original, result: result, language: language, target: into,
+                                                    instruction: instruction) {
+            return .timeChanged
+        }
+        // An edit may word a condition in its own way ("pourvu que" for "à condition que", "provided"): the plain
+        // words count on its side, as for a translation (#78).
+        let loose = translating || instruction != nil
         // Translated, the dictation's phrases are counted in its language and the result's in the target's:
         // the lists mean the same in each. Plain words for "if" and "by" count on the result's side only then,
         // since "nur falls" mostly becomes plain "only if" or "if", and "bis Freitag" "by Friday".
         if let phrases = conditionPhrases[language], let resultPhrases = conditionPhrases[into],
            phraseCount(resultPhrases, in: result)
-            + (translating ? phraseCount((plainConditionals[into] ?? []) + (translatedConditions[into] ?? []), in: result) : 0)
+            + (loose ? phraseCount((plainConditionals[into] ?? []) + (translatedConditions[into] ?? []), in: result) : 0)
             < phraseCount(phrases, in: original) {
             return .conditionLost
         }
@@ -91,6 +105,9 @@ public enum RewriteCheck {
         if result.count > Int(Double(original.count) * 1.5) + 20 { return .tooLong }
         if original.contains("?"), !result.contains("?") { return .questionLost }
         if style == .informal || style == .short, !original.contains("?"), result.contains("?") { return .questionAdded }
+        if let instruction, EditChecks.asksFormal(instruction), EditChecks.staysFamiliar(result, language: into) {
+            return .informalAddress
+        }
         return nil
     }
 
@@ -114,7 +131,9 @@ public enum RewriteCheck {
     /// More ways a translation says a condition or warning (#65): "provided you …", "außer es regnet", a
     /// German "Achtung" written "attention" in English. Counted on a translation's side only; the
     /// rewrite's lists stay as they are.
-    static let translatedConditions: [String: [String]] = ["de": ["ausser"], "en": ["provided"]]
+    static let translatedConditions: [String: [String]] = [
+        "de": ["ausser"], "en": ["provided"], "fr": ["à condition de"], "it": ["a patto che"],
+    ]
     static let translatedWarnings: [String: [String]] = ["en": ["attention"]]
 
     /// Plain words that set a deadline in a translation only (#65): "by Friday", "vor Freitag". Too common to
@@ -304,6 +323,8 @@ public enum RewriteCheck {
         }
         return words.contains { word in
             if result.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return false }
+            // "Zürichsee" written "Lake Zurich", "Winterthur" "Winterthour" (#78).
+            if EditChecks.hasPlace(word, in: result) { return false }
             if let isKnownWord, isKnownWord(word.lowercased()),
                let range = original.range(of: word), startsSentence(original, at: range.lowerBound) {
                 return false

@@ -124,3 +124,38 @@ So the stricter name rule removed no wrong result the reader found and stopped t
   among 112 dictation edits, while 16 good results were stopped. Building it would need a time-of-day check
   ("halb zehn", "huit heures"), translated place names in the name check, a looser condition check for edits,
   and a check that "more formal" really uses the formal address, then a new run with a baseline (D-32).
+
+## 5. The checks for building it (#78, D-48)
+
+The owner asked for the missing checks first and a new run (2026-12-08). Four checks now apply to an edit only
+(`EditChecks`, `RewriteCheck` with an instruction); rewriting by app checks as before:
+- Times of day: "halb zehn", "huit heures et demie", "alle otto e mezza", "half past nine" and digits ("9:30",
+  "8h-12h") are read as times; an edit that loses, changes or adds one is sent back (`timeChanged`), unless the
+  instruction names it (it may then take the place of one; the text's other times stay). Times in digits are
+  compared by this check, not by the number check, and as written: "15 Uhr" may become "drei Uhr" but not "3 Uhr".
+- Place names: a translation may write a place in its own language ("Zürichsee" as "Lake Zurich", "Winterthur" as
+  "Winterthour"), from a list of Swiss and nearby places.
+- Conditions: an edit may word a condition in its own way; plain "wenn", "si", "se", "if" and "à condition de",
+  "a patto che" count on its side, as for a translation.
+- Formal address: when the instruction asks for "more formal", a result in German, French or Italian that still
+  says "du", "tu", "ciao" or "salut" is sent back (`informalAddress`).
+
+Same model texts as before (greedy), so only what the checks decide changed. Second run of 2026-12-08, Mac idle:
+
+| | Run 2 (section 2) | With the new checks |
+|---|---|---|
+| Dictation edits passed | 100 of 112 | 98 of 112 |
+| Wrong times pasted | 4 | 0 |
+| "More formal" pasted with "du" | 1 | 0 |
+| False alarms among the dictations, now passed | | 2 ("8h-12h", "7:00") |
+
+Every one of the four wrong times ("halb zehn" as "zehn", "zehn Uhr", "half past ten") is now sent back, and so
+is "Weisst du" in a formal result. The sweep's "more formal" results in German and Italian that kept "eure" or
+"Ciao a tutti" are sent back too. Timings and the length limit are as in section 2.3.
+
+Still pasted, from the reader's findings in 3.1: the four changed facts (the French budget, "senken" for "drop",
+who a short German summary goes to, "mark the date as free"), small losses ("environ", a wish made an order),
+and translations into German that mix "Hallo" with "Sie". No check can see a changed fact; only reading it can.
+Still stopped for no good reason: conditions reworded without a condition word ("nur über den Seiteneingang",
+"salvo forti precipitazioni"), and a warning softened to "please note" or "veuillez noter" (counted as lost).
+
