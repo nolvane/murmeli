@@ -1508,6 +1508,34 @@
         }
       }
     },
+    "Developer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwickler"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Développeur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sviluppatore"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desarrollador"
+          }
+        }
+      }
+    },
     "Each note is saved as a Markdown file named with the date, the time and a short title. Nothing is pasted, and notes don't go to the history.": {
       "localizations": {
         "de": {
@@ -1620,30 +1648,30 @@
         }
       }
     },
-    "In the apps you list, your dictation is rewritten formal, informal or short before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.": {
+    "In the apps you list, your dictation is rewritten formal, informal, short or for developers (terms, commands and paths as you type them) before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker oder kurz umgeschrieben, von einem Sprachmodell auf deinem Mac; nichts wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
+            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Sprachmodell auf deinem Mac; nichts wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En las apps de tu lista, tu dictado se reescribe en tono formal, informal o breve antes de pegarlo, con un modelo de lenguaje en tu Mac; no se envía nada a ningún sitio. Si una reescritura quita o añade un número, quita un nombre, pierde una advertencia, una condición o un plazo, cambia de idioma o tarda demasiado, tu dictado se pega tal como lo dijiste."
+            "value": "En las apps de tu lista, tu dictado se reescribe en tono formal, informal, breve o para desarrolladores (términos, comandos y rutas como los escribes) antes de pegarlo, con un modelo de lenguaje en tu Mac; no se envía nada a ningún sitio. Si una reescritura quita o añade un número, quita un nombre, pierde una advertencia, una condición o un plazo, cambia de idioma o tarda demasiado, tu dictado se pega tal como lo dijiste."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle ou courte avant d’être collée, par un modèle de langage sur votre Mac ; rien n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
+            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle, courte ou pour développeurs (termes, commandes et chemins tels que vous les tapez) avant d’être collée, par un modèle de langage sur votre Mac ; rien n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nelle app della tua lista, la dettatura viene riscritta in modo formale, informale o breve prima di essere incollata, da un modello linguistico sul tuo Mac; niente viene inviato altrove. Se una riscrittura toglie o aggiunge un numero, toglie un nome, perde un avviso, una condizione o una scadenza, cambia lingua o richiede troppo tempo, la dettatura viene incollata come l’hai detta."
+            "value": "Nelle app della tua lista, la dettatura viene riscritta in modo formale, informale, breve o per sviluppatori (termini, comandi e percorsi come li scrivi) prima di essere incollata, da un modello linguistico sul tuo Mac; niente viene inviato altrove. Se una riscrittura toglie o aggiunge un numero, toglie un nome, perde un avviso, una condizione o una scadenza, cambia lingua o richiede troppo tempo, la dettatura viene incollata come l’hai detta."
           }
         }
       }
@@ -2880,30 +2908,30 @@
         }
       }
     },
-    "Formal uses the polite form of address, informal the familiar one, short keeps only the facts. Password apps can't be added.": {
+    "Formal uses the polite form of address, informal the familiar one, short keeps only the facts, developer writes terms and commands the way you type them. Password apps can't be added.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formell schreibt mit «Sie», locker mit «du», kurz behält nur die Fakten. Passwort-Apps lassen sich nicht hinzufügen."
+            "value": "Formell schreibt mit «Sie», locker mit «du», kurz behält nur die Fakten, Entwickler schreibt Begriffe und Befehle, wie du sie tippst. Passwort-Apps lassen sich nicht hinzufügen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formel vouvoie, informel tutoie, court ne garde que les faits. Les apps de mots de passe ne peuvent pas être ajoutées."
+            "value": "Formel vouvoie, informel tutoie, court ne garde que les faits, développeur écrit les termes et les commandes tels que vous les tapez. Les apps de mots de passe ne peuvent pas être ajoutées."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formale usa il «Lei», informale il «tu», breve tiene solo i fatti. Le app per le password non si possono aggiungere."
+            "value": "Formale usa il «Lei», informale il «tu», breve tiene solo i fatti, sviluppatore scrive termini e comandi come li digiti. Le app per le password non si possono aggiungere."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formal trata de usted, informal de tú y breve deja solo los hechos. Las apps de contraseñas no se pueden añadir."
+            "value": "Formal trata de usted, informal de tú, breve deja solo los hechos y desarrollador escribe términos y comandos como los tecleas. Las apps de contraseñas no se pueden añadir."
           }
         }
       }

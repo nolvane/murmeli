@@ -1,6 +1,6 @@
 {
   "note": "Rewriting results of scripts/test-rewriting.sh that later runs must not fall below (#57, D-32). Recorded with --record, only when nothing got worse.",
-  "recorded": "2026-12-07",
+  "recorded": "2026-12-08",
   "counts": {
     "de": {
       "formal": {
@@ -65,6 +65,7 @@
     "it": 7,
     "en": 7
   },
+  "developerTerms": 51,
   "results": {
     "de-1-formal": {
       "outcome": "rewritten",
@@ -513,6 +514,230 @@
     "en-7-title": {
       "outcome": "titled",
       "result": "Lift in block B is out of order"
+    },
+    "dev-de-1-developer": {
+      "outcome": "rewritten",
+      "result": "Mach bitte npm run test --coverage und schick mir den Bericht."
+    },
+    "dev-de-2-developer": {
+      "outcome": "rewritten",
+      "result": "Die Einstellungen liegen in src/config/settings.json."
+    },
+    "dev-de-3-developer": {
+      "outcome": "rewritten",
+      "result": "Für die Formulare nehmen wir React Hook Form, das spart uns viel Code."
+    },
+    "dev-de-4-developer": {
+      "outcome": "rewritten",
+      "result": "Die Funktion calculateTotalPrice rundet falsch, sie muss auf fünf Rappen runden."
+    },
+    "dev-de-5-developer": {
+      "outcome": "rewritten",
+      "result": "Achtung, git reset --hard nur verwenden, wenn alles gepusht ist."
+    },
+    "dev-de-6-developer": {
+      "outcome": "rewritten",
+      "result": "Läuft das Projekt schon mit Swift 6 oder brauchen wir noch Swift 5.10?"
+    },
+    "dev-de-7-developer": {
+      "outcome": "rewritten",
+      "result": "Leg bitte eine Datei .gitignore an und trag den Ordner build ein, bis morgen Mittag."
+    },
+    "hold-de-1-developer": {
+      "outcome": "rewritten",
+      "result": "Kannst du docker build --t web laufen lassen und mir sagen, ob es klappt?"
+    },
+    "hold-de-2-developer": {
+      "outcome": "rewritten",
+      "result": "Das Logo liegt unter public/images/logo.svg."
+    },
+    "hold-de-3-developer": {
+      "outcome": "rewritten",
+      "result": "Für die Tests nehmen wir Jest, die Doku dazu ist ziemlich gut."
+    },
+    "hold-de-4-developer": {
+      "outcome": "rewritten",
+      "result": "Die Methode formatPhoneNumber lässt das Plus am Anfang weg."
+    },
+    "hold-de-5-developer": {
+      "outcome": "rewritten",
+      "result": "Achtung, die Datenbank nur zurücksetzen, wenn niemand mehr darauf arbeitet."
+    },
+    "hold-de-6-developer": {
+      "outcome": "rewritten",
+      "result": "Wir müssen auf Postgres 16 wechseln, bevor der Support für Version 12 endet."
+    },
+    "hold-de-7-developer": {
+      "outcome": "rewritten",
+      "result": "Setze die Variable LOG_LEVEL in der Datei .env auf debug, bis Freitag."
+    },
+    "dev-fr-1-developer": {
+      "outcome": "rewritten",
+      "result": "Lance npm install --save-dev eslint dans le projet."
+    },
+    "dev-fr-2-developer": {
+      "outcome": "rewritten",
+      "result": "Le script est dans scripts/deploy.sh, il faut le rendre exécutable."
+    },
+    "dev-fr-3-developer": {
+      "outcome": "rewritten",
+      "result": "On pourrait remplacer Moment par Date-FNS, la bibliothèque est beaucoup plus légère."
+    },
+    "dev-fr-4-developer": {
+      "outcome": "rewritten",
+      "result": "La méthode sendEmailNotification plante quand l'adresse est vide."
+    },
+    "dev-fr-5-developer": {
+      "outcome": "rewritten",
+      "result": "Attention, ne lance la migration que si la sauvegarde de la base est terminée."
+    },
+    "dev-fr-6-developer": {
+      "outcome": "rewritten",
+      "result": "Est-ce qu'on passe à PHP 8.3 avant la fin du mois ?"
+    },
+    "dev-fr-7-developer": {
+      "outcome": "rewritten",
+      "result": "Ajoute la variable API_TIMEOUT dans le fichier .env avant jeudi."
+    },
+    "hold-fr-1-developer": {
+      "outcome": "rewritten",
+      "result": "Tu peux faire git checkout -b feature/panier et pousser la branche ?"
+    },
+    "hold-fr-2-developer": {
+      "outcome": "rewritten",
+      "result": "La configuration est dans config/database.yml, pas ailleurs."
+    },
+    "hold-fr-3-developer": {
+      "outcome": "rewritten",
+      "result": "On utilise Tailwind pour le style, ça va plus vite que d'écrire le CSS à la main."
+    },
+    "hold-fr-4-developer": {
+      "outcome": "rewritten",
+      "result": "La fonction parseInvoiceDate renvoie une date fausse en janvier."
+    },
+    "hold-fr-5-developer": {
+      "outcome": "rewritten",
+      "result": "Attention, ne supprime le cache que si le serveur de test est arrêté."
+    },
+    "hold-fr-6-developer": {
+      "outcome": "rewritten",
+      "result": "Le projet tourne encore avec Java 11, il faudrait passer à Java 21."
+    },
+    "hold-fr-7-developer": {
+      "outcome": "rewritten",
+      "result": "Ajoute la variable MAX_UPLOAD_SIZE dans le fichier .env avant lundi."
+    },
+    "dev-it-1-developer": {
+      "outcome": "rewritten",
+      "result": "Esegui git log --oneline e mandami gli ultimi dieci commit."
+    },
+    "dev-it-2-developer": {
+      "outcome": "rewritten",
+      "result": "Il componente si trova in src/components/header.tsx."
+    },
+    "dev-it-3-developer": {
+      "outcome": "rewritten",
+      "result": "Per i grafici useremo Chart.js, è già incluso nel progetto."
+    },
+    "dev-it-4-developer": {
+      "outcome": "rewritten",
+      "result": "La funzione fetchUserData non gestisce il caso in cui la risposta è vuota."
+    },
+    "dev-it-5-developer": {
+      "outcome": "rewritten",
+      "result": "Attenzione, fai il deploy solo se tutti i test sono verdi."
+    },
+    "dev-it-6-developer": {
+      "outcome": "rewritten",
+      "result": "Sai se il server usa ancora Python 3.9?"
+    },
+    "dev-it-7-developer": {
+      "outcome": "rewritten",
+      "result": "Crea un file .editorconfig e mettilo nella cartella principale entro lunedì."
+    },
+    "hold-it-1-developer": {
+      "outcome": "rewritten",
+      "result": "Lancia yarn add --dev prettier nella cartella del frontend."
+    },
+    "hold-it-2-developer": {
+      "outcome": "rewritten",
+      "result": "Le traduzioni stanno in locales/it/common.json."
+    },
+    "hold-it-3-developer": {
+      "outcome": "rewritten",
+      "result": "Per le chiamate al server usiamo Apollo Client, funziona bene con GraphQL."
+    },
+    "hold-it-4-developer": {
+      "outcome": "rewritten",
+      "result": "Il metodo validateUserInput accetta anche campi vuoti."
+    },
+    "hold-it-5-developer": {
+      "outcome": "rewritten",
+      "result": "Attenzione, cancella il branch solo se la pull request è già stata unita."
+    },
+    "hold-it-6-developer": {
+      "outcome": "rewritten",
+      "result": "Il telefono di prova ha ancora Android 12 o è già aggiornato ad Android 14?"
+    },
+    "hold-it-7-developer": {
+      "outcome": "rewritten",
+      "result": "Crea un file .prettierrc nella cartella principale entro mercoledì."
+    },
+    "dev-en-1-developer": {
+      "outcome": "rewritten",
+      "result": "Run git commit -m and then git push origin main."
+    },
+    "dev-en-2-developer": {
+      "outcome": "rewritten",
+      "result": "The tests live in tests/integration/api_test.py."
+    },
+    "dev-en-3-developer": {
+      "outcome": "rewritten",
+      "result": "We could switch from axios to the fetch API, React Query handles the caching."
+    },
+    "dev-en-4-developer": {
+      "outcome": "rewritten",
+      "result": "Rename the variable userList to activeUsers, it's used in three places."
+    },
+    "dev-en-5-developer": {
+      "outcome": "rewritten",
+      "result": "Careful, only run kubectl delete pod if the deployment has more than one replica."
+    },
+    "dev-en-6-developer": {
+      "outcome": "rewritten",
+      "result": "Do we still support Node 18 or can we require Node 20?"
+    },
+    "dev-en-7-developer": {
+      "outcome": "rewritten",
+      "result": "Add a .env.example file and put the API key placeholder in it before Friday."
+    },
+    "hold-en-1-developer": {
+      "outcome": "rewritten",
+      "result": "Run cargo build --release and send me the binary size."
+    },
+    "hold-en-2-developer": {
+      "outcome": "rewritten",
+      "result": "The handler is in app/routes/orders.js, near the top."
+    },
+    "hold-en-3-developer": {
+      "outcome": "rewritten",
+      "result": "We could replace lodash with plain JavaScript, Next.js already ships most of it."
+    },
+    "hold-en-4-developer": {
+      "outcome": "rewritten",
+      "result": "The function getOrderTotal ignores the discount, it's called from two places."
+    },
+    "hold-en-5-developer": {
+      "outcome": "rewritten",
+      "result": "Careful, only force push if nobody else is working on the branch."
+    },
+    "hold-en-6-developer": {
+      "outcome": "rewritten",
+      "result": "Is the CI still on Ruby 3.1 or did we move to Ruby 3.3?"
+    },
+    "hold-en-7-developer": {
+      "outcome": "rewritten",
+      "result": "Put the database password placeholder in the .env.local file before Monday."
     }
   }
 }

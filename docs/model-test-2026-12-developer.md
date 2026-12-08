@@ -76,3 +76,32 @@ Misses:
 - Before building: the number check must accept spoken numbers written as digits (otherwise every version
   number is lost), and the en-7 slip needs a fix in the examples. Identifier and product name spelling could
   come from the dictionary instead of the model.
+
+## 5. Tuning and the built style (#80, D-47)
+
+The owner asked for 95 % correct before building (2026-12-08). Held-out dictations
+(`scripts/model-test/developer-holdout.json`, 28, same kinds) were written and committed before any tuning, and
+the term score is automatic: a dictation counts when every expected term is in the pasted text.
+
+| Run | Developer dictations | Held-out dictations |
+|---|---|---|
+| Before tuning (section 2) | 17 of 28 | not measured |
+| Conventions, a fourth example, versions accepted as digits | 25 of 28 | not measured |
+| Plus camelCase in every language, a variable example | 26 of 28 | 25 of 28 |
+| More rules (dashes, warning words, more library names) | 25 of 28 | 22 of 28 |
+| Qwen3.5 9B with the 26-of-28 style | 25 of 28 | 26 of 28 |
+
+The built style is the 26-of-28 one: 51 of 56 together (91 %). Every dictation was rewritten, none sent back,
+and the existing dictations stayed word for word except "5 per cento" written "5%" once.
+
+What still goes wrong:
+- Library names in the makers' spelling: "axios", "lodash" and "react-hook-form" stay in lower case or npm
+  spelling, "date-fns" becomes "Date-Fns". Whether "axios" is wrong in a sentence is debatable; the expectations
+  were kept as written.
+- In a held-out dictation, "Bindestrich t" became "--t" instead of "-t" and the "." for the current folder went
+  missing: a wrong command would have been pasted.
+- "Vorsicht" became "Achtung" once: the warning stays, the word changes.
+
+The owner decided to build it at 91 % as a beta. `scripts/test-rewriting.sh` now also rewrites the 56 developer
+dictations in the built style and fails when fewer keep their expected terms than the 51 of the baseline.
+

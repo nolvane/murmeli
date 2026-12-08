@@ -838,3 +838,18 @@ it drives and what it checks, and what stays for a person with the reason. A cha
 updates it in the same pull request. At each release it is copied into the release issue, from the commit the
 test build was built from, next to "What to try". It never goes into the release notes, because Sparkle shows
 those to every user (#84).
+
+## D-47: The developer style is built as a beta at 91 % of expected terms (#80)
+On the model test of D-44 the owner asked for 95 % correct (2026-12-08). Tuning the style text (explicit
+conventions: camelCase for spoken function and variable names, upper case for environment variables, makers'
+spelling for libraries, versions said in words as digits) and a fourth worked example per language raised the
+expected terms from 17 to 26 of the 28 developer dictations. On 28 held-out dictations written before tuning
+(`scripts/model-test/developer-holdout.json`) it reached 25 of 28, together 51 of 56 (91 %). Qwen3.5 9B reached the
+same 91 %, and more rules in the style text made Qwen3.5 4B worse (79 % held-out), so 4B stays. The misses are
+mostly library names (axios, date-fns, lodash, react-hook-form), one "Bindestrich t" written "--t" and one
+"Vorsicht" written "Achtung". The owner decided to build it at 91 % as a beta (2026-12-08). The check accepts
+a number said in words as digits in this style only (`SpokenNumbers`, `RewriteCheck` with `.developer`), never
+after "halb", "half", "demi" or "mezzo", so "halb zehn" written "10" is still sent back. `developer.json` holds
+the measured style and is kept equal to `RewritePrompt`'s developer style by a test; `scripts/test-rewriting.sh`
+fails when fewer of the 56 developer dictations keep all their expected terms than in `baseline.json`
+(`developerTerms`, 51). Report: `docs/model-test-2026-12-developer.md`, section 5.

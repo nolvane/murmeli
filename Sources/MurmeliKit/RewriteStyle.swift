@@ -1,10 +1,13 @@
 import Foundation
 
-/// A style a dictation can be rewritten in (#38, D-30): the three tested in the model test (D-29).
+/// A style a dictation can be rewritten in (#38, D-30): the three tested in the model test (D-29), and the
+/// developer style (#80, D-47), tested in its own model test.
 public enum RewriteStyle: String, Codable, CaseIterable, Sendable {
     case formal
     case informal
     case short
+    /// Wording as dictated; technical terms, commands, paths and spoken symbols as developers type them.
+    case developer
 }
 
 /// A rule: what you dictate into this app is rewritten in this style before it is pasted.
