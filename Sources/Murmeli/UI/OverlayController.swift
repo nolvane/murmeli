@@ -41,8 +41,8 @@ final class OverlayController {
     }
 
     static func rewritingLabel(style: RewriteStyle, target: String?) -> String {
-        guard let target, let language = Locale.current.localizedString(forLanguageCode: target) else { return style.title }
-        return "\(style.title), \(language)"
+        guard let target else { return style.title }
+        return "\(style.title), \(TranslationPair.name(target))"
     }
 
     func showDone(hideAfter delay: TimeInterval = 0.9) {

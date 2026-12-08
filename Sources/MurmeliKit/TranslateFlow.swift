@@ -1,7 +1,7 @@
 import Foundation
 
 /// Translating a dictation for an app or website rule (#65, D-52): after rewriting, the text goes through
-/// Apple's Translation framework on the Mac, then through the same check as a rewrite, across the two languages.
+/// the Apple Translation framework on the Mac, then through the same check as a rewrite, across the two languages.
 /// A failed check, an error (such as a language not installed) or the time limit pastes the text as it was.
 /// The translator is passed in, so every path is tested without it.
 public enum TranslateFlow {

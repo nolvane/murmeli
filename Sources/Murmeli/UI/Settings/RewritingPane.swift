@@ -135,10 +135,10 @@ struct RewritingPane: View {
             } header: {
                 Text("Translation")
             } footer: {
-                Text("Apple's translation runs on this Mac; macOS downloads the languages once. Nothing is sent anywhere.")
+                Text("The translation runs on this Mac with languages macOS downloads once. Nothing is sent anywhere.")
                     .settingsFootnote()
             }
-            .task(id: usedTargets) { refreshMissingLanguages() }
+            .task(id: [usedTargets.sorted(), settings.spokenLanguages]) { refreshMissingLanguages() }
 
             // Voice notes (#85, D-42): a style of their own, and the title written by the model.
             Section {
@@ -294,11 +294,11 @@ struct RewritingPane: View {
         Set((settings.appTemplates.map(\.target) + settings.websiteTemplates.map(\.target)).compactMap { $0 })
     }
 
-    /// Your languages that can be translated, or all of them when Murmeli detects any language.
+    /// Your languages that can be translated, or all of them when Murmeli detects any language (none set).
     private var translationSources: [String] {
+        guard !settings.spokenLanguages.isEmpty else { return TranslateFlow.sources }
         let spoken = Set(settings.spokenLanguages.map(SpeechLanguages.baseCode))
-        let sources = TranslateFlow.sources.filter(spoken.contains)
-        return sources.isEmpty ? TranslateFlow.sources : sources
+        return TranslateFlow.sources.filter(spoken.contains)
     }
 
     private func refreshMissingLanguages() {

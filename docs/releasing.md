@@ -71,6 +71,12 @@ nothing; publishing is done by hand, as below.
    the keyboard for about ten seconds, the lock, wake and microphone check (#98) for about fifteen. The update check (#97) builds two small
    versions of "Murmeli Update Test" and takes no keyboard; it never uses the release key or the keychain.
 
+6. **Translation languages (Local CI merge, #65).** macOS 26 or later, with every pair of German, French,
+   Italian and English installed: System Settings → General → Language & Region → Translation Languages, download
+   the four. `scripts/test-translation.sh` fails naming the missing pairs until then. Apple's output can change
+   with a macOS update; when a pair then translates fewer, read the printed results before re-recording
+   (`--record`) the baseline.
+
 ## Each release
 
 1. Set the version in `Resources/Info.plist` (`CFBundleShortVersionString`), add its section to
@@ -128,7 +134,7 @@ to every user.
 |---|---|---|
 | End-to-end transcription | `scripts/test-transcription.sh`, macOS voices in five languages | transcripts, the dictionary and the words on screen |
 | End-to-end rewriting | `scripts/test-rewriting.sh`, the real rewriting model | no language and style rewrites fewer or sends more back than `baseline.json`; voice note titles; the developer style keeps all expected terms in no fewer of its 56 dictations than the baseline (#80) |
-| End-to-end translation | `scripts/test-translation.sh`, Apple's Translation framework | every pair of German, French, Italian and English, 36 dictations: no pair pastes fewer translations than `translation-baseline.json`; the app links Translation weakly (#65) |
+| End-to-end translation | `scripts/test-translation.sh`, the Apple Translation framework | every pair of German, French, Italian and English, 36 dictations: no pair pastes fewer translations than `translation-baseline.json`; the app links Translation weakly (#65) |
 | UI checks | `Murmeli demo check` in five languages | every settings pane and switching between them, the style and language pickers, permissions and the Accessibility grant, the setup assistant (every step, the model states, the tutorial from Settings → About, coming back after the Accessibility and microphone grants), the history window and the menu |
 | Test build | `.build/test-hooks` | the test build of the end-to-end dictation compiles |
 

@@ -2,7 +2,7 @@
 # End-to-end test of translation by app rule (#65, D-52): translates the model test's invented dictations
 # (scripts/model-test/dictations.json) and the translation test's own (scripts/model-test/translation.json)
 # from each of German, French, Italian and English into each of the other three, through the built app
-# (`Murmeli translate`): Apple's Translation framework on this Mac, the time limit and the check, as a dictation
+# (`Murmeli translate`): the Apple Translation framework on this Mac, the time limit and the check, as a dictation
 # does. Pairs not offered in the app yet are measured too.
 # It must not do worse than the recorded baseline (scripts/model-test/translation-baseline.json): per language
 # pair, no fewer translations pasted. Every result that differs from the baseline is printed, for reading.
@@ -52,7 +52,6 @@ python3 -I - "$work/output.jsonl" "$BASELINE" "$record" <<'PY'
 import collections, json, os, sys
 output, baseline_path, record = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
 rows = [json.loads(line) for line in open(output)]
-expected = sum(1 for _ in open(output))
 if not rows:
     sys.exit("FAIL no results")
 baseline = json.load(open(baseline_path)) if os.path.exists(baseline_path) else {"pairs": {}, "results": {}}
@@ -66,7 +65,7 @@ for row in rows:
         pairs[pair][0] += 1
     results[row["id"]] = {"outcome": row["outcome"], "result": row["result"]}
 
-worse = []
+worse = [pair for pair in baseline["pairs"] if pair not in pairs]
 for pair in sorted(pairs):
     done, total = pairs[pair]
     before = baseline["pairs"].get(pair)
@@ -85,7 +84,7 @@ ms = sorted(row["ms"] for row in rows)
 print(f"\nmedian {ms[len(ms) // 2]} ms, slowest {ms[-1]} ms")
 
 if worse:
-    sys.exit("FAIL fewer translations than the baseline for: " + ", ".join(worse))
+    sys.exit("FAIL fewer translations than the baseline (or none) for: " + ", ".join(sorted(worse)))
 if record:
     with open(baseline_path, "w") as f:
         json.dump({"pairs": {p: pairs[p][0] for p in sorted(pairs)}, "results": results}, f, ensure_ascii=False,

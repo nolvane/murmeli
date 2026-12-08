@@ -1,7 +1,7 @@
 import Foundation
 import Translation
 
-/// Apple's Translation framework on the Mac (#65, D-52): a session per translation for an installed language
+/// the Apple Translation framework on the Mac (#65, D-52): a session per translation for an installed language
 /// pair, which needs macOS 26 (`TranslationSession(installedSource:target:)`). The language packs are
 /// downloaded by macOS; Murmeli itself sends nothing. Nothing translated is logged.
 enum AppleTranslator {

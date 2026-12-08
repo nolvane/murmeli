@@ -30,7 +30,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
   to download the speech model once (and the rewriting model, if you turn rewriting on) and to look
-  for updates once a day (you can turn that off in Settings → About).
+  for updates once a day (you can turn that off in Settings → About). Translation runs on your Mac too; macOS
+  downloads its languages.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
@@ -273,7 +274,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6")
   number you said in words as digits (a version such as "Node eighteen"), never a time like "halb zehn"; it
   got the expected terms right in about nine of ten test dictations, so check commands before you run them.
 - Translation (macOS 26 or later): next to a style, pick **English** and dictations there are translated
-  after rewriting, with Apple's translation on your Mac. macOS downloads the languages once ("Download…" in
+  after rewriting, with the Apple Translation framework on your Mac. macOS downloads the languages once ("Download…" in
   Settings → Rewriting asks it to); nothing is sent anywhere. The translation is checked like a rewrite, and
   for a time of day it moves ("halb zehn" is half past nine); if it fails, the text is pasted untranslated.
   In tests about one translation in twenty still changed a fact the check can't see, so read it before you send it.

@@ -9051,34 +9051,6 @@
         }
       }
     },
-    "Apple's translation runs on this Mac; macOS downloads the languages once. Nothing is sent anywhere.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Übersetzung von Apple läuft auf diesem Mac; macOS lädt die Sprachen einmal herunter. Nichts wird irgendwohin gesendet."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La traduction d’Apple s’exécute sur ce Mac ; macOS télécharge les langues une seule fois. Rien n’est envoyé nulle part."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La traduzione di Apple funziona su questo Mac; macOS scarica le lingue una sola volta. Non viene inviato nulla."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La traducción de Apple funciona en este Mac; macOS descarga los idiomas una sola vez. No se envía nada a ningún sitio."
-          }
-        }
-      }
-    },
     "As dictated": {
       "localizations": {
         "de": {
@@ -9243,6 +9215,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traducción"
+          }
+        }
+      }
+    },
+    "The translation runs on this Mac with languages macOS downloads once. Nothing is sent anywhere.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übersetzung läuft auf diesem Mac, mit Sprachen, die macOS einmal herunterlädt. Nichts wird irgendwohin gesendet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traduction s’exécute sur ce Mac, avec des langues que macOS télécharge une seule fois. Rien n’est envoyé nulle part."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traduzione funziona su questo Mac, con lingue che macOS scarica una sola volta. Non viene inviato nulla."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traducción funciona en este Mac, con idiomas que macOS descarga una sola vez. No se envía nada a ningún sitio."
           }
         }
       }

@@ -496,7 +496,7 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   known errors. The new informal line also made two English informal results more casual ("Know if …?",
   the form of the worked example, and "running about ten minutes late"); no fact changed.
 
-→ D-52: a rule can also translate the rewrite into English, with Apple's Translation framework.
+→ D-52: a rule can also translate the rewrite into English, with the Apple Translation framework.
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
 which also draws the pill: stopping the microphone before the pill changed, the wave switching from voice
@@ -898,8 +898,8 @@ separate guide beyond that and "How Murmeli works" (owner's decision 2026-12-08)
 tutorial from About, that each step's text stays above the buttons, and the bring-back after both grants
 (through the same detection as a real grant; the wiring in `AppDelegate` is tried by hand).
 
-## D-52: Translation by app rule with Apple's Translation framework (#65)
-The owner decided on 2026-12-08 to translate with Apple's Translation framework instead of the rewriting model,
+## D-52: Translation by app rule with the Apple Translation framework (#65)
+The owner decided on 2026-12-08 to translate with the Apple Translation framework instead of the rewriting model,
 which made a serious error in about one in six translations (#65, part 1). An app or website rule gets a language
 next to its style: "As dictated" (default) or English. After rewriting, the text (the rewrite, or the dictation
 when the rewrite was sent back) is translated on the Mac and checked like a rewrite, across the two languages
@@ -917,6 +917,17 @@ Murmeli still supports macOS 14, links the framework weakly and shows "needs mac
 route of macOS 15 would need a SwiftUI view alive for every dictation. Settings → Rewriting offers "Download…" for
 missing pairs (`prepareTranslation()`, one system confirmation each). The language packs are Apple's, downloaded by
 macOS; Murmeli sends nothing.
+
+Terms, read on 2026-12-08 (our reading, not a legal review): the framework is part of Apple's macOS SDK, used under
+the Apple Developer Program License Agreement
+(https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), whose purpose section
+allows macOS apps to be distributed separately from the App Store, as Murmeli is (Developer ID, notarized), and the
+Xcode and Apple SDKs Agreement (https://www.apple.com/legal/sla/docs/xcode.pdf). Not read: the text of the Xcode
+and Apple SDKs Agreement, and the body of the Translation documentation (https://developer.apple.com/documentation/translation),
+which did not render; so whether either restricts this use is open, and the merge waits for the owner. Apple's
+trademark guidelines (https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html) use
+trademarks as adjectives, never possessive or plural, and imply no endorsement: the app's text says "macOS" and
+"Mac" factually, and the docs say "the Apple Translation framework".
 
 Measured on 2026-12-08 (macOS 27.2, `scripts/test-translation.sh`, the 28 model-test dictations and 8 aimed at the
 checks, from each of German, French, Italian and English into each other): into English 28 of 28 pass the check,

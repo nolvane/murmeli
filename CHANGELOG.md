@@ -8,7 +8,7 @@ All notable changes to Murmeli are listed here. The format follows
 
 ### Added
 - Translation by app (macOS 26 or later, Settings → Rewriting): next to a style, pick English and dictations
-  in that app or website are translated after rewriting, with Apple's translation on your Mac. A translation
+  in that app or website are translated after rewriting, on your Mac with the Apple Translation framework. A translation
   that changes a number, a name, a time, a warning or a condition is pasted untranslated (#65).
 - A setup assistant on the first launch: it asks for the microphone and Accessibility, shows the speech model
   downloading and how to dictate, one step at a time. Every step can be skipped, and the window comes back by
