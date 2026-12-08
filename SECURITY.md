@@ -10,7 +10,7 @@ Do not open a public issue for security problems.
   It is never written to disk or sent anywhere. Locking the screen or switching to another user
   cancels a dictation. After you let go, the microphone listens for another quarter of a second, so
   the last word is not cut off.
-- Mute sound while dictating (off by default): Murmeli switches the mute of your Mac's sound output
+- Mute sound while dictating (on by default): Murmeli switches the mute of your Mac's sound output
   on while you dictate and off afterwards. It remembers only which output device it muted (its system
   ID, in Murmeli's settings), so it can unmute it after a quit or crash, and never reads or changes
   the volume.
@@ -48,7 +48,7 @@ Do not open a public issue for security problems.
   the clipboard so it isn't lost. macOS asks once for access to Documents when you turn the shortcut on.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.
-- Words from corrections (beta, off by default): after a dictation is pasted, Murmeli reads up to
+- Words from corrections (off by default): after a dictation is pasted, Murmeli reads up to
   1,500 characters on each side of the cursor of that field through Accessibility, before the paste
   and once more when you leave the field, the app or start the next dictation (at most a minute
   later), to find one word or short name you corrected by hand. That text stays in memory for the

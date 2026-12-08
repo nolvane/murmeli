@@ -16,7 +16,7 @@ All notable changes to Murmeli are listed here. The format follows
   a short title. With rewriting on, the language model on your Mac writes the title and can rewrite notes in a
   style set in Settings → Rewriting; otherwise the title is the first words. Nothing is pasted and notes
   don't go to the history; the menu has Open last note and Show notes folder (#85).
-- Words from corrections (beta, off by default, Settings → Dictionary): a word or short name you correct
+- Words from corrections (off by default, Settings → Dictionary): a word or short name you correct
   by hand twice right after dictating it goes into your dictionary by itself, marked ✨ with a button that
   removes it; the menu says how many were added. Only the word pairs are kept, for 30 days; the text of
   the field is read through Accessibility, kept in memory and never stored, and never from password fields
@@ -24,7 +24,7 @@ All notable changes to Murmeli are listed here. The format follows
 - A third shortcut, "Paste last dictation" (Settings → Dictation, off until you set it, ⌥⇧V suggested),
   pastes your last dictation again where the cursor is. "Copy last dictation" in the menu now also works
   after a restart, from the history (#76).
-- "Mute sound while dictating" (Settings → Dictation, off by default): music and videos go quiet while
+- "Mute sound while dictating" (Settings → Dictation, on by default): music and videos go quiet while
   you dictate and come back afterwards; an output you had muted stays muted (#74).
 - Settings → Rewriting says that a rewrite adds about a second and that the first one after 10 minutes
   without rewriting can take a moment longer (#81).

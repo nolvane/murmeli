@@ -114,7 +114,7 @@ struct DictionaryPane: View {
                 Toggle(isOn: $settings.learnFromCorrections) {
                     DetailLabel(title: "Add words from my corrections",
                                 detail: "Words you correct twice right after dictating. Only the word pair is kept, for 30 days.",
-                                beta: true, help: .corrections)
+                                help: .corrections)
                 }
                 .uiProbe("dictionary.corrections")
                 LabeledContent("Folder") {
