@@ -81,7 +81,7 @@ struct LanguagesPane: View {
                         Text(TranscriptionEngine.modelSummary).font(.callout).foregroundStyle(.secondary)
                     }
                 }
-                LabeledContent("Status") { modelStatus }
+                LabeledContent("Status") { ModelStatusView(engine: engine) }
                 HStack {
                     Button("Show model files") {
                         // The folder may be gone since the pane appeared (#83): then the button turns off.
@@ -157,34 +157,5 @@ struct LanguagesPane: View {
         let locale = interfaceLocale
         let name = locale.localizedString(forIdentifier: code) ?? code
         return name.prefix(1).capitalized(with: locale) + name.dropFirst()
-    }
-
-    // MARK: - Model
-
-    @ViewBuilder
-    private var modelStatus: some View {
-        switch engine.state {
-        case .idle, .loading:
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Loading") }
-        case .downloading(let fraction):
-            HStack(spacing: 8) {
-                ProgressView(value: fraction).frame(width: 120)
-                Text(verbatim: fraction.formatted(.percent.precision(.fractionLength(0)))).monospacedDigit()
-            }
-        case .compiling:
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Optimising for this Mac") }
-        case .ready where !engine.modelOnDisk:
-            // Still loaded, so dictation works until Murmeli quits; the next start downloads it again (#83).
-            Label("Files deleted, downloaded again at the next start", systemImage: "exclamationmark.triangle")
-                .foregroundStyle(.secondary)
-                .uiProbe("languages.filesDeleted")
-        case .ready:
-            Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failed(let message):
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(message).font(.callout).foregroundStyle(.red).multilineTextAlignment(.trailing)
-                Button("Retry") { Task { await engine.prepare() } }
-            }
-        }
     }
 }

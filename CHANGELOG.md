@@ -7,6 +7,10 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- A setup assistant on the first launch: it asks for the microphone and Accessibility, shows the speech model
+  downloading and how to dictate, one step at a time. Every step can be skipped, and the window comes back by
+  itself once you allow a permission in System Settings. Settings → About has "Show tutorial" to see how to
+  dictate again (#125).
 - Rewriting: a developer style (beta). Your wording stays; commands, flags, paths, file names, library names
   and code identifiers come out the way developers type them ("dash dash force" becomes --force, "Swift
   sechs" becomes Swift 6), in German, French, Italian and English. Check commands before you run them: it

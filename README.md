@@ -82,11 +82,12 @@ does not update itself.
 
 On first launch Murmeli:
 
-1. Opens its settings and asks for **Microphone** and **Accessibility** access. Accessibility is
-   needed to paste the text into other apps and to use single modifier keys (such as right ⌥) as
-   a shortcut.
-2. Downloads the speech model once (about 600 MB) and optimises it for your Mac. The menu bar
-   icon shows a download arrow until it is ready.
+1. Opens a short setup assistant that asks for **Microphone** and **Accessibility** access.
+   Accessibility is needed to paste the text into other apps and to use single modifier keys (such as
+   right ⌥) as a shortcut. Every step can be skipped and finished later in Settings.
+2. Downloads the speech model once (about 600 MB) and optimises it for your Mac, starting right away
+   while you go through the assistant. The menu bar icon shows a download arrow until it is ready.
+3. Shows how to dictate. You can see this again with **Show tutorial** in Settings → About.
 
 ## Use
 
