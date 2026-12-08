@@ -342,7 +342,7 @@ voice note ─▶ the same recording and clean-up ─▶ a new .md file in the n
 make test       # unit tests
 make app        # build/Murmeli.app
 make run        # build and open
-make check      # all checks, including an end-to-end transcription test in four languages
+make check      # all checks, including end-to-end tests in five languages (see docs/releasing.md, "What the checks cover")
 ```
 
 ### Translations
@@ -369,6 +369,7 @@ clip instead of the microphone; it needs the one-time setup in `docs/releasing.m
 ```bash
 TEST_HOOKS=1 scripts/build-app.sh
 scripts/test-dictation.sh
+scripts/test-first-start.sh   # first start with no models, from a local mirror
 ```
 
 Render the overlay states and the settings window to PNG files:

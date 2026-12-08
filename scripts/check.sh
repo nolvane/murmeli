@@ -7,7 +7,8 @@
 #            notarization check (fake notarytool), app bundle
 #   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
 #            UI checks of settings, history and menu in five languages, the test build compiles
-#   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test
+#   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test and
+#            the first start from a local model mirror
 #            (needs an unlocked screen and the one-time setup in docs/releasing.md)
 set -euo pipefail
 
@@ -87,6 +88,14 @@ if at_least release; then
     echo "SUAutomaticallyUpdate is set: updates must wait for the user (D-39)" >&2
     exit 1
   fi
+  # The app's feed is the one in Resources/Info.plist, and its key, if any, the release key (#97, D-16): nothing
+  # of the update test's build reaches it.
+  test "$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' build/Murmeli.app/Contents/Info.plist)" \
+    = "$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' Resources/Info.plist)"
+  if key=$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' build/Murmeli.app/Contents/Info.plist 2>/dev/null); then
+    test "$key" = "$(tr -d '[:space:]' < packaging/sparkle-public-key.txt)"
+  fi
+  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/Murmeli.app/Contents/Info.plist)" = io.github.nolvane.murmeli
   # llama.cpp (#38): embedded, signed on its own, Apple Silicon only.
   codesign --verify --strict build/Murmeli.app/Contents/Frameworks/llama.framework
   test "$(lipo -archs build/Murmeli.app/Contents/Frameworks/llama.framework/Versions/A/llama)" = arm64
@@ -107,7 +116,43 @@ if at_least release; then
     echo "build/Murmeli.app contains the test hooks" >&2
     exit 1
   fi
+  # Nor the test session's options of D-43 (#93, #95) or the stand-in browser; the test build has them, so the
+  # search can see them.
+  for build in build/test/Murmeli.app build/Murmeli.app; do
+    found=$(strings "$build/Contents/MacOS/Murmeli" \
+      | grep -E -c -- '--test-(model-folder|model-mirror|rewriting-by-app|no-microphone)|io\.github\.nolvane\.murmeli\.(test\.web|updatetest)' || true)
+    if [ "$build" = build/test/Murmeli.app ] && [ "$found" -lt 6 ]; then
+      echo "the test build shows $found of the 6 test session strings, so the check below would prove nothing" >&2
+      exit 1
+    fi
+    if [ "$build" = build/test/Murmeli.app ] && [ "$found" = 0 ]; then
+      echo "the test build shows no test session option, so the check below would prove nothing" >&2
+      exit 1
+    fi
+    if [ "$build" = build/Murmeli.app ] && [ "$found" != 0 ]; then
+      echo "build/Murmeli.app contains a test session option" >&2
+      exit 1
+    fi
+  done
   ./scripts/test-dictation.sh
+
+  step "End-to-end first start from a local model mirror"
+  ./scripts/test-first-start.sh
+
+  step "End-to-end rewriting by app (app and website rules, voice note)"
+  ./scripts/test-rewriting-apps.sh
+
+  step "End-to-end model files deleted while running and after a restart"
+  ./scripts/test-model-files.sh
+
+  step "End-to-end dictionary in a chosen folder"
+  ./scripts/test-dictionary-folder.sh
+
+  step "End-to-end screen lock, wake and no microphone"
+  ./scripts/test-lock-wake-mic.sh
+
+  step "End-to-end update through Sparkle from a local feed"
+  ./scripts/test-update.sh
 fi
 
 printf '\nAll checks passed (%s)\n' "$stage"

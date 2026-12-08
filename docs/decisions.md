@@ -367,6 +367,7 @@ user would and checks the whole flow: shortcut, recording, transcription, paste 
 - **Needs** an unlocked screen and a one-time Accessibility grant for the test build and for the app that
   runs Local CI (`docs/releasing.md`); without them it fails at once with what to fix. The first start of a
   new test build prepares the model for about a minute.
+- **More checks** share one harness and the test session's options of D-43 (#93).
 
 ## D-29: Rewriting by app: the model test (phase 1 of #38)
 Rewriting dictations per app (#38) needs a local language model. Three models whose official model cards
@@ -736,6 +737,73 @@ created last. A chosen folder gets a test write right away, so macOS asks for De
 Settings; going back to the default folder with the shortcut set creates it then. The notes folder is the second place Murmeli stores what you said
 (D-10) and the second outside its own folder (D-15, D-25); notes stay until you delete them.
 
+## D-43: The release checks share a harness; a test build can download from a local mirror (#93)
+The release stage grows from one end-to-end check to several (#84, split into #93 to #99). They share
+`scripts/test-session.sh` (sourced): one failure line (`FAIL <check>, step "<step>": …` plus the step log),
+the key app, the text field app, the owner's data compared before and after also when a check fails midway or
+is interrupted (now with the owner's model folders, names and sizes, and FluidAudio's shared folder), and a
+duration line per check.
+
+- **Own model folder** (`--test-model-folder <folder>`, test builds only): `TranscriptionEngine.modelsDirectory`
+  returns it, read from the arguments, so the speech, keyword and rewriting models all follow, also those
+  created before the test session starts. The move from FluidAudio's shared folder is skipped then, so the
+  owner's files are never moved.
+- **Local mirror** (`--test-model-mirror http://127.0.0.1:<port>`, test builds only, loopback only):
+  `scripts/model-mirror.py` serves a clone (`cp -c`, instant and without extra disk) of the owner's models
+  in FluidAudio's two shapes (tree listing, file). A test build with its own model folder and no accepted
+  mirror sets FluidAudio's offline mode: it never falls back to the internet. The shipped app keeps D-17's
+  Hugging Face address; the release stage checks that the app contains neither option name.
+- **Model lines**: `model downloading` (only with files to fetch: FluidAudio also reports "downloading" for
+  files on disk), `model preparing`, `model ready`, `model failed`, each once, states only.
+- **Commands file** (`commands` in the session folder): the harness appends a line, the test build runs it
+  once and logs `command <name> done` or `unknown`. Read every 0.2 s by the test build itself, not a
+  system-wide notification other apps could see. This part has `quit`; the next checks add theirs.
+- **First start** (`scripts/test-first-start.sh`): an empty model folder fills from the mirror (states in
+  order, every file from the mirror, the keyword model too through one dictionary word), then a dictation
+  lands in the text field; a second start with the mirror stopped must fail within its limit, naming the missing model folders (about a second
+  measured) and never get ready. The real download from Hugging Face stays untested by Local CI.
+- **Rewriting by app** (`scripts/test-rewriting-apps.sh`, #95): `--test-rewriting-by-app` turns rewriting on in the
+  throwaway settings with an app rule (formal), a website rule (`rewrite-test.example`, short) and the notes style,
+  and loads the model from Murmeli's Models folder (read only) before the first dictation. Three copies of the
+  text field app under other bundle identifiers stand in for an app without a rule, one with a rule and a browser;
+  each has a plain field and a web field (a `WKWebView` page loaded from a string with the base URL
+  `https://rewrite-test.example/`, no network). Only the test build counts the third as a browser, and the
+  `page-host` command reads its page's host as a website rule does before that case. Step lines name styles,
+  reasons and milliseconds, never text; `main thread rewriting` is the longest wait of the main queue, asked every
+  16 ms from another thread while the model works, under the 50 ms of D-31. Two voice notes: without a style the
+  model must title it; with the formal style it must be rewritten, its title only reported. The release build
+  must contain none of the options nor the stand-in browser's identifier.
+- **Model files deleted** (`scripts/test-model-files.sh`, #94): on a clone of the owner's models in the session
+  folder, with a mirror of a second clone. The test build logs the rewriting model's state (`rewriting model
+  absent|downloading|verifying|ready|failed`, each change once) and `rewriting model absent at key press`; the
+  commands `open-settings <pane>` and `close-settings` show a Settings pane without the focus and log what it
+  marked (`settings languages: files deleted yes|no, show model files on|off`, `settings rewriting: not downloaded
+  yes|no`). The script deletes only paths it proved to be inside the session folder.
+- **Dictionary folder** (`scripts/test-dictionary-folder.sh`, #96): the command `dictionary-folder <path>` chooses a
+  folder through the same function as Settings → Dictionary (`DictionaryStore.choose`, D-25), without the panel,
+  and logs `dictionary folder copied|used existing|default|unreachable|failed`. The test build logs the
+  dictionary's counts (`dictionary <n> terms <m> replacements`) and the word boosting list's
+  (`vocabulary active <n>|off|failed`), never a word. A replacement, not a spoken name, shows the reload, so the
+  check never depends on how the model hears a made-up name.
+- **Lock, wake, no microphone** (`scripts/test-lock-wake-mic.sh`, #98): the commands `lock` and `wake` post
+  `sessionDidResignActive` and `didWake` on the test build's own workspace notification center, never the
+  system-wide `com.apple.screenIsLocked`, which other apps react to. Lines `cancelled: screen locked`, `audio
+  source stopped`, `message no microphone, overlay on screen|hidden`. `--test-no-microphone` runs D-26's real
+  check on an empty device list, with microphone access taken as granted, so macOS never asks the test build;
+  without it the test session skips the check as before. The key helper's `press` holds right Control without
+  a release, as a lock that swallows it (#11).
+- **Update** (`scripts/test-update.sh`, #97): `UPDATE_TEST=1 scripts/build-app.sh` builds "Murmeli Update Test"
+  (`io.github.nolvane.murmeli.updatetest`) as the app that ships, with the test hooks only to keep its data in
+  the session and log the steps, a feed on `http://127.0.0.1` and a public key made for the run with CryptoKit
+  (`scripts/update-keys.swift`, never `generate_keys` or the keychain); the build refuses the release key and
+  any other feed. Sparkle relaunches it without arguments, so the session folder is in its own settings domain
+  (`MurmeliTestSession`), which the check deletes with its caches. It loads no model (`model skipped`), logs
+  `version`, `update found|none|refused <code>|downloaded|installing`, and takes `update-check` and
+  `update-press install|relaunch|dismiss`, which presses Sparkle's button inside the app, in English: no key is
+  sent. The feed and archive come from `scripts/update-feed-server.py`. D-16 and D-39 hold for every other
+  build; the release stage checks that `build/Murmeli.app` keeps Info.plist's feed and, if it has a key, the
+  release key.
+
 ## D-44: Developer style measured, not built: the owner decides on the results (#100, part 1 of #80)
 A candidate style is measured with the app's own prompt, flow, time limit, saved prompt start and checks,
 never offered in Settings (D-30): `Murmeli rewrite --style-file <file.json>` takes a style text and three
@@ -763,3 +831,10 @@ too long for the context is `contextFull`, also for dictations, which still past
 inside a text carried out; the longest selection that finished in 12 s about 300 words. A fresh reader found wrong times ("halb zehn"), four changed facts and wrong
 forms of address among the passed results, and 16 good results stopped (conditions reworded, translated place
 names, a spelling fix two letters away). Building it first needs those checks. Report: `docs/model-test-2026-12-edit.md`.
+
+## D-46: What the checks cover lives in the release guide and the release issue (#99, part 7 of #84)
+`docs/releasing.md` has a section "What the checks cover": every step of `scripts/check.sh` by stage with what
+it drives and what it checks, and what stays for a person with the reason. A change to what Local CI checks
+updates it in the same pull request. At each release it is copied into the release issue, from the commit the
+test build was built from, next to "What to try". It never goes into the release notes, because Sparkle shows
+those to every user (#84).
