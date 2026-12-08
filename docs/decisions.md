@@ -804,6 +804,34 @@ duration line per check.
   build; the release stage checks that `build/Murmeli.app` keeps Info.plist's feed and, if it has a key, the
   release key.
 
+## D-44: Developer style measured, not built: the owner decides on the results (#100, part 1 of #80)
+A candidate style is measured with the app's own prompt, flow, time limit, saved prompt start and checks,
+never offered in Settings (D-30): `Murmeli rewrite --style-file <file.json>` takes a style text and three
+worked examples per language (`RewritePrompt.Candidate`), and `scripts/test-rewriting.sh --style-file` runs
+the candidate's own dictations and every existing one in it, reports per language and prints every result. That
+mode never reads or writes `baseline.json` (D-32) and fails only when results are missing or a restored prompt
+start differs from a fresh one. The developer candidate (`scripts/model-test/developer.json`, the owner's
+decisions on #80) on 2026-12-07: developer dictations 25 of 28 rewritten (3 sent back by the number check), the
+existing ones 27 of 28 rewritten and all unchanged (1 sent back for a lost warning), median 0.4 to 0.9 s,
+slowest 1.1 s; a fresh reader found nothing wrong pasted, and the expected terms right in 17 of 28 developer
+dictations. Building the style
+first needs a number check that accepts a number spoken in words and written as digits. Report:
+`docs/model-test-2026-12-developer.md`.
+
+## D-45: Spoken edit instructions measured, not built: the owner decides on the results (#101, part 1 of #78)
+D-30's "free instructions wait for their own test": this is that test, through the app's own engine, limits and
+saved prompt start (`Murmeli rewrite` with an `"instruction"`, `scripts/test-editing.sh`, not in Local CI). The
+edit prompt (`EditPrompt`) keeps the selection as data between `<text>` tags and the spoken instruction between
+`<instruction>` tags in the last user turn, with four invented worked examples per language. `RewriteCheck` takes
+the instruction: its numbers may replace the text's, a misspelled name it fixes is still the name (at most two
+letters away), and a language it names is the target, checked with #65's target rules (only `RewriteCheck`'s part
+of #65's local branch). Without an instruction every check is as before, so `baseline.json` is untouched. A text
+too long for the context is `contextFull`, also for dictations, which still paste the original. On 2026-12-07:
+112 dictation edits, 100 passed and 12 sent back (second run, after the review fixes of the checks); no request
+inside a text carried out; the longest selection that finished in 12 s about 300 words. A fresh reader found wrong times ("halb zehn"), four changed facts and wrong
+forms of address among the passed results, and 16 good results stopped (conditions reworded, translated place
+names, a spelling fix two letters away). Building it first needs those checks. Report: `docs/model-test-2026-12-edit.md`.
+
 ## D-46: What the checks cover lives in the release guide and the release issue (#99, part 7 of #84)
 `docs/releasing.md` has a section "What the checks cover": every step of `scripts/check.sh` by stage with what
 it drives and what it checks, and what stays for a person with the reason. A change to what Local CI checks

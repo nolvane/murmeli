@@ -1,4 +1,5 @@
 import Foundation
+import MurmeliKit
 import llama
 import os
 
@@ -17,7 +18,6 @@ final class LlamaEngine {
     enum EngineError: Error {
         case loadFailed
         case contextFailed
-        case tooLong
         case decodeFailed
     }
 
@@ -80,7 +80,7 @@ final class LlamaEngine {
         let fixed = tokenize(prefix, addSpecial: true)
         let input = tokenize(rest, addSpecial: false)
         let maxTokens = maxTokens(input.count)
-        guard fixed.count + input.count + maxTokens < Int(Self.contextSize) else { throw EngineError.tooLong }
+        guard fixed.count + input.count + maxTokens < Int(Self.contextSize) else { throw RewriteFlow.ContextFull() }
 
         try ensurePrefix(fixed)
         if stop.isSet { throw CancellationError() }

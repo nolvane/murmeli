@@ -72,6 +72,47 @@ struct RewriteTests {
         #expect(!prompt.contains("{language}") && !prompt.contains("{style}"))
     }
 
+    @Test("A candidate style of the model test builds the same prompt as a style with the same text (#100)")
+    func candidatePrompt() throws {
+        for style in RewriteStyle.allCases {
+            for language in ["de", "fr", "it", "en"] {
+                let candidate = RewritePrompt.Candidate(
+                    style: RewritePrompt.styleText(style),
+                    examples: [language: RewritePrompt.examples[language]!.map {
+                        RewritePrompt.Candidate.Example(text: $0.text, rewrite: $0.rewrite(style))
+                    }])
+                #expect(RewritePrompt.chatML(for: "Kannst du kommen?", language: language, candidate: candidate)
+                        == RewritePrompt.chatML(for: "Kannst du kommen?", language: language, style: style))
+            }
+        }
+        let developer = RewritePrompt.Candidate(
+            style: "Style: write terms as developers type them.",
+            examples: ["en": [.init(text: "run git push dash dash force", rewrite: "Run git push --force")]])
+        let prompt = try #require(RewritePrompt.chatML(for: "open readme dot md", language: "en", candidate: developer))
+        #expect(prompt.contains("Style: write terms as developers type them."))
+        #expect(prompt.contains("<|im_start|>assistant\nRun git push --force<|im_end|>\n"))
+        #expect(prompt.hasSuffix("<dictation>open readme dot md</dictation><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"))
+        // Only languages with the candidate's examples, and only the four rewriting languages.
+        #expect(RewritePrompt.chatML(for: "x", language: "de", candidate: developer) == nil)
+        #expect(RewritePrompt.chatML(for: "x", language: "es", candidate: developer) == nil)
+    }
+
+    @Test("A candidate style runs through the same flow and check (#100)")
+    func candidateFlow() async {
+        let developer = RewritePrompt.Candidate(
+            style: "Style: write terms as developers type them.",
+            examples: ["en": [.init(text: "run git push dash dash force", rewrite: "Run git push --force")]])
+        let outcome = await RewriteFlow.run("open readme dot md", language: "en", candidate: developer,
+                                            swissSpelling: false) { _ in "Open README.md" }
+        #expect(outcome == .rewritten("Open README.md"))
+        let changed = await RewriteFlow.run("open readme dot md before 3 pm", language: "en", candidate: developer,
+                                            swissSpelling: false) { _ in "Open README.md before 4 pm" }
+        #expect(changed == .original(.check(.numberChanged)))
+        let spanish = await RewriteFlow.run("abre el readme", language: "es", candidate: developer,
+                                            swissSpelling: false) { _ in "Abre README.md" }
+        #expect(spanish == .original(.unsupportedLanguage))
+    }
+
     @Test("Only German, French, Italian and English are rewritten")
     func languages() {
         for code in ["de", "fr", "it", "en"] {

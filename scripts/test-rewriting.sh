@@ -7,32 +7,139 @@
 # from the baseline is printed, for reading. `--record` writes a new baseline, only when nothing got worse.
 # The same dictations also get a voice note's title (#85, D-42): per language, no fewer titles by the model
 # (the rest keep their first words) than in the baseline.
+# `--style-file <file.json>` (#100, D-44) runs a candidate style of the model test instead (style text, examples and
+# dictations in that file, plus every dictation of dictations.json) and only reports: it never reads or writes the
+# baseline, and fails only when results are missing or a restored prompt state differs from a fresh one.
 # Needs build/Murmeli.app (scripts/build-app.sh) and the rewriting model; the first run downloads it
 # (2.7 GB) into Murmeli's folder, as turning the feature on does. MURMELI_REWRITE_MODEL=<file.gguf> uses
 # another copy of the same file instead.
 set -euo pipefail
 
+record=0
+style_file=""
+case "${1:-}" in
+  "") ;;
+  --record) record=1 ;;
+  --style-file)
+    style_file="${2:-}"; [ -f "$style_file" ] || { echo "no style file: $style_file" >&2; exit 2; }
+    # Relative to where the script was called from, before the cd below.
+    style_file="$(cd "$(dirname "$style_file")" && pwd)/$(basename "$style_file")" ;;
+  *) echo "usage: $0 [--record | --style-file <file.json>]" >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")/.."
 BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
 BASELINE="scripts/model-test/baseline.json"
 [ -x "$BIN" ] || { echo "Missing $BIN, run scripts/build-app.sh first" >&2; exit 1; }
-record=0
-case "${1:-}" in
-  "") ;;
-  --record) record=1 ;;
-  *) echo "usage: $0 [--record]" >&2; exit 2 ;;
-esac
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 rewrite() {
+  local extra=()
+  [ -n "$style_file" ] && extra=(--style-file "$style_file")
   if [ -n "${MURMELI_REWRITE_MODEL:-}" ]; then
-    "$BIN" rewrite --input "$1" --model "$MURMELI_REWRITE_MODEL" > "$2"
+    "$BIN" rewrite --input "$1" --model "$MURMELI_REWRITE_MODEL" ${extra[@]+"${extra[@]}"} > "$2"
   else
-    "$BIN" rewrite --input "$1" --download > "$2"
+    "$BIN" rewrite --input "$1" --download ${extra[@]+"${extra[@]}"} > "$2"
   fi
 }
+
+if [ -n "$style_file" ]; then
+  # Candidate mode (#100): every line without a style, so the candidate rewrites it.
+  python3 -I - "$style_file" scripts/model-test/dictations.json "$work/input.jsonl" <<'PY'
+import json, sys
+candidate = json.load(open(sys.argv[1]))
+existing = json.load(open(sys.argv[2]))["dictations"]
+def line(key, item):
+    return json.dumps({"id": key, "text": item["text"], "language": item["language"],
+                       "swiss": item["language"] == "de"}, ensure_ascii=False) + "\n"
+with open(sys.argv[3], "w") as out:
+    for language in ("de", "fr", "it", "en"):
+        own = [d for d in candidate["dictations"] if d["language"] == language]
+        if len(own) < 2:
+            sys.exit(f"The style file needs at least two dictations in {language}, it has {len(own)}")
+        # Unscored: computes the candidate's longer fixed part once, outside a scored line's limit.
+        out.write(line(f"warm-{language}", own[0]))
+        for item in own:
+            out.write(line(item["id"], item))
+        for item in existing:
+            if item["language"] == language:
+                out.write(line(f'{item["id"]}-developer', item))
+    # One per language again, after another language's fixed part: restored and fresh state must agree.
+    for language in ("de", "fr", "it", "en"):
+        item = [d for d in candidate["dictations"] if d["language"] == language][1]
+        out.write(line(f'{item["id"]}-again', item))
+PY
+  rewrite "$work/input.jsonl" "$work/output.jsonl"
+  python3 -I - "$work/input.jsonl" "$work/output.jsonl" "$work/retry.jsonl" <<'PY'
+import json, sys
+inputs = {item["id"]: item for item in map(json.loads, open(sys.argv[1]))}
+timed_out = [out["id"] for out in map(json.loads, open(sys.argv[2]))
+             if out["outcome"] == "timedOut" and not out["id"].startswith("warm-") and not out["id"].endswith("-again")]
+with open(sys.argv[3], "w") as retry:
+    for key in timed_out:
+        language = inputs[key]["language"]
+        retry.write(json.dumps(inputs[f"warm-{language}"], ensure_ascii=False) + "\n")
+        retry.write(json.dumps(inputs[key], ensure_ascii=False) + "\n")
+    if timed_out:
+        print(f"Running {len(timed_out)} timed-out line(s) once more")
+PY
+  if [ -s "$work/retry.jsonl" ]; then rewrite "$work/retry.jsonl" "$work/retried.jsonl"; else : > "$work/retried.jsonl"; fi
+  python3 -I - "$work/input.jsonl" "$work/output.jsonl" "$work/retried.jsonl" "$style_file" <<'PY'
+import collections, json, re, statistics, sys
+inputs = {item["id"]: item for item in map(json.loads, open(sys.argv[1]))}
+everything = {out["id"]: out for out in map(json.loads, open(sys.argv[2]))}
+for out in map(json.loads, open(sys.argv[3])):
+    if not out["id"].startswith("warm-"):
+        everything[out["id"]] = out
+candidate = {d["id"]: d for d in json.load(open(sys.argv[4]))["dictations"]}
+failures = []
+if len(everything) != len(inputs):
+    failures.append(f"{len(everything)} results for {len(inputs)} lines")
+for key, again in everything.items():
+    if key.endswith("-again"):
+        first = everything.get(key.removesuffix("-again"), {})
+        if "timedOut" in (first.get("outcome"), again["outcome"]):
+            print(f"Not compared, timed out: {key}")
+        elif (first.get("outcome"), first.get("result")) != (again["outcome"], again["result"]):
+            failures.append(f"{key}: a restored state gave another result than a fresh one")
+scored = [out for key, out in everything.items() if not key.startswith("warm-") and not key.endswith("-again")]
+groups = (("developer dictations", lambda k: k in candidate), ("existing dictations", lambda k: k.endswith("-developer")))
+for group, keep in groups:
+    rows = [out for out in scored if keep(out["id"])]
+    print(f"\n{group}:")
+    for language in ("de", "fr", "it", "en"):
+        mine = [out for out in rows if inputs[out["id"]]["language"] == language]
+        outcomes = collections.Counter(out["outcome"] for out in mine)
+        unchanged = sum(1 for out in mine
+                        if out["outcome"] == "rewritten" and out["result"].strip() == inputs[out["id"]]["text"].strip())
+        times = [out["ms"] for out in mine]
+        # "check(MurmeliKit.RewriteCheck.Failure.numberChanged)" reads as "numberChanged".
+        back = ", ".join(f"{re.sub(r'^check[(].*[.]|[)]$', '', k)} {v}" for k, v in sorted(outcomes.items()) if k != "rewritten")
+        print(f"  {language}: {outcomes.get('rewritten', 0)} of {len(mine)} rewritten ({unchanged} unchanged), "
+              + f"sent back: {back or 'none'}"
+              + f"; median {statistics.median(times):.0f} ms, slowest {max(times)} ms")
+markdown = [out["id"] for out in scored
+            if out["outcome"] == "rewritten" and re.search(r"`|\*\*|^#|^- ", out["result"], re.M)]
+sharp = [out["id"] for out in scored if inputs[out["id"]]["swiss"] and "ß" in out["result"]]
+twice = [out["id"] for out in scored if out["outcome"] == "timedOut"]
+print(f"\nBackticks or Markdown in pasted results: {len(markdown)} {markdown}")
+print(f"ß in German results: {len(sharp)} {sharp}")
+print(f"Timed out twice: {len(twice)} {twice}")
+print("\nEvery result:")
+for out in sorted(scored, key=lambda o: o["id"]):
+    item = inputs[out["id"]]
+    print(f'{out["id"]} [{out["outcome"]}, {out["ms"]} ms]\n  dictated {item["text"]}\n  pasted   {out["result"]}')
+    if out.get("model"):
+        print(f'  model    {out["model"]}')
+    if out["id"] in candidate:
+        print(f'  expect   {" | ".join(candidate[out["id"]]["expect"])}')
+for failure in failures:
+    print("FAIL", failure)
+sys.exit(1 if failures else 0)
+PY
+  exit $?
+fi
 
 python3 -I - scripts/model-test/dictations.json "$work/input.jsonl" <<'PY'
 import json, sys
