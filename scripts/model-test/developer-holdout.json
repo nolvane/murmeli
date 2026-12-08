@@ -1,0 +1,33 @@
+{
+  "note": "Held-out developer dictations for #80: written before the developer style was tuned and never used while tuning, so the 95 % target is checked on dictations the style was not fitted to. Same kinds as developer.json; invented text, German in Swiss spelling. Used by scripts/test-rewriting.sh --style-file scripts/model-test/developer.json --dictations scripts/model-test/developer-holdout.json.",
+  "dictations": [
+    {"id": "hold-de-1", "language": "de", "text": "Kannst du docker build Bindestrich t web Punkt laufen lassen und mir sagen, ob es klappt?", "expect": ["docker build -t web .", "?"]},
+    {"id": "hold-de-2", "language": "de", "text": "Das Logo liegt unter public Schrägstrich images Schrägstrich logo Punkt svg.", "expect": ["public/images/logo.svg"]},
+    {"id": "hold-de-3", "language": "de", "text": "Für die Tests nehmen wir jest, die Doku dazu ist ziemlich gut.", "expect": ["Jest"]},
+    {"id": "hold-de-4", "language": "de", "text": "Die Methode format phone number lässt das Plus am Anfang weg.", "expect": ["formatPhoneNumber"]},
+    {"id": "hold-de-5", "language": "de", "text": "Vorsicht, die Datenbank nur zurücksetzen, wenn niemand mehr darauf arbeitet.", "expect": ["Vorsicht", "nur", "wenn niemand mehr darauf arbeitet"]},
+    {"id": "hold-de-6", "language": "de", "text": "Wir müssen auf Postgres sechzehn wechseln, bevor der Support für Version zwölf endet.", "expect": ["Postgres 16", "12"]},
+    {"id": "hold-de-7", "language": "de", "text": "Setz die Variable log underscore level in der Datei Punkt env auf debug, bis Freitag.", "expect": ["LOG_LEVEL", ".env", "debug", "bis Freitag"]},
+    {"id": "hold-fr-1", "language": "fr", "text": "Tu peux faire git checkout tiret b feature slash panier et pousser la branche ?", "expect": ["git checkout -b feature/panier", "?"]},
+    {"id": "hold-fr-2", "language": "fr", "text": "La configuration est dans config slash database point yml, pas ailleurs.", "expect": ["config/database.yml"]},
+    {"id": "hold-fr-3", "language": "fr", "text": "On utilise tailwind pour le style, ça va plus vite que d'écrire le CSS à la main.", "expect": ["Tailwind"]},
+    {"id": "hold-fr-4", "language": "fr", "text": "La fonction parse invoice date renvoie une date fausse en janvier.", "expect": ["parseInvoiceDate"]},
+    {"id": "hold-fr-5", "language": "fr", "text": "Attention, ne supprime le cache que si le serveur de test est arrêté.", "expect": ["Attention", "que si"]},
+    {"id": "hold-fr-6", "language": "fr", "text": "Le projet tourne encore avec Java onze, il faudrait passer à Java vingt et un.", "expect": ["Java 11", "Java 21"]},
+    {"id": "hold-fr-7", "language": "fr", "text": "Ajoute la variable max underscore upload underscore size dans le fichier point env avant lundi.", "expect": ["MAX_UPLOAD_SIZE", ".env", "avant lundi"]},
+    {"id": "hold-it-1", "language": "it", "text": "Lancia yarn add trattino trattino dev prettier nella cartella del frontend.", "expect": ["yarn add --dev prettier"]},
+    {"id": "hold-it-2", "language": "it", "text": "Le traduzioni stanno in locales slash it slash common punto json.", "expect": ["locales/it/common.json"]},
+    {"id": "hold-it-3", "language": "it", "text": "Per le chiamate al server usiamo apollo client, funziona bene con GraphQL.", "expect": ["Apollo Client", "GraphQL"]},
+    {"id": "hold-it-4", "language": "it", "text": "Il metodo validate user input accetta anche campi vuoti.", "expect": ["validateUserInput"]},
+    {"id": "hold-it-5", "language": "it", "text": "Attenzione, cancella il branch solo se la pull request è già stata unita.", "expect": ["Attenzione", "solo se"]},
+    {"id": "hold-it-6", "language": "it", "text": "Il telefono di prova ha ancora Android dodici o è già aggiornato ad Android quattordici?", "expect": ["Android 12", "Android 14", "?"]},
+    {"id": "hold-it-7", "language": "it", "text": "Crea un file punto prettierrc nella cartella principale entro mercoledì.", "expect": [".prettierrc", "entro mercoledì"]},
+    {"id": "hold-en-1", "language": "en", "text": "Run cargo build dash dash release and send me the binary size.", "expect": ["cargo build --release"]},
+    {"id": "hold-en-2", "language": "en", "text": "The handler is in app slash routes slash orders dot js, near the top.", "expect": ["app/routes/orders.js"]},
+    {"id": "hold-en-3", "language": "en", "text": "We could replace lodash with plain JavaScript, next js already ships most of it.", "expect": ["Lodash", "Next.js"]},
+    {"id": "hold-en-4", "language": "en", "text": "The function get order total ignores the discount, it's called from two places.", "expect": ["getOrderTotal", "two places"]},
+    {"id": "hold-en-5", "language": "en", "text": "Careful, only force push if nobody else is working on the branch.", "expect": ["Careful", "only", "if nobody else"]},
+    {"id": "hold-en-6", "language": "en", "text": "Is the CI still on Ruby three point one or did we move to Ruby three point three?", "expect": ["Ruby 3.1", "Ruby 3.3", "?"]},
+    {"id": "hold-en-7", "language": "en", "text": "Put the database password placeholder in the dot env dot local file before Monday.", "expect": [".env.local", "before Monday"]}
+  ]
+}

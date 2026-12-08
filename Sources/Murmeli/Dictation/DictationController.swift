@@ -9,6 +9,8 @@ final class DictationController: ObservableObject {
     enum Mode {
         case hold
         case toggle
+        /// A voice note (#85): press to start, press again to save; nothing is pasted.
+        case note
     }
 
     enum Phase: Equatable {
@@ -17,8 +19,17 @@ final class DictationController: ObservableObject {
         case transcribing
     }
 
-    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var phase: Phase = .idle {
+        // A dictation that ended without a paste (cancelled, nothing heard) lets waiting words in too (D-41).
+        didSet { if phase == .idle, oldValue != .idle { addWordsFromCorrections() } }
+    }
     @Published private(set) var lastTranscript: String?
+    /// The history entry of `lastTranscript`, so deleting it there forgets it here too (#76).
+    private var lastTranscriptEntry: DictationHistory.Entry.ID?
+
+    /// What "Paste last dictation" and "Copy last dictation" use: the last one in memory, else the newest in
+    /// the history, so both work after a restart (#76).
+    var lastDictationText: String? { LastDictation.text(memory: lastTranscript, history: history.history) }
     /// Steps of a dictation for the end-to-end test (#45): recording, transcribed, paste outcome. Unset in
     /// normal use; never the dictated text.
     var onStep: ((String) -> Void)?
@@ -34,8 +45,18 @@ final class DictationController: ObservableObject {
     private let languageUsage: LanguageUsageStore
     private let recorder: AudioCapturing
     private let inserter = TextInserter()
+    /// Words from corrections (#77, D-41): the store, and the watch of the field after a paste.
+    private let corrections: CorrectionStore?
+    private let correctionWatcher = CorrectionWatcher()
+    /// Voice notes (#85, D-42): where they go, and the session of the note being recorded, if any.
+    private let notes: NoteStore?
+    private var noteSession: Int?
+    /// Counts pastes and recording starts, so only the latest paste's outcome shows (D-38).
+    private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
     private let checksMicrophone: Bool
+    /// Which microphone records (D-26); a test session without a microphone passes one that finds none (#98).
+    private let inputChoice: (String?) -> InputDeviceChoice.Result
 
     private var recordingStarted = Date.distantPast
     /// How long the microphone took to start for the current dictation, `nil` while it is starting.
@@ -49,10 +70,27 @@ final class DictationController: ObservableObject {
     private var screenTask: Task<Void, Never>?
     /// Rewriting by app (#38): the model and the rewriter, `nil` where the app runs without them.
     private let rewriting: Rewriting?
-    /// The front app at the key press and its rule's style, `nil` without a rule.
-    private var rewriteTarget: (bundleID: String?, style: RewriteStyle)?
+    /// What the key press decided: the app, the page's host when website rules apply there (D-40), the style.
+    private var rewriteTarget: (bundleID: String?, readsPage: Bool, host: String?, style: RewriteStyle)?
+    /// The key press's decision while the page is read off the main thread (D-40); the rewrite waits for it.
+    private var rewriteDecision: Task<Void, Never>?
+    /// Apps macOS opens web links with, read once off the main thread (D-40).
+    private nonisolated static let browsers = AccessibilityReader.browserBundleIDs()
+
+    /// A browser for website rules (D-40); in a test build also the test's stand-in with a web field (#95).
+    private nonisolated static func isBrowser(_ bundleID: String) -> Bool {
+        #if MURMELI_TEST_HOOKS
+        if bundleID == TestSession.browserBundleID { return true }
+        #endif
+        return browsers.contains(bundleID)
+    }
     /// Stops the rewrite under way (screen lock).
     private var cancelRewrite: (() -> Void)?
+    /// Mutes the sound output while recording (#74), `nil` in a test session.
+    private let muter: OutputMuter?
+    /// The release while the microphone still listens for the tail (#74): the phase is already
+    /// `.transcribing`, but Esc still cancels.
+    private var tail: (session: Int, duration: TimeInterval, releasedSamples: Int)?
 
     struct Rewriting {
         let model: RewriteModel
@@ -62,6 +100,9 @@ final class DictationController: ObservableObject {
     /// Holds shorter than this are treated as accidental taps.
     private let minimumDuration: TimeInterval = 0.3
     private let maximumDuration: TimeInterval = 10 * 60
+    /// After the release the microphone keeps listening this long, so a last word still being spoken isn't
+    /// cut off (#74, D-37). The pill shows "transcribing" at once.
+    static let releaseTail: TimeInterval = 0.25
     /// A microphone that takes this long to start was cold, not just a short hold.
     private static let slowMicrophoneStart: TimeInterval = 0.25
     /// How long a started microphone may deliver nothing at all before it counts as unable to record.
@@ -70,9 +111,12 @@ final class DictationController: ObservableObject {
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
          history: HistoryStore, languageUsage: LanguageUsageStore, rewriting: Rewriting? = nil,
+         muter: OutputMuter? = nil, corrections: CorrectionStore? = nil, notes: NoteStore? = nil,
          recorder: AudioCapturing = AudioRecorder(),
-         checksMicrophone: Bool = true) {
+         checksMicrophone: Bool = true,
+         inputChoice: @escaping (String?) -> InputDeviceChoice.Result = AudioDevices.inputChoice) {
         self.recorder = recorder
+        self.inputChoice = inputChoice
         self.checksMicrophone = checksMicrophone
         self.settings = settings
         self.engine = engine
@@ -84,14 +128,23 @@ final class DictationController: ObservableObject {
         self.history = history
         self.languageUsage = languageUsage
         self.rewriting = rewriting
+        self.muter = muter
+        self.corrections = corrections
+        self.notes = notes
 
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
         }
+        // A lost microphone ends the dictation without waiting for the tail (#74).
         recorder.onInterrupted = { [weak self] in
-            MainActor.assumeIsolated { self?.finish() }
+            MainActor.assumeIsolated { self?.finish(tail: false) }
         }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
+        history.onRemove = { [weak self] removed in
+            guard let self, LastDictation.forgets(memoryEntry: lastTranscriptEntry, removed: removed) else { return }
+            lastTranscript = nil
+            lastTranscriptEntry = nil
+        }
         observeScreenLock()
     }
 
@@ -106,6 +159,12 @@ final class DictationController: ObservableObject {
                 forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main, using: cancel),
             DistributedNotificationCenter.default().addObserver(
                 forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main, using: cancel),
+            // The Mac going to sleep never leaves the output muted (#74).
+            NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.muter?.restore() }
+            },
         ]
     }
 
@@ -114,6 +173,8 @@ final class DictationController: ObservableObject {
         case .idle:
             return
         case .recording:
+            cancel(silently: true)
+        case .transcribing where tail != nil:
             cancel(silently: true)
         case .transcribing:
             stopScreenWords()
@@ -124,12 +185,16 @@ final class DictationController: ObservableObject {
             overlay.hide()
         }
         Log.app.info("Dictation cancelled: the screen was locked or another user took over")
+        onStep?("cancelled: screen locked")
     }
 
     var isRecording: Bool {
         if case .recording = phase { return true }
         return false
     }
+
+    /// Recording, or listening for the tail after the release: what Esc can still cancel.
+    private var isListening: Bool { isRecording || tail != nil }
 
     // MARK: - Shortcut actions
 
@@ -144,7 +209,17 @@ final class DictationController: ObservableObject {
         case .toggle:
             toggle()
         case .cancel:
-            if isRecording { cancel(silently: false) }
+            if isListening { cancel(silently: false) }
+        case .pasteLast:
+            // Never during a dictation, so it can't end or disturb one.
+            if phase == .idle { Task { await pasteLast() } }
+        case .note:
+            // Starts a note, or saves the one being recorded; never ends a dictation.
+            if phase == .idle, notes != nil {
+                start(.note)
+            } else if phase == .recording(hold: false), noteSession == session {
+                finish()
+            }
         }
     }
 
@@ -180,12 +255,13 @@ final class DictationController: ObservableObject {
                 return
             }
 
-            switch AudioDevices.inputChoice(preferredUID: settings.microphoneUID) {
+            switch inputChoice(settings.microphoneUID) {
             case .preferred(let uid): deviceUID = uid
             case .systemDefault: deviceUID = nil
             case .none:
                 overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
                 if settings.playSounds { Sounds.playError() }
+                onStep?("message no microphone, overlay \(overlay.panel?.isVisible == true ? "on screen" : "hidden")")
                 return
             }
         }
@@ -200,12 +276,32 @@ final class DictationController: ObservableObject {
         let currentSession = session
         recordingStarted = pressed
         microphoneDelay = nil
+        noteSession = mode == .note ? currentSession : nil
         phase = .recording(hold: mode == .hold)
-        overlay.showListening()
+        // A paste still waiting for its app must not replace the listening pill (D-38).
+        latestPaste += 1
+        // The field of the last dictation is read now, before this one is pasted into it (D-41).
+        correctionWatcher.finish()
+        overlay.showListening(note: mode == .note)
         hotkeys.setEscapeActive(true)
         if settings.playSounds { Sounds.playStart() }
+        if settings.muteWhileDictating, let muter {
+            // After the start sound, so it is still heard (#74).
+            muter.mute(after: settings.playSounds ? Sounds.startDuration : 0) { [weak self] in
+                guard let self else { return false }
+                return session == currentSession && isRecording && settings.muteWhileDictating
+            }
+        }
         startScreenWords(session: currentSession)
-        prepareRewriting()
+        if mode == .note {
+            // A note goes to no app: no app or website rule applies (D-42).
+            rewriteTarget = nil
+            rewriteDecision?.cancel()
+            rewriteDecision = nil
+            prepareNote()
+        } else {
+            prepareRewriting()
+        }
         // The next turn of the main loop, so the pill is drawn before the recorder blocks.
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
@@ -223,6 +319,7 @@ final class DictationController: ObservableObject {
             Log.audio.error("Recording failed: \(error.localizedDescription, privacy: .public)")
             session += 1
             phase = .idle
+            muter?.restore()
             hotkeys.setEscapeActive(false)
             stopScreenWords()
             let symbol = (error as? RecorderError) == .noInputDevice ? "mic.slash" : "exclamationmark.triangle"
@@ -237,16 +334,53 @@ final class DictationController: ObservableObject {
         startPreview()
     }
 
-    func finish() {
+    /// Ends the recording at the release. With `tail`, the microphone listens on for `releaseTail` while the
+    /// pill already shows "transcribing" (#74); without it (lost microphone, time limit) it stops at once.
+    func finish(tail useTail: Bool = true) {
+        if tail != nil {
+            // Already in the tail: a lost microphone ends it now.
+            if !useTail { endTail() }
+            return
+        }
         guard isRecording else { return }
         let duration = Date().timeIntervalSince(recordingStarted)
         let released = CACurrentMediaTime()
+        stopPreview()
+        // Released before the microphone started: there is no audio of this dictation yet.
+        let releasedSamples = recorder.isRecording ? recorder.sampleCount : 0
+        guard useTail, duration >= minimumDuration, recorder.isRecording else {
+            stopRecording(duration: duration, releasedSamples: releasedSamples, since: released)
+            return
+        }
+        // The pill changes first (D-31); toggling again or a second release can't end it twice.
+        overlay.showTranscribing()
+        phase = .transcribing
+        tail = (session, duration, releasedSamples)
+        reportMainThread("release", since: released)
+        let tailSession = session
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.releaseTail) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.session == tailSession else { return }
+                self.endTail()
+            }
+        }
+    }
+
+    private func endTail() {
+        guard let tail else { return }
+        self.tail = nil
+        stopRecording(duration: tail.duration, releasedSamples: tail.releasedSamples, since: CACurrentMediaTime())
+    }
+
+    /// Stops the microphone and transcribes. `duration` and `releasedSamples` are measured at the release,
+    /// so the tail neither turns a tap into a dictation nor counts as speaking time (#74).
+    private func stopRecording(duration: TimeInterval, releasedSamples: Int, since released: CFTimeInterval) {
         // The pill changes first: stopping the microphone holds the main thread for a moment (#56). A hold
         // that brings too little audio replaces it below with its message, or hides it.
-        if duration >= minimumDuration { overlay.showTranscribing() }
-        // Released before the microphone started: there is no audio of this dictation yet.
+        if duration >= minimumDuration, phase != .transcribing { overlay.showTranscribing() }
         let samples = recorder.isRecording ? recorder.stop() : []
-        stopPreview()
+        // Unmuted before any sound plays (#74).
+        muter?.restore()
         hotkeys.setEscapeActive(false)
         // Only what is ready at the release: reading the screen never delays the result (#37).
         let screenBooster = self.screenBooster.take(session: session)
@@ -258,7 +392,7 @@ final class DictationController: ObservableObject {
             overlay.hide()
             return
         }
-        guard samples.count >= Int(AudioRecorder.sampleRate * minimumDuration) else {
+        guard min(releasedSamples, samples.count) >= Int(AudioRecorder.sampleRate * minimumDuration) else {
             phase = .idle
             // Held long enough, but the microphone was slow to start and delivered (almost) nothing: say so
             // instead of vanishing, so the next press doesn't look like the first one was ignored (#11).
@@ -280,7 +414,7 @@ final class DictationController: ObservableObject {
 
         phase = .transcribing
         if settings.playSounds { Sounds.playStop() }
-        reportMainThread("release", since: released)
+        reportMainThread("stop", since: released)
 
         let currentSession = session
         Task {
@@ -297,9 +431,16 @@ final class DictationController: ObservableObject {
                 Log.engine.info(
                     "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
                 onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
+                let speakingSeconds = Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate
+                if noteSession == currentSession {
+                    await saveNote(cleaned, speakingSeconds: speakingSeconds, session: currentSession)
+                    if currentSession == session { phase = .idle }
+                    return
+                }
                 let pasted = await rewrite(cleaned, session: currentSession)
                 guard currentSession == session else { return }
-                await deliver(pasted, dictated: cleaned.text, speakingSeconds: Double(samples.count) / AudioRecorder.sampleRate,
+                // Up to the release: the tail is not speaking time (#74).
+                await deliver(pasted, dictated: cleaned.text, speakingSeconds: Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate,
                               session: currentSession)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
@@ -315,38 +456,161 @@ final class DictationController: ObservableObject {
     /// At the key press: notes the front app's rule and loads the model while you speak.
     private func prepareRewriting() {
         rewriteTarget = nil
+        rewriteDecision?.cancel()
+        rewriteDecision = nil
         guard let rewriting else { return }
-        let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        // A model file deleted while Murmeli runs: paste as dictated, without the rewriting pill (#83).
+        if settings.rewriteByApp {
+            rewriting.model.checkFile()
+            if !rewriting.model.isReady { onStep?("rewriting model absent at key press") }
+        }
+        let app = NSWorkspace.shared.frontmostApplication
+        let bundleID = app?.bundleIdentifier
+        // Website rules (D-40): the page is read only when one could apply, off the main thread.
+        guard settings.rewriteByApp, rewriting.model.isReady, !settings.websiteTemplates.isEmpty,
+              AppTemplates.mayRewrite(bundleID: bundleID, ownBundleID: Bundle.main.bundleIdentifier)
+        else {
+            decideRewriting(bundleID: bundleID, readsPage: false, host: nil)
+            return
+        }
+        let processID = app?.processIdentifier
+        let currentSession = session
+        rewriteDecision = Task { [weak self] in
+            let page = await Task.detached { () -> (browser: Bool, host: String?) in
+                guard let bundleID, Self.isBrowser(bundleID) else { return (false, nil) }
+                // Chromium builds its page for Accessibility only when asked.
+                if let processID { _ = AccessibilityReader.requestAccessibilityOnce(of: processID) }
+                return (true, AccessibilityReader.focusedPageHost())
+            }.value
+            // A later key press started its own decision.
+            guard let self, !Task.isCancelled, currentSession == session else { return }
+            decideRewriting(bundleID: bundleID, readsPage: page.browser, host: page.host)
+        }
+    }
+
+    /// The style for this app (or page) and the model warmed for it; nothing without a rule.
+    private func decideRewriting(bundleID: String?, readsPage: Bool, host: String?) {
+        guard let rewriting else { return }
         guard let style = RewriteDecision.style(
             enabled: settings.rewriteByApp, modelReady: rewriting.model.isReady, bundleID: bundleID,
-            templates: settings.appTemplates, ownBundleID: Bundle.main.bundleIdentifier)
+            templates: settings.appTemplates, ownBundleID: Bundle.main.bundleIdentifier,
+            host: readsPage ? host : nil, websiteTemplates: settings.websiteTemplates)
         else { return }
-        rewriteTarget = (bundleID, style)
+        if WebsiteTemplates.style(forHost: readsPage ? host : nil, in: settings.websiteTemplates) != nil {
+            Log.engine.info("Website rule")
+            onStep?("rewriting: website rule")
+        }
+        rewriteTarget = (bundleID, readsPage, host, style)
+        rewriting.rewriter.prepare(fixedPart: likelyRewriteLanguage().flatMap { RewritePrompt.fixedPart(language: $0, style: style) })
+    }
+
+    /// The language a rewrite most likely needs: the one the context points to, else your most used one.
+    private func likelyRewriteLanguage() -> String? {
         let spoken = settings.spokenLanguages.map(SpeechLanguages.baseCode)
-        let likely = [SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage),
-                      languageUsage.usage.mostUsed(among: settings.spokenLanguages)]
+        return [SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage),
+                languageUsage.usage.mostUsed(among: settings.spokenLanguages)]
             .compactMap { $0 }.first { RewritePrompt.supports($0) }
             ?? spoken.first(where: RewritePrompt.supports)
-        rewriting.rewriter.prepare(fixedPart: likely.flatMap { RewritePrompt.fixedPart(language: $0, style: style) })
+    }
+
+    /// At the key press of a voice note (#85, D-42): with rewriting on and the model ready, the model loads
+    /// while you speak, for the notes style or the title; not when none of your languages can have either.
+    private func prepareNote() {
+        guard let rewriting, settings.rewriteByApp else { return }
+        rewriting.model.checkFile()
+        guard rewriting.model.isReady, let language = likelyRewriteLanguage() else { return }
+        let style = settings.noteStyle
+        rewriting.rewriter.prepare(fixedPart: style.flatMap { RewritePrompt.fixedPart(language: language, style: $0) }
+            ?? NoteTitle.fixedPart(language: language))
+    }
+
+    /// A voice note with rewriting on (#85, D-42): rewritten in the notes style when one is set and the note is
+    /// short enough (with the checks and fallback of rewriting by app), then titled by the model. `nil` for the
+    /// title when the model's failed its check or took too long: the caller takes the first words. A screen lock
+    /// meanwhile stops the model and keeps the note as spoken. Logs only times and outcomes.
+    private func rewriteNote(_ cleaned: Cleaned, session currentSession: Int) async -> (text: String, title: String?) {
+        guard let rewriting, settings.rewriteByApp, rewriting.model.isReady else { return (cleaned.text, nil) }
+        let style = NoteTitle.rewritesInStyle(cleaned.text) ? settings.noteStyle : nil
+        if let style, RewritePrompt.supports(cleaned.language) {
+            overlay.showRewriting(style: style, text: settings.livePreview ? cleaned.text : "")
+        }
+        let rewriter = rewriting.rewriter
+        let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
+        let started = Date()
+        #if MURMELI_TEST_HOOKS
+        let watch = onStep == nil ? nil : MainThreadWatch()
+        #endif
+        let task = Task { () -> (text: String, style: String, title: NoteTitle.Outcome) in
+            var text = cleaned.text
+            var styleOutcome = "as spoken"
+            if let style {
+                let outcome = await RewriteFlow.run(
+                    cleaned.text, language: cleaned.language, style: style, swissSpelling: cleaned.swiss,
+                    isKnownWord: isKnownWord) { prompt in try await rewriter.rewrite(prompt) }
+                text = outcome.text(original: cleaned.text)
+                switch outcome {
+                case .rewritten: styleOutcome = "rewritten"
+                case .original(let reason): styleOutcome = "not rewritten: \(reason)"
+                }
+            }
+            guard !Task.isCancelled else { return (text, styleOutcome, .timedOut) }
+            let title = await NoteTitle.run(text, language: cleaned.language) { prompt in
+                try await rewriter.rewrite(prompt, maxTokens: NoteTitle.maxTokens)
+            }
+            return (text, styleOutcome, title)
+        }
+        cancelRewrite = { task.cancel() }
+        let result = await task.value
+        #if MURMELI_TEST_HOOKS
+        if let watch { onStep?("main thread rewriting \(watch.stop()) ms") }
+        #endif
+        if currentSession == session { cancelRewrite = nil }
+        if result.style.hasSuffix("failed") || result.title == .failed { rewriting.model.checkFile() }
+        Log.engine.info(
+            "Note \(result.style, privacy: .public), title \(String(describing: result.title).hasPrefix("titled") ? "by the model" : String(describing: result.title), privacy: .public), \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+        onStep?("note \(result.style), title \(String(describing: result.title).hasPrefix("titled") ? "by the model" : String(describing: result.title))")
+        // Locked meanwhile: the note is kept as spoken, with its first words (D-42).
+        guard currentSession == session else { return (cleaned.text, nil) }
+        return (result.text, result.title.title.map { cleaned.swiss ? SwissSpelling.apply($0) : $0 })
     }
 
     /// The text to paste: rewritten when the app has a rule and every check passes, else as dictated. Apps
     /// without a rule return at once. Only lengths, times and reasons are logged, never the text.
     private func rewrite(_ cleaned: Cleaned, session currentSession: Int) async -> String {
-        guard let target = rewriteTarget, let rewriting, !cleaned.text.isEmpty else { return cleaned.text }
+        // The key press's decision may still be reading the page (D-40).
+        if let decision = rewriteDecision {
+            await decision.value
+            // A later key press may have started its own decision meanwhile: leave that one alone.
+            if rewriteDecision == decision { rewriteDecision = nil }
+        }
+        guard currentSession == session, let target = rewriteTarget, let rewriting, !cleaned.text.isEmpty else {
+            if rewriting != nil, settings.rewriteByApp {
+                onStep?(rewriteTarget == nil ? "rewriting: no rule" : "rewriting: skipped (locked or empty)")
+            }
+            return cleaned.text
+        }
         rewriteTarget = nil
         let started = Date()
-        let secure = await Task.detached { AccessibilityReader.secureFieldHasFocus() }.value
+        let readsPage = target.readsPage
+        let (secure, host) = await Task.detached {
+            (AccessibilityReader.secureFieldHasFocus(), readsPage ? AccessibilityReader.focusedPageHost() : nil)
+        }.value
         let currentApp = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         if let skip = RewriteDecision.skip(pressedApp: target.bundleID, currentApp: currentApp,
-                                           secureFieldFocused: secure, language: cleaned.language) {
+                                           secureFieldFocused: secure, language: cleaned.language,
+                                           pressedHost: target.host, currentHost: host) {
             Log.engine.info("Not rewritten: \(String(describing: skip), privacy: .public)")
+            onStep?("not rewritten: \(skip)")
             return cleaned.text
         }
         guard currentSession == session else { return cleaned.text }
         overlay.showRewriting(style: target.style, text: settings.livePreview ? cleaned.text : "")
 
         let rewriter = rewriting.rewriter
+        #if MURMELI_TEST_HOOKS
+        // The longest the main thread was busy while the model worked, for the test's 50 ms check (#95, D-31).
+        let watch = onStep == nil ? nil : MainThreadWatch()
+        #endif
         let task = Task {
             await RewriteFlow.run(
                 cleaned.text, language: cleaned.language, style: target.style, swissSpelling: cleaned.swiss,
@@ -355,6 +619,9 @@ final class DictationController: ObservableObject {
         }
         cancelRewrite = { task.cancel() }
         let outcome = await task.value
+        #if MURMELI_TEST_HOOKS
+        if let watch { onStep?("main thread rewriting \(watch.stop()) ms") }
+        #endif
         // A screen lock started a new session meanwhile; a dictation after it may have its own handle now.
         if currentSession == session { cancelRewrite = nil }
         if case .original(.failed) = outcome { rewriting.model.checkFile() }
@@ -362,15 +629,28 @@ final class DictationController: ObservableObject {
         // The rule was for the app at the key press: switched away meanwhile, the dictation goes as it was.
         if case .rewritten = outcome, NSWorkspace.shared.frontmostApplication?.bundleIdentifier != target.bundleID {
             Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherApp), privacy: .public) while rewriting")
+            onStep?("not rewritten: \(RewriteDecision.Skip.otherApp) while rewriting")
             return cleaned.text
+        }
+        // The same for another tab or website (D-40).
+        if case .rewritten = outcome, let pressedHost = target.host {
+            let now = await Task.detached { AccessibilityReader.focusedPageHost() }.value
+            // Only another website read for sure counts; a page that can't be read now keeps the rewrite.
+            if let now, now != pressedHost {
+                Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherWebsite), privacy: .public) while rewriting")
+                onStep?("not rewritten: \(RewriteDecision.Skip.otherWebsite) while rewriting")
+                return cleaned.text
+            }
         }
         switch outcome {
         case .rewritten(let text):
             Log.engine.info(
                 "Rewritten (\(target.style.rawValue, privacy: .public)) in \(milliseconds, format: .fixed(precision: 0)) ms, \(cleaned.text.count) → \(text.count) characters")
+            onStep?("rewritten \(target.style.rawValue) \(Int(milliseconds.rounded())) ms")
         case .original(let reason):
             Log.engine.info(
                 "Not rewritten after \(milliseconds, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
+            onStep?("not rewritten: \(reason)")
         }
         return outcome.text(original: cleaned.text)
     }
@@ -458,13 +738,120 @@ final class DictationController: ObservableObject {
             return
         }
         // The focused field is read off the main thread, so the pill keeps moving meanwhile (#56).
-        let target = await inserter.target()
+        let target = await inserter.target(readField: settings.learnFromCorrections && corrections != nil)
         guard currentSession == session else { return }
         lastTranscript = text
+        lastTranscriptEntry = nil
         let pasting = CACurrentMediaTime()
-        let outcome = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
-                                      capitalize: settings.capitalizeSentenceStart,
-                                      restoreClipboard: settings.restoreClipboard)
+        paste(text, into: target, dictated: dictated)
+        reportMainThread("paste", since: pasting)
+        // The bookkeeping after the checkmark has started, so the pill doesn't wait for it.
+        let appName = Self.frontmostAppName()
+        await Task.yield()
+        let bookkeeping = CACurrentMediaTime()
+        stats.record(text: dictated, speakingSeconds: speakingSeconds)
+        lastTranscriptEntry = history.add(text, appName: appName)
+        reportMainThread("bookkeeping", since: bookkeeping)
+        // Words from corrections found while this dictation ran go into the dictionary now (D-41).
+        addWordsFromCorrections()
+    }
+
+    /// Saves a voice note (#85, D-42): a new file in the notes folder, counted in the statistics, never pasted,
+    /// never in the history or "Paste last dictation". When it can't be saved, the text goes to the clipboard.
+    private func saveNote(_ cleaned: Cleaned, speakingSeconds: Double, session currentSession: Int) async {
+        guard let notes else { return }
+        guard !cleaned.text.isEmpty else {
+            overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
+            return
+        }
+        // Esc or a screen lock after the transcript drops the note.
+        guard currentSession == session else { return }
+        let started = recordingStarted
+        // A screen lock while the model works still saves the note, as spoken (D-42).
+        let (text, modelTitle) = await rewriteNote(cleaned, session: currentSession)
+        do {
+            _ = try await notes.save(text, title: modelTitle ?? VoiceNote.fallbackTitle(from: text), date: started)
+            onStep?("note saved")
+            // Locked meanwhile: the file is written, but nothing more is shown or counted.
+            guard currentSession == session else { return }
+            overlay.showMessage(String(localized: "Saved to \(notes.folder.lastPathComponent)"), symbol: "note.text", duration: 2)
+            // What you said counts, not its rewrite, as for a dictation.
+            stats.record(text: cleaned.text, speakingSeconds: speakingSeconds)
+        } catch {
+            Log.app.error("Note not saved: \(String(describing: type(of: error)), privacy: .public)")
+            onStep?("note not saved")
+            inserter.copyToClipboard(text)
+            overlay.showMessage(String(localized: "Note not saved. It is on the clipboard"), symbol: "exclamationmark.triangle",
+                                duration: 3.5)
+            if settings.playSounds { Sounds.playError() }
+        }
+    }
+
+    /// Pastes the last dictation again where the cursor is (#76): as it was pasted (rewritten when it was),
+    /// with the same spacing, capital and clipboard rules, no new history entry and no statistics.
+    private func pasteLast() async {
+        guard let text = lastDictationText else {
+            overlay.showMessage(String(localized: "Nothing to paste yet"), symbol: "clock.arrow.circlepath", duration: 1.5)
+            return
+        }
+        let target = await inserter.target()
+        guard phase == .idle else { return }
+        onStep?("paste last")
+        paste(text, into: target)
+    }
+
+    /// The paste and what the pill says about it, shared by a dictation and "Paste last dictation". The pill
+    /// speaks once the app took the text or the wait ran out (D-38), unless a dictation started since.
+    /// With `dictated` (a dictation, not "Paste last dictation") and the field read, the field is watched for
+    /// a hand correction once the paste arrived (D-41).
+    private func paste(_ text: String, into target: TextInserter.Target, dictated: String? = nil) {
+        latestPaste += 1
+        let paste = latestPaste
+        var pasted = text
+        pasted = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
+                                 capitalize: settings.capitalizeSentenceStart,
+                                 restoreClipboard: settings.restoreClipboard) { [weak self] outcome in
+            guard let self, let outcome, PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
+            if outcome == .pasted, let field = target.field, let dictated, settings.learnFromCorrections {
+                watchForCorrection(field, pasted: pasted, dictated: dictated)
+            }
+            showPasteOutcome(outcome)
+        }
+    }
+
+    private func watchForCorrection(_ field: FieldSnapshot, pasted: String, dictated: String) {
+        guard let corrections else { return }
+        correctionWatcher.watch(field, pasted: pasted, dictated: dictated) { [weak self] pair in
+            guard let self, settings.learnFromCorrections else { return }
+            Task {
+                let outcome = await corrections.record(pair, spokenLanguages: self.settings.spokenLanguages)
+                self.onStep?(outcome == .ignored ? "correction ignored" : "correction counted")
+                // During a dictation the word waits for its end, so the file isn't written meanwhile.
+                if self.phase == .idle { self.addWordsFromCorrections() }
+            }
+        }
+    }
+
+    /// Writes the words from corrections that waited for the dictation to end, timed like the other steps (D-31).
+    private func addWordsFromCorrections() {
+        guard let corrections, corrections.hasWaiting else { return }
+        let started = CACurrentMediaTime()
+        corrections.addWaiting()
+        reportMainThread("corrections", since: started)
+    }
+
+    /// Words from corrections turned off: the watch ends without reading and the pairs seen once are forgotten.
+    func stopLearningFromCorrections() {
+        correctionWatcher.stop()
+        corrections?.forgetPending()
+    }
+
+    /// Ends a paste still waiting for its app when Murmeli quits (D-38).
+    func finishPendingPaste() {
+        inserter.finishPendingPaste()
+    }
+
+    private func showPasteOutcome(_ outcome: TextInserter.Outcome) {
         switch outcome {
         case .pasted:
             onStep?("pasted")
@@ -472,19 +859,14 @@ final class DictationController: ObservableObject {
         case .pastedAndKept:
             onStep?("pasted without a text field")
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste"), symbol: "doc.on.clipboard", duration: 2.5)
+        case .notPasted:
+            onStep?("not pasted")
+            overlay.showMessage(String(localized: "Not pasted. Press ⌘V to paste"), symbol: "doc.on.clipboard", duration: 3)
         case .copiedOnly:
             onStep?("copied only: no Accessibility")
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste (allow Accessibility to paste automatically)"),
                                 symbol: "doc.on.clipboard", duration: 4)
         }
-        reportMainThread("paste", since: pasting)
-        // The bookkeeping after the checkmark has started, so the pill doesn't wait for it.
-        let appName = Self.frontmostAppName()
-        await Task.yield()
-        let bookkeeping = CACurrentMediaTime()
-        stats.record(text: dictated, speakingSeconds: speakingSeconds)
-        history.add(text, appName: appName)
-        reportMainThread("bookkeeping", since: bookkeeping)
     }
 
     /// How long a step held the main thread, in milliseconds only (#56, D-31): logged, and reported to a test
@@ -496,13 +878,16 @@ final class DictationController: ObservableObject {
     }
 
     func cancel(silently: Bool) {
-        guard isRecording else { return }
+        guard isListening else { return }
         session += 1
+        tail = nil
         if recorder.isRecording { recorder.stop() }
+        muter?.restore()
         stopPreview()
         stopScreenWords()
         hotkeys.setEscapeActive(false)
         phase = .idle
+        onStep?("cancelled")
         if silently {
             overlay.hide()
         } else {
@@ -511,8 +896,8 @@ final class DictationController: ObservableObject {
     }
 
     func copyLastTranscript() {
-        guard let lastTranscript else { return }
-        copy(lastTranscript)
+        guard let text = lastDictationText else { return }
+        copy(text)
     }
 
     /// Copies text, for example from the history. `confirm` briefly shows "Copied" in the overlay.
@@ -563,7 +948,7 @@ final class DictationController: ObservableObject {
     private func updatePreview() {
         guard isRecording else { return }
         if Date().timeIntervalSince(recordingStarted) > maximumDuration {
-            finish()
+            finish(tail: false)
             return
         }
         guard settings.livePreview, !previewInFlight,

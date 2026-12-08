@@ -8,19 +8,28 @@ Do not open a public issue for security problems.
 
 - Audio is recorded only while a dictation runs, kept in memory, and transcribed on your Mac.
   It is never written to disk or sent anywhere. Locking the screen or switching to another user
-  cancels a dictation.
+  cancels a dictation. After you let go, the microphone listens for another quarter of a second, so
+  the last word is not cut off.
+- Mute sound while dictating (on by default): Murmeli switches the mute of your Mac's sound output
+  on while you dictate and off afterwards. It remembers only which output device it muted (its system
+  ID, in Murmeli's settings), so it can unmute it after a quit or crash, and never reads or changes
+  the volume.
 - The only network requests download models from Hugging Face and, in releases, check GitHub for
   updates. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked
   against its checksum) only after you turn on rewriting by app and confirm the download. The update
-  check runs once a day if you allow it, or when you choose Check for updates…. GitHub sees your IP
+  check runs once a day (on by default; turn it off in Settings → About), or when you choose Check
+  for updates…. GitHub sees your IP
   address and the version you use. Updates are installed only when their signature checks out. A
   build from source never checks.
 - Transcripts are pasted through the clipboard. Murmeli marks its clipboard entry as transient
-  (so clipboard managers that honour the convention skip it) and restores your previous
-  clipboard afterwards, except a password copied from a password manager: that one is not put
-  back, so the password manager's own clearing still works. If no text field has the focus, the
-  dictation stays on the clipboard instead.
+  (so clipboard managers that honour the convention skip it) and as this Mac only (so Universal
+  Clipboard doesn't send it to your other devices), and restores your previous clipboard once the
+  app has read the dictation, except a password copied from a password manager: that one is not put
+  back, so the password manager's own clearing still works. If no text field has the focus, or no app
+  takes the text within 3 seconds, the dictation stays on the clipboard instead.
+- To fit spaces, capitals and the final punctuation, Murmeli reads up to three characters before and
+  after the cursor through Accessibility, for that paste only; they are never stored or logged.
 - The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`, or in a folder you
   choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere.
 - Words on screen (beta, off by default): while you speak, Murmeli reads the text of the focused
@@ -30,8 +39,28 @@ Do not open a public issue for security problems.
   focus, or in Murmeli, Passwords, Keychain Access, 1Password, Bitwarden or KeePassXC. A password
   another app shows as plain text could be read, but strings shaped like keys or tokens are never
   picked. The dictation itself goes to the history as always.
+- Voice notes (off until you set their shortcut): a note is saved as a plain Markdown file in
+  `Documents/Murmeli Notes` or the folder you choose, holding only the note's text (what you said, or its
+  rewrite when you set a style for notes), and stays there until
+  you delete it. In iCloud Drive, or in Documents when iCloud's Desktop & Documents Folders is on, it
+  syncs to iCloud like any file there, and Time Machine backs it up. A note is never pasted, never goes to
+  the history and leaves the clipboard alone, except when it can't be saved: then the text is put on
+  the clipboard so it isn't lost. macOS asks once for access to Documents when you turn the shortcut on.
+  With rewriting on, the title, and the note in the style you set, are written by the language model on
+  your Mac; nothing is sent.
+- Words from corrections (off by default): after a dictation is pasted, Murmeli reads up to
+  1,500 characters on each side of the cursor of that field through Accessibility, before the paste
+  and once more when you leave the field, the app or start the next dictation (at most a minute
+  later), to find one word or short name you corrected by hand. That text stays in memory for the
+  watch and is never stored, logged or sent. Kept in `Corrections.json` in Murmeli's folder: word
+  pairs seen once (wrong and right spelling) and the words you removed, each deleted after 30 days,
+  and which dictionary entries Murmeli added. The second time a pair is seen, the right spelling is
+  written to your dictionary file. Password fields, Murmeli, Passwords, Keychain Access, 1Password,
+  Bitwarden and KeePassXC are never read, and strings shaped like keys or tokens never count.
 - Rewriting by app (beta, off by default): the dictation is rewritten on your Mac by a language model
   run with llama.cpp; nothing is sent anywhere. It never runs in password fields, in Murmeli or in
-  password apps. No dictated or rewritten text is logged; the history keeps the text that was pasted,
+  password apps. With a rule for a website, Murmeli reads the address of the page you dictate into, in a
+  browser only, to pick the rule; only its host is compared, and it is never stored, logged or sent. No
+  dictated or rewritten text is logged; the history keeps the text that was pasted,
   and the statistics keep only counts: words, dictations and speaking time per day. "Remove" in
   Settings deletes the model.

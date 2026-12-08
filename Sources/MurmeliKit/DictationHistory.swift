@@ -58,13 +58,19 @@ public struct DictationHistory: Codable, Equatable, Sendable {
     }
 
     /// Adds a dictation unless the history is off or the text is empty, then drops what is too old.
+    /// Returns the new entry's ID, `nil` when nothing was added.
+    @discardableResult
     public mutating func add(_ text: String, appName: String? = nil, at date: Date = Date(),
-                             retention: HistoryRetention) {
+                             retention: HistoryRetention) -> Entry.ID? {
+        var added: Entry.ID?
         if retention != .off, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let index = entries.firstIndex { $0.date <= date } ?? entries.count
-            entries.insert(Entry(date: date, text: text, appName: appName), at: index)
+            let entry = Entry(date: date, text: text, appName: appName)
+            entries.insert(entry, at: index)
+            added = entry.id
         }
         prune(retention: retention, now: date)
+        return added
     }
 
     /// Removes entries older than the retention allows. Returns whether anything was removed.

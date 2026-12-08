@@ -7,6 +7,8 @@ enum Sounds {
     static func playStart() { play("Morse", volume: 0.25) }
     static func playStop() { play("Pop", volume: 0.3) }
     static func playError() { play("Basso", volume: 0.3) }
+    /// How long the start sound plays, so muting the output waits for it (#74).
+    static var startDuration: TimeInterval { NSSound(named: NSSound.Name("Morse"))?.duration ?? 0.7 }
 
     private static func play(_ name: String, volume: Float) {
         guard let sound = NSSound(named: NSSound.Name(name))?.copy() as? NSSound else { return }

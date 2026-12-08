@@ -12,9 +12,10 @@ final class OverlayController {
     private var hideTask: Task<Void, Never>?
     private let panelSize = NSSize(width: 640, height: 180)
 
-    func showListening() {
+    func showListening(note: Bool = false) {
         model.meter.reset()
         model.previewText = ""
+        model.isNote = note
         show(.listening)
     }
 

@@ -21,17 +21,22 @@ enum PreviewRenderer {
 
         let overlayStates: [(String, OverlayModel.Phase, String)] = [
             ("overlay-listening", .listening, "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren"),
+            ("overlay-note", .listening, "Garage anrufen wegen der Winterreifen"),
+            ("overlay-note-saved", .message(String(localized: "Saved to \("Murmeli Notes")"), symbol: "note.text"), ""),
             ("overlay-transcribing", .transcribing, ""),
             ("overlay-rewriting", .rewriting(RewriteStyle.formal.title),
              "Können Sie mir bitte den Bericht bis Freitag schicken?"),
             ("overlay-done", .done, ""),
             ("overlay-message", .message(String(localized: "Nothing to write"), symbol: "waveform.slash"), ""),
+            ("overlay-not-pasted", .message(String(localized: "Not pasted. Press ⌘V to paste"), symbol: "doc.on.clipboard"), ""),
         ]
         for (name, phase, text) in overlayStates {
             let model = OverlayModel()
             for step in 0..<40 {
                 model.meter.push(Float(0.55 + 0.4 * sin(Double(step) * 0.8)))
             }
+            // A voice note (#85) listens with its own look.
+            model.isNote = name == "overlay-note"
             model.phase = phase
             model.previewText = text
             let view = OverlayView(model: model)
@@ -46,7 +51,7 @@ enum PreviewRenderer {
             .appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(
             at: dictionaryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nchat gpt -> ChatGPT\nnext column -> \\t\n"
+        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\nnext column -> \\t\n"
             .write(to: dictionaryURL, atomically: true, encoding: .utf8)
 
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.preview")
@@ -130,11 +135,18 @@ enum PreviewRenderer {
                                                                  stats: StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.empty"))))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
                                                          languageUsage: languageUsage))),
-            ("settings-dictionary", AnyView(DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: dictionaryStore))),
+            ("settings-dictionary", AnyView(DictionaryPane(
+                settings: appSettings, engine: engine, dictionaryStore: dictionaryStore,
+                corrections: .throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])))),
             ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history,
                                                      openHistory: {}))),
-            ("settings-about", AnyView(AboutPane(updater: Updater(preview: true)))),
+            ("settings-about", AnyView(AboutPane(updater: Updater(preview: true), showTutorial: {}))),
         ]
+        // The speech model's files deleted while Murmeli runs (#83).
+        let deletedEngine = TranscriptionEngine()
+        deletedEngine.showStateForPreview(.ready, filesDeleted: true)
+        panes.append(("settings-languages-files-deleted", AnyView(LanguagesPane(settings: appSettings, engine: deletedEngine,
+                                                                                languageUsage: languageUsage))))
         // Rewriting by app (#38): on with two apps and the model ready, then off while the model downloads.
         let modelFolder = dictionaryURL.deletingLastPathComponent()
         let readyModel = RewriteModel(folder: modelFolder)
@@ -148,11 +160,31 @@ enum PreviewRenderer {
             AppTemplate(bundleID: "com.apple.MobileSMS", appName: "Messages", style: .informal),
             AppTemplate(bundleID: "com.apple.Notes", appName: "Notes", style: .short),
         ]
+        rewritingSettings.websiteTemplates = [
+            WebsiteTemplate(host: "mail.google.com", style: .formal),
+            WebsiteTemplate(host: "web.whatsapp.com", style: .informal),
+        ]
         let emptySettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.rewriting-empty"))
         panes.append(("settings-rewriting", AnyView(RewritingPane(settings: rewritingSettings, model: readyModel,
                                                                   unloadModel: {}))))
         panes.append(("settings-rewriting-download", AnyView(RewritingPane(settings: emptySettings,
                                                                            model: downloadingModel, unloadModel: {}))))
+        // The pane on a Mac with less than 16 GB, with the memory warning under the timing line (#81).
+        let smallMacModel = RewriteModel(folder: modelFolder)
+        smallMacModel.showForPreview(.ready)
+        smallMacModel.previewComfortableMemory = false
+        panes.append(("settings-rewriting-small-mac", AnyView(RewritingPane(settings: rewritingSettings,
+                                                                            model: smallMacModel, unloadModel: {}))))
+        // The setup assistant (#125, D-51): each step, with nothing allowed yet and the model downloading.
+        let setupPermissions = Permissions(preview: .notDetermined, accessibility: false)
+        let setupEngine = TranscriptionEngine()
+        setupEngine.showStateForPreview(.downloading(0.42))
+        for step in SetupSteps.Step.allCases {
+            let assistant = SetupAssistant()
+            assistant.show(step)
+            panes.append(("setup-\(step.rawValue)", AnyView(SetupAssistantView(
+                assistant: assistant, settings: appSettings, permissions: setupPermissions, engine: setupEngine))))
+        }
         for (name, pane) in panes {
             let view = pane.background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
@@ -165,7 +197,9 @@ enum PreviewRenderer {
         for (name, text) in [("settings-dictionary-empty", ""), ("settings-dictionary-long", longDictionary)] {
             let url = dictionaryURL.deletingLastPathComponent().appendingPathComponent("\(name).txt")
             try? text.write(to: url, atomically: true, encoding: .utf8)
-            let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: DictionaryStore(fileURL: url))
+            let store = DictionaryStore(fileURL: url)
+            let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: store,
+                                      corrections: .throwaway(dictionaryStore: store))
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
@@ -176,7 +210,8 @@ enum PreviewRenderer {
         let gone = base.appendingPathComponent("Disconnected drive/Murmeli", isDirectory: true)
         for (name, chosen) in [("settings-dictionary-folder", longFolder), ("settings-dictionary-unreachable", gone)] {
             let store = DictionaryStore(fileURL: dictionaryURL, folder: chosen)
-            let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: store)
+            let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: store,
+                                      corrections: .throwaway(dictionaryStore: store))
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }

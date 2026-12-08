@@ -81,9 +81,12 @@ struct LanguagesPane: View {
                         Text(TranscriptionEngine.modelSummary).font(.callout).foregroundStyle(.secondary)
                     }
                 }
-                LabeledContent("Status") { modelStatus }
+                LabeledContent("Status") { ModelStatusView(engine: engine) }
                 HStack {
                     Button("Show model files") {
+                        // The folder may be gone since the pane appeared (#83): then the button turns off.
+                        engine.refreshModelOnDisk()
+                        guard engine.modelOnDisk else { return }
                         NSWorkspace.shared.activateFileViewerSelecting([TranscriptionEngine.modelDirectory])
                     }
                     // Not the static check: it walks the model's files on disk, on every evaluation (#59).
@@ -98,6 +101,7 @@ struct LanguagesPane: View {
             }
         }
         .animation(.snappy, value: settings.spokenLanguages)
+        .onAppear { engine.refreshModelOnDisk() }
     }
 
     // MARK: - Languages
@@ -153,29 +157,5 @@ struct LanguagesPane: View {
         let locale = interfaceLocale
         let name = locale.localizedString(forIdentifier: code) ?? code
         return name.prefix(1).capitalized(with: locale) + name.dropFirst()
-    }
-
-    // MARK: - Model
-
-    @ViewBuilder
-    private var modelStatus: some View {
-        switch engine.state {
-        case .idle, .loading:
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Loading") }
-        case .downloading(let fraction):
-            HStack(spacing: 8) {
-                ProgressView(value: fraction).frame(width: 120)
-                Text(verbatim: fraction.formatted(.percent.precision(.fractionLength(0)))).monospacedDigit()
-            }
-        case .compiling:
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Optimising for this Mac") }
-        case .ready:
-            Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failed(let message):
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(message).font(.callout).foregroundStyle(.red).multilineTextAlignment(.trailing)
-                Button("Retry") { Task { await engine.prepare() } }
-            }
-        }
     }
 }

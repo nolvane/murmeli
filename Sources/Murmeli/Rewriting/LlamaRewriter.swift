@@ -39,8 +39,9 @@ final class LlamaRewriter: @unchecked Sendable {
         }
     }
 
-    /// The model's reply to a prompt from `RewritePrompt`. Cancelling the task stops the model within a step.
-    func rewrite(_ prompt: String) async throws -> String {
+    /// The model's reply to a prompt from `RewritePrompt` (or `NoteTitle`, with its own token limit). Cancelling
+    /// the task stops the model within a step.
+    func rewrite(_ prompt: String, maxTokens: Int? = nil) async throws -> String {
         let stop = StopFlag()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
@@ -57,7 +58,7 @@ final class LlamaRewriter: @unchecked Sendable {
                         let parts = RewritePrompt.split(prompt)
                         let reply = try engine.generate(
                             prefix: parts.fixed, rest: parts.dictation,
-                            maxTokens: { RewriteFlow.tokenLimit(dictationTokens: $0) }, stop: stop)
+                            maxTokens: { maxTokens ?? RewriteFlow.tokenLimit(dictationTokens: $0) }, stop: stop)
                         continuation.resume(returning: reply)
                     } catch {
                         continuation.resume(throwing: error)
@@ -68,6 +69,20 @@ final class LlamaRewriter: @unchecked Sendable {
             stop.set()
         }
     }
+
+    #if MURMELI_TEST_HOOKS
+    /// Loads the model and waits for it, so a test session's first dictation finds it warm (#95). `false` when it
+    /// could not be loaded.
+    func loadForTest() async -> Bool {
+        await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                let loaded = (try? loadIfNeeded()) != nil
+                scheduleUnload()
+                continuation.resume(returning: loaded)
+            }
+        }
+    }
+    #endif
 
     /// Frees the model: when the feature is turned off or the model removed, in the background; when the
     /// app quits, waiting for it (llama.cpp stops the process at exit while a model is loaded), at most one

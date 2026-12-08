@@ -4,6 +4,9 @@ import SwiftUI
 /// The settings window: panes switched from the toolbar, the window sized to each pane, titled after
 /// the pane shown, and opening again on the pane you used last.
 ///
+/// D-50: the window is never taller than the screen it is on. A pane that does not fit scrolls, and you can
+/// drag the window shorter; that height then is the most any pane is shown at, until you drag it back up.
+///
 /// Switching crossfades the two panes while the window grows or shrinks in one movement. Each pane keeps
 /// its own height and stays pinned to the top of the window, so nothing is laid out again or slides while
 /// the window moves, and a second click during the animation takes over from where it is.
@@ -44,6 +47,8 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
 
     private(set) var window: NSWindow?
     private var container: PaneContainer?
+    /// A smaller screen for `demo check` (D-50): the most the window's content may be, in points.
+    static var heightLimitForChecks: CGFloat?
     private let defaults: UserDefaults
     private let makePane: (Pane) -> AnyView
     private static let lastPaneKey = "settings.lastPane"
@@ -62,12 +67,8 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
         let opening = window == nil
         if opening { build() }
         if let pane { select(pane) }
-        if activating {
-            NSApp.activate(ignoringOtherApps: true)
-            window?.makeKeyAndOrderFront(nil)
-        }
         // macOS may decline to activate a background app; the window should still come to the front.
-        if !activating || !NSApp.isActive { window?.orderFrontRegardless() }
+        if let window { WindowFront.bring(window, activating: activating) }
         container?.refit()
         if opening { window?.center() }
     }
@@ -101,8 +102,10 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
         })
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 540, height: 400),
-            styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.contentView = container.view
+        window.delegate = container
+        window.collectionBehavior.insert(.fullScreenNone)
         window.isReleasedWhenClosed = false
         // D-19: showing the window brings it to the desktop you are on instead of switching to its old one.
         window.collectionBehavior.insert(.moveToActiveSpace)
@@ -166,9 +169,15 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
 /// when they stop and a switch always finishes. The crossfade runs on the same clock, so the panes and the
 /// window always move together.
 @MainActor
-private final class PaneContainer: NSViewController {
+private final class PaneContainer: NSViewController, NSWindowDelegate {
     private let panes: [NSViewController]
-    private var current: NSViewController?
+    /// Each pane sits in its own scroll view, made when the pane is first shown (D-50).
+    private var scrollers: [PaneScrollView?]
+    private var currentIndex: Int?
+    /// The height you dragged the window to, the most any pane is shown at; `nil` is as tall as it needs (D-50).
+    private var chosenHeight: CGFloat?
+    /// The shortest you can drag the window, unless the pane itself is shorter.
+    private static let minimumHeight: CGFloat = 240
 
     private static let switchDuration = 0.25
     private static let resizeDuration = 0.2
@@ -191,6 +200,7 @@ private final class PaneContainer: NSViewController {
 
     init(panes: [NSViewController]) {
         self.panes = panes
+        self.scrollers = Array(repeating: nil, count: panes.count)
         super.init(nibName: nil, bundle: nil)
         panes.forEach(addChild)
     }
@@ -207,63 +217,102 @@ private final class PaneContainer: NSViewController {
     }
 
     func show(_ index: Int, animated: Bool) {
-        let pane = panes[index]
-        guard pane !== current, let window = view.window else { return }
-        let previous = current
-        current = pane
+        guard index != currentIndex, let window = view.window else { return }
+        let previous = currentIndex.map(scroller)
+        currentIndex = index
+        let incoming = scroller(index)
         // A field still being edited in the pane you leave keeps its value and gives up the keyboard.
         window.makeFirstResponder(nil)
 
         // A pane still fading out from an earlier click goes now; only the two of this switch stay.
-        for other in panes where other !== pane && other !== previous && other.view.superview != nil {
-            other.view.removeFromSuperview()
-            other.view.alphaValue = 1
+        for case let other? in scrollers where other !== incoming && other !== previous && other.superview != nil {
+            other.removeFromSuperview()
+            other.alphaValue = 1
         }
-        let wasShown = pane.view.superview === view
-        let size = Self.size(of: pane)
-        if !wasShown { view.addSubview(pane.view) }
-        pane.view.frame = NSRect(origin: .zero, size: size)
+        let wasShown = incoming.superview === view
+        if !wasShown { view.addSubview(incoming) }
+        let size = place(index, in: window)
+        if !wasShown { incoming.scrollToTop() }
         let frame = Self.windowFrame(window, fitting: size)
 
         guard animated, animates else {
             stopAnimation()
-            previous?.view.removeFromSuperview()
-            previous?.view.alphaValue = 1
-            pane.view.alphaValue = 1
+            previous?.removeFromSuperview()
+            previous?.alphaValue = 1
+            incoming.alphaValue = 1
             window.setFrame(frame, display: true)
             return
         }
-        fade = Fade(incoming: pane.view, incomingFrom: wasShown ? pane.view.alphaValue : 0,
-                    outgoing: previous?.view, outgoingFrom: previous?.view.alphaValue ?? 0)
-        pane.view.alphaValue = fade?.incomingFrom ?? 0
+        fade = Fade(incoming: incoming, incomingFrom: wasShown ? incoming.alphaValue : 0,
+                    outgoing: previous, outgoingFrom: previous?.alphaValue ?? 0)
+        incoming.alphaValue = fade?.incomingFrom ?? 0
         animate(window, to: frame, duration: Self.switchDuration)
+    }
+
+    /// The pane's scroll view, made the first time the pane is shown.
+    private func scroller(_ index: Int) -> PaneScrollView {
+        if let scroller = scrollers[index] { return scroller }
+        let scroller = PaneScrollView(pane: panes[index].view)
+        scrollers[index] = scroller
+        return scroller
+    }
+
+    /// Gives the pane its own size inside its scroll view, and the scroll view what fits: at most the
+    /// height you chose and the screen allows. Returns the size the window's content gets.
+    @discardableResult
+    private func place(_ index: Int, in window: NSWindow) -> NSSize {
+        let size = Self.size(of: panes[index])
+        let shown = NSSize(width: size.width,
+                           height: min(size.height, chosenHeight ?? size.height, Self.availableHeight(window)).rounded(.down))
+        let scroller = scroller(index)
+        scroller.documentView?.frame.size = size
+        scroller.frame = NSRect(origin: .zero, size: shown)
+        window.contentMinSize = NSSize(width: size.width, height: min(size.height, Self.minimumHeight))
+        window.contentMaxSize = size
+        return shown
     }
 
     /// Measures the pane shown again once the window is on screen: before that, SwiftUI gives a form some
     /// extra room at the top, so the first pane would sit too low in a window that is too tall.
+    /// Also brings back a window that reaches past the bottom of its screen (D-50).
     func refit() {
-        guard let pane = current, let window = view.window, link == nil else { return }
+        guard let index = currentIndex, let window = view.window, link == nil else { return }
         view.layoutSubtreeIfNeeded()
-        let size = Self.size(of: pane)
-        guard abs(size.height - pane.view.frame.height) >= 1 else { return }
-        pane.view.frame.size = size
-        window.setFrame(Self.windowFrame(window, fitting: size), display: true)
+        let frame = Self.windowFrame(window, fitting: place(index, in: window))
+        guard Self.differs(frame, window.frame) else { return }
+        window.setFrame(frame, display: true)
     }
 
     /// A pane that grows or shrinks by itself, such as Languages when you add one.
     override func preferredContentSizeDidChange(for viewController: NSViewController) {
         super.preferredContentSizeDidChange(for: viewController)
-        guard viewController === current, let window = view.window else { return }
-        let size = Self.size(of: viewController)
-        guard abs(size.height - viewController.view.frame.height) >= 1 else { return }
-        viewController.view.frame.size = size
-        let frame = Self.windowFrame(window, fitting: size)
+        guard let index = currentIndex, viewController === panes[index], let window = view.window else { return }
+        let frame = Self.windowFrame(window, fitting: place(index, in: window))
+        guard Self.differs(frame, window.frame) else { return }
         guard animates else {
             window.setFrame(frame, display: true)
             return
         }
         // During a switch the switch goes on, now towards the new height.
         animate(window, to: frame, duration: link == nil ? Self.resizeDuration : Self.switchDuration)
+    }
+
+    // MARK: - NSWindowDelegate
+
+    /// Dragging the window: the pane follows, and the height you leave it at is kept for the other panes.
+    func windowDidResize(_ notification: Notification) {
+        guard let window = view.window, window.inLiveResize, let index = currentIndex else { return }
+        stopAnimation()
+        let height = view.bounds.height
+        let scroller = scroller(index)
+        scroller.frame.size.height = height
+        // Dragged back to the pane's full height: no limit any more.
+        chosenHeight = height >= (scroller.documentView?.frame.height ?? 0) - 1 ? nil : height
+    }
+
+    /// Moved to another display, perhaps a smaller one.
+    func windowDidChangeScreen(_ notification: Notification) {
+        refit()
     }
 
     // MARK: - Animation
@@ -322,7 +371,7 @@ private final class PaneContainer: NSViewController {
         guard let fade else { return }
         self.fade = nil
         fade.incoming.alphaValue = 1
-        if let outgoing = fade.outgoing, outgoing !== current?.view {
+        if let outgoing = fade.outgoing, outgoing !== currentIndex.map(scroller) {
             outgoing.removeFromSuperview()
             outgoing.alphaValue = 1
         }
@@ -347,12 +396,61 @@ private final class PaneContainer: NSViewController {
         return pane.view.fittingSize
     }
 
-    /// The window frame for content of this size, keeping the top edge where it is.
+    /// The window frame for content of this size, keeping the top edge where it is, unless that would
+    /// put the window past the bottom or top of its screen (D-50).
     private static func windowFrame(_ window: NSWindow, fitting size: NSSize) -> NSRect {
         var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
         frame.origin.x = window.frame.minX
         frame.origin.y = window.frame.maxY - frame.height
+        if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
+            if frame.minY < visible.minY { frame.origin.y = visible.minY }
+            if frame.maxY > visible.maxY { frame.origin.y = visible.maxY - frame.height }
+        }
         return frame
+    }
+
+    /// The tallest the window's content can be on the screen it is on.
+    private static func availableHeight(_ window: NSWindow) -> CGFloat {
+        let limit = SettingsWindowController.heightLimitForChecks ?? .greatestFiniteMagnitude
+        guard let visible = (window.screen ?? NSScreen.main)?.visibleFrame else { return limit }
+        return min(window.contentRect(forFrameRect: visible).height, limit)
+    }
+
+    private static func differs(_ a: NSRect, _ b: NSRect) -> Bool {
+        abs(a.height - b.height) >= 1 || abs(a.minY - b.minY) >= 1 || abs(a.width - b.width) >= 1
+    }
+}
+
+/// Holds one pane at its own size and scrolls it when the window is shorter (D-50). The pane is pinned to
+/// the top, so it starts at its top and stays there while the window changes height.
+final class PaneScrollView: NSScrollView {
+    /// The pane at its own size.
+    let pane: NSView
+
+    init(pane: NSView) {
+        self.pane = pane
+        super.init(frame: .zero)
+        let document = TopDownView(frame: pane.frame)
+        pane.frame = document.bounds
+        pane.autoresizingMask = [.width, .height]
+        document.addSubview(pane)
+        documentView = document
+        drawsBackground = false
+        hasVerticalScroller = true
+        autohidesScrollers = true
+        borderType = .noBorder
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Whether the pane is taller than what is shown, so it scrolls.
+    var scrolls: Bool { (documentView?.frame.height ?? 0) > frame.height + 0.5 }
+    var isAtTop: Bool { contentView.bounds.minY < 0.5 }
+
+    func scrollToTop() {
+        contentView.scroll(to: .zero)
+        reflectScrolledClipView(contentView)
     }
 }
 

@@ -3,8 +3,8 @@ import ApplicationServices
 import Carbon
 import MurmeliKit
 
-/// Puts text into the focused app by pasting it, then restores the clipboard when a text field
-/// took the paste.
+/// Puts text into the focused app by pasting it. The clipboard comes back once the app has read the
+/// text, and a paste nothing took is noticed (D-38).
 @MainActor
 final class TextInserter {
 
@@ -12,6 +12,8 @@ final class TextInserter {
         case pasted
         /// Pasted, but no text field seemed to have the focus: the text stays on the clipboard.
         case pastedAndKept
+        /// Nothing took the text within `PasteWatch.timeout`: it stays on the clipboard (D-38).
+        case notPasted
         /// No Accessibility access: the text is on the clipboard for a manual ⌘V.
         case copiedOnly
     }
@@ -25,6 +27,20 @@ final class TextInserter {
     private var pendingRestore: (items: [NSPasteboardItem], changeCount: Int)?
     private var restoreTask: Task<Void, Never>?
 
+    /// The paste waiting for an app to read it (D-38).
+    private struct Watch {
+        let id: Int
+        let text: String
+        let provider: PasteProvider
+        let changeCount: Int
+        let snapshot: [NSPasteboardItem]?
+        let textFieldSeen: Bool
+        let completion: (Outcome?) -> Void
+        let timeout: Task<Void, Never>
+    }
+    private var watch: Watch?
+    private var watchCount = 0
+
     /// The end of the last paste, for apps that don't tell what is before the cursor (D-21).
     private var lastInsertion = LastInsertion()
     private var lastPaste = Date.distantPast
@@ -36,18 +52,29 @@ final class TextInserter {
         let trusted: Bool
         let processID: pid_t?
         let before: TextBeforeCursor?
+        /// Up to three characters after the cursor or the selection (D-38), only for this paste.
+        let after: TextAfterCursor?
         let acceptsText: Bool
+        /// The text around the cursor, only when words from corrections are on (D-41).
+        var field: FieldSnapshot? = nil
     }
 
     /// Reads the focused field off the main thread (#56): each Accessibility call waits for the other app,
     /// up to 0.1 s, and the overlay would freeze meanwhile. Only plain values come back.
-    func target() async -> Target {
-        guard AXIsProcessTrusted() else { return Target(trusted: false, processID: nil, before: nil, acceptsText: false) }
-        let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        return await Task.detached { Self.readTarget(of: app) }.value
+    /// With `readField`, also the text around the cursor for words from corrections (D-41), never in Murmeli
+    /// or the password apps of D-27.
+    func target(readField: Bool = false) async -> Target {
+        guard AXIsProcessTrusted() else {
+            return Target(trusted: false, processID: nil, before: nil, after: nil, acceptsText: false)
+        }
+        let front = NSWorkspace.shared.frontmostApplication
+        let app = front?.processIdentifier
+        let readsField = readField && ScreenTextPolicy.mayRead(bundleID: front?.bundleIdentifier,
+                                                               ownBundleID: Bundle.main.bundleIdentifier)
+        return await Task.detached { Self.readTarget(of: app, readField: readsField) }.value
     }
 
-    private nonisolated static func readTarget(of app: pid_t?) -> Target {
+    private nonisolated static func readTarget(of app: pid_t?, readField: Bool) -> Target {
         var focused = AccessibilityReader.focusedElement()
         var context = focused.flatMap(textBeforeCursor)
         if context == nil, let app, AccessibilityReader.requestAccessibilityOnce(of: app) {
@@ -55,15 +82,26 @@ final class TextInserter {
             focused = AccessibilityReader.focusedElement()
             context = focused.flatMap(textBeforeCursor)
         }
-        return Target(trusted: true, processID: app, before: context, acceptsText: focused.map(acceptsText) ?? false)
+        let acceptsText = focused.map(acceptsText) ?? false
+        var field: FieldSnapshot?
+        if readField, acceptsText, let focused, let app { field = FieldSnapshot.read(focused, processID: app) }
+        return Target(trusted: true, processID: app, before: context, after: focused.flatMap(textAfterCursor),
+                      acceptsText: acceptsText, field: field)
     }
 
+    /// Pastes `text` and calls `completion` once the outcome is known: at once without Accessibility, else when
+    /// the app read the text or `PasteWatch.timeout` ran out (D-38); `nil` when a later paste came first.
+    /// The main thread is never held while waiting (D-31).
+    /// Returns the text as pasted (with the capital and spaces it got).
+    @discardableResult
     func insert(_ text: String, into target: Target, smartSpacing: Bool, capitalize: Bool,
-                restoreClipboard: Bool) -> Outcome {
+                restoreClipboard: Bool, completion: @escaping (Outcome?) -> Void) -> String {
         guard target.trusted else {
             // Without Accessibility nothing tells what is before the cursor: a dictation starts a sentence.
-            copyToClipboard(capitalize ? SentenceStart.capitalize(text) : text)
-            return .copiedOnly
+            let copied = capitalize ? SentenceStart.capitalize(text) : text
+            copyToClipboard(copied)
+            completion(.copiedOnly)
+            return copied
         }
 
         let app = target.processID
@@ -74,23 +112,35 @@ final class TextInserter {
         if capitalize, SentenceStart.startsSentence(after: before) {
             output = SentenceStart.capitalize(output)
         }
-        if smartSpacing, SmartSpacing.needsLeadingSpace(after: before, text: output) {
-            output = " " + output
+        if smartSpacing {
+            // D-38: the end and the spaces fit the text around the cursor; unknown sides change nothing.
+            output = SentenceFit.fit(output, before: before, after: target.after ?? .unknown)
         }
 
         let pasteboard = NSPasteboard.general
-        // A paste right after another: put the original clipboard back first so it isn't lost.
+        // A paste right after another: end its wait and put the original clipboard back first so it isn't lost.
+        finishWatch(.superseded)
         restoreNow()
         // Without a text field the paste goes nowhere: the dictation stays on the clipboard for ⌘V.
         let saved = restoreClipboard && acceptsText ? Self.snapshot(pasteboard) : nil
 
-        pasteboard.clearContents()
+        // A lazy item: macOS asks for the text when an app reads it, which tells the paste arrived (D-38).
+        watchCount += 1
+        let id = watchCount
+        let provider = PasteProvider(text: output) { [weak self] in self?.finishWatch(.read, id: id) }
         let item = NSPasteboardItem()
-        item.setString(output, forType: .string)
-        item.setString("", forType: Self.transientType)
-        item.setString("", forType: Self.autoGeneratedType)
+        item.setDataProvider(provider, forTypes: [.string])
+        Self.mark(item)
+        // This Mac only: Universal Clipboard never gets (or reads) the dictation.
+        pasteboard.prepareForNewContents(with: .currentHostOnly)
         pasteboard.writeObjects([item])
-        let ourChange = pasteboard.changeCount
+        let timeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(PasteWatch.timeout))
+            guard !Task.isCancelled else { return }
+            self?.finishWatch(.timeout, id: id)
+        }
+        watch = Watch(id: id, text: output, provider: provider, changeCount: pasteboard.changeCount, snapshot: saved,
+                      textFieldSeen: acceptsText, completion: completion, timeout: timeout)
 
         Self.postCommandV()
         lastPaste = Date()
@@ -98,17 +148,56 @@ final class TextInserter {
             lastInsertion.remember(output, processID: app)
             watchForActivity()
         }
+        return output
+    }
 
-        if let saved {
-            // Give the target app time to read the clipboard before putting the old contents back.
-            pendingRestore = (saved, ourChange)
-            restoreTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(600))
-                guard !Task.isCancelled else { return }
-                self?.restoreNow()
+    /// Ends a paste still waiting, when Murmeli quits: the original comes back, or the dictation stays as
+    /// plain text so it isn't lost with Murmeli (D-38).
+    func finishPendingPaste() {
+        finishWatch(.superseded)
+        restoreNow()
+    }
+
+    private func finishWatch(_ event: PasteWatch.Event, id: Int? = nil) {
+        guard let current = watch, id == nil || current.id == id else { return }
+        watch = nil
+        current.timeout.cancel()
+        let pasteboard = NSPasteboard.general
+        let ours = pasteboard.changeCount == current.changeCount
+        let result = PasteWatch.resolve(event, textFieldSeen: current.textFieldSeen,
+                                        hasSnapshot: current.snapshot != nil, clipboardStillOurs: ours)
+        if result.keepAsPlainText, ours {
+            pasteboard.prepareForNewContents(with: .currentHostOnly)
+            let item = NSPasteboardItem()
+            item.setString(current.text, forType: .string)
+            Self.mark(item)
+            pasteboard.writeObjects([item])
+        }
+        if result.restore, let snapshot = current.snapshot {
+            pendingRestore = (snapshot, current.changeCount)
+            if event == .read {
+                // Browsers read in steps: give the app a moment before the old contents come back.
+                restoreTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(PasteWatch.graceAfterRead))
+                    guard !Task.isCancelled else { return }
+                    self?.restoreNow()
+                }
             }
         }
-        return acceptsText ? .pasted : .pastedAndKept
+        current.completion(result.outcome.map(Self.outcome))
+    }
+
+    private static func outcome(_ outcome: PasteWatch.Outcome) -> Outcome {
+        switch outcome {
+        case .pasted: .pasted
+        case .pastedWithoutTextField: .pastedAndKept
+        case .notPasted: .notPasted
+        }
+    }
+
+    private static func mark(_ item: NSPasteboardItem) {
+        item.setString("", forType: transientType)
+        item.setString("", forType: autoGeneratedType)
     }
 
     private func restoreNow() {
@@ -214,5 +303,49 @@ final class TextInserter {
               let string = text as? String
         else { return nil }
         return .known(string)
+    }
+
+    /// Up to three characters right of the cursor, or of the selection a paste replaces (D-38); empty at
+    /// the end of the field, `nil` if the app doesn't tell. Read for this paste only, never kept or logged.
+    private nonisolated static func textAfterCursor(in element: AXUIElement) -> TextAfterCursor? {
+        var rangeValue: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeValue) == .success,
+              let rangeValue, CFGetTypeID(rangeValue) == AXValueGetTypeID()
+        else { return nil }
+        var selection = CFRange()
+        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection), selection.location >= 0 else { return nil }
+        var countValue: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXNumberOfCharactersAttribute as CFString, &countValue) == .success,
+              let count = countValue as? Int
+        else { return nil }
+        let end = selection.location + selection.length
+        guard end < count else { return .known("") }
+
+        var next = CFRange(location: end, length: min(count - end, 3))
+        guard let nextValue = AXValueCreate(.cfRange, &next) else { return nil }
+        var text: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(
+            element, kAXStringForRangeParameterizedAttribute as CFString, nextValue, &text) == .success,
+              let string = text as? String
+        else { return nil }
+        return .known(string)
+    }
+}
+
+/// Hands the dictation to the app that reads it and reports the read (D-38). The reading app waits for it,
+/// so it only hands over the text and reports the read afterwards.
+private final class PasteProvider: NSObject, NSPasteboardItemDataProvider {
+    private let text: String
+    private let onRead: @MainActor () -> Void
+
+    init(text: String, onRead: @escaping @MainActor () -> Void) {
+        self.text = text
+        self.onRead = onRead
+    }
+
+    func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        item.setString(text, forType: type)
+        // After this returns, so the reading app isn't kept waiting for the pill.
+        DispatchQueue.main.async { [onRead] in MainActor.assumeIsolated { onRead() } }
     }
 }

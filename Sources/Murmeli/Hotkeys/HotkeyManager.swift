@@ -14,6 +14,10 @@ final class HotkeyManager: ObservableObject {
     enum Role: Hashable {
         case pushToTalk
         case toggle
+        /// Pastes the last dictation again (#76).
+        case pasteLast
+        /// Starts and saves a voice note (#85).
+        case note
     }
 
     enum Action {
@@ -23,6 +27,8 @@ final class HotkeyManager: ObservableObject {
         case pushToTalkCancelled
         case toggle
         case cancel
+        case pasteLast
+        case note
     }
 
     var onAction: ((Action) -> Void)?
@@ -41,11 +47,15 @@ final class HotkeyManager: ObservableObject {
 
     private var pushToTalk: Shortcut?
     private var toggle: Shortcut?
+    private var pasteLast: Shortcut?
+    private var note: Shortcut?
 
     private enum HotKeyID: UInt32 {
         case pushToTalk = 1
         case toggle = 2
         case escape = 3
+        case pasteLast = 4
+        case note = 5
     }
 
     private static let signature: OSType = 0x4D52_4D4C // "MRML"
@@ -57,6 +67,10 @@ final class HotkeyManager: ObservableObject {
     private var localMonitor: Any?
     private var pushToTalkHold = ModifierHoldTracker(role: .pushToTalk)
     private var toggleHold = ModifierHoldTracker(role: .toggle)
+    /// A tap of a single modifier key, as for hands-free; its taps paste instead of toggling (#76).
+    private var pasteLastHold = ModifierHoldTracker(role: .toggle)
+    /// A tap of a single modifier key starts or saves a voice note (#85).
+    private var noteHold = ModifierHoldTracker(role: .toggle)
     private var wakeObservers: [NSObjectProtocol] = []
 
     init() {
@@ -83,11 +97,15 @@ final class HotkeyManager: ObservableObject {
     private func resetHolds() {
         pushToTalkHold.reset()
         toggleHold.reset()
+        pasteLastHold.reset()
+        noteHold.reset()
     }
 
-    func configure(pushToTalk: Shortcut?, toggle: Shortcut?) {
+    func configure(pushToTalk: Shortcut?, toggle: Shortcut?, pasteLast: Shortcut? = nil, note: Shortcut? = nil) {
         self.pushToTalk = pushToTalk
         self.toggle = toggle
+        self.pasteLast = pasteLast
+        self.note = note
         applyRegistrations()
         reinstallMonitors()
     }
@@ -97,6 +115,8 @@ final class HotkeyManager: ObservableObject {
         comboPushToTalkDown = false
         unregister(.pushToTalk)
         unregister(.toggle)
+        unregister(.pasteLast)
+        unregister(.note)
         guard !isPaused else { return }
 
         var failed: Set<Role> = []
@@ -105,6 +125,12 @@ final class HotkeyManager: ObservableObject {
         }
         if let toggle, toggle.kind == .keyCombo, !register(toggle, as: .toggle) {
             failed.insert(.toggle)
+        }
+        if let pasteLast, pasteLast.kind == .keyCombo, !register(pasteLast, as: .pasteLast) {
+            failed.insert(.pasteLast)
+        }
+        if let note, note.kind == .keyCombo, !register(note, as: .note) {
+            failed.insert(.note)
         }
         if failed != unavailable { unavailable = failed }
     }
@@ -124,7 +150,7 @@ final class HotkeyManager: ObservableObject {
         globalMonitor = nil
         localMonitor = nil
 
-        guard pushToTalk?.kind == .modifierKey || toggle?.kind == .modifierKey else { return }
+        guard [pushToTalk, toggle, pasteLast, note].contains(where: { $0?.kind == .modifierKey }) else { return }
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
         }
@@ -190,6 +216,10 @@ final class HotkeyManager: ObservableObject {
             if pressed { onAction?(.toggle) }
         case .escape:
             if pressed { onAction?(.cancel) }
+        case .pasteLast:
+            if pressed { onAction?(.pasteLast) }
+        case .note:
+            if pressed { onAction?(.note) }
         }
     }
 
@@ -209,6 +239,8 @@ final class HotkeyManager: ObservableObject {
         // Work on the trackers first and emit actions only after both are updated,
         // so an action handler can never observe or overlap a half-updated hold.
         var actions: [ModifierHoldTracker.Action] = []
+        var pasteActions: [ModifierHoldTracker.Action] = []
+        var noteActions: [ModifierHoldTracker.Action] = []
         let now = Date()
         switch event.type {
         case .flagsChanged:
@@ -219,9 +251,17 @@ final class HotkeyManager: ObservableObject {
             if let key = toggle?.modifierKey {
                 actions += toggleHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
             }
+            if let key = pasteLast?.modifierKey {
+                pasteActions += pasteLastHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
+            }
+            if let key = note?.modifierKey {
+                noteActions += noteHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
+            }
         case .keyDown:
             actions += pushToTalkHold.keyDown(at: now)
             actions += toggleHold.keyDown(at: now)
+            pasteActions += pasteLastHold.keyDown(at: now)
+            noteActions += noteHold.keyDown(at: now)
         default:
             break
         }
@@ -232,6 +272,13 @@ final class HotkeyManager: ObservableObject {
             case .pushToTalkCancelled: onAction?(.pushToTalkCancelled)
             case .toggle: onAction?(.toggle)
             }
+        }
+        // Its own tracker's tap pastes; it never starts hands-free.
+        for action in pasteActions where action == .toggle {
+            onAction?(.pasteLast)
+        }
+        for action in noteActions where action == .toggle {
+            onAction?(.note)
         }
     }
 }

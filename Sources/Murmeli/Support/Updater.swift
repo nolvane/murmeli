@@ -5,8 +5,9 @@ import Sparkle
 /// Updates through Sparkle: it reads the appcast of the latest GitHub release, shows what is new and
 /// installs the update once its signature checks out.
 ///
-/// Only a release build carries the public signing key, so a development build never checks. Sparkle asks
-/// on the second launch whether it may check by itself; the answer is the checkbox in About. A menu bar
+/// Only a release build carries the public signing key, so a development build never checks. The daily
+/// check is on by default (`SUEnableAutomaticChecks` in Info.plist, D-39) and is the checkbox in About; a
+/// choice saved earlier wins over that default. A menu bar
 /// app has no window you come back to, so an update found later in the background is offered in the menu
 /// instead of an alert over whatever you are doing. Right after launch Sparkle shows it itself.
 @MainActor
@@ -34,8 +35,14 @@ final class Updater: NSObject, ObservableObject {
         canCheck = preview
         super.init()
         guard isAvailable, !preview else { return }
+        #if MURMELI_TEST_HOOKS
+        // The update check's build logs what Sparkle does (#97, D-43).
+        let updaterDelegate: SPUUpdaterDelegate? = TestSession.isUpdateSession ? UpdateTestLog.shared : nil
+        #else
+        let updaterDelegate: SPUUpdaterDelegate? = nil
+        #endif
         let controller = SPUStandardUpdaterController(
-            startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
+            startingUpdater: true, updaterDelegate: updaterDelegate, userDriverDelegate: self)
         controller.updater.publisher(for: \.canCheckForUpdates).assign(to: &$canCheck)
         self.controller = controller
     }

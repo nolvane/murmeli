@@ -15,11 +15,18 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let updater: Updater
     private let openSettings: () -> Void
     private let openHistory: () -> Void
+    /// Words from corrections (#77, D-41): the menu line and where it leads.
+    private let corrections: CorrectionStore?
+    private let openDictionarySettings: () -> Void
+    /// Voice notes (#85): "Open last note" and "Show notes folder".
+    private let notes: NoteStore?
     private var cancellables: Set<AnyCancellable> = []
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
          dictionaryStore: DictionaryStore, stats: StatsStore, history: HistoryStore, updater: Updater,
-         openSettings: @escaping () -> Void, openHistory: @escaping () -> Void) {
+         openSettings: @escaping () -> Void, openHistory: @escaping () -> Void,
+         corrections: CorrectionStore? = nil, openDictionarySettings: @escaping () -> Void = {},
+         notes: NoteStore? = nil) {
         self.settings = settings
         self.engine = engine
         self.dictation = dictation
@@ -29,6 +36,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         self.updater = updater
         self.openSettings = openSettings
         self.openHistory = openHistory
+        self.corrections = corrections
+        self.openDictionarySettings = openDictionarySettings
+        self.notes = notes
         super.init()
 
         let menu = NSMenu()
@@ -224,11 +234,29 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         let copy = NSMenuItem(title: String(localized: "Copy last dictation"), action: #selector(copyLast), keyEquivalent: "")
         copy.target = self
-        copy.isEnabled = dictation.lastTranscript != nil
+        copy.isEnabled = dictation.lastDictationText != nil
         menu.addItem(copy)
         menu.addItem(historyItem())
 
         menu.addItem(.separator())
+
+        if notes != nil, settings.note != nil {
+            let open = NSMenuItem(title: String(localized: "Open last note"), action: #selector(openLastNote), keyEquivalent: "")
+            open.target = self
+            menu.addItem(open)
+            let folder = NSMenuItem(title: String(localized: "Show notes folder"), action: #selector(showNotesFolder),
+                                    keyEquivalent: "")
+            folder.target = self
+            menu.addItem(folder)
+        }
+
+        if let unseen = corrections?.learning.unseen, unseen > 0 {
+            let added = NSMenuItem(title: String(localized: "Words added from your corrections: \(unseen)"),
+                                   action: #selector(showAddedWords), keyEquivalent: "")
+            added.target = self
+            added.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
+            menu.addItem(added)
+        }
 
         let dictionary = NSMenuItem(title: String(localized: "Open dictionary…"), action: #selector(openDictionary), keyEquivalent: "")
         dictionary.target = self
@@ -333,6 +361,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
     @objc private func showHistory() { openHistory() }
     @objc private func openDictionary() { dictionaryStore.open() }
+    @objc private func showAddedWords() { openDictionarySettings() }
+    @objc private func openLastNote() { notes?.openLast() }
+    @objc private func showNotesFolder() { notes?.showFolder() }
     @objc private func openHowItWorks() { NSWorkspace.shared.open(AppInfo.howItWorksURL) }
     @objc private func showSettings() { openSettings() }
     @objc private func checkForUpdates() { updater.checkForUpdates() }

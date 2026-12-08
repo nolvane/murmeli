@@ -29,6 +29,13 @@ public enum RewriteCheck {
         case tooLong
         /// The dictation asked something and the result no longer does (an answer instead of a rewrite).
         case questionLost
+        /// An informal or short result asks where the dictation asked nothing ("envoie-le … avant ce soir ?"),
+        /// #70. Formal rewrites may turn a request into a polite question ("Könnten Sie …?").
+        case questionAdded
+        /// An edit names another time of day than the text ("halb zehn" became "zehn"), #78.
+        case timeChanged
+        /// An edit asked to be more formal still addresses the reader familiarly ("Weisst du"), #78.
+        case informalAddress
     }
 
     /// Below this many words the language of the result is not judged.
@@ -38,7 +45,13 @@ public enum RewriteCheck {
     ///   dictation's language for a rewrite, which is checked as it always was.
     /// - Parameter isKnownWord: the spell checker of your languages. A capitalized word inside a sentence that
     ///   it doesn't know counts as a name too, since the name tagger misses many (German above all).
-    public static func failure(original: String, rewritten: String, language: String, target: String? = nil,
+    /// - Parameter style: the style of the rewrite; `nil` skips the checks that depend on it.
+    /// - Parameter instruction: a spoken edit instruction (#101, D-45, model test only): its numbers may replace the
+    ///   text's, and a misspelled name it fixes is still the name. `nil` checks as always.
+    /// - Parameter spokenNumbers: for the developer style (#80, D-47): a number the dictation says in words may
+    ///   come back as digits ("Swift sechs" as "Swift 6"), never after "halb" or "half" (a time).
+    public static func failure(original: String, rewritten: String, language: String, style: RewriteStyle? = nil,
+                               target: String? = nil, instruction: String? = nil, spokenNumbers: Bool = false,
                                isKnownWord: ((String) -> Bool)? = nil) -> Failure? {
         let into = target ?? language
         let translating = into != language
@@ -46,13 +59,31 @@ public enum RewriteCheck {
         if result.isEmpty { return .empty }
         if isWrapped(result) { return .wrapped }
         if refuses(result, original: original, translating: translating) { return .refusal }
-        if numbers(in: original) != numbers(in: result) { return .numberChanged }
+        // An edit's times of day in digits are compared by the time check below, not as numbers (#78).
+        let numbersOriginal = instruction == nil ? original : EditChecks.withoutDigitTimes(original)
+        let numbersResult = instruction == nil ? result : EditChecks.withoutDigitTimes(result)
+        if let instruction, !numbers(in: instruction).isEmpty {
+            if numbersChanged(original: numbersOriginal, result: numbersResult, instruction: instruction) { return .numberChanged }
+        } else if numbers(in: numbersOriginal) != numbers(in: numbersResult) {
+            let explained = (spokenNumbers || style == .developer) && SpokenNumbers.explain(
+                original: numbers(in: original), result: numbers(in: result),
+                spoken: SpokenNumbers.values(in: original, language: language),
+                spokenInResult: SpokenNumbers.values(in: result, language: language))
+            if !explained { return .numberChanged }
+        }
+        if let instruction, EditChecks.timeChanged(original: original, result: result, language: language, target: into,
+                                                    instruction: instruction) {
+            return .timeChanged
+        }
+        // An edit may word a condition in its own way ("pourvu que" for "à condition que", "provided"): the plain
+        // words count on its side, as for a translation (#78).
+        let loose = translating || instruction != nil
         // Translated, the dictation's phrases are counted in its language and the result's in the target's:
         // the lists mean the same in each. Plain words for "if" and "by" count on the result's side only then,
         // since "nur falls" mostly becomes plain "only if" or "if", and "bis Freitag" "by Friday".
         if let phrases = conditionPhrases[language], let resultPhrases = conditionPhrases[into],
            phraseCount(resultPhrases, in: result)
-            + (translating ? phraseCount((plainConditionals[into] ?? []) + (translatedConditions[into] ?? []), in: result) : 0)
+            + (loose ? phraseCount((plainConditionals[into] ?? []) + (translatedConditions[into] ?? []), in: result) : 0)
             < phraseCount(phrases, in: original) {
             return .conditionLost
         }
@@ -66,13 +97,29 @@ public enum RewriteCheck {
             < deadlineCount(in: original, language: language) {
             return .deadlineLost
         }
-        if missesName(of: original, in: result, isKnownWord: isKnownWord, translating: translating) {
+        if missesName(of: original, in: result, isKnownWord: isKnownWord, translating: translating,
+                      nearMatch: instruction != nil) {
             return .nameMissing
         }
         if changesLanguage(result, from: into) { return .languageChanged }
         if result.count > Int(Double(original.count) * 1.5) + 20 { return .tooLong }
         if original.contains("?"), !result.contains("?") { return .questionLost }
+        if style == .informal || style == .short, !original.contains("?"), result.contains("?") { return .questionAdded }
+        if let instruction, EditChecks.asksFormal(instruction), EditChecks.staysFamiliar(result, language: into) {
+            return .informalAddress
+        }
         return nil
+    }
+
+    /// With an instruction that names numbers (#101, "ändere die 14 auf 16"): every number of the result is the
+    /// text's or the instruction's, and a number of the text may go only in place of a new one the instruction
+    /// names ("shorten it to 2 sentences" needs no 2 in the result, and lets no number go).
+    static func numbersChanged(original: String, result: String, instruction: String) -> Bool {
+        let had = numbers(in: original), named = numbers(in: instruction), has = numbers(in: result)
+        if has.keys.contains(where: { had[$0] == nil && named[$0] == nil }) { return true }
+        let dropped = had.keys.filter { has[$0] == nil }.count
+        let arrived = named.keys.filter { had[$0] == nil && has[$0] != nil }.count
+        return dropped > arrived
     }
 
     /// Plain "if" per language, counted on a translation's side only (#65): see `conditionPhrases` for why
@@ -84,7 +131,9 @@ public enum RewriteCheck {
     /// More ways a translation says a condition or warning (#65): "provided you …", "außer es regnet", a
     /// German "Achtung" written "attention" in English. Counted on a translation's side only; the
     /// rewrite's lists stay as they are.
-    static let translatedConditions: [String: [String]] = ["de": ["ausser"], "en": ["provided"]]
+    static let translatedConditions: [String: [String]] = [
+        "de": ["ausser"], "en": ["provided"], "fr": ["à condition de"], "it": ["a patto che"],
+    ]
     static let translatedWarnings: [String: [String]] = ["en": ["attention"]]
 
     /// Plain words that set a deadline in a translation only (#65): "by Friday", "vor Freitag". Too common to
@@ -199,7 +248,9 @@ public enum RewriteCheck {
     static func phraseCount(_ phrases: [String], in text: String) -> Int {
         let normalized = normalizedForPhrases(text)
         return phrases.reduce(0) { count, phrase in
-            let pattern = "(?<![\\p{L}\\p{N}-])" + NSRegularExpression.escapedPattern(for: phrase) + "(?![\\p{L}\\p{N}-])"
+            // A comma between the words counts as written either way: "nur, wenn" is "nur wenn" (#70).
+            let words = phrase.split(whereSeparator: { $0 == " " || $0 == "," }).map { NSRegularExpression.escapedPattern(for: String($0)) }
+            let pattern = "(?<![\\p{L}\\p{N}-])" + words.joined(separator: ",?\\s+") + "(?![\\p{L}\\p{N}-])"
             guard let regex = try? NSRegularExpression(pattern: pattern) else { return count }
             return count + regex.numberOfMatches(in: normalized, range: NSRange(normalized.startIndex..., in: normalized))
         }
@@ -240,11 +291,30 @@ public enum RewriteCheck {
     ///   Brunner" for "Frau Brunner": accents are ignored, each word of a name is looked for on its own
     ///   without titles, and a word that starts a sentence and that the spell checker knows ("Porto io il
     ///   vino") is no name.
+    /// - Parameter nearMatch: for an edit (#101), a misspelled name the edit fixed counts as kept: a "name" the
+    ///   spell checker doesn't know (the misspelling made it look like one) whose result has a new word, not in
+    ///   the text, one letter away (two from eight letters on) that the spell checker knows. "Huber" never
+    ///   becomes the "über" already in the text.
     static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?,
-                           translating: Bool = false) -> Bool {
+                           translating: Bool = false, nearMatch: Bool = false) -> Bool {
+        let wordsOf = { (text: String) in text.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init) }
+        let originalWords = Set(wordsOf(original))
+        let resultWords = nearMatch ? Set(wordsOf(result)) : []
+        let newWords = resultWords.subtracting(originalWords)
+        func nearlyIn(_ name: String) -> Bool {
+            guard let isKnownWord else { return false }
+            return name.split(whereSeparator: { !$0.isLetter }).allSatisfy { part in
+                let word = part.lowercased()
+                if resultWords.contains(word) { return true }
+                let limit = word.count >= 8 ? 2 : 1
+                return word.count >= 5 && !isKnownWord(word) && newWords.contains {
+                    abs($0.count - word.count) <= limit && isKnownWord($0) && distance($0, word) <= limit
+                }
+            }
+        }
         guard translating else {
             return names(in: original, isKnownWord: isKnownWord).contains {
-                result.range(of: $0, options: [.caseInsensitive]) == nil
+                result.range(of: $0, options: [.caseInsensitive]) == nil && !(nearMatch && nearlyIn($0))
             }
         }
         let words = names(in: original, isKnownWord: isKnownWord).flatMap { name in
@@ -253,12 +323,31 @@ public enum RewriteCheck {
         }
         return words.contains { word in
             if result.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return false }
+            // "Zürichsee" written "Lake Zurich", "Winterthur" "Winterthour" (#78).
+            if EditChecks.hasPlace(word, in: result) { return false }
             if let isKnownWord, isKnownWord(word.lowercased()),
                let range = original.range(of: word), startsSentence(original, at: range.lowerBound) {
                 return false
             }
             return true
         }
+    }
+
+    /// Edit distance (insertions, deletions, substitutions) between two words.
+    static func distance(_ a: String, _ b: String) -> Int {
+        let a = Array(a), b = Array(b)
+        guard !a.isEmpty, !b.isEmpty else { return max(a.count, b.count) }
+        var row = Array(0...b.count)
+        for i in 1...a.count {
+            var previous = row[0]
+            row[0] = i
+            for j in 1...b.count {
+                let saved = row[j]
+                row[j] = min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] == b[j - 1] ? 0 : 1))
+                previous = saved
+            }
+        }
+        return row[b.count]
     }
 
     /// Titles and greetings a translation changes ("Liebe Frau" becomes "Chère Madame"), and polite

@@ -31,19 +31,30 @@ enum DemoCheck {
         Task { @MainActor in
             // Windows are laid out and measured the same with the screen locked or the display asleep
             // (checked on 2026-12-04), so the check runs then too, as an agent's Local CI may.
+            checkDefaults()
             let panes = DemoMode.samplePanes(settings: settings, history: history)
             await checkPanes(defaults: defaults, makePane: panes)
             await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
             await checkSwitching(defaults: defaults, makePane: panes)
+            await checkSmallScreen(defaults: defaults, makePane: panes)
             await checkPermissions(settings: settings, defaults: defaults)
+            await checkSetup(defaults: defaults, makePane: panes)
             await checkHistory(settings: settings)
             await checkMenu(settings: settings, defaults: defaults)
+            await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
             finish()
         }
     }
 
     // MARK: - Settings
+
+    /// Settings never set read as their defaults (D-49): muting while dictating on, words from corrections off.
+    private static func checkDefaults() {
+        let fresh = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.defaults"))
+        if !fresh.muteWhileDictating { fail("settings", "defaults", "mute sound while dictating is off, expected on") }
+        if fresh.learnFromCorrections { fail("settings", "defaults", "words from corrections is on, expected off") }
+    }
 
     private static func checkPanes(defaults: UserDefaults,
                                    makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
@@ -68,6 +79,12 @@ enum DemoCheck {
             if help != Self.helpTopics(of: pane) {
                 fail("settings", pane.rawValue, "info buttons \(help.map(\.rawValue).sorted()), expected \(Self.helpTopics(of: pane).map(\.rawValue).sorted())")
             }
+            // Only the settings still being tried out show the Beta tag; words from corrections no longer does (D-49).
+            let betas = UIProbe.seen["beta.tag"] ?? []
+            let expectedBetas = Set(Self.betaTopics(of: pane).map(\.rawValue))
+            if betas != expectedBetas {
+                fail("settings", pane.rawValue, "Beta tags \(betas.sorted()), expected \(expectedBetas.sorted())")
+            }
             // A click on each opens its explanation, also inside a toggle's label; a second click closes it.
             for topic in help.sorted(by: { $0.rawValue < $1.rawValue }) {
                 guard let frame = UIProbe.frames["help.button"]?[topic.rawValue] else {
@@ -84,11 +101,35 @@ enum DemoCheck {
                 await pause(0.5)
                 if popoverShown() { fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open") }
             }
+            // Push to talk, hands-free and paste last dictation (#76).
+            if pane == .dictation, UIProbe.count("shortcut.row") != 4 {
+                fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected 4")
+            }
+            // Voice notes (#85): the folder row.
+            if pane == .rewriting, UIProbe.count("rewriting.notes") != 1 {
+                fail("settings", pane.rawValue, "the notes style appeared \(UIProbe.count("rewriting.notes")) times, expected once")
+            }
+            if pane == .dictation, UIProbe.count("notes.folder") != 1 {
+                fail("settings", pane.rawValue, "the notes folder appeared \(UIProbe.count("notes.folder")) times, expected once")
+            }
+            // Mute sound while dictating (#74).
+            if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
+                fail("settings", pane.rawValue, "the mute switch appeared \(UIProbe.count("dictation.mute")) times, expected once")
+            }
+            // Words from corrections (#77): the switch, and the sample word added from corrections with its remove button.
+            if pane == .dictionary, UIProbe.count("dictionary.corrections") != 1 {
+                fail("settings", pane.rawValue, "the corrections switch appeared \(UIProbe.count("dictionary.corrections")) times, expected once")
+            }
+            if pane == .dictionary, UIProbe.count("dictionary.removeAdded") != 1 {
+                fail("settings", pane.rawValue, "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
+            }
             // The sample statistics start a year ago, so the pane says since when (#67).
             if pane == .statistics, UIProbe.count("stats.journey") != 1 {
                 fail("settings", pane.rawValue, "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
             }
-            let paneHeight = shown.fittingSize.height.rounded(.up)
+            // The pane sits in its own scroll view (D-50) and is shown at most as tall as the screen allows.
+            let available = window.contentRect(forFrameRect: screen.visibleFrame).height.rounded(.down)
+            let paneHeight = min(((shown as? PaneScrollView)?.pane ?? shown).fittingSize.height.rounded(.up), available)
             // The outer form's scroll view sits at the top of every pane; lists inside a pane sit lower, so
             // the smallest gap is the one that must be 0. A pane without a scroll view is covered by its height.
             let gaps = DemoMode.visibleScrollViewGaps(in: window)
@@ -99,6 +140,35 @@ enum DemoCheck {
                 contentHeight: content.frame.height, paneHeight: paneHeight, contentGap: gaps.min() ?? 0,
                 toolbarVisible: visible, toolbarTotal: total, window: window.frame, screen: screen.visibleFrame)
             problems.forEach { fail("settings", pane.rawValue, $0) }
+        }
+        controller.window?.close()
+    }
+
+    /// On a screen too short for a pane, the window stays inside it and the pane scrolls from its top (D-50).
+    private static func checkSmallScreen(defaults: UserDefaults,
+                                         makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
+        let limit: CGFloat = 600
+        SettingsWindowController.heightLimitForChecks = limit
+        defer { SettingsWindowController.heightLimitForChecks = nil }
+        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        DemoMode.keepAlive.append(controller)
+        for pane in [SettingsWindowController.Pane.dictionary, .general, .rewriting] {
+            controller.show(pane, activating: false)
+            await pause(0.7)
+            guard let window = controller.window, let content = window.contentView,
+                  let shown = content.subviews.last(where: { !$0.isHidden && $0.alphaValue > 0.99 }) as? PaneScrollView else {
+                fail("settings", "small screen", "\(pane.rawValue): no pane shown")
+                continue
+            }
+            let needed = shown.pane.fittingSize.height.rounded(.up)
+            let expected = min(needed, limit)
+            if abs(content.frame.height - expected) > 1 {
+                fail("settings", "small screen", String(format: "%@: content %.0f pt tall, expected %.0f", pane.rawValue,
+                                                        content.frame.height, expected))
+            }
+            if needed > limit + 1, !shown.scrolls { fail("settings", "small screen", "\(pane.rawValue): the pane does not scroll") }
+            if !shown.isAtTop { fail("settings", "small screen", "\(pane.rawValue): the pane does not start at its top") }
+            if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
         }
         controller.window?.close()
     }
@@ -117,11 +187,20 @@ enum DemoCheck {
         NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
     }
 
+    /// The settings of each pane that show the Beta tag, by their info button's topic (D-49).
+    private static func betaTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {
+        switch pane {
+        case .dictionary: return [.wordsOnScreen]
+        case .rewriting: return [.rewriting]
+        default: return []
+        }
+    }
+
     private static func helpTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {
         switch pane {
         case .general: return [.fillers]
         case .languages: return [.languages]
-        case .dictionary: return [.wordsAndNames, .wordsOnScreen]
+        case .dictionary: return [.wordsAndNames, .wordsOnScreen, .corrections]
         case .rewriting: return [.rewriting]
         default: return []
         }
@@ -136,12 +215,14 @@ enum DemoCheck {
         controller.show(.rewriting, activating: false)
         await pause(0.7)
         func measure(_ moment: String) {
-            guard let content = controller.window?.contentView,
-                  let table = descendants(of: content).compactMap({ $0 as? NSTableView }).first else {
+            guard let content = controller.window?.contentView else {
                 fail("settings", "rewriting styles", "no apps list")
                 return
             }
-            let popups = descendants(of: table).compactMap { $0 as? NSPopUpButton }.filter { !$0.isHidden }
+            // The apps list and the websites list (#79).
+            let tables = descendants(of: content).compactMap { $0 as? NSTableView }
+            if tables.count < 2 { fail("settings", "rewriting styles", "\(tables.count) lists, expected apps and websites") }
+            let popups = tables.flatMap { descendants(of: $0) }.compactMap { $0 as? NSPopUpButton }.filter { !$0.isHidden }
             if popups.isEmpty { fail("settings", "rewriting styles", "no style picker \(moment)") }
             for popup in popups {
                 // The title's own width against the room the popup gives it next to its arrows.
@@ -180,6 +261,21 @@ enum DemoCheck {
         settings.appTemplates.remove(at: 1)
         await pause(0.4)
         measure("after removing an app")
+        // Websites (#79): change a style, add one, remove one; the demo has two.
+        if settings.websiteTemplates.isEmpty {
+            fail("settings", "rewriting styles", "no sample websites")
+        } else {
+            settings.websiteTemplates[0].style = .short
+            await pause(0.4)
+            measure("after changing a website's style")
+            settings.websiteTemplates = WebsiteTemplates.adding(WebsiteTemplate(host: "example.org", style: .informal),
+                                                                to: settings.websiteTemplates)
+            await pause(0.4)
+            measure("after adding a website")
+            settings.websiteTemplates.removeAll { $0.host == "example.org" }
+            await pause(0.4)
+            measure("after removing a website")
+        }
         controller.window?.close()
     }
 
@@ -280,6 +376,217 @@ enum DemoCheck {
         }
     }
 
+    // MARK: - Setup assistant (#125, D-51)
+
+    private static func checkSetup(defaults: UserDefaults,
+                                   makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
+        let settings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.setup"))
+        DemoMode.keepAlive.append(settings)
+        // Each window gets its own assistant: a closed window with a shared one would still draw each step.
+        var assistant = SetupAssistant()
+
+        func makeWindow(_ permissions: Permissions, _ engine: TranscriptionEngine)
+            -> HostingWindowController<SetupAssistantView> {
+            assistant = SetupAssistant()
+            let assistant = assistant
+            let controller = HostingWindowController(title: "Setup", size: SetupAssistantView.size,
+                                                     minimumSize: SetupAssistantView.size,
+                                                     resizable: false, followsActiveSpace: true) {
+                SetupAssistantView(assistant: assistant, settings: settings, permissions: permissions, engine: engine)
+            }
+            DemoMode.keepAlive.append(contentsOf: [permissions, engine, assistant, controller] as [AnyObject])
+            return controller
+        }
+
+        // Every step of the full flow, with the permissions missing and then allowed.
+        for granted in [false, true] {
+            let permissions = Permissions(preview: granted ? .authorized : .notDetermined, accessibility: granted)
+            let engine = TranscriptionEngine()
+            engine.showStateForPreview(granted ? .ready : .downloading(0.4))
+            let controller = makeWindow(permissions, engine)
+            assistant.start(.full)
+            // The buttons are measured when the window opens and stay where they are (the window is not resizable).
+            var buttonsFrame: CGRect?
+            for step in SetupSteps.full.steps {
+                UIProbe.reset()
+                // The first step is drawn when the window opens; the others when the assistant moves on.
+                if step == SetupSteps.full.steps.first { controller.show(activating: false) } else { assistant.show(step) }
+                await pause(0.5)
+                let part = "\(step.rawValue) (\(granted ? "allowed" : "not allowed"))"
+                if UIProbe.seen["setup.step"] != [step.rawValue] {
+                    fail("setup", part, "shows steps \((UIProbe.seen["setup.step"] ?? []).sorted())")
+                }
+                let isLast = step == SetupSteps.full.steps.last, isFirst = step == SetupSteps.full.steps.first
+                if UIProbe.seen[isLast ? "setup.finish" : "setup.continue"] != [step.rawValue]
+                    || UIProbe.count(isLast ? "setup.continue" : "setup.finish") != 0 {
+                    fail("setup", part, "no \(isLast ? "Finish" : "Continue") button")
+                }
+                if (UIProbe.seen["setup.back"] == [step.rawValue]) == isFirst {
+                    fail("setup", part, isFirst ? "Back on the first step" : "no Back button")
+                }
+                // The step's text stays above the buttons in every language.
+                buttonsFrame = UIProbe.frames["setup.buttons"]?[""] ?? buttonsFrame
+                if let content = UIProbe.frames["setup.content"]?[step.rawValue], let buttons = buttonsFrame {
+                    // Too much text pushes the whole layout past the fixed window, so the buttons leave it.
+                    // Frames count from the window's top edge, title bar included.
+                    let height = controller.window?.frame.height ?? SetupAssistantView.size.height
+                    if content.maxY > buttons.minY - 14 || content.minY < 0 || buttons.maxY > height {
+                        fail("setup", part, String(format: "does not fit: text %.0f–%.0f pt, buttons %.0f–%.0f pt, "
+                                                   + "window %.0f pt", content.minY, content.maxY, buttons.minY,
+                                                   buttons.maxY, height))
+                    }
+                } else {
+                    fail("setup", part, "step or buttons not measured")
+                }
+                switch step {
+                case .microphone, .accessibility:
+                    let shown = UIProbe.count("permissions.allowed"), requested = UIProbe.count("permissions.allow")
+                    if granted ? (shown != 1 || requested != 0) : (shown != 0 || requested != 1) {
+                        fail("setup", part, "expected \(granted ? "\"Allowed\"" : "\"Allow…\""), "
+                             + "found \(shown) × \"Allowed\" and \(requested) × \"Allow…\"")
+                    }
+                case .howToDictate:
+                    if UIProbe.count("setup.pill") != 1 { fail("setup", part, "no picture of the pill") }
+                    if (UIProbe.count("setup.microphoneMissing") == 1) == granted {
+                        fail("setup", part, "the note on the microphone is \(granted ? "shown" : "missing")")
+                    }
+                    if (UIProbe.count("setup.accessibilityMissing") == 1) == granted {
+                        fail("setup", part, "the note on Accessibility is \(granted ? "shown" : "missing")")
+                    }
+                    if (UIProbe.count("setup.modelNotReady") == 1) == granted {
+                        fail("setup", part, "the note on the speech model is \(granted ? "shown" : "missing")")
+                    }
+                    if UIProbe.count("setup.pushOff") + UIProbe.count("setup.toggleOff") != 0 {
+                        fail("setup", part, "a set shortcut reads as off")
+                    }
+                case .done:
+                    if UIProbe.count("setup.learnMore") != 1 { fail("setup", part, "no \"Learn more\" link") }
+                case .model:
+                    break
+                }
+                // The window never grows past its size, so it fits a 14-inch screen (600 pt high and more).
+                if let window = controller.window, window.frame.height > 600 || window.frame.width > 800 {
+                    fail("setup", part, String(format: "window %.0f × %.0f pt", window.frame.width, window.frame.height))
+                }
+            }
+            controller.close()
+        }
+
+        // The model step in every state of the speech model.
+        let modelPermissions = Permissions(preview: .authorized, accessibility: true)
+        let modelEngine = TranscriptionEngine()
+        let modelWindow = makeWindow(modelPermissions, modelEngine)
+        assistant.show(.model)
+        modelWindow.show(activating: false)
+        await pause(0.4)
+        let states: [(TranscriptionEngine.State, String)] = [
+            (.downloading(0.3), "downloading"), (.compiling, "compiling"), (.loading, "loading"),
+            (.ready, "ready"), (.failed("check"), "failed"), (.idle, "loading"),
+        ]
+        for (state, expected) in states {
+            UIProbe.reset()
+            modelEngine.showStateForPreview(state)
+            await pause(0.3)
+            if UIProbe.seen["model.status"] != [expected] {
+                fail("setup", "model (\(state))", "status shows \((UIProbe.seen["model.status"] ?? []).sorted()), "
+                     + "expected \(expected)")
+            }
+        }
+        modelWindow.close()
+
+        // Shortcuts turned off are named as off on "How to dictate".
+        settings.pushToTalk = nil
+        settings.toggle = nil
+        let offWindow = makeWindow(modelPermissions, modelEngine)
+        assistant.show(.howToDictate)
+        UIProbe.reset()
+        offWindow.show(activating: false)
+        await pause(0.5)
+        if UIProbe.count("setup.pushOff") != 1 || UIProbe.count("setup.toggleOff") != 1 {
+            fail("setup", "howToDictate (shortcuts off)", "the turned-off shortcuts are not named")
+        }
+        offWindow.close()
+        settings.pushToTalk = .defaultPushToTalk
+        settings.toggle = .defaultToggle
+
+        // Settings → About opens the tutorial: only "How to dictate" and "You're all set".
+        let aboutController = SettingsWindowController(defaults: defaults, makePane: makePane)
+        DemoMode.keepAlive.append(aboutController)
+        UIProbe.reset()
+        aboutController.show(.about, activating: false)
+        await pause(0.6)
+        if UIProbe.count("about.tutorial") != 1 { fail("settings", "about", "no \"Show tutorial\" button") }
+        aboutController.window?.close()
+        let tutorialWindow = makeWindow(modelPermissions, modelEngine)
+        assistant.onFinish = { tutorialWindow.close() }
+        assistant.start(.tutorial)
+        var seen: [String] = []
+        UIProbe.reset()
+        tutorialWindow.show(activating: false)
+        for _ in SetupSteps.tutorial.steps {
+            await pause(0.4)
+            seen += (UIProbe.seen["setup.step"] ?? []).sorted()
+            UIProbe.reset()
+            assistant.next()
+        }
+        if seen != ["howToDictate", "done"] { fail("setup", "tutorial", "shows steps \(seen)") }
+        await pause(0.3)
+        if tutorialWindow.isOpen {
+            fail("setup", "tutorial", "Finish did not close the window")
+            tutorialWindow.close()
+        }
+        assistant.onFinish = {}
+
+        // Allowing Accessibility or the microphone in System Settings brings an open assistant back in
+        // front (D-19, D-51); a closed one stays closed.
+        for grant in ["accessibility", "microphone"] {
+            let permissions = grant == "accessibility" ? Permissions(preview: .authorized, accessibility: false)
+                                                       : Permissions(preview: .notDetermined, accessibility: true)
+            let controller = makeWindow(permissions, modelEngine)
+            permissions.onAccessibilityGranted = { controller.bringBackIfOpen() }
+            permissions.onMicrophoneGranted = { controller.bringBackIfOpen() }
+            assistant.show(grant == "accessibility" ? .accessibility : .microphone)
+            controller.show(activating: false)
+            await pause(0.4)
+            let other = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80), styleMask: [.borderless],
+                                 backing: .buffered, defer: false)
+            other.isReleasedWhenClosed = false
+            other.orderFrontRegardless()
+            controller.window?.order(.below, relativeTo: other.windowNumber)
+            DemoMode.keepAlive.append(other)
+            await pause(0.2)
+            if NSApp.orderedWindows.first(where: { $0.isVisible }) === controller.window {
+                fail("setup", "\(grant) grant", "could not put the window behind another one before the grant")
+            }
+            if grant == "accessibility" { permissions.simulateAccessibilityGrant() }
+            else { permissions.simulateMicrophoneGrant() }
+            await pause(0.5)
+            if let window = controller.window {
+                if !window.isVisible { fail("setup", "\(grant) grant", "window not visible after the grant") }
+                if !window.isOnActiveSpace { fail("setup", "\(grant) grant", "window not on the current desktop") }
+                if NSApp.orderedWindows.first(where: { $0.isVisible }) !== window {
+                    fail("setup", "\(grant) grant", "window not in front of the app's windows")
+                }
+            } else {
+                fail("setup", "\(grant) grant", "no window")
+            }
+            controller.close()
+            other.close()
+            await pause(0.3)
+            let later = grant == "accessibility" ? Permissions(preview: .authorized, accessibility: false)
+                                                 : Permissions(preview: .notDetermined, accessibility: true)
+            later.onAccessibilityGranted = { controller.bringBackIfOpen() }
+            later.onMicrophoneGranted = { controller.bringBackIfOpen() }
+            DemoMode.keepAlive.append(later)
+            if grant == "accessibility" { later.simulateAccessibilityGrant() } else { later.simulateMicrophoneGrant() }
+            await pause(0.4)
+            if controller.isOpen {
+                fail("setup", "\(grant) grant", "a closed window opened again")
+                controller.close()
+            }
+        }
+    }
+
     // MARK: - History window
 
     private static func checkHistory(settings: AppSettings) async {
@@ -319,6 +626,33 @@ enum DemoCheck {
         settings.historyRetention = original
     }
 
+    // MARK: - Deleted model files (#83)
+
+    /// A speech model whose files were deleted while Murmeli runs: Settings → Languages says so instead of
+    /// "Ready". A normal ready model never shows it (checked with the other panes' engine here too).
+    private static func checkDeletedModel(settings: AppSettings, defaults: UserDefaults) async {
+        let usage = LanguageUsageStore(defaults: defaults)
+        for filesDeleted in [false, true] {
+            let engine = TranscriptionEngine()
+            engine.showStateForPreview(.ready, filesDeleted: filesDeleted)
+            let controller = SettingsWindowController(defaults: defaults) { _ in
+                AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
+            }
+            DemoMode.keepAlive.append(contentsOf: [engine, controller] as [AnyObject])
+            UIProbe.reset()
+            controller.show(.languages, activating: false)
+            await pause(0.7)
+            let shown = UIProbe.count("languages.filesDeleted")
+            if shown != (filesDeleted ? 1 : 0) {
+                fail("settings", "languages", filesDeleted ? "deleted model files not shown" : "a ready model shown as deleted")
+            }
+            if engine.modelOnDisk == filesDeleted {
+                fail("settings", "languages", "Show model files is \(filesDeleted ? "on" : "off") for files \(filesDeleted ? "deleted" : "on disk")")
+            }
+            controller.window?.close()
+        }
+    }
+
     // MARK: - Menu
 
     private static func checkMenu(settings: AppSettings, defaults: UserDefaults) async {
@@ -343,11 +677,21 @@ enum DemoCheck {
             permissions: Permissions(preview: .authorized, accessibility: true), hotkeys: hotkeys,
             overlay: OverlayController(), stats: stats, history: history,
             languageUsage: LanguageUsageStore(defaults: defaults))
+        // One word added from corrections not seen yet: the menu says so (#77).
+        let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")],
+                                                    seen: false)
         let controller = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
-            stats: stats, history: history, updater: Updater(preview: true), openSettings: {}, openHistory: {})
+            stats: stats, history: history, updater: Updater(preview: true), openSettings: {}, openHistory: {},
+            corrections: corrections,
+            notes: NoteStore(settings: settings, defaultFolder: FileManager.default.temporaryDirectory
+                .appendingPathComponent("murmeli-check-notes-\(UUID().uuidString)", isDirectory: true)))
         DemoMode.keepAlive.append(contentsOf: [engine, stats, history, dictionaryStore, hotkeys, dictation,
-                                               controller] as [AnyObject])
+                                               controller, corrections] as [AnyObject])
+        // With a note shortcut set, the menu offers the notes (#85).
+        let noteShortcut = settings.note
+        settings.note = .defaultNote
+        defer { settings.note = noteShortcut }
 
         let menu = NSMenu()
         UIProbe.reset()
@@ -358,7 +702,9 @@ enum DemoCheck {
         let titles = menu.items.map(\.title)
         UICheck.missingTitles([
             String(localized: "Start dictation"), String(localized: "Copy last dictation"),
-            String(localized: "History"), String(localized: "Open dictionary…"),
+            String(localized: "History"), String(localized: "Open last note"), String(localized: "Show notes folder"),
+            String(localized: "Words added from your corrections: \(1)"),
+            String(localized: "Open dictionary…"),
             String(localized: "How Murmeli works"), String(localized: "Settings…"),
             String(localized: "Check for updates…"), String(localized: "Quit \(AppInfo.name)"),
         ], in: titles).forEach { fail("menu", "items", $0) }
@@ -366,6 +712,11 @@ enum DemoCheck {
             .filter { $0.action != nil && $0.representedObject is String }.count ?? 0
         UICheck.countFailures("history entries", count: entries, atMost: 8).forEach { fail("menu", "history", $0) }
         if entries == 0 { fail("menu", "history", "no history entries for 12 dictations") }
+        // Nothing dictated since this controller started, as after a restart: the newest history entry is
+        // still there to copy (#76).
+        if menu.items.first(where: { $0.title == String(localized: "Copy last dictation") })?.isEnabled != true {
+            fail("menu", "copy last", "\"Copy last dictation\" is off with 12 history entries")
+        }
 
         // The statistics never wider than the menu, and each figure's label on one line (#43).
         if let view = menu.items.first?.view, menu.size.width + 0.5 < view.frame.width {
@@ -437,6 +788,13 @@ enum DemoCheck {
         }
         if UIProbe.count("stats.period") != 0 {
             fail("menu", "no dictations", "the period line appeared without statistics")
+        }
+        // Clearing the history leaves nothing to copy or paste again (#76).
+        history.clear()
+        let clearedMenu = NSMenu()
+        controller.menuNeedsUpdate(clearedMenu)
+        if clearedMenu.items.first(where: { $0.title == String(localized: "Copy last dictation") })?.isEnabled != false {
+            fail("menu", "copy last", "\"Copy last dictation\" is on after the history was cleared")
         }
     }
 

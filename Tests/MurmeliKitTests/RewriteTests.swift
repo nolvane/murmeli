@@ -72,6 +72,45 @@ struct RewriteTests {
         #expect(!prompt.contains("{language}") && !prompt.contains("{style}"))
     }
 
+    @Test("A candidate style of the model test builds the same prompt as a style with the same text (#100)")
+    func candidatePrompt() throws {
+        for style in RewriteStyle.allCases {
+            for language in ["de", "fr", "it", "en"] {
+                let candidate = RewritePrompt.Candidate(
+                    style: RewritePrompt.styleText(style),
+                    examples: [language: try #require(RewritePrompt.workedExamples(language: language, style: style))])
+                #expect(RewritePrompt.chatML(for: "Kannst du kommen?", language: language, candidate: candidate)
+                        == RewritePrompt.chatML(for: "Kannst du kommen?", language: language, style: style))
+            }
+        }
+        let developer = RewritePrompt.Candidate(
+            style: "Style: write terms as developers type them.",
+            examples: ["en": [.init(text: "run git push dash dash force", rewrite: "Run git push --force")]])
+        let prompt = try #require(RewritePrompt.chatML(for: "open readme dot md", language: "en", candidate: developer))
+        #expect(prompt.contains("Style: write terms as developers type them."))
+        #expect(prompt.contains("<|im_start|>assistant\nRun git push --force<|im_end|>\n"))
+        #expect(prompt.hasSuffix("<dictation>open readme dot md</dictation><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"))
+        // Only languages with the candidate's examples, and only the four rewriting languages.
+        #expect(RewritePrompt.chatML(for: "x", language: "de", candidate: developer) == nil)
+        #expect(RewritePrompt.chatML(for: "x", language: "es", candidate: developer) == nil)
+    }
+
+    @Test("A candidate style runs through the same flow and check (#100)")
+    func candidateFlow() async {
+        let developer = RewritePrompt.Candidate(
+            style: "Style: write terms as developers type them.",
+            examples: ["en": [.init(text: "run git push dash dash force", rewrite: "Run git push --force")]])
+        let outcome = await RewriteFlow.run("open readme dot md", language: "en", candidate: developer,
+                                            swissSpelling: false) { _ in "Open README.md" }
+        #expect(outcome == .rewritten("Open README.md"))
+        let changed = await RewriteFlow.run("open readme dot md before 3 pm", language: "en", candidate: developer,
+                                            swissSpelling: false) { _ in "Open README.md before 4 pm" }
+        #expect(changed == .original(.check(.numberChanged)))
+        let spanish = await RewriteFlow.run("abre el readme", language: "es", candidate: developer,
+                                            swissSpelling: false) { _ in "Abre README.md" }
+        #expect(spanish == .original(.unsupportedLanguage))
+    }
+
     @Test("Only German, French, Italian and English are rewritten")
     func languages() {
         for code in ["de", "fr", "it", "en"] {
@@ -250,9 +289,32 @@ struct RewriteTests {
             }.joined()
         }
         #expect(try literals(after: "SYSTEM_GUIDED = (", until: "\n)\n") == RewritePrompt.system)
-        for style in RewriteStyle.allCases {
+        // The developer style is not in run.py: it is kept equal to developer.json (`developerMatchesModelTest`).
+        for style in RewriteStyle.allCases where style != .developer {
             #expect(try literals(after: "\"\(style.rawValue)\": ", until: ",\n") == RewritePrompt.styleText(style))
         }
+    }
+
+    @Test("The developer style is the one its model test measured (#80)")
+    func developerMatchesModelTest() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("scripts/model-test/developer.json")
+        let tested = try JSONDecoder().decode(RewritePrompt.Candidate.self, from: Data(contentsOf: file))
+        #expect(tested.style == RewritePrompt.styleText(.developer))
+        #expect(tested.examples == RewritePrompt.developerExamples)
+        #expect(tested.numbersInWords == true)
+        for examples in RewritePrompt.developerExamples.values {
+            #expect(examples.allSatisfy { !($0.text + $0.rewrite).contains("ß") })
+        }
+    }
+
+    @Test("The developer style takes a version said in words as digits; the other styles don't")
+    func developerNumbers() {
+        let original = "Läuft das schon mit Swift sechs?"
+        let result = "Läuft das schon mit Swift 6?"
+        #expect(RewriteCheck.failure(original: original, rewritten: result, language: "de", style: .developer) == nil)
+        #expect(RewriteCheck.failure(original: original, rewritten: result, language: "de", style: .formal)
+                == .numberChanged)
     }
 
     @Test("Every short example keeps a question a question, as the check asks (#57)")
@@ -317,6 +379,34 @@ struct RewriteTests {
         #expect(RewriteCheck.failure(original: itTrain,
                                      rewritten: "Sì, il treno delle sette per Lugano parte dal binario quattro anche domani.",
                                      language: "it") == .questionLost)
+        // A comma inside a condition is the same condition (#70, de-7-short): "aber nur, wenn" keeps "nur wenn".
+        let deNina = "Du kannst das Velo dort abstellen, aber nur wenn du den Seiteneingang nimmst."
+        #expect(RewriteCheck.failure(original: deNina, rewritten: "Du kannst das Velo dort abstellen, aber nur, wenn du den Seiteneingang nimmst.",
+                                     language: "de", style: .short) == nil)
+        #expect(RewriteCheck.failure(original: deNina, rewritten: "Du kannst das Velo dort abstellen, wenn du den Seiteneingang nimmst.",
+                                     language: "de", style: .short) == .conditionLost)
+        #expect(RewriteCheck.phraseCount(["im fall, dass"], in: "Im Fall dass es regnet") == 1)
+        // A question added to a request (#70): only in informal and short, and only where the dictation asked nothing.
+        let deRequest = "Schick bitte die Offerte bis Freitag an Frau Keller."
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Schickst du die Offerte bis Freitag an Frau Keller?",
+                                     language: "de", style: .short) == .questionAdded)
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Schickst du die Offerte bis Freitag an Frau Keller?",
+                                     language: "de", style: .informal) == .questionAdded)
+        // Must leave alone: a formal request as a polite question, a request kept a request, a question kept a
+        // question, and a dictation that asked something somewhere.
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Könnten Sie die Offerte bis Freitag an Frau Keller schicken?",
+                                     language: "de", style: .formal) == nil)
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Schick die Offerte bis Freitag an Frau Keller.",
+                                     language: "de", style: .short) == nil)
+        #expect(RewriteCheck.failure(original: "Bitte schicken Sie die Offerte bis Freitag an Frau Keller.",
+                                     rewritten: "Bitte schicken Sie die Offerte bis Freitag an Frau Keller.",
+                                     language: "de", style: .formal) == nil)
+        #expect(RewriteCheck.failure(original: itTrain, rewritten: itTrain, language: "it", style: .short) == nil)
+        #expect(RewriteCheck.failure(original: "Please send the report by Friday. Is that okay?",
+                                     rewritten: "Send the report by Friday, okay?", language: "en", style: .short) == nil)
+        // Without a style (the model test's own comparisons) nothing is judged by style.
+        #expect(RewriteCheck.failure(original: deRequest, rewritten: "Schickst du die Offerte bis Freitag an Frau Keller?",
+                                     language: "de") == nil)
         // Translated.
         #expect(RewriteCheck.failure(original: enSam,
                                      rewritten: "Hallo Sam, ich bin etwa zehn Minuten zu spät, weil der Bus eine Panne hatte.",
@@ -383,6 +473,16 @@ struct RewriteTests {
             "Sì, il treno delle sette per Lugano parte dal binario quattro."
         }
         #expect(answered == .original(.check(.questionLost)))
+
+        // A request without "?" turned into a question is sent back in informal and short, not in formal (#70).
+        let request = "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir."
+        let asked = "Traduis ce paragraphe en anglais et envoie-le à Monsieur Favre avant ce soir ?"
+        let informal = await RewriteFlow.run(request, language: "fr", style: .informal, swissSpelling: false) { _ in asked }
+        #expect(informal == .original(.check(.questionAdded)))
+        let formal = await RewriteFlow.run(request, language: "fr", style: .formal, swissSpelling: false) { _ in
+            "Pourriez-vous traduire ce paragraphe en anglais et l'envoyer à Monsieur Favre avant ce soir ?"
+        }
+        #expect(formal == .rewritten("Pourriez-vous traduire ce paragraphe en anglais et l'envoyer à Monsieur Favre avant ce soir ?"))
 
         let spanish = await RewriteFlow.run("Hola, ¿vienes mañana?", language: "es", style: .formal, swissSpelling: false) { _ in
             "no"

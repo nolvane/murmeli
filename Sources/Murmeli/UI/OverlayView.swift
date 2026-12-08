@@ -107,7 +107,7 @@ private struct Pill: View {
             let level = model.phase == .listening ? model.meter.smoothed : 0
 
             HStack(spacing: 10) {
-                StatusLight(phase: model.phase, level: level)
+                StatusLight(phase: model.phase, level: level, isNote: model.isNote)
                 trailing(time: time)
             }
             .padding(.leading, 7)
@@ -139,6 +139,18 @@ private struct Pill: View {
                 .transition(.blurReplace)
         case .done, .hidden:
             EmptyView()
+        case .listening where model.isNote:
+            // A voice note (#85): the wave and the word "Note", so it never looks like a dictation.
+            HStack(spacing: 8) {
+                Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
+                    .frame(width: 84, height: 26)
+                Text("Note")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .transition(.blurReplace.combined(with: .scale(0.8, anchor: .leading)))
         case .rewriting(let style):
             // The wave weaves on, and the pill says what it is doing.
             HStack(spacing: 8) {
@@ -164,6 +176,7 @@ private struct Pill: View {
 private struct StatusLight: View {
     let phase: OverlayModel.Phase
     let level: CGFloat
+    var isNote = false
 
     var body: some View {
         ZStack {
@@ -222,7 +235,7 @@ private struct StatusLight: View {
             Image(systemName: name)
                 .transition(.blurReplace)
         default:
-            Image(systemName: "mic.fill")
+            Image(systemName: phase == .listening && isNote ? "note.text" : "mic.fill")
                 .transition(.blurReplace)
         }
     }

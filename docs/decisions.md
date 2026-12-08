@@ -30,6 +30,7 @@ case-insensitive text substitutions. A text file is easy to edit, back up, sync 
 Pasting works in every app, including web and Electron apps where synthetic typing is slow or
 unreliable. The previous clipboard is restored after 0.6 s unless something else was copied in
 between, and the entry is marked transient for clipboard managers.
+→ The 0.6 s timer is replaced by D-38: the clipboard comes back once the app has read the paste.
 
 ## D-5: Carbon hot keys for combinations, event monitors for single modifier keys
 Carbon hot keys need no permission and swallow the key press. Single modifier keys cannot be
@@ -74,6 +75,8 @@ or until deleted; 7 days by default) and a shorter time deletes older entries at
 out of Time Machine so a dictation is really gone once its time is up. Entries are removed when you
 dictate, when the setting changes and every five minutes. The menu shows the latest eight; the window
 shows all of them with search. Each entry stores the date, the text and the app that was in front.
+
+→ D-42: voice notes are a second place: files in the notes folder you chose, kept until you delete them.
 
 ## D-11: Spoken languages limit the alphabet, not the language
 Parakeet TDT v3 picks the language itself, and FluidAudio's language hint only filters tokens by
@@ -130,12 +133,15 @@ first start of a newer version, moves models from the shared folder there (a ren
 nothing is downloaded again). Settings and statistics stay in UserDefaults, where macOS expects them.
 → D-25 lets the dictionary alone move to a folder you choose.
 
+→ D-42: voice notes go to Documents/Murmeli Notes or a folder you choose.
+
 ## D-16: Signed disk image, Sparkle updates and an own Homebrew tap
 Murmeli ships as a disk image signed with a Developer ID and notarized, because macOS only opens
 downloaded apps without a warning when Apple has checked them. It updates itself with Sparkle (MIT),
 the usual updater for Mac apps outside the App Store; without it, everyone who downloaded the disk
 image would keep their version and its bugs. Only release builds carry Sparkle's public key, so a build
-from source never contacts anything, and Sparkle asks before it checks by itself. Updates and the
+from source never contacts anything, and Sparkle asks before it checks by itself (→ replaced by D-39:
+on by default). Updates and the
 appcast must carry a valid EdDSA signature (`SUVerifyUpdateBeforeExtraction`, `SURequireSignedFeed`),
 because the app has Accessibility access and a forged update could type anywhere. The appcast lives in
 each GitHub release (`releases/latest/download/appcast.xml`), so there is no server of our own. A menu
@@ -183,6 +189,7 @@ shown (`.moveToActiveSpace`), comes to the front even when macOS declines to act
 shown again once Accessibility is granted, but only while it is still open. The permissions section
 stays in Settings → General with "Allowed" once granted, so you can see that it worked. A full-screen
 System Settings is a limit: the window cannot join that desktop and shows on the normal one.
+→ D-51: the setup assistant follows the same rules, and also comes back when the microphone is allowed.
 
 ## D-20: Defaults on a new installation
 A new installation starts with no spoken languages, so the speech model detects any language, and with
@@ -207,6 +214,8 @@ after `AXManualAccessibility` is set on them, so Murmeli sets it once per app pr
 can't be read. Where that doesn't help, the last character of Murmeli's own last paste stands for the
 text before the cursor (`LastInsertion`), only in the same app and only until you type, click or switch
 apps; it is one character in memory, never saved.
+→ D-38 adds up to three characters after the cursor, read the same way, for the end of the dictation and a
+space after it.
 
 ## D-22: The menu bar icon on a fixed canvas, redrawn on display changes
 With two displays, the live status item sits in the active display's menu bar and the other menu bar
@@ -325,6 +334,8 @@ from the key press on, on a background queue, and boosts its special words for t
   German, French, Italian and Spanish (new voice Mónica); `demo check` walks a test window with a password
   field when the build has Accessibility (the end-to-end setup of #45), else it says it skipped.
 
+Words from corrections (D-41) read the field you dictate into under the same exclusions.
+
 ## D-28: The end-to-end dictation test drives a test build from outside
 `scripts/test-dictation.sh` (Local CI's release stage, owner's decision on #39) starts the real app as a
 user would and checks the whole flow: shortcut, recording, transcription, paste into another app (#45).
@@ -357,6 +368,7 @@ user would and checks the whole flow: shortcut, recording, transcription, paste 
 - **Needs** an unlocked screen and a one-time Accessibility grant for the test build and for the app that
   runs Local CI (`docs/releasing.md`); without them it fails at once with what to fix. The first start of a
   new test build prepares the model for about a minute.
+- **More checks** share one harness and the test session's options of D-43 (#93).
 
 ## D-29: Rewriting by app: the model test (phase 1 of #38)
 Rewriting dictations per app (#38) needs a local language model. Three models whose official model cards
@@ -423,7 +435,7 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   wrapped (thinking, tags, Markdown, quotes), refuses, has a number missing or new (thousands separators
   ignored), misses a name (the name tagger, plus capitalized words inside a sentence the spell checker
   does not know), is in another language (4 words or more), is more than 1.5 times as long plus 20
-  characters, or lost the question mark. Since #57 also when it has fewer conditions ("only if", "unless",
+  characters, or lost the question mark, or (#70, informal and short only) has a question mark the dictation had not. Since #57 also when it has fewer conditions ("only if", "unless",
   "à condition que", "a meno che" and others) or fewer warnings ("Achtung", "careful", "attenzione" and
   others) than the dictation, in every style; another phrase of the same list may take one's place, and
   plain "if", "wenn", "si" and "se" are left out because they start indirect questions. Since #58 also when it has
@@ -450,7 +462,8 @@ is pasted. Only these three tested styles; free instructions wait for their own 
 - **Memory**: about 3 GB while loaded; unloaded after 10 minutes without a rewrite, when turned off, and
   before the app quits (llama.cpp stops the process at exit while a model is loaded; only quitting waits
   for it). Settings says so on
-  every Mac (#55) and warns on Macs with less than 16 GB.
+  every Mac (#55) and warns on Macs with less than 16 GB. Since #81 it also says that a rewrite adds about
+  a second and that the first after 10 minutes without one can take longer, while the model loads again.
 - **Privacy**: no dictated or rewritten text is logged (lengths, milliseconds and the reason only);
   llama.cpp's own log is off. Statistics count the dictated words, the history keeps what was pasted.
 - **Overlay**: a rewriting state flows on from transcribing: a pink light with a wand, two waves weaving
@@ -469,6 +482,19 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   minutes", "j'ai fini", "anche domani"); the rules that keep them leave 12 of 28 short results word for
   word the dictation (9 before), which pastes what was dictated. Correct beats shorter: shortening more
   without losing a fact is left to a follow-up.
+  On 2026-12-06 (#70), the follow-up: five prompt versions (a fourth worked example per language with an
+  instruction and a deadline, a short style that asks to cut more, to join sentences or to drop softeners,
+  the form of address "in every pronoun and verb") left 7 to 14 of 28 short results unchanged; every version
+  that shortened more dropped a fact again ("halb zehn" → "zehn", "ohne mich", "schon", "ancora",
+  "anche domani"), and none kept "tu pensa" (it-1-short). So the short style stays as it was and #70
+  ships only what holds: the informal style keeps a request a request (no added question mark), the check
+  sends back an informal or short result that asks where the dictation asked nothing (`questionAdded`;
+  formal may turn a request into a polite question), and a comma inside a condition ("aber nur, wenn") no
+  longer counts as a lost condition. 82 of 84 rewritten, median 0.80 s, slowest 1.32 s, as before (the first rewrite without a warm fixed part
+  was not measured again); 12 of
+  28 short results unchanged. de-7-short (impersonal instead of "du") and it-1-short ("tu pensi") remain
+  known errors. The new informal line also made two English informal results more casual ("Know if …?",
+  the form of the worked example, and "running about ten minutes late"); no fact changed.
 
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
@@ -546,7 +572,8 @@ speed stays.
 ## D-35: Info buttons explain the settings with the most behind them (#66)
 Five settings get an info button (ⓘ) whose popover says in a few sentences what happens, with "Learn
 more" opening their section of the README on GitHub: Words and names, Use words on screen, Rewrite by app,
-Languages you speak and Remove filler words and self-corrections. The owner asked for an explanation on
+Languages you speak and Remove filler words and self-corrections (a sixth, Add words from my corrections,
+came with D-41). The owner asked for an explanation on
 every setting with a lot of function; these five do work you can't see (extra models, reading the screen,
 a language model, rules that delete words). Keep dictations and the update check already say everything
 in the footnote under them, so a button there would repeat it. The texts are written from the README,
@@ -568,3 +595,304 @@ Messages and Notes with their icons, on the owner's decision (2026-12-06): Apple
 graphic symbols on websites without a license and don't say whether a screenshot of an app's own window in
 a README counts; the owner accepted that risk as small and reversible (the picture is swapped if Apple
 asks). This is a reading, not legal advice.
+
+## D-37: The microphone listens 0.25 s after the release; muting while dictating is opt-in (#74)
+After the release (push to talk, or the second press hands-free) the microphone records 0.25 s more
+(`DictationController.releaseTail`), so a last word still being spoken isn't cut. The pill shows
+"transcribing" at once (D-31), Esc still cancels during the tail, and the stop sound plays after it, so it
+is not in the recording. The minimum hold and words per minute are measured up to the release; a lost
+microphone or the 10-minute limit ends without a tail. 0.25 s covers the end of a word that people let go
+on (the end-to-end test lets go 0.2 s before its clip ends) and keeps the text at most about 0.3 s later.
+"Mute sound while dictating" (Settings → Dictation, off by default, owner's decision 2026-12-06; on by default since D-49) uses Core
+Audio's mute switch of the default output, never the volume: a switch is undone exactly, a volume change
+would fight the user's own. It mutes after the start sound has played and unmutes before the stop sound, on
+cancel, screen lock, sleep, quit and at the next start after a crash; a dictation that goes on after
+sleep stays unmuted. Murmeli only undoes its own mute
+(`MuteRule`, MurmeliKit): an output muted before stays muted, one the user unmuted meanwhile is left alone,
+and only the device it muted is unmuted, even after a switch to headphones. The muted device's UID is
+saved before muting so a crash can be undone. Outputs without a settable mute switch are left alone.
+
+## D-38: The clipboard comes back once the app read the paste; a paste nothing took is noticed; the text after the cursor counts (#75)
+The dictation goes on the clipboard as a lazy item (`NSPasteboardItem` with a data provider): macOS asks
+Murmeli for the text when an app reads it, and that request is the sign the paste arrived. The previous
+clipboard comes back 0.2 s after that read (browsers read in steps), never on a fixed timer, so a slow app
+gets the dictation and never the old contents. When nothing reads it within 3 s (owner's decision), the
+dictation stays on the clipboard as plain text, nothing is restored and the pill says "Not pasted. Press ⌘V
+to paste"; when something else was copied meanwhile, that stays and the pill says nothing. The decision is
+`PasteWatch` (MurmeliKit). The wait never holds the main thread (D-31); a new recording or paste ends a
+pending wait without a late pill message, a second paste puts the original back first, and quitting keeps
+the dictation as plain text. The entry is written for this Mac only (`currentHostOnly`), so Universal
+Clipboard never reads it first. Known limit: any process that reads the clipboard data before the target
+app (a clipboard manager that ignores the transient mark, an app that reads on every clipboard change)
+counts as the paste; the restore then follows its read, at worst about as early as the old timer.
+Murmeli also reads up to three characters after the cursor (or after the selection a paste replaces) in
+the same Accessibility read as D-21, for that paste only, never stored or logged. Under "Add a space when
+continuing a sentence" (`SentenceFit`, MurmeliKit): a space after the dictation when a word follows, its
+final "." dropped before lowercase text, its final ". , ; :" dropped before punctuation. "?", "!", "…" and
+the period of an abbreviation, initial or number ("z.B.", "Dr.", "J.", "3.") stay, and a capital is never
+lowered (owner's decision). Apps that don't expose their text behave as before.
+
+## D-39: The daily update check is on by default (#82)
+The owner wants "Check for updates automatically" on by default (2026-12-06), so fixes reach everyone,
+not only those who answered Sparkle's question on the second launch. `Resources/Info.plist` sets
+`SUEnableAutomaticChecks` to true, which is how Sparkle documents initial defaults; Sparkle then never asks.
+A value saved in the user defaults wins, so anyone who answered the question in 1.0.0 or 1.1.0, or changed
+the box in About, keeps that choice; someone who launched only once and was never asked switches to the
+daily check. Updates still wait for the user (`SUAutomaticallyUpdate` stays unset), builds from source and
+the test build still never check (no `SUPublicEDKey`), and GitHub still sees only the IP address and the
+version. SECURITY.md, the README and CLAUDE.md say so. Whether a check on by default needs consent first
+under Swiss or EU data protection law is a question for a professional, not answered here.
+
+## D-40: Rewriting rules for websites, by host, in browsers only (#79)
+Rules can name a website as well as an app. A website rule is a host (lowercase, without `www.`, an
+international name in its ASCII form); it covers its subdomains and the most specific rule wins (owner's
+decision 2026-12-06), so "google.com" and "mail.google.com" can differ. In a browser, the rule for the page
+wins over the browser's app rule; without one the app rule applies as before. "Browser" means an app macOS
+opens web links with (`urlsForApplications(toOpen:)`), so an app that only shows a website (Slack, Electron)
+keeps its app rule. Murmeli reads the page only when rewriting is on, the model is ready and a website rule
+exists, never in Murmeli or the password apps of D-27: off the main thread (D-31), from the focused field up
+to the outermost `AXWebArea` (a field in an embedded frame counts for the page you see), whose `AXURL`
+gives the host; only http and https count, and only the host leaves the reader. Chromium browsers are asked
+for their page (`AXManualAccessibility`) at the key press; Brave 158 refuses that, builds no page for
+Accessibility and reports no focus, so when no focus is reported the host comes from the address bar of the
+front window (the text field with the shortcut ⌘L, Chromium shows the address there without its scheme),
+never while that field has the focus, searched for at most 0.3 s and 400 elements (checked in Safari and
+Brave with the test build's `--test-page-host` probe). The host is compared again after the transcript
+and after the rewrite: another tab or website pastes the dictation as dictated, like another app (D-30). The
+address is held for that dictation only and never stored, logged or sent; logs say "Website rule" or the
+skip reason. Where a browser doesn't tell the address (focus in the address bar), the app rule applies, and
+a page that can't be read after the key press doesn't count as another website. The page walk stops after
+0.5 s. Known limits: an app that registers for web links but is no browser counts as one, which matters only
+if it also shows a web page with an http address; the list of browsers is read once per launch.
+
+## D-41: Words from corrections: a word corrected twice goes into the dictionary (#77)
+With "Add words from my corrections" on (Settings → Dictionary, off by default; no longer a beta, D-49), a word or short
+name you correct by hand right after a dictation is added to the dictionary the second time the same
+correction is seen, marked with ✨ and removable with one click (owner's decisions 2026-12-06: automatic
+instead of a suggestion to accept, a file for the pairs because corrections come on different days and
+a restart would clear memory, a line in the menu, watched until you leave the field or the app, at most
+60 s, beta). What is read: when a dictation is pasted into a field that takes text, not a secure field,
+not in Murmeli or the password apps of D-27, up to 1,500 characters on each side of the cursor
+(`kAXStringForRangeParameterizedAttribute`, never the whole document), in the same detached read as the
+paste's target (D-31). After the paste arrived (D-38), a detached watch checks once a second whether the
+field still has the focus and its app is in front, and ends when not, after 60 s, or when the next
+recording starts; then it reads the same stretch once more. A field that lost most of the dictation (a
+chat app sent and emptied it) ends the watch without a result. How a pair is chosen
+(`CorrectionDetector`, MurmeliKit): the words of the two stretches are compared (longest common
+subsequence); exactly one changed stretch may touch the dictation, lie inside it and replace one to three
+words by one to three; changes outside the dictation (typing on, an edit elsewhere) are ignored, an
+insertion or deletion inside it means no correction; the dictation must have at least two words (a single
+word has no context); the spellings must be at least 50 % alike (Murmeli's own edit distance over the
+longer length, folded case and accents, spaces removed; not FluidAudio's measure of D-3), not differ only
+by case, accents, punctuation or an added ending, and the wrong words must be in the transcript before
+rewriting (so a word only rewriting changed doesn't count); key-shaped strings never count. What is kept
+(`CorrectionLearning`, `Corrections.json` in Murmeli's folder): pairs seen once with their count and date,
+right spellings you removed with the date, both deleted after 30 days, and the added entries as their AI
+mark (the entry itself, no wrong side, no date); never any other text. A right spelling whose words are
+all known to the spell checker in a spoken language is never added; neither is one already in the
+dictionary, or one removed in the last 30 days. The entry is a word when the spellings are at least 70 %
+alike or the wrong side is an ordinary word (so an ordinary word is never replaced everywhere), else a
+replacement; it is written through `DictionaryStore.add` (D-18), after the dictation in progress ends, and a
+failed write keeps the pair counted to try again. Spell checks run on `ScreenWords.queue`. Logs say only
+counts and "Word added from corrections". Turning it off forgets the pairs seen once and keeps the added
+words. Known limits: apps that don't report their field's text through Accessibility (some Electron apps)
+learn nothing; a correction combined with another change inside the same dictation is missed; an edit
+before the read stretch that shifts it hides a correction.
+
+## D-42: Voice notes: a fourth shortcut saves what you say as a Markdown file (#85)
+A shortcut for voice notes (Settings → Dictation, off until you set it, ⌥⇧N suggested; a combination or a single
+modifier key like the other shortcuts, checked against all of them) starts a note in any app, also with no text
+field; pressing it again, or hands-free's shortcut, saves it; Esc or a screen lock drops it. The note runs the
+dictation's recording and clean-up (dictionary, fillers and self-corrections, Swiss spelling, line-break
+commands, words on screen) but is never pasted: no clipboard, no history, never "Paste last dictation"; the
+statistics count it (owner's decision 2026-12-06). No app or website rule applies to a note. The file goes to
+`Documents/Murmeli Notes` (owner's decision: notes work from the first press; with iCloud's Desktop & Documents
+Folders on they sync like everything in Documents, and Time Machine backs them up), or a folder you
+choose (`notesFolder`), for example in iCloud Drive; a chosen folder that is gone is an error, never a silent
+fallback. The default folder is created when the note shortcut is turned on, so macOS asks for Documents in
+Settings and not during a note (`NSDocumentsFolderUsageDescription`). The file holds only the text with a final
+line break; its name is the date and time of the key press, then a title (`2026-12-07 14.32 Call the garage.md`,
+`.` for the time because Finder forbids `:`), cleaned of characters file names can't hold and cut at 60
+characters; a taken name gets ` 2`, ` 3` … The file is created inside a coordinated write with
+`.withoutOverwriting` (D-25), off the main thread (D-31), so an existing note is never replaced. The title
+is written by the rewriting model (D-30) while rewriting is on and the model is ready (owner's decision): a
+title of two to six words in the note's language from the first 300 words, at most 24 tokens, within 4 s after
+the transcript (and after the style's rewrite), including what is left of the model's loading, with its own
+prompt and two invented examples per language (`NoteTitle`). It is
+used only when it is one line of at most eight words and 60 characters, is no refusal, doesn't repeat a longer
+note whole and has no number the note lacks; Swiss spelling applies to it. Otherwise, and for languages
+rewriting doesn't cover (Spanish), the title is the note's first words up to the first comma or period (at most
+50 characters). Settings → Rewriting has a style for notes, "As spoken" by default (owner's decision): with a
+style set, a note of at most 150 words (a longer one couldn't finish within rewriting's limit) is rewritten first, through the same flow, checks and fallback as rewriting by app, and
+titled after. At the key press of a note the model is loaded while you speak, for the style or the title, when
+one of your languages is rewritten. The model keeps one saved prompt start (D-30), so with a style the title's
+start is computed afresh each time. A screen lock while the model works stops it and saves the note as spoken
+with its first words. The statistics count what you said, not the rewrite. The
+model test (`scripts/test-rewriting.sh`, D-32) also titles its dictations and fails when a language gets fewer
+model titles than `baseline.json`'s `titleCounts`; only times and outcomes are logged, never the title. When a
+note can't be saved, the pill says so and the text goes to the clipboard, so it isn't lost. The pill shows a
+note symbol and "Note" while recording and "Saved to <folder>" after. The menu offers "Open last note" (the
+note saved in this run, else the newest by name in the folder, listed off the main thread) and "Show notes
+folder"; no notification (owner's decision). "Open last note" after a restart picks the note-named file
+created last. A chosen folder gets a test write right away, so macOS asks for Desktop, Downloads or a drive in
+Settings; going back to the default folder with the shortcut set creates it then. The notes folder is the second place Murmeli stores what you said
+(D-10) and the second outside its own folder (D-15, D-25); notes stay until you delete them.
+
+## D-43: The release checks share a harness; a test build can download from a local mirror (#93)
+The release stage grows from one end-to-end check to several (#84, split into #93 to #99). They share
+`scripts/test-session.sh` (sourced): one failure line (`FAIL <check>, step "<step>": …` plus the step log),
+the key app, the text field app, the owner's data compared before and after also when a check fails midway or
+is interrupted (now with the owner's model folders, names and sizes, and FluidAudio's shared folder), and a
+duration line per check.
+
+- **Own model folder** (`--test-model-folder <folder>`, test builds only): `TranscriptionEngine.modelsDirectory`
+  returns it, read from the arguments, so the speech, keyword and rewriting models all follow, also those
+  created before the test session starts. The move from FluidAudio's shared folder is skipped then, so the
+  owner's files are never moved.
+- **Local mirror** (`--test-model-mirror http://127.0.0.1:<port>`, test builds only, loopback only):
+  `scripts/model-mirror.py` serves a clone (`cp -c`, instant and without extra disk) of the owner's models
+  in FluidAudio's two shapes (tree listing, file). A test build with its own model folder and no accepted
+  mirror sets FluidAudio's offline mode: it never falls back to the internet. The shipped app keeps D-17's
+  Hugging Face address; the release stage checks that the app contains neither option name.
+- **Model lines**: `model downloading` (only with files to fetch: FluidAudio also reports "downloading" for
+  files on disk), `model preparing`, `model ready`, `model failed`, each once, states only.
+- **Commands file** (`commands` in the session folder): the harness appends a line, the test build runs it
+  once and logs `command <name> done` or `unknown`. Read every 0.2 s by the test build itself, not a
+  system-wide notification other apps could see. This part has `quit`; the next checks add theirs.
+- **First start** (`scripts/test-first-start.sh`): an empty model folder fills from the mirror (states in
+  order, every file from the mirror, the keyword model too through one dictionary word), then a dictation
+  lands in the text field; a second start with the mirror stopped must fail within its limit, naming the missing model folders (about a second
+  measured) and never get ready. The real download from Hugging Face stays untested by Local CI.
+- **Rewriting by app** (`scripts/test-rewriting-apps.sh`, #95): `--test-rewriting-by-app` turns rewriting on in the
+  throwaway settings with an app rule (formal), a website rule (`rewrite-test.example`, short) and the notes style,
+  and loads the model from Murmeli's Models folder (read only) before the first dictation. Three copies of the
+  text field app under other bundle identifiers stand in for an app without a rule, one with a rule and a browser;
+  each has a plain field and a web field (a `WKWebView` page loaded from a string with the base URL
+  `https://rewrite-test.example/`, no network). Only the test build counts the third as a browser, and the
+  `page-host` command reads its page's host as a website rule does before that case. Step lines name styles,
+  reasons and milliseconds, never text; `main thread rewriting` is the longest wait of the main queue, asked every
+  16 ms from another thread while the model works, under the 50 ms of D-31. Two voice notes: without a style the
+  model must title it; with the formal style it must be rewritten, its title only reported. The release build
+  must contain none of the options nor the stand-in browser's identifier.
+- **Model files deleted** (`scripts/test-model-files.sh`, #94): on a clone of the owner's models in the session
+  folder, with a mirror of a second clone. The test build logs the rewriting model's state (`rewriting model
+  absent|downloading|verifying|ready|failed`, each change once) and `rewriting model absent at key press`; the
+  commands `open-settings <pane>` and `close-settings` show a Settings pane without the focus and log what it
+  marked (`settings languages: files deleted yes|no, show model files on|off`, `settings rewriting: not downloaded
+  yes|no`). The script deletes only paths it proved to be inside the session folder.
+- **Dictionary folder** (`scripts/test-dictionary-folder.sh`, #96): the command `dictionary-folder <path>` chooses a
+  folder through the same function as Settings → Dictionary (`DictionaryStore.choose`, D-25), without the panel,
+  and logs `dictionary folder copied|used existing|default|unreachable|failed`. The test build logs the
+  dictionary's counts (`dictionary <n> terms <m> replacements`) and the word boosting list's
+  (`vocabulary active <n>|off|failed`), never a word. A replacement, not a spoken name, shows the reload, so the
+  check never depends on how the model hears a made-up name.
+- **Lock, wake, no microphone** (`scripts/test-lock-wake-mic.sh`, #98): the commands `lock` and `wake` post
+  `sessionDidResignActive` and `didWake` on the test build's own workspace notification center, never the
+  system-wide `com.apple.screenIsLocked`, which other apps react to. Lines `cancelled: screen locked`, `audio
+  source stopped`, `message no microphone, overlay on screen|hidden`. `--test-no-microphone` runs D-26's real
+  check on an empty device list, with microphone access taken as granted, so macOS never asks the test build;
+  without it the test session skips the check as before. The key helper's `press` holds right Control without
+  a release, as a lock that swallows it (#11).
+- **Update** (`scripts/test-update.sh`, #97): `UPDATE_TEST=1 scripts/build-app.sh` builds "Murmeli Update Test"
+  (`io.github.nolvane.murmeli.updatetest`) as the app that ships, with the test hooks only to keep its data in
+  the session and log the steps, a feed on `http://127.0.0.1` and a public key made for the run with CryptoKit
+  (`scripts/update-keys.swift`, never `generate_keys` or the keychain); the build refuses the release key and
+  any other feed. Sparkle relaunches it without arguments, so the session folder is in its own settings domain
+  (`MurmeliTestSession`), which the check deletes with its caches. It loads no model (`model skipped`), logs
+  `version`, `update found|none|refused <code>|downloaded|installing`, and takes `update-check` and
+  `update-press install|relaunch|dismiss`, which presses Sparkle's button inside the app, in English: no key is
+  sent. The feed and archive come from `scripts/update-feed-server.py`. D-16 and D-39 hold for every other
+  build; the release stage checks that `build/Murmeli.app` keeps Info.plist's feed and, if it has a key, the
+  release key.
+
+## D-44: Developer style measured, not built: the owner decides on the results (#100, part 1 of #80)
+A candidate style is measured with the app's own prompt, flow, time limit, saved prompt start and checks,
+never offered in Settings (D-30): `Murmeli rewrite --style-file <file.json>` takes a style text and three
+worked examples per language (`RewritePrompt.Candidate`), and `scripts/test-rewriting.sh --style-file` runs
+the candidate's own dictations and every existing one in it, reports per language and prints every result. That
+mode never reads or writes `baseline.json` (D-32) and fails only when results are missing or a restored prompt
+start differs from a fresh one. The developer candidate (`scripts/model-test/developer.json`, the owner's
+decisions on #80) on 2026-12-07: developer dictations 25 of 28 rewritten (3 sent back by the number check), the
+existing ones 27 of 28 rewritten and all unchanged (1 sent back for a lost warning), median 0.4 to 0.9 s,
+slowest 1.1 s; a fresh reader found nothing wrong pasted, and the expected terms right in 17 of 28 developer
+dictations. Building the style
+first needs a number check that accepts a number spoken in words and written as digits. Report:
+`docs/model-test-2026-12-developer.md`.
+
+## D-45: Spoken edit instructions measured, not built: the owner decides on the results (#101, part 1 of #78)
+D-30's "free instructions wait for their own test": this is that test, through the app's own engine, limits and
+saved prompt start (`Murmeli rewrite` with an `"instruction"`, `scripts/test-editing.sh`, not in Local CI). The
+edit prompt (`EditPrompt`) keeps the selection as data between `<text>` tags and the spoken instruction between
+`<instruction>` tags in the last user turn, with four invented worked examples per language. `RewriteCheck` takes
+the instruction: its numbers may replace the text's, a misspelled name it fixes is still the name (at most two
+letters away), and a language it names is the target, checked with #65's target rules (only `RewriteCheck`'s part
+of #65's local branch). Without an instruction every check is as before, so `baseline.json` is untouched. A text
+too long for the context is `contextFull`, also for dictations, which still paste the original. On 2026-12-07:
+112 dictation edits, 100 passed and 12 sent back (second run, after the review fixes of the checks); no request
+inside a text carried out; the longest selection that finished in 12 s about 300 words. A fresh reader found wrong times ("halb zehn"), four changed facts and wrong
+forms of address among the passed results, and 16 good results stopped (conditions reworded, translated place
+names, a spelling fix two letters away). Building it first needs those checks. Report: `docs/model-test-2026-12-edit.md`.
+
+## D-46: What the checks cover lives in the release guide and the release issue (#99, part 7 of #84)
+`docs/releasing.md` has a section "What the checks cover": every step of `scripts/check.sh` by stage with what
+it drives and what it checks, and what stays for a person with the reason. A change to what Local CI checks
+updates it in the same pull request. At each release it is copied into the release issue, from the commit the
+test build was built from, next to "What to try". It never goes into the release notes, because Sparkle shows
+those to every user (#84).
+
+## D-47: The developer style is built as a beta at 91 % of expected terms (#80)
+On the model test of D-44 the owner asked for 95 % correct (2026-12-08). Tuning the style text (explicit
+conventions: camelCase for spoken function and variable names, upper case for environment variables, makers'
+spelling for libraries, versions said in words as digits) and a fourth worked example per language raised the
+expected terms from 17 to 26 of the 28 developer dictations. On 28 held-out dictations written before tuning
+(`scripts/model-test/developer-holdout.json`) it reached 25 of 28, together 51 of 56 (91 %). Qwen3.5 9B reached the
+same 91 %, and more rules in the style text made Qwen3.5 4B worse (79 % held-out), so 4B stays. The misses are
+mostly library names (axios and lodash left in lower case, date-fns written "Date-FNS"), one "Bindestrich t"
+written "--t" and one "Vorsicht" written "Achtung". The owner decided to build it at 91 % as a beta (2026-12-08). The check accepts
+a number said in words as digits in this style only (`SpokenNumbers`, `RewriteCheck` with `.developer`), never
+after "halb", "half", "demi" or "mezzo", so "halb zehn" written "10" is still sent back. `developer.json` holds
+the measured style and is kept equal to `RewritePrompt`'s developer style by a test; `scripts/test-rewriting.sh`
+fails when fewer of the 56 developer dictations keep all their expected terms than in `baseline.json`
+(`developerTerms`, 51). Report: `docs/model-test-2026-12-developer.md`, section 5.
+
+## D-48: Edits by voice get four more checks; whether the feature is built is decided again (#78)
+On the results of D-45 the owner asked for the missing checks and a new run first (2026-12-08). With a spoken
+instruction only, `RewriteCheck` now reads times of day in words and digits and sends back an edit that changes
+one (`timeChanged`; digits count as written, so "15 Uhr" never passes as "3 Uhr"), accepts place names a translation writes in its own language, counts plain condition words
+on an edit's side, and sends back a "more formal" result that keeps the familiar address (`informalAddress`). On
+the same model texts: 98 of 112 edits pass (100 before), none of the four wrong times or the familiar address is
+pasted any more, two false alarms pass. The four changed facts of D-45 are still pasted; no check catches them.
+The feature itself (#78) is not built; the owner decides on these results. Report:
+`docs/model-test-2026-12-edit.md`, section 5.
+
+## D-49: Words from corrections is no longer a beta; muting while dictating is on by default (owner's decision 2026-12-08)
+"Add words from my corrections" (D-41, #77) loses its Beta tag and stays off by default. "Mute sound while
+dictating" (D-37, #74) is on by default: a key never set reads as on, so it is on after the update for everyone
+who never changed it, and a choice made earlier stays. `demo check` checks both defaults and which settings show the
+Beta tag. Both before 1.2.0, so neither was ever released the old way.
+
+## D-50: The settings window fits the screen, scrolls and can be resized
+
+The settings window took each pane's full height, so Dictionary (about 1000 points) ran past the bottom of a
+14-inch MacBook's screen. Each pane now sits in its own scroll view (`PaneScrollView`): the window is at most as
+tall as the screen it is on (`visibleFrame`) and is moved back inside it, and a pane that is taller scrolls,
+starting at its top. The window can be dragged shorter or up to the pane's own height; the height you leave it
+at is the most any pane is shown at, until you drag it back to full height, and is not stored across launches.
+The crossfade and the one-movement resize of the switch stay as they were. `demo check` simulates a screen
+600 points tall (`heightLimitForChecks`) and fails when a pane does not fit or does not scroll from its top;
+`Murmeli demo settings-small` saves that view as an image.
+
+## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125)
+On the first launch Murmeli opens a small assistant (540 × 470 points, not resizable, so it fits any screen) in
+place of the settings window: Microphone, Accessibility, the speech model, how to dictate, done. Each step has
+Continue and none blocks: a permission not given or a model still downloading is named on "How to dictate" and
+can be finished later in Settings → General. "Show tutorial" while the assistant is still open keeps its place. The model download starts at launch as before, so it runs while you
+go through the steps. The assistant uses the same permission rows and model status as Settings
+(`PermissionRows.swift`, `ModelStatusView`) and follows D-19: it moves to the current desktop and comes back in
+front when Accessibility or the microphone is allowed in System Settings, but only while it is open. It is shown
+once (`FirstLaunch.decide` in MurmeliKit, from `hasLaunchedBefore`); a later launch with a permission missing
+opens Settings as before. Settings → About has "Show tutorial", which opens only the last two steps. There is no
+separate guide beyond that and "How Murmeli works" (owner's decision 2026-12-08). Test sessions never show it.
+`demo check` checks every step with permissions missing and allowed, every model state, turned-off shortcuts, the
+tutorial from About, that each step's text stays above the buttons, and the bring-back after both grants
+(through the same detection as a real grant; the wiring in `AppDelegate` is tried by hand).

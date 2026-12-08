@@ -12,18 +12,25 @@ struct RewritingPane: View {
     @State private var confirmingDownload = false
     @State private var selection: String?
     @State private var refused: String?
+    @State private var websiteSelection: String?
+    @State private var addingWebsite = false
 
     var body: some View {
         SettingsPane(innerScrolling: true) {
             Section {
                 Toggle(isOn: enabled) {
                     DetailLabel(title: "Rewrite by app",
-                                detail: "Rewrites dictations in the apps below before pasting.",
+                                detail: "Rewrites dictations in the apps and websites below before pasting.",
                                 beta: true, help: .rewriting)
                 }
                 LabeledContent("Language model") { modelStatus }
-                Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below and freed after 10 minutes without a rewrite.",
+                Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below or for a voice note, and freed after 10 minutes without a rewrite.",
                       systemImage: "memorychip")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                // What the 10 minutes mean for the time until the text appears (#81).
+                Label("A rewrite adds about a second after you let go. After 10 minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.",
+                      systemImage: "timer")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if !model.hasComfortableMemory {
@@ -41,7 +48,9 @@ struct RewritingPane: View {
                 VStack(alignment: .leading, spacing: 6) {
                     List(selection: $selection) {
                         ForEach($settings.appTemplates) { $template in
-                            TemplateRow(template: $template).tag(template.bundleID).background(PersistentScrollBar())
+                            StyleRow(icon: Image(nsImage: Self.icon(for: template.bundleID)), name: template.appName,
+                                     style: $template.style)
+                                .tag(template.bundleID).background(PersistentScrollBar())
                         }
                     }
                     .dictionaryList(isEmpty: settings.appTemplates.isEmpty, emptyText: "No apps yet")
@@ -70,8 +79,67 @@ struct RewritingPane: View {
             } header: {
                 SectionHeader(title: "Apps", count: settings.appTemplates.count)
             } footer: {
-                Text("Formal uses the polite form of address, informal the familiar one, short keeps only the facts. Password apps can't be added.")
+                Text("Formal uses the polite form of address, informal the familiar one, short keeps only the facts, developer writes terms and commands the way you type them. Password apps can't be added.")
                     .settingsFootnote()
+            }
+
+            // Website rules (#79, D-40): in a browser, the page's rule wins over the browser's.
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    List(selection: $websiteSelection) {
+                        ForEach($settings.websiteTemplates) { $template in
+                            StyleRow(icon: Image(systemName: "globe"), name: template.host, style: $template.style)
+                                .tag(template.host).background(PersistentScrollBar())
+                        }
+                    }
+                    .dictionaryList(isEmpty: settings.websiteTemplates.isEmpty, emptyText: "No websites yet")
+                    .onDeleteCommand(perform: removeSelectedWebsite)
+                    .scrollsInForm()
+                    .uiProbe("rewriting.websites")
+                    HStack(spacing: 4) {
+                        Button { addingWebsite = true } label: { Image(systemName: "plus").frame(width: 16, height: 16) }
+                            .accessibilityLabel(Text("Add"))
+                        Button(action: removeSelectedWebsite) { Image(systemName: "minus").frame(width: 16, height: 16) }
+                            .accessibilityLabel(Text("Remove"))
+                            .disabled(websiteSelection == nil)
+                        Spacer()
+                    }
+                    .buttonStyle(.borderless)
+                }
+            } header: {
+                SectionHeader(title: "Websites", count: settings.websiteTemplates.count)
+            } footer: {
+                Text("In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it.")
+                    .settingsFootnote()
+            }
+
+            // Voice notes (#85, D-42): a style of their own, and the title written by the model.
+            Section {
+                HStack(spacing: 8) {
+                    Image(systemName: "note.text")
+                        .frame(width: 18, height: 18)
+                    Text("Voice notes")
+                    Spacer(minLength: 4)
+                    Picker("Style", selection: $settings.noteStyle) {
+                        Text("As spoken").tag(RewriteStyle?.none)
+                        ForEach(RewriteStyle.allCases, id: \.self) { style in
+                            Text(style.title).tag(RewriteStyle?.some(style))
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .uiProbe("rewriting.notes")
+                }
+            } footer: {
+                Text("While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words.")
+                    .settingsFootnote()
+            }
+        }
+        .sheet(isPresented: $addingWebsite) {
+            WebsiteEditor { host in
+                settings.websiteTemplates = WebsiteTemplates.adding(WebsiteTemplate(host: host, style: .formal),
+                                                                    to: settings.websiteTemplates)
+                websiteSelection = host
             }
         }
         .alert("Download the language model?", isPresented: $confirmingDownload) {
@@ -88,6 +156,7 @@ struct RewritingPane: View {
         } message: {
             Text("Murmeli never rewrites in itself or in password apps.")
         }
+        .onAppear { model.checkFile() }
     }
 
     /// Turning it on without the model asks before downloading it; turning it off frees the memory.
@@ -112,6 +181,7 @@ struct RewritingPane: View {
                 Text("Not downloaded").foregroundStyle(.secondary)
                 Button("Download…") { confirmingDownload = true }
             }
+            .uiProbe("rewriting.modelAbsent")
         case .downloading(let fraction):
             HStack {
                 ProgressView(value: fraction).frame(width: 120)
@@ -150,6 +220,12 @@ struct RewritingPane: View {
         }
         settings.appTemplates = templates
         selection = bundleID
+    }
+
+    private func removeSelectedWebsite() {
+        guard let websiteSelection else { return }
+        settings.websiteTemplates.removeAll { $0.host == websiteSelection }
+        self.websiteSelection = nil
     }
 
     private func removeSelected() {
@@ -191,20 +267,23 @@ struct RewritingPane: View {
     }
 }
 
-/// One app with its style.
-private struct TemplateRow: View {
-    @Binding var template: AppTemplate
+/// One app or website with its style.
+private struct StyleRow: View {
+    let icon: Image
+    let name: String
+    @Binding var style: RewriteStyle
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(nsImage: Self.icon(for: template.bundleID))
+            icon
                 .resizable()
+                .scaledToFit()
                 .frame(width: 18, height: 18)
-            Text(verbatim: template.appName)
+            Text(verbatim: name)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 4)
-            Picker("Style", selection: $template.style) {
+            Picker("Style", selection: $style) {
                 ForEach(RewriteStyle.allCases, id: \.self) { style in
                     Text(style.title).tag(style)
                 }
@@ -222,7 +301,53 @@ private struct TemplateRow: View {
         popup.sizeToFit()
         return popup.frame.width.rounded(.up)
     }()
+}
 
+/// The sheet that adds a website rule (#79): the address as you would type or paste it.
+private struct WebsiteEditor: View {
+    let add: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var address = ""
+    @State private var refused = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Add a website").font(.headline)
+            Form {
+                TextField("Address", text: $address, prompt: Text(verbatim: "mail.google.com"))
+                    .onSubmit(submit)
+            }
+            .formStyle(.columns)
+            if refused {
+                Text("This isn't a website address. Type it as in the address bar, for example mail.google.com.")
+                    .font(.callout)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Add", action: submit)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+    }
+
+    private func submit() {
+        guard let host = WebsiteTemplates.host(fromInput: address) else {
+            refused = true
+            return
+        }
+        add(host)
+        dismiss()
+    }
+}
+
+extension RewritingPane {
     private static func icon(for bundleID: String) -> NSImage {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
             return NSWorkspace.shared.icon(for: .application)

@@ -7,7 +7,11 @@ final class AppSettings: ObservableObject {
     private enum Key {
         static let pushToTalk = "shortcut.pushToTalk"
         static let toggle = "shortcut.toggle"
+        static let pasteLast = "shortcut.pasteLast"
+        static let note = "shortcut.note"
+        static let notesFolder = "notesFolder"
         static let playSounds = "playSounds"
+        static let muteWhileDictating = "muteWhileDictating"
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
         static let smartSpacing = "smartSpacing"
@@ -19,8 +23,11 @@ final class AppSettings: ObservableObject {
         static let spokenLanguages = "spokenLanguages"
         static let dictionaryFolder = "dictionaryFolder"
         static let screenWords = "screenWords"
+        static let learnFromCorrections = "learnFromCorrections"
         static let rewriteByApp = "rewriteByApp"
         static let appTemplates = "appTemplates"
+        static let noteStyle = "noteStyle"
+        static let websiteTemplates = "websiteTemplates"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -45,7 +52,16 @@ final class AppSettings: ObservableObject {
     /// `nil` means the shortcut is switched off.
     @Published var pushToTalk: Shortcut? { didSet { store(pushToTalk, forKey: Key.pushToTalk) } }
     @Published var toggle: Shortcut? { didSet { store(toggle, forKey: Key.toggle) } }
+    @Published var pasteLast: Shortcut? { didSet { store(pasteLast, forKey: Key.pasteLast) } }
+    /// Starts and saves a voice note (#85); off until you set it.
+    @Published var note: Shortcut? { didSet { store(note, forKey: Key.note) } }
+    /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
+    @Published var notesFolder: String? { didSet { defaults.set(notesFolder, forKey: Key.notesFolder) } }
     @Published var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Key.playSounds) } }
+    /// Mutes the sound output while recording (#74, D-37, D-49); on unless turned off.
+    @Published var muteWhileDictating: Bool {
+        didSet { defaults.set(muteWhileDictating, forKey: Key.muteWhileDictating) }
+    }
     @Published var livePreview: Bool { didSet { defaults.set(livePreview, forKey: Key.livePreview) } }
     @Published var restoreClipboard: Bool { didSet { defaults.set(restoreClipboard, forKey: Key.restoreClipboard) } }
     @Published var smartSpacing: Bool { didSet { defaults.set(smartSpacing, forKey: Key.smartSpacing) } }
@@ -80,11 +96,22 @@ final class AppSettings: ObservableObject {
     }
     /// Boost special words of the window you dictate into (#37, beta). Off by default, also after an update.
     @Published var useScreenWords: Bool { didSet { defaults.set(useScreenWords, forKey: Key.screenWords) } }
+    /// Add words you correct twice right after dictating to the dictionary (#77, D-41, D-49). Off by default,
+    /// also after an update.
+    @Published var learnFromCorrections: Bool {
+        didSet { defaults.set(learnFromCorrections, forKey: Key.learnFromCorrections) }
+    }
     /// Rewrite dictations by app (#38, beta). Off by default, also after an update.
     @Published var rewriteByApp: Bool { didSet { defaults.set(rewriteByApp, forKey: Key.rewriteByApp) } }
     /// The apps whose dictations are rewritten, and in which style.
     @Published var appTemplates: [AppTemplate] {
         didSet { defaults.set(AppTemplates.encode(appTemplates), forKey: Key.appTemplates) }
+    }
+    /// The style voice notes are rewritten in (#85, D-42), `nil` to keep them as spoken (the default).
+    @Published var noteStyle: RewriteStyle? { didSet { defaults.set(noteStyle?.rawValue, forKey: Key.noteStyle) } }
+    /// Rules for websites in browsers (#79, D-40): hosts and styles only.
+    @Published var websiteTemplates: [WebsiteTemplate] {
+        didSet { defaults.set(WebsiteTemplates.encode(websiteTemplates), forKey: Key.websiteTemplates) }
     }
     /// How long dictations stay in the history.
     @Published var historyRetention: HistoryRetention {
@@ -110,7 +137,12 @@ final class AppSettings: ObservableObject {
         self.defaults = defaults
         pushToTalk = Self.loadShortcut(defaults, Key.pushToTalk, fallback: .defaultPushToTalk)
         toggle = Self.loadShortcut(defaults, Key.toggle, fallback: .defaultToggle)
+        // Off on new installations and after an update: no fallback for a key never set (#76).
+        pasteLast = Self.loadShortcut(defaults, Key.pasteLast, fallback: nil)
+        note = Self.loadShortcut(defaults, Key.note, fallback: nil)
+        notesFolder = defaults.string(forKey: Key.notesFolder)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
+        muteWhileDictating = defaults.object(forKey: Key.muteWhileDictating) as? Bool ?? true
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true
         smartSpacing = defaults.object(forKey: Key.smartSpacing) as? Bool ?? true
@@ -132,8 +164,11 @@ final class AppSettings: ObservableObject {
         if languages.save { defaults.set(languages.value, forKey: Key.spokenLanguages) }
         dictionaryFolder = defaults.string(forKey: Key.dictionaryFolder)
         useScreenWords = defaults.object(forKey: Key.screenWords) as? Bool ?? false
+        learnFromCorrections = defaults.object(forKey: Key.learnFromCorrections) as? Bool ?? false
         rewriteByApp = defaults.object(forKey: Key.rewriteByApp) as? Bool ?? false
         appTemplates = AppTemplates.decode(defaults.data(forKey: Key.appTemplates))
+        websiteTemplates = WebsiteTemplates.decode(defaults.data(forKey: Key.websiteTemplates))
+        noteStyle = defaults.string(forKey: Key.noteStyle).flatMap(RewriteStyle.init(rawValue:))
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.
@@ -147,7 +182,7 @@ final class AppSettings: ObservableObject {
     }
 
     // A missing key means "never set" (use the default); empty data means "switched off".
-    private static func loadShortcut(_ defaults: UserDefaults, _ key: String, fallback: Shortcut) -> Shortcut? {
+    private static func loadShortcut(_ defaults: UserDefaults, _ key: String, fallback: Shortcut?) -> Shortcut? {
         guard let data = defaults.data(forKey: key) else { return fallback }
         if data.isEmpty { return nil }
         return (try? JSONDecoder().decode(Shortcut.self, from: data)) ?? fallback

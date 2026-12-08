@@ -56,7 +56,13 @@ final class TranscriptionEngine: ObservableObject {
 
     /// The speech models live with Murmeli's other files, in `~/Library/Application Support/Murmeli/Models`,
     /// so there is one folder to find or delete.
-    static var modelsDirectory: URL { AppInfo.supportDirectory.appendingPathComponent("Models", isDirectory: true) }
+    static var modelsDirectory: URL {
+        #if MURMELI_TEST_HOOKS
+        // A test session's own folder (#93, D-43).
+        if let folder = TestSession.modelsOverride { return folder }
+        #endif
+        return AppInfo.supportDirectory.appendingPathComponent("Models", isDirectory: true)
+    }
 
     static var modelDirectory: URL {
         modelsDirectory.appendingPathComponent(
@@ -113,10 +119,24 @@ final class TranscriptionEngine: ObservableObject {
         // FluidAudio logs vocabulary terms and replacements below error level (warnings also to stderr);
         // with screen words those are words from other apps, which must never reach a log (#37, D-27).
         AppLogger.minimumLevel = .error
-        Self.moveModelsFromSharedFolder()
+        #if MURMELI_TEST_HOOKS
+        let testModels = TestSession.modelsOverride != nil
+        // Only with its own model folder (#93): a mirror alone would fill the owner's folder.
+        #else
+        let testModels = false
+        #endif
+        // A test session's model folder never takes the owner's files from the shared folder (#93).
+        if !testModels { Self.moveModelsFromSharedFolder() }
         // FluidAudio also takes the download address from the environment (REGISTRY_URL), which the
         // process that starts Murmeli could set. The models, the keyword model too, come from here only.
         ModelRegistry.baseURL = "https://huggingface.co"
+        #if MURMELI_TEST_HOOKS
+        // A test session with its own model folder downloads from the local mirror only, else from nowhere
+        // (#93, D-43): it never falls back to the internet.
+        if testModels {
+            if let registry = TestSession.registry { ModelRegistry.baseURL = registry } else { ModelHub.offlineMode = true }
+        }
+        #endif
         modelOnDisk = Self.isModelDownloaded
         state = modelOnDisk ? .loading : .downloading(0)
 
@@ -154,7 +174,15 @@ final class TranscriptionEngine: ObservableObject {
         }
     }
 
+    #if MURMELI_TEST_HOOKS
+    /// Every progress report, for the test session's model lines (#93).
+    var onTestProgress: ((DownloadProgress) -> Void)?
+    #endif
+
     private func handle(_ progress: DownloadProgress) {
+        #if MURMELI_TEST_HOOKS
+        onTestProgress?(progress)
+        #endif
         guard state != .ready else { return }
         switch progress.phase {
         case .listing:
@@ -167,12 +195,28 @@ final class TranscriptionEngine: ObservableObject {
         }
     }
 
-    /// Only for `render-previews`.
-    func showStateForPreview(_ state: State) {
+    /// Checks again whether the model's folder is still there, for Settings (#83): its files may have been
+    /// deleted while Murmeli runs, which nothing else notices until the next start. Only whether the folder
+    /// exists, not the walk over every file that #59 took out of the pane; a folder with some files missing
+    /// still counts as there. Previews keep the state they were given.
+    func refreshModelOnDisk() {
+        guard !isPreview, modelOnDisk else { return }
+        if !FileManager.default.fileExists(atPath: Self.modelDirectory.path) {
+            Log.engine.info("Speech model files deleted while running")
+            modelOnDisk = false
+        }
+    }
+
+    private var isPreview = false
+
+    /// Only for `render-previews` and `demo check`. `filesDeleted` shows a ready model whose files were
+    /// deleted while Murmeli runs (#83).
+    func showStateForPreview(_ state: State, filesDeleted: Bool = false) {
+        isPreview = true
         self.state = state
         switch state {
         case .idle, .downloading: modelOnDisk = false
-        default: modelOnDisk = true
+        default: modelOnDisk = !filesDeleted
         }
     }
 

@@ -40,6 +40,23 @@ enum DemoMode {
             controller.show()
             keepAlive.append(controller)
             report(controller.window)
+        } else if target == "settings-small" {
+            // The Dictionary pane on a screen 600 points tall (D-50), saved as an image to look at.
+            SettingsWindowController.heightLimitForChecks = 600
+            let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
+            controller.show(.dictionary, activating: false)
+            keepAlive.append(controller)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                guard let window = controller.window, let frame = window.contentView?.superview else { return }
+                if let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                    frame.cacheDisplay(in: frame.bounds, to: rep)
+                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-demo-settings-small.png")
+                    try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                    print("settings image \(url.path)")
+                }
+                report(window)
+                exit(0)
+            }
         } else if target.hasPrefix("settings"),
                   let pane = SettingsWindowController.Pane(rawValue: String(target.dropFirst("settings-".count))) {
             let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
@@ -151,8 +168,10 @@ enum DemoMode {
             .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nchat gpt -> ChatGPT\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
+        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
+        // One word added from corrections (#77), with its mark and its remove button.
+        let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])
         let permissions = Permissions()
         let hotkeys = HotkeyManager()
         let updater = Updater(preview: true)
@@ -171,7 +190,13 @@ enum DemoMode {
                 AppTemplate(bundleID: "com.apple.iWork.Pages", appName: "Pages", style: .formal),
             ]
         }
-        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, permissions, hotkeys, updater,
+        if settings.websiteTemplates.isEmpty {
+            settings.websiteTemplates = [
+                WebsiteTemplate(host: "mail.google.com", style: .formal),
+                WebsiteTemplate(host: "web.whatsapp.com", style: .informal),
+            ]
+        }
+        keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, corrections, permissions, hotkeys, updater,
                                       rewriteModel] as [AnyObject])
         return { pane in
             switch pane {
@@ -179,10 +204,11 @@ enum DemoMode {
             case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
             case .statistics: AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
-            case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore))
+            case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
+                                                     corrections: corrections))
             case .rewriting: AnyView(RewritingPane(settings: settings, model: rewriteModel, unloadModel: {}))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
-            case .about: AnyView(AboutPane(updater: updater))
+            case .about: AnyView(AboutPane(updater: updater, showTutorial: {}))
             }
         }
     }
@@ -219,7 +245,8 @@ enum DemoMode {
         func visit(_ view: NSView, alpha: CGFloat) {
             let alpha = alpha * view.alphaValue
             guard !view.isHidden, alpha > 0.05 else { return }
-            if let scroll = view as? NSScrollView {
+            // The pane's own scroll view (D-50) holds the pane; the gap is the one of the scroll views inside it.
+            if let scroll = view as? NSScrollView, !(scroll is PaneScrollView) {
                 gaps.append(Double(contentTop - scroll.convert(scroll.bounds, to: nil).maxY))
                 return
             }

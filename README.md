@@ -16,16 +16,21 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Line and paragraph breaks**: say "new paragraph" or "new line" ("neuer Absatz", "neue Zeile",
   "nouveau paragraphe", "a capo", "nuevo párrafo") on its own, between pauses.
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
+- **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
+  without pasting anything.
 - **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
   into are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
-- **Rewrite by app** (beta, off unless you turn it on): rules like "Mail: formal" or "Messages:
-  informal" rewrite what you dictate in that app before it is pasted, with a language model that runs
+- **Words from corrections** (off unless you turn it on): a name you correct by hand twice right
+  after dictating it goes into your dictionary by itself, marked so you can remove it with one click.
+- **Rewrite by app** (beta, off unless you turn it on): rules like "Mail: formal", "Messages:
+  informal" or, for a website in your browser, "mail.google.com: formal" rewrite what you dictate there
+  before it is pasted, with a language model that runs
   on your Mac. German, French, Italian and English; a rewrite that changes a number or a name, or takes
   too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
-  to download the speech model once (and the rewriting model, if you turn rewriting on) and, if you
-  allow it, to look for updates once a day.
+  to download the speech model once (and the rewriting model, if you turn rewriting on) and to look
+  for updates once a day (you can turn that off in Settings → About).
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
@@ -60,8 +65,8 @@ brew install --cask nolvane/tap/murmeli
 Or download `Murmeli-<version>.dmg` from the [latest release](https://github.com/nolvane/murmeli/releases/latest),
 open it and drag Murmeli to Applications. The app is signed and notarized by Apple.
 
-Murmeli updates itself. On the second launch it asks whether it may look for updates by itself; you
-can change that later in Settings → About, or choose Check for updates… in the menu. Homebrew
+Murmeli updates itself. It looks for updates once a day; you can turn that off in Settings → About,
+or choose Check for updates… in the menu. Updates are never installed without you. Homebrew
 leaves updates to Murmeli (`brew upgrade --greedy` updates it too).
 
 To build it yourself instead:
@@ -77,11 +82,12 @@ does not update itself.
 
 On first launch Murmeli:
 
-1. Opens its settings and asks for **Microphone** and **Accessibility** access. Accessibility is
-   needed to paste the text into other apps and to use single modifier keys (such as right ⌥) as
-   a shortcut.
-2. Downloads the speech model once (about 600 MB) and optimises it for your Mac. The menu bar
-   icon shows a download arrow until it is ready.
+1. Opens a short setup assistant that asks for **Microphone** and **Accessibility** access.
+   Accessibility is needed to paste the text into other apps and to use single modifier keys (such as
+   right ⌥) as a shortcut. Every step can be skipped and finished later in Settings.
+2. Downloads the speech model once (about 600 MB) and optimises it for your Mac, starting right away
+   while you go through the assistant. The menu bar icon shows a download arrow until it is ready.
+3. Shows how to dictate. You can see this again with **Show tutorial** in Settings → About.
 
 ## Use
 
@@ -91,15 +97,22 @@ On first launch Murmeli:
 | Hands-free | Press **⌥⇧Space** to start, press again to stop |
 | Cancel | **Esc** while dictating, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
+| Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
+| Voice note | Turn on **Voice note** in Settings → Dictation (default ⌥⇧N), press it to start and again to save; see [Voice notes](#voice-notes) |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
-your previous clipboard contents back afterwards, except a password copied from a password manager,
-which it leaves cleared. If no text field has the focus, the text stays on the clipboard so you can
-paste it with ⌘V (some apps, such as Chrome, don't always say which field has the focus; there the
-text is pasted and stays on the clipboard too).
+your previous clipboard contents back once the app has taken the text, except a password copied from a
+password manager, which it leaves cleared. If no text field has the focus, the text stays on the
+clipboard so you can paste it with ⌘V (some apps, such as Chrome, don't always say which field has the
+focus; there the text is pasted and stays on the clipboard too). If no app takes the text within
+3 seconds, it stays on the clipboard and the pill says "Not pasted. Press ⌘V to paste". To fit the text
+into what you write, Murmeli reads up to three characters before and after the cursor, for that paste
+only, and never stores or logs them. With [Words from corrections](#words-from-corrections) on, it also
+reads the text around the cursor before the paste and once more when you leave the field, to find a
+word you corrected; that text stays in memory and only the word pair is kept.
 
-Both shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
+The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn).
 If you use fn and it opens the emoji picker, set System Settings → Keyboard →
 "Press 🌐 key to" → "Do Nothing".
@@ -134,6 +147,8 @@ next column -> \t
   casing you write is always applied to exact matches.
 - **Words on screen** (beta): names and terms in the window you dictate into, see
   [Words on screen](#words-on-screen).
+- **Words from corrections**: names you correct by hand after dictating, see
+  [Words from corrections](#words-from-corrections).
 - **Replacements** (`from -> to`) are applied to the text afterwards, as whole words, ignoring case.
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
   line-break command are removed. Spoken line and paragraph breaks ("new line", "neuer Absatz")
@@ -154,24 +169,47 @@ Password fields, and Passwords, Keychain Access, 1Password, Bitwarden and KeePas
 Nothing read is stored, logged or sent; your dictation itself goes to the history as always. The small
 keyword model (~100 MB) is downloaded once when you turn it on.
 
+### Words from corrections
+
+Turn on Add words from my corrections in Settings → Dictionary (off by default). After a dictation
+is pasted, Murmeli watches the field until you leave it, leave the app or start the next dictation, at
+most a minute. It reads up to 1,500 characters on each side of the cursor before the paste and the same
+stretch at the end, through Accessibility. When you replaced one word or a short name of up to three
+words inside the dictation with a similar spelling ("Cloud" to "Claude"), and the word you replaced is
+one you said (not one only rewriting wrote), it notes the pair. Common words (known to the spell
+checker in your languages), changed endings and plurals, several changes and bigger rewrites never
+count. The second time the same correction is seen, the right spelling goes into your dictionary file:
+as a word when the two spellings are at least 70 % alike or the wrong one is an ordinary word, else as a
+replacement. Added entries carry a ✨ mark in Settings → Dictionary, with a button that removes them;
+a removed word is not added again for 30 days. The menu says how many words were added since you last
+opened the pane.
+
+The field's text stays in memory for that watch only and is never stored, logged or sent. Only word
+pairs seen once, the words you removed and which entries Murmeli added are kept, in `Corrections.json`
+in Murmeli's folder, and pairs and removed words are deleted after 30 days. Password fields, and
+Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC, are never read. Turning it off forgets
+the pairs seen once; the added words stay in your dictionary.
+
 ## Settings
 
 The settings window has eight panes: General, Dictation, Statistics, Languages, Dictionary, Rewriting, History and About.
-The settings with more behind them (words and names, words on screen, rewriting, your languages, filler
-words and self-corrections) have an info button that explains them and links to their section here.
+The settings with more behind them (words and names, words on screen, words from corrections,
+rewriting, your languages, filler words and self-corrections) have an info button that explains them and links to their section here.
 
 | Setting | What it does |
 | --- | --- |
-| Push to talk, Hands-free | The two shortcuts, or off |
+| Push to talk, Hands-free, Paste last dictation, Voice note | The four shortcuts, or off; Paste last dictation and Voice note are off until you set them |
+| Voice notes folder | Where notes are saved: Documents/Murmeli Notes, or a folder you choose, for example in iCloud Drive |
 | Microphone | System default or a specific input |
+| Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
 | Overview, Activity | Statistics: your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, and a heatmap of the last 53 weeks |
 | Your typing speed | Used for the time saved in the statistics (60 words per minute until you set it) |
 | Reset statistics | Starts all counts from zero |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
 | Show live text while speaking | The preview above the pill |
-| Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word, also right after your last dictation in apps that don't expose their text |
+| Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word, also right after your last dictation in apps that don't expose their text, and after it when a word follows. Before lowercase text the final period goes, before punctuation the dictation's own . , ; : |
 | Capitalize the start of a sentence | Writes the first letter as a capital at the start of a field, after . ? ! or a line break, and when the app doesn't tell what is before the cursor |
-| Restore the clipboard after pasting | Puts your previous clipboard contents back when a text field took the text |
+| Restore the clipboard after pasting | Puts your previous clipboard contents back once the app in front took the text |
 | Play sounds | Short sounds when a dictation starts and stops |
 | Open at login | Starts Murmeli when you log in |
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
@@ -179,8 +217,9 @@ words and self-corrections) have an info button that explains them and links to 
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
 | Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into (see [Words on screen](#words-on-screen)) |
+| Add words from my corrections | Off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
-| Rewrite by app | Beta, off by default: rewrites dictations in the apps you list, formal, informal or short (see [Rewriting](#rewriting)) |
+| Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short or for developers (see [Rewriting](#rewriting)) |
 | Show history, Clear history | Opens the history window, or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
@@ -189,25 +228,56 @@ Time saved in the statistics compares speaking with typing at your typing speed.
 
 <p align="center"><img src="docs/settings-statistics.png" width="540" alt="Settings, Statistics: the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
 
+## Voice notes
+
+Set a shortcut for Voice note in Settings → Dictation (off by default, ⌥⇧N suggested). Press it anywhere, also
+with no text field, speak, and press it again: the pill shows a note symbol and "Note" while you speak, then
+"Saved to Murmeli Notes". The note gets the same clean-up as a dictation (your dictionary, fillers and
+self-corrections, Swiss spelling, "new line") and is saved as a Markdown file holding only the text, named
+with the date, the time and a title, for example `2026-12-07 14.32 Call the garage.md`. With rewriting on
+(Settings → Rewriting), the language model on your Mac writes the title in German, French, Italian and English,
+and can rewrite the note in a style of its own; otherwise, or when its title fails the check, the title is the
+note's first words. Nothing is
+pasted, the clipboard stays as it is, and notes don't go to the history (the statistics count them). Esc
+drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents when you turn the
+shortcut on), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
+ordinary files: they sync to iCloud when their folder does (also Documents with iCloud's Desktop & Documents
+Folders on), Time Machine backs them up, and they stay until you delete them. A file is never
+overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and
+the text is on the clipboard. The menu bar menu has Open last note and Show notes folder.
+
 ## Rewriting
 
-Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps you list, in the style
-you pick: **formal** (the polite form of address), **informal** (the familiar one) or **short** (only
-the facts). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
+Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps and websites you list, in the style
+you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (only
+the facts) or **developer** (your wording, with terms, commands, paths and spoken symbols as developers
+type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6"). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
-  checksum). It uses about 3 GB of memory while you dictate into an app with a rule, loads when you
-  press the shortcut there and is freed after ten minutes without a rewrite. "Remove" deletes it.
-- A rewrite takes about a second after you let go; the pill shows the style while it works.
+  checksum). It uses about 3 GB of memory while you dictate into an app with a rule or record a voice
+  note, loads when you press the shortcut there or the voice note's and is freed after ten minutes without
+  a rewrite. "Remove" deletes it.
+- Websites: in Safari, Chrome and other browsers, a rule for the website you are on (for example
+  `mail.google.com`) wins over the rule for the browser and covers its subdomains; without one, the
+  browser's rule applies. Murmeli reads the page's address only to pick the rule, compares only its host,
+  and never stores, logs or sends it. Where a browser doesn't tell the address, the browser's rule applies.
+  Switching to another tab or website before the text is pasted pastes it as you said it.
+- A rewrite takes about a second after you let go; the pill shows the style while it works. After 10
+  minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).
   Other languages are pasted as you dictated them.
 - Every rewrite is checked before it is pasted: if a number went missing or appeared, a name went
   missing, the language changed, the text got much longer, a question stopped being one, the model
   refused, or it took too long, your dictation is pasted as you said it. Numbers written as words
-  ("half past nine") are not checked, so read a rewrite before you send it.
+  ("half past nine") are not checked, so read a rewrite before you send it. The developer style may write a
+  number you said in words as digits (a version such as "Node eighteen"), never a time like "halb zehn"; it
+  got the expected terms right in about nine of ten test dictations, so check commands before you run them.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
+- Voice notes: notes keep what you said by default; "Voice notes" sets a style for them (notes up to 150
+  words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and
+  loads while you speak it. A note waits up to about 4 seconds for its title, longer with a style.
 
-<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, and Mail formal, Messages informal and Notes short"></p>
+<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, and the websites mail.google.com formal and web.whatsapp.com informal, and voice notes as spoken"></p>
 
 ## Languages
 
@@ -255,9 +325,13 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
               ▼
            replacements, casing, spacing
               ▼
-           rewritten with Qwen3.5 4B via llama.cpp (only in apps with a rule, then checked)
+           rewritten with Qwen3.5 4B via llama.cpp (only in apps and websites with a rule, then checked)
               ▼
-           clipboard ─▶ ⌘V ─▶ clipboard restored
+           clipboard ─▶ ⌘V ─▶ app reads it ─▶ clipboard restored
+              ▼
+           field watched for a hand correction (only with Words from corrections on)
+
+voice note ─▶ the same recording and clean-up ─▶ a new .md file in the notes folder (never pasted)
 ```
 
 - `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, fillers and self-corrections,
@@ -272,7 +346,7 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
 make test       # unit tests
 make app        # build/Murmeli.app
 make run        # build and open
-make check      # all checks, including an end-to-end transcription test in four languages
+make check      # all checks, including end-to-end tests in five languages (see docs/releasing.md, "What the checks cover")
 ```
 
 ### Translations
@@ -299,6 +373,7 @@ clip instead of the microphone; it needs the one-time setup in `docs/releasing.m
 ```bash
 TEST_HOOKS=1 scripts/build-app.sh
 scripts/test-dictation.sh
+scripts/test-first-start.sh   # first start with no models, from a local mirror
 ```
 
 Render the overlay states and the settings window to PNG files:
@@ -321,7 +396,8 @@ also removes the speech and rewriting models, your dictionary, the history and t
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
 2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, your dictionary and the history are all
-   in there. A dictionary in a folder you chose stays where it is; delete it there if you want.
+   in there. A dictionary in a folder you chose stays where it is; delete it there if you want. Voice notes stay
+   in `Documents/Murmeli Notes` or the folder you chose.
 3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 

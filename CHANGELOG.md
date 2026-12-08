@@ -6,21 +6,56 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
-### Changed
-- The statistics at the top of the menu bar menu all count the last 30 days (words, time saved, words
-  per minute), with "Last 30 days" above them; days in a row still run up to today. The rows "Last 7
-  days" and "Dictations" are gone; every period is in Settings → Statistics (#69).
-
 ### Added
-- Settings → Statistics shows the time saved, your words per minute and the days you dictated next to
-  your words, for the period you choose. Speaking time is now counted per day; for days before this
-  version it is estimated from your average speed.
-- Settings → Statistics starts with which day with Murmeli it is and since when, your days in a row
-  and your longest run. "Reset statistics…" first lists everything it sets back to zero (#67).
-- Info buttons in Settings explain what Words and names, Use words on screen, Rewrite by app, Languages
-  you speak and Remove filler words do, with a link to the guide (#66).
+- A setup assistant on the first launch: it asks for the microphone and Accessibility, shows the speech model
+  downloading and how to dictate, one step at a time. Every step can be skipped, and the window comes back by
+  itself once you allow a permission in System Settings. Settings → About has "Show tutorial" to see how to
+  dictate again (#125).
+- Rewriting: a developer style (beta). Your wording stays; commands, flags, paths, file names, library names
+  and code identifiers come out the way developers type them ("dash dash force" becomes --force, "Swift
+  sechs" becomes Swift 6), in German, French, Italian and English. Check commands before you run them: it
+  got the expected terms right in about nine of ten test dictations (#80).
+- Voice notes: a fourth shortcut (Settings → Dictation, off until you set it, ⌥⇧N suggested) saves what you
+  say as a Markdown file in Documents/Murmeli Notes or a folder you choose, named with the date, the time and
+  a short title. With rewriting on, the language model on your Mac writes the title and can rewrite notes in a
+  style set in Settings → Rewriting; otherwise the title is the first words. Nothing is pasted and notes
+  don't go to the history; the menu has Open last note and Show notes folder (#85).
+- Words from corrections (off by default, Settings → Dictionary): a word or short name you correct
+  by hand twice right after dictating it goes into your dictionary by itself, marked ✨ with a button that
+  removes it; the menu says how many were added. Only the word pairs are kept, for 30 days; the text of
+  the field is read through Accessibility, kept in memory and never stored, and never from password fields
+  or password apps (#77).
+- A third shortcut, "Paste last dictation" (Settings → Dictation, off until you set it, ⌥⇧V suggested),
+  pastes your last dictation again where the cursor is. "Copy last dictation" in the menu now also works
+  after a restart, from the history (#76).
+- "Mute sound while dictating" (Settings → Dictation, on by default): music and videos go quiet while
+  you dictate and come back afterwards; an output you had muted stays muted (#74).
+- Settings → Rewriting says that a rewrite adds about a second and that the first one after 10 minutes
+  without rewriting can take a moment longer (#81).
+- Rewriting rules for websites (Settings → Rewriting → Websites): in a browser, a rule like
+  "mail.google.com: formal" wins over the browser's rule and covers subdomains. Only the page's host is
+  read, to pick the rule, and never kept (#79).
 
-## [1.1.0] - 2026-12-02
+### Changed
+- Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period
+  before lowercase text and no doubled punctuation, from up to three characters after the cursor (#75).
+- Murmeli looks for updates once a day by default instead of asking on the second launch; turn it off
+  in Settings → About. A choice you made earlier stays (#82).
+
+### Fixed
+- The settings window is never taller than your screen: a pane that does not fit, such as Dictionary on a
+  14-inch MacBook, scrolls, and you can drag the window shorter or taller.
+- Your previous clipboard comes back only once the app has taken the dictation, so a slow app no longer
+  pastes the old contents; when no app takes it within 3 seconds, the pill says "Not pasted. Press ⌘V to
+  paste" (#75).
+- The last word is no longer cut off when you let go while still saying it: the microphone listens a
+  quarter of a second longer (#74).
+- Deleted model files are no longer shown as ready: Settings → Languages says they were deleted and
+  "Show model files" is turned off, and Settings → Rewriting offers the download again (#83).
+- Rewriting informal or short no longer pastes a request turned into a question, and a condition
+  written "nur, wenn" is no longer taken for a lost one (#70).
+
+## [1.1.0] - 2026-12-06
 
 ### Added
 - A Statistics pane in Settings: your words in the last 7 days, 30 days, 3 months, 6 months, a year
@@ -38,6 +73,13 @@ All notable changes to Murmeli are listed here. The format follows
   turn it on and confirm. A rewrite that changes a number or a name, switches language or takes too
   long is dropped and the dictation is pasted as it was (#38). A rewrite also keeps every warning and
   condition ("Achtung", "only if", "à condition que"), or the dictation is pasted as it was (#57).
+- Settings → Statistics shows the time saved, your words per minute and the days you dictated next to
+  your words, for the period you choose. Speaking time is now counted per day; for days before this
+  version it is estimated from your average speed (#64).
+- Settings → Statistics starts with which day with Murmeli it is and since when, your days in a row
+  and your longest run. "Reset statistics…" first lists everything it sets back to zero (#67).
+- Info buttons in Settings explain what Words and names, Use words on screen, Rewrite by app, Languages
+  you speak and Remove filler words do, with a link to the guide (#66).
 
 ### Changed
 - Words per day are now kept for good instead of about a year, still only as counts (#24).
@@ -52,6 +94,9 @@ All notable changes to Murmeli are listed here. The format follows
 - The start sound is softer ("Morse" instead of "Tink"), so it no longer sounds like an error (#18).
 - A new installation assumes a typing speed of 60 words per minute for the time saved. Existing
   installations keep their setting (#18).
+- The statistics at the top of the menu bar menu all count the last 30 days (words, time saved, words
+  per minute), with "Last 30 days" above them; days in a row still run up to today. The rows "Last 7
+  days" and "Dictations" are gone; every period is in Settings → Statistics (#69).
 
 ### Fixed
 - Rewriting (beta): the formal style turns "du" into "Sie" and keeps pronouns for other people, every

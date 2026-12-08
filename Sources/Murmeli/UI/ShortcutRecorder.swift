@@ -9,7 +9,8 @@ struct ShortcutRecorder: View {
     @Binding var shortcut: Shortcut?
     let defaultShortcut: Shortcut
     /// The other shortcut, which this one must not duplicate.
-    let otherShortcut: Shortcut?
+    /// The app's other shortcuts, which this one may not take (#76: three of them).
+    let otherShortcuts: [Shortcut?]
     let onRecordingChange: (Bool) -> Void
 
     @State private var isRecording = false
@@ -26,7 +27,7 @@ struct ShortcutRecorder: View {
             switch self {
             case .recording: return "Esc to cancel, ⌫ to turn off"
             case .needsModifier: return "Add ⌘, ⌥, ⌃ or ⇧, or tap a single modifier key"
-            case .duplicate: return "Already used by the other shortcut"
+            case .duplicate: return "Already used by another Murmeli shortcut"
             }
         }
     }
@@ -128,7 +129,7 @@ struct ShortcutRecorder: View {
     }
 
     private func accept(_ candidate: Shortcut) {
-        if candidate == otherShortcut {
+        if otherShortcuts.contains(candidate) {
             hint = .duplicate
             NSSound.beep()
             return

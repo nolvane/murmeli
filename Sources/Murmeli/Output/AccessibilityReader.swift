@@ -1,3 +1,4 @@
+import AppKit
 import ApplicationServices
 import Foundation
 import MurmeliKit
@@ -37,6 +38,70 @@ enum AccessibilityReader {
         guard AXIsProcessTrusted() else { return true }
         guard let focused = focusedElement() else { return false }
         return isSecure(focused)
+    }
+
+    // MARK: - Website rules (#79, D-40)
+
+    /// The host of the page whose text field has the focus, `nil` when it can't be told (focus in the
+    /// address bar, a browser that exposes nothing). Walks up to the outermost web area, so a field inside an
+    /// embedded frame counts for the page you see. Only the host leaves this function; the address is never
+    /// kept or logged. Blocks; call it off the main thread.
+    static func focusedPageHost() -> String? {
+        guard AXIsProcessTrusted() else { return nil }
+        // Chromium without a screen reader reports no focus; its address bar still tells the page (D-40).
+        guard var element = focusedElement() else { return addressBarHost() }
+        var outermost: AXUIElement?
+        // A hung browser stops the walk: at most half a second, then what was found counts.
+        let deadline = Date().addingTimeInterval(0.5)
+        for _ in 0..<80 where Date() < deadline {
+            if string(element, kAXRoleAttribute) == "AXWebArea" { outermost = element }
+            guard let parent = self.element(element, kAXParentAttribute) else { break }
+            AXUIElementSetMessagingTimeout(parent, 0.1)
+            element = parent
+        }
+        guard let outermost else { return nil }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(outermost, "AXURL" as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == CFURLGetTypeID()
+        else { return nil }
+        return WebsiteTemplates.host(fromURL: (value as! CFURL) as URL)
+    }
+
+    /// The host in the address bar of the front window of the front app (Chromium, D-40). Only the host
+    /// leaves this function. Searches the window's controls breadth first, at most 400 elements and 0.3 s.
+    private static func addressBarHost() -> String? {
+        guard let processID = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        let app = AXUIElementCreateApplication(processID)
+        AXUIElementSetMessagingTimeout(app, 0.1)
+        guard let window = element(app, kAXFocusedWindowAttribute) else { return nil }
+        let deadline = Date().addingTimeInterval(0.3)
+        var queue = [window]
+        var head = 0
+        while head < queue.count, head < 400, Date() < deadline {
+            let current = queue[head]
+            head += 1
+            AXUIElementSetMessagingTimeout(current, 0.05)
+            if AddressBar.isAddressBar(role: string(current, kAXRoleAttribute),
+                                       keyShortcuts: string(current, "AXKeyShortcutsValue")) {
+                var focused: CFTypeRef?
+                AXUIElementCopyAttributeValue(current, kAXFocusedAttribute as CFString, &focused)
+                return AddressBar.host(value: string(current, kAXValueAttribute),
+                                       focused: (focused as? Bool) ?? true)
+            }
+            var children: CFTypeRef?
+            if AXUIElementCopyAttributeValue(current, kAXChildrenAttribute as CFString, &children) == .success,
+               let children = children as? [AXUIElement] {
+                queue.append(contentsOf: children.prefix(400 - queue.count))
+            }
+        }
+        return nil
+    }
+
+    /// Apps macOS opens web links with: where website rules apply (D-40). Asks Launch Services, so call it
+    /// off the main thread.
+    static func browserBundleIDs() -> Set<String> {
+        guard let web = URL(string: "https://example.com") else { return [] }
+        return Set(NSWorkspace.shared.urlsForApplications(toOpen: web).compactMap { Bundle(url: $0)?.bundleIdentifier })
     }
 
     // MARK: - Screen text (#37)
