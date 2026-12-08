@@ -62,7 +62,7 @@
         "rewrite": "Can you run npm install and then npm run build --watch in the frontend folder?"
       },
       {
-        "text": "The bug is in source slash utils slash date dot ts, the function parse date returns null.",
+        "text": "The bug is in src slash utils slash date dot ts, the function parse date returns null.",
         "rewrite": "The bug is in src/utils/date.ts, the function parseDate returns null."
       },
       {

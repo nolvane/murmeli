@@ -1665,7 +1665,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle, courte ou pour développeurs (termes, commandes et chemins tels que vous les tapez) avant d’être collée, par un modèle de langage sur votre Mac ; rien n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
+            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle, courte ou pour les développeurs (termes, commandes et chemins tels que vous les tapez) avant d’être collée, par un modèle de langage sur votre Mac ; rien n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
           }
         },
         "it": {

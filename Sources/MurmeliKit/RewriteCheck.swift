@@ -60,7 +60,8 @@ public enum RewriteCheck {
         } else if numbers(in: original) != numbers(in: result) {
             let explained = (spokenNumbers || style == .developer) && SpokenNumbers.explain(
                 original: numbers(in: original), result: numbers(in: result),
-                spoken: SpokenNumbers.values(in: original, language: language))
+                spoken: SpokenNumbers.values(in: original, language: language),
+                spokenInResult: SpokenNumbers.values(in: result, language: language))
             if !explained { return .numberChanged }
         }
         // Translated, the dictation's phrases are counted in its language and the result's in the target's:

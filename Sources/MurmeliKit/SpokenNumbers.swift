@@ -38,8 +38,7 @@ enum SpokenNumbers {
     /// The numbers said in words, counted.
     static func values(in text: String, language: String) -> [String: Int] {
         guard let words = simple[language] else { return [:] }
-        let tokens = text.lowercased().replacingOccurrences(of: "ß", with: "ss")
-            .split(whereSeparator: { !$0.isLetter }).map(String.init)
+        let tokens = Self.tokens(text)
         var counts: [String: Int] = [:]
         var index = 0
         while index < tokens.count {
@@ -63,17 +62,29 @@ enum SpokenNumbers {
         return counts
     }
 
+    /// The words of a text in lower case, with "," where punctuation stands, so "Node twenty, one more" is 20 and
+    /// not 21. A hyphen joins ("dix-sept").
+    static func tokens(_ text: String) -> [String] {
+        var tokens: [String] = []
+        for chunk in text.lowercased().replacingOccurrences(of: "ß", with: "ss").split(whereSeparator: \.isWhitespace) {
+            tokens += chunk.split(whereSeparator: { !$0.isLetter }).map(String.init)
+            if let last = chunk.last, ",;:.!?".contains(last) { tokens.append(",") }
+        }
+        return tokens
+    }
+
     /// The number starting at `index` and the index after it: "einundzwanzig", "twenty one", "vingt et un",
     /// "dix-sept", "ventuno".
     static func cardinal(_ tokens: [String], at index: Int, words: [String: Int], language: String) -> (Int, Int)? {
         let token = tokens[index]
         if let value = words[token] {
             let next = index + 1
-            // Tens followed by a unit: "twenty one", "vingt et un", "dix sept", "soixante dix".
-            if value >= 10, value % 10 == 0, next < tokens.count {
+            // Tens followed by a unit: "twenty one", "vingt et un", and in French "dix sept", "soixante dix".
+            if value >= 20 || (language == "fr" && value == 10), value % 10 == 0, next < tokens.count {
                 var unitIndex = next
                 if language == "fr", tokens[next] == "et", next + 1 < tokens.count { unitIndex = next + 1 }
-                if let unit = words[tokens[unitIndex]], unit > 0, unit < (value == 10 || value == 60 ? 20 : 10) {
+                let below = language == "fr" && (value == 10 || value == 60) ? 20 : 10
+                if let unit = words[tokens[unitIndex]], unit > 0, unit < below {
                     return (value + unit, unitIndex + 1)
                 }
             }
@@ -104,13 +115,14 @@ enum SpokenNumbers {
         return nil
     }
 
-    /// True when every number the result has and the dictation hasn't is one the dictation says in words, and
-    /// no number of the dictation is gone.
-    static func explain(original: [String: Int], result: [String: Int], spoken: [String: Int]) -> Bool {
+    /// True when every number the result has and the dictation hasn't is one the dictation says in words that
+    /// the result no longer says ("Swift sechs" became "Swift 6"), and no number of the dictation is gone.
+    static func explain(original: [String: Int], result: [String: Int], spoken: [String: Int],
+                        spokenInResult: [String: Int]) -> Bool {
         for (number, count) in original where (result[number] ?? 0) < count { return false }
         for (number, count) in result {
             let extra = count - (original[number] ?? 0)
-            if extra > (spoken[number] ?? 0) { return false }
+            if extra > max(0, (spoken[number] ?? 0) - (spokenInResult[number] ?? 0)) { return false }
         }
         return true
     }
