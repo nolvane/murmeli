@@ -189,6 +189,7 @@ shown (`.moveToActiveSpace`), comes to the front even when macOS declines to act
 shown again once Accessibility is granted, but only while it is still open. The permissions section
 stays in Settings → General with "Allowed" once granted, so you can see that it worked. A full-screen
 System Settings is a limit: the window cannot join that desktop and shows on the normal one.
+→ D-51: the setup assistant follows the same rules, and also comes back when the microphone is allowed.
 
 ## D-20: Defaults on a new installation
 A new installation starts with no spoken languages, so the speech model detects any language, and with
@@ -880,3 +881,18 @@ at is the most any pane is shown at, until you drag it back to full height, and 
 The crossfade and the one-movement resize of the switch stay as they were. `demo check` simulates a screen
 600 points tall (`heightLimitForChecks`) and fails when a pane does not fit or does not scroll from its top;
 `Murmeli demo settings-small` saves that view as an image.
+
+## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125)
+On the first launch Murmeli opens a small assistant (540 × 470 points, not resizable, so it fits any screen) in
+place of the settings window: Microphone, Accessibility, the speech model, how to dictate, done. Each step has
+Continue and none blocks: a permission not given or a model still downloading is named on "How to dictate" and
+can be finished later in Settings → General. "Show tutorial" while the assistant is still open keeps its place. The model download starts at launch as before, so it runs while you
+go through the steps. The assistant uses the same permission rows and model status as Settings
+(`PermissionRows.swift`, `ModelStatusView`) and follows D-19: it moves to the current desktop and comes back in
+front when Accessibility or the microphone is allowed in System Settings, but only while it is open. It is shown
+once (`FirstLaunch.decide` in MurmeliKit, from `hasLaunchedBefore`); a later launch with a permission missing
+opens Settings as before. Settings → About has "Show tutorial", which opens only the last two steps. There is no
+separate guide beyond that and "How Murmeli works" (owner's decision 2026-12-08). Test sessions never show it.
+`demo check` checks every step with permissions missing and allowed, every model state, turned-off shortcuts, the
+tutorial from About, that each step's text stays above the buttons, and the bring-back after both grants
+(through the same detection as a real grant; the wiring in `AppDelegate` is tried by hand).

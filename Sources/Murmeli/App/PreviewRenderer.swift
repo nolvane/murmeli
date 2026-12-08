@@ -140,7 +140,7 @@ enum PreviewRenderer {
                 corrections: .throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])))),
             ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history,
                                                      openHistory: {}))),
-            ("settings-about", AnyView(AboutPane(updater: Updater(preview: true)))),
+            ("settings-about", AnyView(AboutPane(updater: Updater(preview: true), showTutorial: {}))),
         ]
         // The speech model's files deleted while Murmeli runs (#83).
         let deletedEngine = TranscriptionEngine()
@@ -175,6 +175,16 @@ enum PreviewRenderer {
         smallMacModel.previewComfortableMemory = false
         panes.append(("settings-rewriting-small-mac", AnyView(RewritingPane(settings: rewritingSettings,
                                                                             model: smallMacModel, unloadModel: {}))))
+        // The setup assistant (#125, D-51): each step, with nothing allowed yet and the model downloading.
+        let setupPermissions = Permissions(preview: .notDetermined, accessibility: false)
+        let setupEngine = TranscriptionEngine()
+        setupEngine.showStateForPreview(.downloading(0.42))
+        for step in SetupSteps.Step.allCases {
+            let assistant = SetupAssistant()
+            assistant.show(step)
+            panes.append(("setup-\(step.rawValue)", AnyView(SetupAssistantView(
+                assistant: assistant, settings: appSettings, permissions: setupPermissions, engine: setupEngine))))
+        }
         for (name, pane) in panes {
             let view = pane.background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))

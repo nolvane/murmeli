@@ -8406,6 +8406,650 @@
           }
         }
       }
+    },
+    "Allow Accessibility": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedienungshilfen erlauben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser l’accessibilité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti l’accessibilità"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir accesibilidad"
+          }
+        }
+      }
+    },
+    "Allow the microphone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon erlauben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser le micro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti il microfono"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir el micrófono"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indietro"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continua"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        }
+      }
+    },
+    "Dictating works once the speech model is ready. The menu bar icon shows how far it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktieren geht, sobald das Sprachmodell bereit ist. Das Symbol in der Menüleiste zeigt, wie weit es ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dictée fonctionne dès que le modèle vocal est prêt. L’icône de la barre des menus indique où il en est."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dettatura funziona appena il modello vocale è pronto. L’icona nella barra dei menu mostra a che punto è."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dictado funciona en cuanto el modelo de voz esté listo. El icono de la barra de menús muestra cuánto falta."
+          }
+        }
+      }
+    },
+    "Finish": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar"
+          }
+        }
+      }
+    },
+    "Hands-free dictation is off. You can set a shortcut in Settings → Dictation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freihändiges Diktieren ist aus. Du kannst ein Kürzel in Einstellungen → Diktieren festlegen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dictée mains libres est désactivée. Vous pouvez définir un raccourci dans Réglages → Dictée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dettatura a mani libere è disattivata. Puoi impostare una scorciatoia in Impostazioni → Dettatura."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dictado manos libres está desactivado. Puedes definir un atajo en Ajustes → Dictado."
+          }
+        }
+      }
+    },
+    "Hello, this is my first dictation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hallo, das ist mein erstes Diktat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonjour, voici ma première dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciao, questa è la mia prima dettatura"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hola, este es mi primer dictado"
+          }
+        }
+      }
+    },
+    "Hold %@ and speak. Let go, and the text appears where your cursor is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte %@ gedrückt und sprich. Lass los, und der Text erscheint, wo dein Cursor ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez %@ et parlez. Relâchez, et le texte apparaît à l’emplacement du curseur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto %@ e parla. Rilascia e il testo appare dove si trova il cursore."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén %@ y habla. Suelta y el texto aparece donde está el cursor."
+          }
+        }
+      }
+    },
+    "How to dictate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So diktierst du"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment dicter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come dettare"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo dictar"
+          }
+        }
+      }
+    },
+    "Murmeli listens only while you dictate. Audio never leaves your Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli hört nur zu, während du diktierst. Audio verlässt deinen Mac nie."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli n’écoute que pendant que vous dictez. L’audio ne quitte jamais votre Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli ascolta solo mentre detti. L’audio non lascia mai il tuo Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli solo escucha mientras dictas. El audio nunca sale de tu Mac."
+          }
+        }
+      }
+    },
+    "Murmeli needs it to paste the text where your cursor is and to notice single keys such as right ⌥. Once you allow it in System Settings, this window comes back by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli braucht sie, um den Text dort einzufügen, wo dein Cursor ist, und um einzelne Tasten wie das rechte ⌥ zu erkennen. Sobald du sie in den Systemeinstellungen erlaubst, kommt dieses Fenster von selbst zurück."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli en a besoin pour coller le texte à l’emplacement du curseur et pour détecter des touches seules comme ⌥ droite. Dès que vous l’autorisez dans Réglages Système, cette fenêtre revient d’elle-même."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli ne ha bisogno per incollare il testo dove si trova il cursore e per riconoscere tasti singoli come ⌥ destro. Appena lo consenti in Impostazioni di Sistema, questa finestra torna da sola."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli la necesita para pegar el texto donde está el cursor y para detectar teclas sueltas como ⌥ derecha. En cuanto la permitas en Ajustes del Sistema, esta ventana vuelve sola."
+          }
+        }
+      }
+    },
+    "Press %@ to dictate hands-free, and press it again to stop.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drück %@, um freihändig zu diktieren, und nochmals, um aufzuhören."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez sur %@ pour dicter mains libres, puis à nouveau pour arrêter."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premi %@ per dettare a mani libere e premilo di nuovo per fermarti."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa %@ para dictar manos libres y vuelve a pulsarlo para parar."
+          }
+        }
+      }
+    },
+    "Push to talk is off. Set a shortcut in Settings → Dictation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halten zum Sprechen ist aus. Leg ein Kürzel in Einstellungen → Diktieren fest."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenir pour parler est désactivé. Définissez un raccourci dans Réglages → Dictée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto per parlare è disattivato. Imposta una scorciatoia in Impostazioni → Dettatura."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener para hablar está desactivado. Define un atajo en Ajustes → Dictado."
+          }
+        }
+      }
+    },
+    "Settings, the history and help are in the Murmeli icon in the menu bar. You can see this tutorial again in Settings → About.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen, Verlauf und Hilfe findest du im Murmeli-Symbol in der Menüleiste. Diese Anleitung siehst du wieder unter Einstellungen → Info."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réglages, l’historique et l’aide se trouvent dans l’icône Murmeli de la barre des menus. Vous pouvez revoir ce tutoriel dans Réglages → À propos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostazioni, cronologia e aiuto sono nell’icona di Murmeli nella barra dei menu. Puoi rivedere questo tutorial in Impostazioni → Info."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los ajustes, el historial y la ayuda están en el icono de Murmeli de la barra de menús. Puedes volver a ver este tutorial en Ajustes → Acerca de."
+          }
+        }
+      }
+    },
+    "Show tutorial": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anleitung zeigen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le tutoriel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra il tutorial"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el tutorial"
+          }
+        }
+      }
+    },
+    "The Murmeli pill while you dictate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Murmeli-Pille beim Diktieren"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pastille Murmeli pendant la dictée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pillola di Murmeli mentre detti"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La píldora de Murmeli mientras dictas"
+          }
+        }
+      }
+    },
+    "The shortcut works once Accessibility is allowed, in Settings → General.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Kürzel funktioniert, sobald die Bedienungshilfen erlaubt sind, in Einstellungen → Allgemein."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le raccourci fonctionne dès que l’accessibilité est autorisée, dans Réglages → Général."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La scorciatoia funziona appena l’accessibilità è consentita, in Impostazioni → Generali."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El atajo funciona en cuanto se permita la accesibilidad, en Ajustes → General."
+          }
+        }
+      }
+    },
+    "The speech model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Sprachmodell"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle vocal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello vocale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de voz"
+          }
+        }
+      }
+    },
+    "Welcome to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen bei %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenue dans %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benvenuto in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenido a %@"
+          }
+        }
+      }
+    },
+    "You can go on: the download keeps running.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst weitermachen: Der Download läuft weiter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez continuer : le téléchargement se poursuit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi andare avanti: il download continua."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes seguir: la descarga continúa."
+          }
+        }
+      }
+    },
+    "You're all set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles bereit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout est prêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto pronto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo listo"
+          }
+        }
+      }
+    },
+    "Dictating works once the microphone is allowed, in Settings → General.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktieren geht, sobald das Mikrofon erlaubt ist, in Einstellungen → Allgemein."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dictée fonctionne dès que le micro est autorisé, dans Réglages → Général."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dettatura funziona appena il microfono è consentito, in Impostazioni → Generali."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dictado funciona en cuanto se permita el micrófono, en Ajustes → General."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

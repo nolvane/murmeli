@@ -1,0 +1,234 @@
+import AppKit
+import MurmeliKit
+import SwiftUI
+
+/// Where the setup assistant is (#125, D-51): the full flow on the first launch, or only the tutorial when
+/// opened again from Settings → About.
+@MainActor
+final class SetupAssistant: ObservableObject {
+    @Published private(set) var flow = SetupSteps.full
+    var onFinish: () -> Void = {}
+
+    func start(_ steps: SetupSteps) { flow = steps }
+    func next() {
+        if flow.isLast { onFinish() } else { flow.advance() }
+    }
+    func back() { flow.goBack() }
+
+    /// Shows one step directly, for previews and `demo check`.
+    func show(_ step: SetupSteps.Step, in steps: SetupSteps = .full) {
+        var flow = steps
+        while flow.current != step, flow.advance() != nil {}
+        self.flow = flow
+    }
+}
+
+/// The setup assistant: one step per screen, Continue never blocked, so every step can be finished later
+/// in Settings (#125, D-51).
+struct SetupAssistantView: View {
+    @ObservedObject var assistant: SetupAssistant
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var permissions: Permissions
+    @ObservedObject var engine: TranscriptionEngine
+
+    static let size = NSSize(width: 540, height: 470)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            step
+                // Its own height, so `demo check` can tell when a translation runs into the buttons.
+                .fixedSize(horizontal: false, vertical: true)
+                .uiProbeFrame("setup.content", item: assistant.flow.current.rawValue)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.horizontal, 36)
+                .padding(.top, 28)
+                .id(assistant.flow.current)
+                .transition(.opacity)
+            Divider()
+            buttons
+                .uiProbeFrame("setup.buttons", item: "")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .animation(.easeInOut(duration: 0.2), value: assistant.flow.current)
+        .onAppear { permissions.refresh() }
+    }
+
+    // MARK: - Steps
+
+    @ViewBuilder private var step: some View {
+        switch assistant.flow.current {
+        case .microphone:
+            StepPage(symbol: "mic", title: "Allow the microphone",
+                     text: "Murmeli listens only while you dictate. Audio never leaves your Mac.") {
+                Card { MicrophonePermissionRow(permissions: permissions) }
+            }
+            .uiProbe("setup.step", item: "microphone")
+        case .accessibility:
+            StepPage(symbol: "accessibility", title: "Allow Accessibility",
+                     text: "Murmeli needs it to paste the text where your cursor is and to notice single keys such as right ⌥. Once you allow it in System Settings, this window comes back by itself.") {
+                Card { AccessibilityPermissionRow(permissions: permissions) }
+            }
+            .uiProbe("setup.step", item: "accessibility")
+        case .model:
+            StepPage(symbol: "waveform", title: "The speech model",
+                     text: "Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognises the language you speak by itself.") {
+                Card { LabeledContent("Status") { ModelStatusView(engine: engine) } }
+                Text("You can go on: the download keeps running.").settingsFootnote()
+            }
+            .uiProbe("setup.step", item: "model")
+        case .howToDictate:
+            howToDictate.uiProbe("setup.step", item: "howToDictate")
+        case .done:
+            StepPage(symbol: "menubar.arrow.up.rectangle", title: "You're all set",
+                     text: "Settings, the history and help are in the Murmeli icon in the menu bar. You can see this tutorial again in Settings → About.") {
+                Link("Learn more", destination: AppInfo.howItWorksURL)
+                    .uiProbe("setup.learnMore")
+            }
+            .uiProbe("setup.step", item: "done")
+        }
+    }
+
+    private var howToDictate: some View {
+        StepPage(symbol: nil, title: "How to dictate", text: nil) {
+            VStack(alignment: .leading, spacing: 14) {
+                PillPicture()
+                    .frame(maxWidth: .infinity)
+                if let pushToTalk = settings.pushToTalk {
+                    Text("Hold \(KeyNames.display(pushToTalk)) and speak. Let go, and the text appears where your cursor is.")
+                } else {
+                    Text("Push to talk is off. Set a shortcut in Settings → Dictation.").uiProbe("setup.pushOff")
+                }
+                if let toggle = settings.toggle {
+                    Text("Press \(KeyNames.display(toggle)) to dictate hands-free, and press it again to stop.")
+                } else {
+                    Text("Hands-free dictation is off. You can set a shortcut in Settings → Dictation.")
+                        .uiProbe("setup.toggleOff")
+                }
+                if permissions.microphone != .authorized {
+                    Label("Dictating works once the microphone is allowed, in Settings → General.",
+                          systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .uiProbe("setup.microphoneMissing")
+                }
+                if !permissions.accessibility {
+                    Label("The shortcut works once Accessibility is allowed, in Settings → General.",
+                          systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .uiProbe("setup.accessibilityMissing")
+                }
+                if !engine.isReady {
+                    Label("Dictating works once the speech model is ready. The menu bar icon shows how far it is.",
+                          systemImage: "arrow.down.circle")
+                        .foregroundStyle(.secondary)
+                        .uiProbe("setup.modelNotReady")
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: - Buttons
+
+    private var buttons: some View {
+        HStack {
+            if !assistant.flow.isFirst {
+                Button("Back") { assistant.back() }
+                    .background(Color.clear.uiProbe("setup.back", item: assistant.flow.current.rawValue)
+                        .id(assistant.flow.current))
+            }
+            Spacer()
+            if assistant.flow.steps.count > 1 {
+                StepDots(count: assistant.flow.steps.count, current: assistant.flow.index)
+            }
+            Spacer()
+            Button(assistant.flow.isLast ? "Finish" : "Continue") { assistant.next() }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                // Marked again on every step (the button itself stays), so `demo check` sees it per step.
+                .background(Color.clear.uiProbe(assistant.flow.isLast ? "setup.finish" : "setup.continue",
+                                                       item: assistant.flow.current.rawValue)
+                    .id(assistant.flow.current))
+        }
+    }
+}
+
+/// One screen: a symbol, a title, one or two lines why, and the step's own content.
+private struct StepPage<Content: View>: View {
+    let symbol: String?
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: 30, weight: .regular))
+                    .foregroundStyle(.tint)
+            }
+            Text(title).font(.title2.weight(.semibold))
+            if let text {
+                Text(text)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            content
+        }
+    }
+}
+
+/// A row on a rounded background, like a settings group, sized to its content.
+private struct Card<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.2)))
+            .padding(.top, 6)
+    }
+}
+
+/// The pill as you see it while dictating, still (owner's decision on #125).
+private struct PillPicture: View {
+    @StateObject private var model: OverlayModel = {
+        let model = OverlayModel()
+        for step in 0..<24 { model.meter.push(Float(0.55 + 0.4 * sin(Double(step) * 0.8))) }
+        model.phase = .listening
+        model.previewText = String(localized: "Hello, this is my first dictation")
+        return model
+    }()
+
+    var body: some View {
+        OverlayView(model: model)
+            .frame(width: 460, height: 120)
+            .background(LinearGradient(colors: [Color(red: 0.55, green: 0.62, blue: 0.75),
+                                                Color(red: 0.82, green: 0.78, blue: 0.86)],
+                                       startPoint: .top, endPoint: .bottom),
+                        in: RoundedRectangle(cornerRadius: 10))
+            .allowsHitTesting(false)
+            .accessibilityLabel(Text("The Murmeli pill while you dictate"))
+            .uiProbe("setup.pill")
+    }
+}
+
+private struct StepDots: View {
+    let count: Int
+    let current: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<count, id: \.self) { index in
+                Circle()
+                    .fill(index == current ? Color.accentColor : Color.secondary.opacity(0.35))
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}

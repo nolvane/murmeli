@@ -4,6 +4,8 @@ import SwiftUI
 /// The app, its version, updates and the credits.
 struct AboutPane: View {
     @ObservedObject var updater: Updater
+    /// Opens the setup assistant's tutorial again (#125, D-51).
+    var showTutorial: () -> Void
 
     var body: some View {
         VStack(spacing: 14) {
@@ -26,6 +28,9 @@ struct AboutPane: View {
                 updates
             }
             HStack(spacing: 18) {
+                Button("Show tutorial", action: showTutorial)
+                    .buttonStyle(.link)
+                    .uiProbe("about.tutorial")
                 Link("How Murmeli works", destination: AppInfo.howItWorksURL)
                 Link("Source code", destination: AppInfo.repositoryURL)
             }

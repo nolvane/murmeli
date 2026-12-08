@@ -67,12 +67,8 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
         let opening = window == nil
         if opening { build() }
         if let pane { select(pane) }
-        if activating {
-            NSApp.activate(ignoringOtherApps: true)
-            window?.makeKeyAndOrderFront(nil)
-        }
         // macOS may decline to activate a background app; the window should still come to the front.
-        if !activating || !NSApp.isActive { window?.orderFrontRegardless() }
+        if let window { WindowFront.bring(window, activating: activating) }
         container?.refit()
         if opening { window?.center() }
     }

@@ -11,6 +11,8 @@ final class Permissions: ObservableObject {
 
     /// Called when Accessibility access was just granted.
     var onAccessibilityGranted: (() -> Void)?
+    /// Called when microphone access was just granted, also from System Settings (#125, D-51).
+    var onMicrophoneGranted: (() -> Void)?
 
     private var timer: Timer?
     /// Fixed states that `refresh()` leaves alone (#44).
@@ -31,19 +33,31 @@ final class Permissions: ObservableObject {
         isPreview = true
     }
 
-    /// For `demo check`: Accessibility becomes allowed, as if granted in System Settings (#44).
+    /// For `demo check`: Accessibility becomes allowed, as if granted in System Settings (#44), through the same
+    /// detection as `refresh()`.
     func simulateAccessibilityGrant() {
-        accessibility = true
-        onAccessibilityGranted?()
+        apply(microphone: microphone, accessibility: true)
+    }
+
+    /// For `demo check`: the microphone becomes allowed, as if granted in System Settings (#125), through the
+    /// same detection as `refresh()`.
+    func simulateMicrophoneGrant() {
+        apply(microphone: .authorized, accessibility: accessibility)
     }
 
     var allGranted: Bool { microphone == .authorized && accessibility }
 
     func refresh() {
         guard !isPreview else { return }
-        let mic = AVCaptureDevice.authorizationStatus(for: .audio)
-        if mic != microphone { microphone = mic }
-        let trusted = AXIsProcessTrusted()
+        apply(microphone: AVCaptureDevice.authorizationStatus(for: .audio), accessibility: AXIsProcessTrusted())
+    }
+
+    /// Takes in the current state and reports a permission that just became allowed.
+    private func apply(microphone mic: AVAuthorizationStatus, accessibility trusted: Bool) {
+        if mic != microphone {
+            microphone = mic
+            if mic == .authorized { onMicrophoneGranted?() }
+        }
         if trusted != accessibility {
             accessibility = trusted
             if trusted { onAccessibilityGranted?() }

@@ -38,6 +38,7 @@ enum DemoCheck {
             await checkSwitching(defaults: defaults, makePane: panes)
             await checkSmallScreen(defaults: defaults, makePane: panes)
             await checkPermissions(settings: settings, defaults: defaults)
+            await checkSetup(defaults: defaults, makePane: panes)
             await checkHistory(settings: settings)
             await checkMenu(settings: settings, defaults: defaults)
             await checkDeletedModel(settings: settings, defaults: defaults)
@@ -372,6 +373,217 @@ enum DemoCheck {
         if controller.window?.isVisible == true {
             fail("settings", "accessibility grant", "a closed window opened again")
             controller.window?.close()
+        }
+    }
+
+    // MARK: - Setup assistant (#125, D-51)
+
+    private static func checkSetup(defaults: UserDefaults,
+                                   makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
+        let settings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.setup"))
+        DemoMode.keepAlive.append(settings)
+        // Each window gets its own assistant: a closed window with a shared one would still draw each step.
+        var assistant = SetupAssistant()
+
+        func makeWindow(_ permissions: Permissions, _ engine: TranscriptionEngine)
+            -> HostingWindowController<SetupAssistantView> {
+            assistant = SetupAssistant()
+            let assistant = assistant
+            let controller = HostingWindowController(title: "Setup", size: SetupAssistantView.size,
+                                                     minimumSize: SetupAssistantView.size,
+                                                     resizable: false, followsActiveSpace: true) {
+                SetupAssistantView(assistant: assistant, settings: settings, permissions: permissions, engine: engine)
+            }
+            DemoMode.keepAlive.append(contentsOf: [permissions, engine, assistant, controller] as [AnyObject])
+            return controller
+        }
+
+        // Every step of the full flow, with the permissions missing and then allowed.
+        for granted in [false, true] {
+            let permissions = Permissions(preview: granted ? .authorized : .notDetermined, accessibility: granted)
+            let engine = TranscriptionEngine()
+            engine.showStateForPreview(granted ? .ready : .downloading(0.4))
+            let controller = makeWindow(permissions, engine)
+            assistant.start(.full)
+            // The buttons are measured when the window opens and stay where they are (the window is not resizable).
+            var buttonsFrame: CGRect?
+            for step in SetupSteps.full.steps {
+                UIProbe.reset()
+                // The first step is drawn when the window opens; the others when the assistant moves on.
+                if step == SetupSteps.full.steps.first { controller.show(activating: false) } else { assistant.show(step) }
+                await pause(0.5)
+                let part = "\(step.rawValue) (\(granted ? "allowed" : "not allowed"))"
+                if UIProbe.seen["setup.step"] != [step.rawValue] {
+                    fail("setup", part, "shows steps \((UIProbe.seen["setup.step"] ?? []).sorted())")
+                }
+                let isLast = step == SetupSteps.full.steps.last, isFirst = step == SetupSteps.full.steps.first
+                if UIProbe.seen[isLast ? "setup.finish" : "setup.continue"] != [step.rawValue]
+                    || UIProbe.count(isLast ? "setup.continue" : "setup.finish") != 0 {
+                    fail("setup", part, "no \(isLast ? "Finish" : "Continue") button")
+                }
+                if (UIProbe.seen["setup.back"] == [step.rawValue]) == isFirst {
+                    fail("setup", part, isFirst ? "Back on the first step" : "no Back button")
+                }
+                // The step's text stays above the buttons in every language.
+                buttonsFrame = UIProbe.frames["setup.buttons"]?[""] ?? buttonsFrame
+                if let content = UIProbe.frames["setup.content"]?[step.rawValue], let buttons = buttonsFrame {
+                    // Too much text pushes the whole layout past the fixed window, so the buttons leave it.
+                    // Frames count from the window's top edge, title bar included.
+                    let height = controller.window?.frame.height ?? SetupAssistantView.size.height
+                    if content.maxY > buttons.minY - 14 || content.minY < 0 || buttons.maxY > height {
+                        fail("setup", part, String(format: "does not fit: text %.0f–%.0f pt, buttons %.0f–%.0f pt, "
+                                                   + "window %.0f pt", content.minY, content.maxY, buttons.minY,
+                                                   buttons.maxY, height))
+                    }
+                } else {
+                    fail("setup", part, "step or buttons not measured")
+                }
+                switch step {
+                case .microphone, .accessibility:
+                    let shown = UIProbe.count("permissions.allowed"), requested = UIProbe.count("permissions.allow")
+                    if granted ? (shown != 1 || requested != 0) : (shown != 0 || requested != 1) {
+                        fail("setup", part, "expected \(granted ? "\"Allowed\"" : "\"Allow…\""), "
+                             + "found \(shown) × \"Allowed\" and \(requested) × \"Allow…\"")
+                    }
+                case .howToDictate:
+                    if UIProbe.count("setup.pill") != 1 { fail("setup", part, "no picture of the pill") }
+                    if (UIProbe.count("setup.microphoneMissing") == 1) == granted {
+                        fail("setup", part, "the note on the microphone is \(granted ? "shown" : "missing")")
+                    }
+                    if (UIProbe.count("setup.accessibilityMissing") == 1) == granted {
+                        fail("setup", part, "the note on Accessibility is \(granted ? "shown" : "missing")")
+                    }
+                    if (UIProbe.count("setup.modelNotReady") == 1) == granted {
+                        fail("setup", part, "the note on the speech model is \(granted ? "shown" : "missing")")
+                    }
+                    if UIProbe.count("setup.pushOff") + UIProbe.count("setup.toggleOff") != 0 {
+                        fail("setup", part, "a set shortcut reads as off")
+                    }
+                case .done:
+                    if UIProbe.count("setup.learnMore") != 1 { fail("setup", part, "no \"Learn more\" link") }
+                case .model:
+                    break
+                }
+                // The window never grows past its size, so it fits a 14-inch screen (600 pt high and more).
+                if let window = controller.window, window.frame.height > 600 || window.frame.width > 800 {
+                    fail("setup", part, String(format: "window %.0f × %.0f pt", window.frame.width, window.frame.height))
+                }
+            }
+            controller.close()
+        }
+
+        // The model step in every state of the speech model.
+        let modelPermissions = Permissions(preview: .authorized, accessibility: true)
+        let modelEngine = TranscriptionEngine()
+        let modelWindow = makeWindow(modelPermissions, modelEngine)
+        assistant.show(.model)
+        modelWindow.show(activating: false)
+        await pause(0.4)
+        let states: [(TranscriptionEngine.State, String)] = [
+            (.downloading(0.3), "downloading"), (.compiling, "compiling"), (.loading, "loading"),
+            (.ready, "ready"), (.failed("check"), "failed"), (.idle, "loading"),
+        ]
+        for (state, expected) in states {
+            UIProbe.reset()
+            modelEngine.showStateForPreview(state)
+            await pause(0.3)
+            if UIProbe.seen["model.status"] != [expected] {
+                fail("setup", "model (\(state))", "status shows \((UIProbe.seen["model.status"] ?? []).sorted()), "
+                     + "expected \(expected)")
+            }
+        }
+        modelWindow.close()
+
+        // Shortcuts turned off are named as off on "How to dictate".
+        settings.pushToTalk = nil
+        settings.toggle = nil
+        let offWindow = makeWindow(modelPermissions, modelEngine)
+        assistant.show(.howToDictate)
+        UIProbe.reset()
+        offWindow.show(activating: false)
+        await pause(0.5)
+        if UIProbe.count("setup.pushOff") != 1 || UIProbe.count("setup.toggleOff") != 1 {
+            fail("setup", "howToDictate (shortcuts off)", "the turned-off shortcuts are not named")
+        }
+        offWindow.close()
+        settings.pushToTalk = .defaultPushToTalk
+        settings.toggle = .defaultToggle
+
+        // Settings → About opens the tutorial: only "How to dictate" and "You're all set".
+        let aboutController = SettingsWindowController(defaults: defaults, makePane: makePane)
+        DemoMode.keepAlive.append(aboutController)
+        UIProbe.reset()
+        aboutController.show(.about, activating: false)
+        await pause(0.6)
+        if UIProbe.count("about.tutorial") != 1 { fail("settings", "about", "no \"Show tutorial\" button") }
+        aboutController.window?.close()
+        let tutorialWindow = makeWindow(modelPermissions, modelEngine)
+        assistant.onFinish = { tutorialWindow.close() }
+        assistant.start(.tutorial)
+        var seen: [String] = []
+        UIProbe.reset()
+        tutorialWindow.show(activating: false)
+        for _ in SetupSteps.tutorial.steps {
+            await pause(0.4)
+            seen += (UIProbe.seen["setup.step"] ?? []).sorted()
+            UIProbe.reset()
+            assistant.next()
+        }
+        if seen != ["howToDictate", "done"] { fail("setup", "tutorial", "shows steps \(seen)") }
+        await pause(0.3)
+        if tutorialWindow.isOpen {
+            fail("setup", "tutorial", "Finish did not close the window")
+            tutorialWindow.close()
+        }
+        assistant.onFinish = {}
+
+        // Allowing Accessibility or the microphone in System Settings brings an open assistant back in
+        // front (D-19, D-51); a closed one stays closed.
+        for grant in ["accessibility", "microphone"] {
+            let permissions = grant == "accessibility" ? Permissions(preview: .authorized, accessibility: false)
+                                                       : Permissions(preview: .notDetermined, accessibility: true)
+            let controller = makeWindow(permissions, modelEngine)
+            permissions.onAccessibilityGranted = { controller.bringBackIfOpen() }
+            permissions.onMicrophoneGranted = { controller.bringBackIfOpen() }
+            assistant.show(grant == "accessibility" ? .accessibility : .microphone)
+            controller.show(activating: false)
+            await pause(0.4)
+            let other = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80), styleMask: [.borderless],
+                                 backing: .buffered, defer: false)
+            other.isReleasedWhenClosed = false
+            other.orderFrontRegardless()
+            controller.window?.order(.below, relativeTo: other.windowNumber)
+            DemoMode.keepAlive.append(other)
+            await pause(0.2)
+            if NSApp.orderedWindows.first(where: { $0.isVisible }) === controller.window {
+                fail("setup", "\(grant) grant", "could not put the window behind another one before the grant")
+            }
+            if grant == "accessibility" { permissions.simulateAccessibilityGrant() }
+            else { permissions.simulateMicrophoneGrant() }
+            await pause(0.5)
+            if let window = controller.window {
+                if !window.isVisible { fail("setup", "\(grant) grant", "window not visible after the grant") }
+                if !window.isOnActiveSpace { fail("setup", "\(grant) grant", "window not on the current desktop") }
+                if NSApp.orderedWindows.first(where: { $0.isVisible }) !== window {
+                    fail("setup", "\(grant) grant", "window not in front of the app's windows")
+                }
+            } else {
+                fail("setup", "\(grant) grant", "no window")
+            }
+            controller.close()
+            other.close()
+            await pause(0.3)
+            let later = grant == "accessibility" ? Permissions(preview: .authorized, accessibility: false)
+                                                 : Permissions(preview: .notDetermined, accessibility: true)
+            later.onAccessibilityGranted = { controller.bringBackIfOpen() }
+            later.onMicrophoneGranted = { controller.bringBackIfOpen() }
+            DemoMode.keepAlive.append(later)
+            if grant == "accessibility" { later.simulateAccessibilityGrant() } else { later.simulateMicrophoneGrant() }
+            await pause(0.4)
+            if controller.isOpen {
+                fail("setup", "\(grant) grant", "a closed window opened again")
+                controller.close()
+            }
         }
     }
 

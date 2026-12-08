@@ -25,6 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var history: HistoryStore!
     private var settingsWindow: SettingsWindowController!
     private var historyWindow: HostingWindowController<HistoryView>!
+    /// The setup assistant (#125, D-51): on the first launch, and its tutorial from Settings → About.
+    private var setupWindow: HostingWindowController<SetupAssistantView>!
+    private let setupAssistant = SetupAssistant()
     private var cancellables: Set<AnyCancellable> = []
     #if MURMELI_TEST_HOOKS
     private let testSession = TestSession.from(CommandLine.arguments)
@@ -97,9 +100,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AnyView(HistoryPane(settings: settings, history: history,
                                     openHistory: { [unowned self] in historyWindow.show() }))
             case .about:
-                AnyView(AboutPane(updater: updater))
+                AnyView(AboutPane(updater: updater, showTutorial: { [unowned self] in showSetup(.tutorial) }))
             }
         }
+        setupWindow = HostingWindowController(
+            title: String(localized: "Welcome to \(AppInfo.name)"),
+            size: SetupAssistantView.size, minimumSize: SetupAssistantView.size,
+            resizable: false, followsActiveSpace: true
+        ) { [unowned self] in
+            SetupAssistantView(assistant: setupAssistant, settings: settings, permissions: permissions, engine: engine)
+        }
+        setupAssistant.onFinish = { [unowned self] in setupWindow.close() }
         historyWindow = HostingWindowController(
             title: String(localized: "History"),
             size: NSSize(width: 520, height: 600), minimumSize: NSSize(width: 460, height: 360)
@@ -156,7 +167,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissions.onAccessibilityGranted = { [unowned self] in
             hotkeys.reinstallMonitors()
             settingsWindow.accessibilityWasGranted()
+            setupWindow.bringBackIfOpen()
         }
+        // D-51: allowing the microphone in System Settings brings the assistant back the same way.
+        permissions.onMicrophoneGranted = { [unowned self] in setupWindow.bringBackIfOpen() }
 
         #if MURMELI_TEST_HOOKS
         // The update check's build loads no model: it only updates itself (#97).
@@ -169,10 +183,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { await engine.prepare() }
         #endif
 
-        if showSettings, settings.isFirstLaunch || !permissions.allGranted {
-            settingsWindow.show(.general)
+        // D-51: the assistant once per installation; later, Settings → General while a permission is missing.
+        switch FirstLaunch.decide(isFirstLaunch: settings.isFirstLaunch, allGranted: permissions.allGranted,
+                                  showSettings: showSettings) {
+        case .assistant: showSetup(.full)
+        case .settings: settingsWindow.show(.general)
+        case .nothing: break
         }
         Log.app.info("\(AppInfo.name, privacy: .public) \(AppInfo.version, privacy: .public) started")
+    }
+
+    /// Opens the setup assistant at its first step (D-51); `activating: false` is for `demo check`.
+    func showSetup(_ steps: SetupSteps, activating: Bool = true) {
+        // "Show tutorial" while the first-launch assistant is still open keeps its place in the full flow.
+        if !(setupWindow.isOpen && setupAssistant.flow.steps.count > steps.steps.count) {
+            setupAssistant.start(steps)
+        }
+        setupWindow.show(activating: activating)
     }
 
     #if MURMELI_TEST_HOOKS

@@ -63,44 +63,13 @@ struct GeneralPane: View {
 
     private var permissionsSection: some View {
         Section {
-            permissionRow(
-                "Microphone", detail: "To hear you while you dictate",
-                granted: permissions.microphone == .authorized,
-                action: {
-                    if permissions.microphone == .notDetermined {
-                        Task { await permissions.requestMicrophone() }
-                    } else {
-                        permissions.openMicrophoneSettings()
-                    }
-                })
-            permissionRow(
-                "Accessibility", detail: "To paste the text and to use single modifier keys",
-                granted: permissions.accessibility,
-                action: {
-                    permissions.requestAccessibility()
-                    permissions.openAccessibilitySettings()
-                })
+            MicrophonePermissionRow(permissions: permissions)
+            AccessibilityPermissionRow(permissions: permissions)
         } header: {
             Text("Permissions")
         } footer: {
             Text("Audio never leaves your Mac. After allowing Accessibility, Murmeli picks it up within a few seconds.")
                 .settingsFootnote()
-        }
-    }
-
-    private func permissionRow(
-        _ title: LocalizedStringKey, detail: LocalizedStringKey, granted: Bool, action: @escaping () -> Void
-    ) -> some View {
-        LabeledContent {
-            if granted {
-                Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    .uiProbe("permissions.allowed", item: "\(title)")
-            } else {
-                Button("Allow…", action: action).buttonStyle(.borderedProminent)
-                    .uiProbe("permissions.allow", item: "\(title)")
-            }
-        } label: {
-            DetailLabel(title: title, detail: detail)
         }
     }
 

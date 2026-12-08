@@ -208,7 +208,7 @@ enum DemoMode {
                                                      corrections: corrections))
             case .rewriting: AnyView(RewritingPane(settings: settings, model: rewriteModel, unloadModel: {}))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
-            case .about: AnyView(AboutPane(updater: updater))
+            case .about: AnyView(AboutPane(updater: updater, showTutorial: {}))
             }
         }
     }
