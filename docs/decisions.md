@@ -869,3 +869,14 @@ The feature itself (#78) is not built; the owner decides on these results. Repor
 dictating" (D-37, #74) is on by default: a key never set reads as on, so it is on after the update for everyone
 who never changed it, and a choice made earlier stays. `demo check` checks both defaults and which settings show the
 Beta tag. Both before 1.2.0, so neither was ever released the old way.
+
+## D-50: The settings window fits the screen, scrolls and can be resized
+
+The settings window took each pane's full height, so Dictionary (about 1000 points) ran past the bottom of a
+14-inch MacBook's screen. Each pane now sits in its own scroll view (`PaneScrollView`): the window is at most as
+tall as the screen it is on (`visibleFrame`) and is moved back inside it, and a pane that is taller scrolls,
+starting at its top. The window can be dragged shorter or up to the pane's own height; the height you leave it
+at is the most any pane is shown at, until you drag it back to full height, and is not stored across launches.
+The crossfade and the one-movement resize of the switch stay as they were. `demo check` simulates a screen
+600 points tall (`heightLimitForChecks`) and fails when a pane does not fit or does not scroll from its top;
+`Murmeli demo settings-small` saves that view as an image.

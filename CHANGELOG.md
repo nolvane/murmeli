@@ -39,6 +39,8 @@ All notable changes to Murmeli are listed here. The format follows
   in Settings → About. A choice you made earlier stays (#82).
 
 ### Fixed
+- The settings window is never taller than your screen: a pane that does not fit, such as Dictionary on a
+  14-inch MacBook, scrolls, and you can drag the window shorter or taller.
 - Your previous clipboard comes back only once the app has taken the dictation, so a slow app no longer
   pastes the old contents; when no app takes it within 3 seconds, the pill says "Not pasted. Press ⌘V to
   paste" (#75).
