@@ -60,9 +60,11 @@ struct EditTests {
         #expect(check(text, "Wir brauchen 14 Stühle für die Sitzung am Montag.", "ändere die 14 auf 16") == nil)
         // The old number gone without the new one: sent back.
         #expect(check(text, "Wir brauchen Stühle für die Sitzung am Montag.", "ändere die 14 auf 16") == .numberChanged)
-        // A number of the text may go only in place of a new one.
+        // A number of the text may go only in place of a new one; a dropped time of day is the time check's (#78).
         let two = "Wir brauchen 14 Stühle um 9 Uhr am Montag."
-        #expect(check(two, "Wir brauchen 16 Stühle am Montag.", "ändere die 14 auf 16") == .numberChanged)
+        #expect(check(two, "Wir brauchen 16 Stühle am Montag.", "ändere die 14 auf 16") == .timeChanged)
+        let three = "Wir brauchen 14 Stühle und 3 Tische am Montag."
+        #expect(check(three, "Wir brauchen 16 Stühle am Montag.", "ändere die 14 auf 16") == .numberChanged)
         // A number that counts something else need not arrive.
         #expect(check(text, "Wir brauchen 14 Stühle am Montag.", "kürz es auf 2 Sätze") == nil)
         // Without numbers in the instruction the numbers stay exactly.
