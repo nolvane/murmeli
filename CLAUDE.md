@@ -53,6 +53,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   and style rewrites fewer or sends more back than `scripts/model-test/baseline.json`; it prints every changed
   result, and a fresh reader reads them all for a changed fact, a lost warning, number or condition, or a
   wrong form of address, before merging. Re-record the baseline (`--record`) only when it got better.
+- A change to what Local CI checks updates "What the checks cover" in `docs/releasing.md` in the same pull
+  request (#99, D-46).
 - A change to what the app reads, stores, logs or sends, or a new download or network request, updates
   `SECURITY.md` ("What Murmeli does with your data") and the README's privacy statements in the same
   pull request (#52).
@@ -73,18 +75,32 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     in five languages, with throwaway settings, without taking the keyboard except for one moment per
     language when it simulates the Accessibility grant (the real `show()` activates the app).
     Then compiles the test build of the end-to-end dictation test (`.build/test-hooks`, not run).
-  - release: adds signature, entitlement and bundle checks, that the app has no test hooks, and
+  - release: adds signature, entitlement and bundle checks, that the app has no test hooks or test model options, and
     `scripts/test-dictation.sh` (#45, D-28): the test build "Murmeli Test" (`TEST_HOOKS=1
     scripts/build-app.sh`, `build/test/`) dictates a spoken clip through both test shortcuts into a text
     field of another app, and fails when a step holds the main thread over 50 ms (D-31). It takes the
     keyboard for about a minute (a few more on the first start of a new test build, while the model is
     prepared), needs an unlocked screen and the one-time Accessibility setup
-    in `docs/releasing.md`; without them it fails saying what to fix, before any key is sent.
+    in `docs/releasing.md`; without them it fails saying what to fix, before any key is sent. Then
+    `scripts/test-first-start.sh` (#93, D-43): the test build starts with an empty model folder and downloads
+    the models from a local mirror of the owner's models (`scripts/model-mirror.py`, 127.0.0.1 only), then
+    dictates once; with the mirror stopped it must fail. Then `scripts/test-rewriting-apps.sh` (#95, D-43):
+    rewriting by app in stand-in apps with an app rule, a website rule and none, and voice notes, with the
+    rewriting model from Murmeli's Models folder. Then `scripts/test-model-files.sh` (#94, D-43): a test copy of
+    the models deleted while the test build runs and after a restart (#83). Then
+    `scripts/test-dictionary-folder.sh` (#96, D-43): the dictionary in a chosen folder, adopted, edited and
+    reloaded, and a folder that is gone. Then `scripts/test-lock-wake-mic.sh` (#98, D-43): a screen lock during a
+    hold, a wake after a lost release, and no microphone. Then `scripts/test-update.sh` (#97, D-43): "Murmeli
+    Update Test" 0.0.1 updates to 0.0.2 through Sparkle from a feed on 127.0.0.1 signed with a key made for the
+    run, and refuses a feed signed with another key. The checks share
+    `scripts/test-session.sh`, the rewriting ones also `scripts/test-stand-ins.sh`.
 - Runs on the Mac only: it builds and runs a macOS app and needs the speech model on disk.
 
 ## Releasing
 - Version: `CFBundleShortVersionString` in `Resources/Info.plist`, semantic versions. The build number is
   the commit count, set by `scripts/make-release.sh`, which refuses a version that differs from Info.plist.
+- The release issue gets "What the checks cover" from `docs/releasing.md`, copied from the commit the test build was
+  built from, next to "What to try" (#99, D-46); never in the release notes.
 - `CHANGELOG.md` (Keep a Changelog). Release notes: `packaging/release-notes/<version>.md`, in English,
   because Sparkle's update window shows that one file as it is; translations go in the release issue.
 - Test build: `scripts/make-release.sh <version> packaging/release-notes/<version>.md` on `origin/main`

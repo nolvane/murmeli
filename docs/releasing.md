@@ -63,7 +63,13 @@ nothing; publishing is done by hand, as below.
    (`build/test/Murmeli.app`, add it with +) and "Murmeli Test Keys" (`build/test/Murmeli Test Keys.app`),
    which sends the test's keystrokes. Both grants stay across rebuilds as long as the signing identity
    stays, whether Terminal or an agent runs the checks. The test uses right Control and Control-Option-Shift-F19, so your
-   installed Murmeli must not use those; it takes the keyboard for about a minute.
+   installed Murmeli must not use those; it takes the keyboard for about a minute. The first-start check
+   (#93) adds about a minute and a few seconds of keys; it downloads nothing from the internet. The rewriting
+   check (#95) needs the rewriting model in Murmeli's Models folder (`scripts/test-rewriting.sh` downloads it on its
+   first run) and takes the keyboard for about two more minutes. The model files check (#94) works on a clone
+   of your models and takes a few minutes more, most of it preparing the speech model again after its restart. The dictionary folder check (#96) takes
+   the keyboard for about ten seconds, the lock, wake and microphone check (#98) for about fifteen. The update check (#97) builds two small
+   versions of "Murmeli Update Test" and takes no keyboard; it never uses the release key or the keychain.
 
 ## Each release
 
@@ -79,7 +85,8 @@ nothing; publishing is done by hand, as below.
    It builds and signs the app, has Apple notarize it, puts it in a disk image with a link to
    Applications, signs and notarizes the disk image, checks both with Gatekeeper, writes
    `dist/updates/appcast.xml` (signed, only the newest version) and `dist/murmeli.rb`.
-3. Install that disk image and try it. Then tag the commit it was built from and push the tag. Publish
+3. Install that disk image and try it. Copy "What the checks cover" (below) from the commit the test build was
+   built from into the release issue, next to "What to try". Then tag the commit it was built from and push the tag. Publish
    as a draft first, so the feed never points at a release without its files:
 
    ```bash
@@ -96,6 +103,65 @@ nothing; publishing is done by hand, as below.
 
 `scripts/make-release.sh --test 1.0.0` builds a disk image with the development signature and no
 notarization, to check the packaging on a Mac without a Developer ID.
+
+## What the checks cover
+
+`scripts/check.sh` runs these, by stage (each stage includes the ones before it). A change to what Local CI checks
+updates this section in the same pull request (D-46). The release issue gets a copy of it from the commit the test
+build was built from, next to "What to try"; the release notes never mention the checks, because Sparkle shows them
+to every user.
+
+### Quick
+
+| Step | What it drives | What it checks |
+|---|---|---|
+| Secret scan | gitleaks over the repository | no keys or tokens in the code or history |
+| Build with warnings as errors | `swift build` | the app compiles without warnings; the localizable strings are emitted |
+| Translations | `scripts/check-translations.swift` | every string is translated into German, French, Italian and Spanish |
+| Unit tests | `swift test` | MurmeliKit's pure logic: dictionary, clean-up, shortcuts, statistics, history, rewriting prompts and checks |
+| Notarization check | `scripts/test-notary.sh` against a fake `notarytool` | the release script stops with the reason when notarization fails |
+| App bundle | `scripts/build-app.sh` | `build/Murmeli.app` assembles and signs |
+
+### Merge
+
+| Step | What it drives | What it checks |
+|---|---|---|
+| End-to-end transcription | `scripts/test-transcription.sh`, macOS voices in five languages | transcripts, the dictionary and the words on screen |
+| End-to-end rewriting | `scripts/test-rewriting.sh`, the real rewriting model | no language and style rewrites fewer or sends more back than `baseline.json`; voice note titles |
+| UI checks | `Murmeli demo check` in five languages | every settings pane and switching between them, the style pickers, permissions and the Accessibility grant, the history window and the menu |
+| Test build | `.build/test-hooks` | the test build of the end-to-end dictation compiles |
+
+### Release
+
+| Step | What it drives | What it checks |
+|---|---|---|
+| Release checks | the built app bundle | signature, entitlements, icon and notices, the update settings (daily check on, never installs by itself), Info.plist's feed and the release key only, llama.cpp signed and Apple Silicon only, no build path in the binary, no test hooks, test options or test identifiers |
+| End-to-end dictation | `scripts/test-dictation.sh`: the test build, a spoken clip, push-to-talk and hands-free into a text field of another app | the words arrive, the clipboard comes back, no step holds the main thread over 50 ms, words from corrections, voice notes (saved, Esc, a folder that can't be written) |
+| First start | `scripts/test-first-start.sh`: an empty model folder and a local mirror on 127.0.0.1 | the models download from the mirror in order (downloading, preparing, ready), the keyword model too, a dictation works; with the mirror stopped the model fails within its limit |
+| Rewriting by app | `scripts/test-rewriting-apps.sh`: stand-in apps without a rule, with an app rule and as a browser with a website rule, each with a plain and a web field | no rule pastes as dictated; the app rule rewrites formal in both fields; the website rule wins and rewrites short; a voice note is titled by the model and, with a style, rewritten; the main thread stays under 50 ms while the model works; the step log holds no text |
+| Model files deleted | `scripts/test-model-files.sh`: a clone of the models, deleted while the app runs | Settings says the files were deleted, dictation still works, rewriting falls back to the dictation as spoken; after a restart the speech model comes back from the mirror and the rewriting model stays not downloaded |
+| Dictionary folder | `scripts/test-dictionary-folder.sh`: the `dictionary-folder` command | an empty folder gets a copy, a folder with a dictionary keeps it, an edit reloads before the next key and its replacement applies, a missing folder is reported and nothing created |
+| Lock, wake, no microphone | `scripts/test-lock-wake-mic.sh` | a lock during a hold cancels it with nothing pasted; after a lock that swallowed the release and a wake, the next hold works; without a microphone two holds say so and record nothing |
+| Update | `scripts/test-update.sh`: "Murmeli Update Test" 0.0.1 and 0.0.2, a key made for the run, a feed on 127.0.0.1 | a feed signed with another key is refused and nothing downloaded; with the run's key 0.0.2 installs through Sparkle's window, relaunches by itself and its signature checks out |
+
+Every end-to-end check works on throwaway settings and fails when the owner's settings, history, dictionary or
+model files change.
+
+### What stays for a person
+
+| What | Why no check covers it |
+|---|---|
+| A real voice and a real microphone | the checks play macOS voices into the app in place of the microphone |
+| Unplugging or switching a microphone | the no-microphone check gives the app an empty device list; real hardware coming and going is not driven |
+| A real screen lock, sleep and wake | the checks post the notifications inside the test build only; unlocking needs the person at the Mac |
+| An external display | the checks run on the Mac's own screen |
+| iCloud Drive across two Macs | the dictionary folder check uses a local folder |
+| The real model download from Hugging Face | the checks download from a local mirror only |
+| The real GitHub feed and a notarized download | `make-release.sh` notarizes and checks the disk image with Gatekeeper; installing it by hand is "What to try" |
+| Real apps like Mail, Messages, Notes, Slack and the Claude app | they use the person's accounts (#84); stand-in windows with a plain and a web field take their place |
+| A real browser's page and address bar | the stand-in browser is a WebKit view; real browsers were probed by hand (D-40) |
+| VoiceOver speaking | the UI checks read what the views mark, not what VoiceOver says |
+| How windows and the pill look | `Murmeli render-previews` renders them; a person looks at them |
 
 ## Why it is set up this way
 

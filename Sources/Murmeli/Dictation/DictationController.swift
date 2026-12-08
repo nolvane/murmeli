@@ -55,6 +55,8 @@ final class DictationController: ObservableObject {
     private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
     private let checksMicrophone: Bool
+    /// Which microphone records (D-26); a test session without a microphone passes one that finds none (#98).
+    private let inputChoice: (String?) -> InputDeviceChoice.Result
 
     private var recordingStarted = Date.distantPast
     /// How long the microphone took to start for the current dictation, `nil` while it is starting.
@@ -74,6 +76,14 @@ final class DictationController: ObservableObject {
     private var rewriteDecision: Task<Void, Never>?
     /// Apps macOS opens web links with, read once off the main thread (D-40).
     private nonisolated static let browsers = AccessibilityReader.browserBundleIDs()
+
+    /// A browser for website rules (D-40); in a test build also the test's stand-in with a web field (#95).
+    private nonisolated static func isBrowser(_ bundleID: String) -> Bool {
+        #if MURMELI_TEST_HOOKS
+        if bundleID == TestSession.browserBundleID { return true }
+        #endif
+        return browsers.contains(bundleID)
+    }
     /// Stops the rewrite under way (screen lock).
     private var cancelRewrite: (() -> Void)?
     /// Mutes the sound output while recording (#74), `nil` in a test session.
@@ -103,8 +113,10 @@ final class DictationController: ObservableObject {
          history: HistoryStore, languageUsage: LanguageUsageStore, rewriting: Rewriting? = nil,
          muter: OutputMuter? = nil, corrections: CorrectionStore? = nil, notes: NoteStore? = nil,
          recorder: AudioCapturing = AudioRecorder(),
-         checksMicrophone: Bool = true) {
+         checksMicrophone: Bool = true,
+         inputChoice: @escaping (String?) -> InputDeviceChoice.Result = AudioDevices.inputChoice) {
         self.recorder = recorder
+        self.inputChoice = inputChoice
         self.checksMicrophone = checksMicrophone
         self.settings = settings
         self.engine = engine
@@ -173,6 +185,7 @@ final class DictationController: ObservableObject {
             overlay.hide()
         }
         Log.app.info("Dictation cancelled: the screen was locked or another user took over")
+        onStep?("cancelled: screen locked")
     }
 
     var isRecording: Bool {
@@ -242,12 +255,13 @@ final class DictationController: ObservableObject {
                 return
             }
 
-            switch AudioDevices.inputChoice(preferredUID: settings.microphoneUID) {
+            switch inputChoice(settings.microphoneUID) {
             case .preferred(let uid): deviceUID = uid
             case .systemDefault: deviceUID = nil
             case .none:
                 overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
                 if settings.playSounds { Sounds.playError() }
+                onStep?("message no microphone, overlay \(overlay.panel?.isVisible == true ? "on screen" : "hidden")")
                 return
             }
         }
@@ -446,7 +460,10 @@ final class DictationController: ObservableObject {
         rewriteDecision = nil
         guard let rewriting else { return }
         // A model file deleted while Murmeli runs: paste as dictated, without the rewriting pill (#83).
-        if settings.rewriteByApp { rewriting.model.checkFile() }
+        if settings.rewriteByApp {
+            rewriting.model.checkFile()
+            if !rewriting.model.isReady { onStep?("rewriting model absent at key press") }
+        }
         let app = NSWorkspace.shared.frontmostApplication
         let bundleID = app?.bundleIdentifier
         // Website rules (D-40): the page is read only when one could apply, off the main thread.
@@ -460,7 +477,7 @@ final class DictationController: ObservableObject {
         let currentSession = session
         rewriteDecision = Task { [weak self] in
             let page = await Task.detached { () -> (browser: Bool, host: String?) in
-                guard let bundleID, Self.browsers.contains(bundleID) else { return (false, nil) }
+                guard let bundleID, Self.isBrowser(bundleID) else { return (false, nil) }
                 // Chromium builds its page for Accessibility only when asked.
                 if let processID { _ = AccessibilityReader.requestAccessibilityOnce(of: processID) }
                 return (true, AccessibilityReader.focusedPageHost())
@@ -481,6 +498,7 @@ final class DictationController: ObservableObject {
         else { return }
         if WebsiteTemplates.style(forHost: readsPage ? host : nil, in: settings.websiteTemplates) != nil {
             Log.engine.info("Website rule")
+            onStep?("rewriting: website rule")
         }
         rewriteTarget = (bundleID, readsPage, host, style)
         rewriting.rewriter.prepare(fixedPart: likelyRewriteLanguage().flatMap { RewritePrompt.fixedPart(language: $0, style: style) })
@@ -519,6 +537,9 @@ final class DictationController: ObservableObject {
         let rewriter = rewriting.rewriter
         let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
         let started = Date()
+        #if MURMELI_TEST_HOOKS
+        let watch = onStep == nil ? nil : MainThreadWatch()
+        #endif
         let task = Task { () -> (text: String, style: String, title: NoteTitle.Outcome) in
             var text = cleaned.text
             var styleOutcome = "as spoken"
@@ -540,10 +561,14 @@ final class DictationController: ObservableObject {
         }
         cancelRewrite = { task.cancel() }
         let result = await task.value
+        #if MURMELI_TEST_HOOKS
+        if let watch { onStep?("main thread rewriting \(watch.stop()) ms") }
+        #endif
         if currentSession == session { cancelRewrite = nil }
         if result.style.hasSuffix("failed") || result.title == .failed { rewriting.model.checkFile() }
         Log.engine.info(
             "Note \(result.style, privacy: .public), title \(String(describing: result.title).hasPrefix("titled") ? "by the model" : String(describing: result.title), privacy: .public), \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+        onStep?("note \(result.style), title \(String(describing: result.title).hasPrefix("titled") ? "by the model" : String(describing: result.title))")
         // Locked meanwhile: the note is kept as spoken, with its first words (D-42).
         guard currentSession == session else { return (cleaned.text, nil) }
         return (result.text, result.title.title.map { cleaned.swiss ? SwissSpelling.apply($0) : $0 })
@@ -559,6 +584,9 @@ final class DictationController: ObservableObject {
             if rewriteDecision == decision { rewriteDecision = nil }
         }
         guard currentSession == session, let target = rewriteTarget, let rewriting, !cleaned.text.isEmpty else {
+            if rewriting != nil, settings.rewriteByApp {
+                onStep?(rewriteTarget == nil ? "rewriting: no rule" : "rewriting: skipped (locked or empty)")
+            }
             return cleaned.text
         }
         rewriteTarget = nil
@@ -572,12 +600,17 @@ final class DictationController: ObservableObject {
                                            secureFieldFocused: secure, language: cleaned.language,
                                            pressedHost: target.host, currentHost: host) {
             Log.engine.info("Not rewritten: \(String(describing: skip), privacy: .public)")
+            onStep?("not rewritten: \(skip)")
             return cleaned.text
         }
         guard currentSession == session else { return cleaned.text }
         overlay.showRewriting(style: target.style, text: settings.livePreview ? cleaned.text : "")
 
         let rewriter = rewriting.rewriter
+        #if MURMELI_TEST_HOOKS
+        // The longest the main thread was busy while the model worked, for the test's 50 ms check (#95, D-31).
+        let watch = onStep == nil ? nil : MainThreadWatch()
+        #endif
         let task = Task {
             await RewriteFlow.run(
                 cleaned.text, language: cleaned.language, style: target.style, swissSpelling: cleaned.swiss,
@@ -586,6 +619,9 @@ final class DictationController: ObservableObject {
         }
         cancelRewrite = { task.cancel() }
         let outcome = await task.value
+        #if MURMELI_TEST_HOOKS
+        if let watch { onStep?("main thread rewriting \(watch.stop()) ms") }
+        #endif
         // A screen lock started a new session meanwhile; a dictation after it may have its own handle now.
         if currentSession == session { cancelRewrite = nil }
         if case .original(.failed) = outcome { rewriting.model.checkFile() }
@@ -593,6 +629,7 @@ final class DictationController: ObservableObject {
         // The rule was for the app at the key press: switched away meanwhile, the dictation goes as it was.
         if case .rewritten = outcome, NSWorkspace.shared.frontmostApplication?.bundleIdentifier != target.bundleID {
             Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherApp), privacy: .public) while rewriting")
+            onStep?("not rewritten: \(RewriteDecision.Skip.otherApp) while rewriting")
             return cleaned.text
         }
         // The same for another tab or website (D-40).
@@ -601,6 +638,7 @@ final class DictationController: ObservableObject {
             // Only another website read for sure counts; a page that can't be read now keeps the rewrite.
             if let now, now != pressedHost {
                 Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherWebsite), privacy: .public) while rewriting")
+                onStep?("not rewritten: \(RewriteDecision.Skip.otherWebsite) while rewriting")
                 return cleaned.text
             }
         }
@@ -608,9 +646,11 @@ final class DictationController: ObservableObject {
         case .rewritten(let text):
             Log.engine.info(
                 "Rewritten (\(target.style.rawValue, privacy: .public)) in \(milliseconds, format: .fixed(precision: 0)) ms, \(cleaned.text.count) → \(text.count) characters")
+            onStep?("rewritten \(target.style.rawValue) \(Int(milliseconds.rounded())) ms")
         case .original(let reason):
             Log.engine.info(
                 "Not rewritten after \(milliseconds, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
+            onStep?("not rewritten: \(reason)")
         }
         return outcome.text(original: cleaned.text)
     }

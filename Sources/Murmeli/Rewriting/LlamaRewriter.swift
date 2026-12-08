@@ -70,6 +70,20 @@ final class LlamaRewriter: @unchecked Sendable {
         }
     }
 
+    #if MURMELI_TEST_HOOKS
+    /// Loads the model and waits for it, so a test session's first dictation finds it warm (#95). `false` when it
+    /// could not be loaded.
+    func loadForTest() async -> Bool {
+        await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                let loaded = (try? loadIfNeeded()) != nil
+                scheduleUnload()
+                continuation.resume(returning: loaded)
+            }
+        }
+    }
+    #endif
+
     /// Frees the model: when the feature is turned off or the model removed, in the background; when the
     /// app quits, waiting for it (llama.cpp stops the process at exit while a model is loaded), at most one
     /// step of a rewrite under way, which is stopped first. A file being removed stays readable until then.

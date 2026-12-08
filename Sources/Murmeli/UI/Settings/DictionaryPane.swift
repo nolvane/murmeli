@@ -212,16 +212,13 @@ struct DictionaryPane: View {
         panel.prompt = String(localized: "Use this folder")
         panel.message = String(localized: "Murmeli uses the dictionary in this folder, or puts a copy of yours there.")
         guard panel.runModal() == .OK, let folder = panel.url else { return }
-        if folder.standardizedFileURL.resolvingSymlinksInPath()
-            == dictionaryStore.defaultFileURL.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath() {
-            useDefaultFolder()
-            return
-        }
+        let isDefault = dictionaryStore.isDefaultFolder(folder)
         do {
-            _ = try dictionaryStore.chooseFolder(folder)
-            settings.dictionaryFolder = folder.path
+            try dictionaryStore.choose(folder, settings: settings)
         } catch {
-            failure = Self.message(for: error)
+            failure = isDefault
+                ? String(localized: "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.")
+                : Self.message(for: error)
         }
     }
 

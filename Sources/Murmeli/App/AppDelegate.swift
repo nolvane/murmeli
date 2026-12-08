@@ -1,4 +1,5 @@
 import AppKit
+import MurmeliKit
 import SwiftUI
 import Combine
 
@@ -27,6 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables: Set<AnyCancellable> = []
     #if MURMELI_TEST_HOOKS
     private let testSession = TestSession.from(CommandLine.arguments)
+    private var testCommands: TestCommands?
+    /// The model lines already written, each once (#93).
+    private var testModelLines: Set<String> = []
+    /// Keeps a test session out of App Nap while it measures the main thread (#95).
+    private var testActivity: NSObjectProtocol?
     #endif
 
     override init() {
@@ -152,7 +158,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow.accessibilityWasGranted()
         }
 
+        #if MURMELI_TEST_HOOKS
+        // The update check's build loads no model: it only updates itself (#97).
+        if TestSession.isUpdateSession {
+            testSession?.log("model skipped")
+        } else {
+            Task { await engine.prepare() }
+        }
+        #else
         Task { await engine.prepare() }
+        #endif
 
         if showSettings, settings.isFirstLaunch || !permissions.allGranted {
             settingsWindow.show(.general)
@@ -167,6 +182,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Rewriting is off in the throwaway settings; the rewriter exists so quitting can unload it (#38).
         rewriter = LlamaRewriter(modelURL: rewriteModel.url)
         session.log(AXIsProcessTrusted() ? "accessibility trusted" : "accessibility missing")
+        // A mirror without its own model folder would download into the owner's folder: refused too.
+        if TestSession.registryRefused || (TestSession.registry != nil && TestSession.modelsOverride == nil) {
+            session.log("test registry refused")
+        }
         settings.spokenLanguages = ["en"]
         settings.playSounds = false
         settings.historyRetention = .week
@@ -183,21 +202,174 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                           .appendingPathComponent("Corrections.json"))
         notes = NoteStore(settings: settings, defaultFolder: session.folder.appendingPathComponent("Notes", isDirectory: true))
         history = HistoryStore(retention: .week, directory: nil)
+        // Rewriting by app (#95): the model from the models folder (read only), an app rule, a website rule and a
+        // notes style, in the throwaway settings only.
+        var rewritingSetup: DictationController.Rewriting?
+        if TestSession.rewriting {
+            settings.rewriteByApp = true
+            settings.appTemplates = [AppTemplate(bundleID: TestSession.ruleAppBundleID, appName: "Rule Target", style: .formal)]
+            settings.websiteTemplates = [WebsiteTemplate(host: TestSession.websiteHost, style: .short)]
+            settings.noteStyle = .formal
+            rewritingSetup = .init(model: rewriteModel, rewriter: rewriter)
+        }
+        let clip = FileAudioSource(clipURL: session.clipURL)
+        clip.onStop = { session.log("audio source stopped") }
+        // Without a microphone (#98): the real check (D-26) runs on an empty device list, with microphone access
+        // taken as granted, so macOS never asks the test build for it.
+        let noMicrophone = TestSession.noMicrophone
         dictation = DictationController(
             settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-            permissions: permissions, hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
-            languageUsage: languageUsage, corrections: corrections, notes: notes,
-            recorder: FileAudioSource(clipURL: session.clipURL),
-            checksMicrophone: false)
+            permissions: noMicrophone ? Permissions(preview: .authorized, accessibility: AXIsProcessTrusted()) : permissions,
+            hotkeys: hotkeys, overlay: overlay, stats: stats, history: history,
+            languageUsage: languageUsage, rewriting: rewritingSetup, corrections: corrections, notes: notes,
+            recorder: clip,
+            checksMicrophone: noMicrophone,
+            inputChoice: { _ in InputDeviceChoice.choose(preferredUID: nil, defaultUID: nil, devices: []) })
         dictation.onStep = { step in session.log(step) }
         finishLaunching(showSettings: false)
+        if TestSession.rewriting {
+            // Loaded right after the start ("rewriting model loaded"), so the first dictation never waits for a cold
+            // model; the check waits for that line. Held as latency-critical work, so App Nap never delays the
+            // main thread the check measures.
+            testActivity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .latencyCritical], reason: "Murmeli rewriting check")
+            if rewriteModel.isReady {
+                let started = Date()
+                let rewriter = rewriter!
+                Task { @MainActor in
+                    let loaded = await rewriter.loadForTest()
+                    session.log(loaded ? "rewriting model loaded \(Int(Date().timeIntervalSince(started) * 1000)) ms"
+                                       : "rewriting model failed")
+                }
+            } else {
+                session.log("rewriting model missing")
+            }
+        }
         session.log(hotkeys.unavailable.isEmpty ? "shortcuts registered" : "shortcut unavailable")
+        if TestSession.isUpdateSession {
+            session.log("version \(AppInfo.version) \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")")
+            UpdateTestLog.shared.attach { session.log($0) }
+        }
         // Last, so the harness reads the lines above as soon as it sees this one.
         session.log("started \(TestSession.marker)")
-        engine.$state
-            .first { $0 == .ready || { if case .failed = $0 { return true } else { return false } }($0) }
-            .sink { state in session.log(state == .ready ? "model ready" : "model failed") }
+        // Each model state once, states only (#93, D-43). FluidAudio also reports "downloading" for files already
+        // on disk and loads in several passes, so downloading counts only with files to fetch.
+        let once = { [unowned self] (line: String) in
+            if testModelLines.insert(line).inserted { session.log(line) }
+        }
+        engine.onTestProgress = { progress in
+            if case .downloading(_, let total) = progress.phase, total > 0 { once("model downloading") }
+        }
+        // The dictionary in use and the word boosting list, as counts only (#96, D-43).
+        dictionaryStore.$dictionary
+            .map { "dictionary \($0.terms.count) terms \($0.replacements.count) replacements" }
+            .removeDuplicates()
+            .sink { line in session.log(line) }
             .store(in: &cancellables)
+        engine.$vocabularyState
+            .compactMap { state -> String? in
+                switch state {
+                case .active(let count): return "vocabulary active \(count)"
+                case .off: return "vocabulary off"
+                case .failed: return "vocabulary failed"
+                case .loading: return nil
+                }
+            }
+            .removeDuplicates()
+            .sink { line in session.log(line) }
+            .store(in: &cancellables)
+        // The rewriting model's state, each change once (#94, D-43).
+        rewriteModel.$state
+            .map { state -> String in
+                switch state {
+                case .absent: return "absent"
+                case .downloading: return "downloading"
+                case .verifying: return "verifying"
+                case .ready: return "ready"
+                case .failed: return "failed"
+                }
+            }
+            .removeDuplicates()
+            .sink { name in session.log("rewriting model \(name)") }
+            .store(in: &cancellables)
+        engine.$state
+            .sink { state in
+                switch state {
+                case .compiling, .loading: once("model preparing")
+                case .ready: once("model ready")
+                case .failed: once("model failed")
+                case .idle, .downloading: break
+                }
+            }
+            .store(in: &cancellables)
+        testCommands = TestCommands(session: session, handlers: [
+            "quit": { _ in NSApp.terminate(nil) },
+            // Reads the front page's host as a website rule would and logs whether it matches (#95).
+            "page-host": { arguments in
+                Task { session.log(await TestSession.pageHostLine(expected: arguments.first ?? "")) }
+            },
+            // Shows a Settings pane without taking the focus and logs what it showed (#94): states only.
+            "open-settings": { [unowned self] arguments in
+                guard let pane = arguments.first.flatMap(SettingsWindowController.Pane.init(rawValue:)) else { return }
+                UIProbe.isRecording = true
+                UIProbe.reset()
+                settingsWindow.show(pane, activating: false)
+                Task { @MainActor [unowned self] in
+                    try? await Task.sleep(for: .milliseconds(700))
+                    switch pane {
+                    case .languages:
+                        session.log("settings languages: files deleted \(UIProbe.count("languages.filesDeleted") > 0 ? "yes" : "no"), show model files \(self.engine.modelOnDisk ? "on" : "off")")
+                    case .rewriting:
+                        session.log("settings rewriting: not downloaded \(UIProbe.count("rewriting.modelAbsent") > 0 ? "yes" : "no")")
+                    default:
+                        session.log("settings \(pane.rawValue) shown")
+                    }
+                }
+            },
+            "close-settings": { [unowned self] _ in settingsWindow.window?.close() },
+            // The update check (#97): what the menu's "Check for Updates…" does, and a button of Sparkle's window.
+            "update-check": { [unowned self] _ in updater.checkForUpdates() },
+            "update-press": { arguments in
+                let titles: [String]
+                switch arguments.first {
+                case "install": titles = ["Install Update"]
+                case "relaunch": titles = ["Install and Relaunch", "Relaunch"]
+                // Never "Cancel": that button of the "Checking for updates" window would end the check.
+                default: titles = ["Cancel Update", "OK", "Done", "Remind Me Later"]
+                }
+                session.log("update press \(arguments.first ?? "") \(UpdateTestLog.press(titles))")
+            },
+            // A screen lock and a wake, inside this process only (#98): never the system-wide notifications, which
+            // other apps react to.
+            "lock": { _ in
+                NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.sessionDidResignActiveNotification,
+                                                           object: NSWorkspace.shared)
+            },
+            "wake": { _ in
+                NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
+            },
+            // Chooses a dictionary folder as Settings → Dictionary does, without the panel (#96): the rest of the
+            // line is the path, so a space works. Logs the outcome as a state.
+            "dictionary-folder": { [unowned self] arguments in
+                let folder = URL(fileURLWithPath: arguments.joined(separator: " "), isDirectory: true)
+                do {
+                    switch try dictionaryStore.choose(folder, settings: settings) {
+                    case .copied: session.log("dictionary folder copied")
+                    case .usedExisting: session.log("dictionary folder used existing")
+                    case nil: session.log("dictionary folder default")
+                    }
+                } catch DictionaryLocation.Failure.unreachable {
+                    session.log("dictionary folder unreachable")
+                } catch {
+                    session.log("dictionary folder failed")
+                }
+            },
+            // The notes style: a style's raw value or "none" (#95).
+            "note-style": { [unowned self] arguments in
+                settings.noteStyle = arguments.first.flatMap(RewriteStyle.init(rawValue:))
+            },
+        ])
+        testCommands?.start()
     }
     #endif
 

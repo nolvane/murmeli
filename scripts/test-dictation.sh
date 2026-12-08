@@ -3,7 +3,8 @@
 # scripts/build-app.sh), dictates a spoken English clip through the push-to-talk and the hands-free
 # shortcut, and checks that the words land in a text field of another app and the clipboard comes back.
 # No microphone, no key pressed by a person; throwaway settings, history and dictionary. The owner's
-# settings and history are checked to be unchanged afterwards, and the clipboard is put back.
+# settings and history are checked to be unchanged afterwards, and the clipboard is put back. The harness
+# (failure line, keys, owner state, cleanup) is shared with the other checks in scripts/test-session.sh (D-43).
 #
 # One-time setup (docs/releasing.md): Accessibility for "Murmeli Test" (build/test/Murmeli.app) and for
 # "Murmeli Test Keys" (build/test/Murmeli Test Keys.app), which sends the keys. Needs an unlocked screen for
@@ -11,100 +12,9 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-TEST_APP="build/test/Murmeli.app"
-KEYS_APP="build/test/Murmeli Test Keys.app"
-MODEL="$HOME/Library/Application Support/Murmeli/Models/parakeet-ultra"
-OWNER_DOMAIN="io.github.nolvane.murmeli"
-OWNER_HISTORY="$HOME/Library/Application Support/Murmeli/History"
-
-step="preconditions"
-fail() {
-  echo "FAIL dictation test, step \"$step\": $1" >&2
-  if [ -s "${session:-}/steps.log" ]; then
-    echo "Steps of Murmeli Test:" >&2
-    sed 's/^/  /' "$session/steps.log" >&2
-  fi
-  exit 1
-}
-
-for app in "$TEST_APP" "$KEYS_APP"; do
-  [ -d "$app" ] || fail "missing $app: run TEST_HOOKS=1 scripts/build-app.sh first"
-  if codesign -dv "$app" 2>&1 | grep -c "Signature=adhoc" >/dev/null; then
-    fail "$app is signed ad hoc, so macOS forgets its Accessibility access: rebuild it with a signing identity"
-  fi
-done
-[ -d "$MODEL" ] || fail "the speech model is not on this Mac: start Murmeli once and let it download the model"
-
-session="$(mktemp -d)"
-saved_clipboard=0
-app_pid=""
-target_pid=""
-hold_pid=""
-# Passed or failed: the test processes quit, the owner's clipboard comes back, the session folder goes.
-cleanup() {
-  # An interrupted hold must not leave Control down.
-  if [ -n "$hold_pid" ]; then kill "$hold_pid" 2>/dev/null || true; keys hold 0 2>/dev/null || true; fi
-  [ -n "$target_pid" ] && kill "$target_pid" 2>/dev/null || true
-  [ -n "$app_pid" ] && kill "$app_pid" 2>/dev/null || true
-  pkill -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" 2>/dev/null || true
-  [ "$saved_clipboard" = 1 ] && "$helper" clipboard-restore "$session/clipboard" 2>/dev/null || true
-  # A folder left read-only by the notes check must not keep dictated text behind.
-  chmod -R u+w "$session" 2>/dev/null || true
-  rm -rf "$session"
-}
-trap cleanup EXIT
-helper="$session/helper"
-# Runs a key command in the signed key app, so macOS asks that app for the grant to post keys. It succeeds
-# when the app printed "ok"; otherwise its message goes to stderr.
-keys() {
-  local out timeout=10
-  [ "$1" = hold ] && timeout="$(echo "${2:-0} + 10" | bc | cut -d. -f1)"
-  out="$(mktemp "$session/keys.XXXXXX")"
-  open -n -g "$KEYS_APP" --stdout "$out.out" --stderr "$out.err" --args "$@" || return 1
-  local deadline=$((SECONDS + timeout))
-  while [ "$SECONDS" -lt "$deadline" ]; do
-    grep -qx "ok" "$out.out" 2>/dev/null && return 0
-    if [ -s "$out.err" ]; then cat "$out.err" >&2; return 1; fi
-    sleep 0.1
-  done
-  echo "Murmeli Test Keys did not answer within $timeout s." >&2
-  return 1
-}
-# The text field runs as a small app launched through LaunchServices, so macOS lets it come to the front.
-target_app="$session/Dictation Target.app"
-target="$target_app/Contents/MacOS/dictation-target"
-mkdir -p "$target_app/Contents/MacOS"
-cat >"$target_app/Contents/Info.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>dictation-target</string>
-  <key>CFBundleIdentifier</key><string>io.github.nolvane.murmeli.test.target</string>
-  <key>CFBundleName</key><string>Dictation Target</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-</dict></plist>
-PLIST
-swiftc -O scripts/test-dictation-helper.swift -o "$helper" || fail "the key helper does not compile"
-keys preflight || fail "see above"
-"$helper" shortcuts || fail "see above"
-swiftc -O scripts/dictation-target.swift -o "$target" || fail "the text field window does not compile"
-
-# The owner's data before: the settings that matter (read only), and the history's checksum.
-owner_state() {
-  local key
-  for key in shortcut.pushToTalk shortcut.toggle spokenLanguages historyRetention dictionaryFolder stats languageUsage; do
-    printf '%s ' "$key"
-    defaults read "$OWNER_DOMAIN" "$key" 2>/dev/null | shasum -a 256 || true
-  done
-  if [ -d "$OWNER_HISTORY" ]; then find "$OWNER_HISTORY" -type f -exec shasum -a 256 {} + | sort; fi
-  local folder
-  folder="$(defaults read "$OWNER_DOMAIN" dictionaryFolder 2>/dev/null || echo "$HOME/Library/Application Support/Murmeli")"
-  if [ -f "$folder/Dictionary.txt" ]; then shasum -a 256 "$folder/Dictionary.txt"; fi
-}
-before="$(owner_state)"
-
-"$helper" clipboard-save "$session/clipboard"
-saved_clipboard=1
+CHECK="dictation test"
+# shellcheck source=scripts/test-session.sh
+source scripts/test-session.sh
 
 # The clip: Daniel (English, UK), picked by name and locale.
 # shellcheck source=scripts/voices.sh
@@ -114,42 +24,9 @@ say -v "$DANIEL" -o "$session/clip.aiff" "Please send the quarterly report to th
 clip_seconds="$(afinfo "$session/clip.aiff" | awk '/estimated duration/ { print $3 }')"
 expected=(quarterly report team friday)
 
-# Number of steps.log lines starting with $1.
-steps() {
-  local count
-  count="$(grep -c "^$1" "$session/steps.log" 2>/dev/null)" || true
-  echo "${count:-0}"
-}
-
-# Waits until steps.log has more than $3 (default 0) lines starting with $1, at most $2 seconds.
-wait_step() {
-  local deadline=$((SECONDS + $2))
-  while [ "$SECONDS" -lt "$deadline" ]; do
-    [ "$(steps "$1")" -gt "${3:-0}" ] && return 0
-    sleep 0.2
-  done
-  return 1
-}
-
-step="app start"
-open -n "$TEST_APP" --args --test-session "$session"
-wait_step "started" 20 || fail "the test build did not start within 20 s"
-app_pid="$(pgrep -f "$TEST_APP/Contents/MacOS/Murmeli --test-session $session" | head -1 || true)"
-if grep -q "^accessibility missing" "$session/steps.log"; then
-  fail "Murmeli Test has no Accessibility access: allow it once in System Settings → Privacy & Security → Accessibility"
-fi
-grep -q "^shortcut unavailable" "$session/steps.log" && fail "another app owns the test shortcut Control-Option-Shift-F19"
-
-step="model ready"
-wait_step "model" 240 || fail "the speech model was not ready within 240 s (the first start of a new test build prepares it for the Neural Engine)"
-grep -q "^model failed" "$session/steps.log" && fail "the speech model could not be loaded"
-
-step="text field"
-open -n "$target_app" --args "$session/field.txt" 120
-for _ in $(seq 1 25); do [ -f "$session/field.txt" ] && break; sleep 0.2; done
-[ -f "$session/field.txt" ] || fail "the text field window did not start"
-target_pid="$(pgrep -f "$target" | head -1 || true)"
-sleep 1
+start_test_build
+wait_model 240
+start_target
 
 # Longest time a step may hold the main thread (three frames at 60 Hz).
 main_thread_limit_ms=50
@@ -167,7 +44,7 @@ dictate() {
   bookkeepings="$(steps "main thread bookkeeping")"
   "$helper" clipboard-mark "murmeli-test-marker"
   step="$how: text field in front"
-  "$helper" frontmost io.github.nolvane.murmeli.test.target || fail "see above"
+  "$helper" frontmost "$TARGET_ID" || fail "see above"
   step="$how: shortcut"
   if [ "$how" = hold ]; then
     keys hold "$speak" &
@@ -201,7 +78,7 @@ dictate() {
     done
     [ -z "$missing" ] && break
     if [ "$SECONDS" -ge "$deadline" ]; then
-      "$helper" frontmost io.github.nolvane.murmeli.test.target 2>&1 | sed 's/^/In front: /' >&2 || true
+      "$helper" frontmost "$TARGET_ID" 2>&1 | sed 's/^/In front: /' >&2 || true
       fail "missing$missing in the text field: $(cat "$session/field.txt" 2>/dev/null)"
     fi
     sleep 0.2
@@ -251,7 +128,7 @@ record_note() {
   local recordings speak
   speak="$(echo "$clip_seconds - 0.2" | bc)"
   recordings="$(steps "recording started")"
-  "$helper" frontmost io.github.nolvane.murmeli.test.target || fail "see above"
+  "$helper" frontmost "$TARGET_ID" || fail "see above"
   keys note || fail "the key helper failed"
   wait_step "recording started" 5 "$recordings" || fail "the note shortcut did not start a recording within 5 s"
   sleep "$speak"
@@ -301,5 +178,5 @@ grep "^main thread" "$session/steps.log" | awk -v limit="$main_thread_limit_ms" 
   && fail "the main thread was busy for longer than $main_thread_limit_ms ms: $(grep "^main thread" "$session/steps.log" | sort -k4 -n | tail -1)"
 
 step="owner's data"
-[ "$(owner_state)" = "$before" ] || fail "the owner's settings or history changed during the test"
+[ "$(owner_state)" = "$owner_before" ] || fail "the owner's settings, history or model files changed during the test"
 echo "All dictation checks passed"
