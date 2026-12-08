@@ -496,6 +496,7 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   known errors. The new informal line also made two English informal results more casual ("Know if …?",
   the form of the worked example, and "running about ten minutes late"); no fact changed.
 
+→ D-52: a rule can also translate the rewrite into English, with Apple's Translation framework.
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
 which also draws the pill: stopping the microphone before the pill changed, the wave switching from voice
@@ -896,3 +897,35 @@ separate guide beyond that and "How Murmeli works" (owner's decision 2026-12-08)
 `demo check` checks every step with permissions missing and allowed, every model state, turned-off shortcuts, the
 tutorial from About, that each step's text stays above the buttons, and the bring-back after both grants
 (through the same detection as a real grant; the wiring in `AppDelegate` is tried by hand).
+
+## D-52: Translation by app rule with Apple's Translation framework (#65)
+The owner decided on 2026-12-08 to translate with Apple's Translation framework instead of the rewriting model,
+which made a serious error in about one in six translations (#65, part 1). An app or website rule gets a language
+next to its style: "As dictated" (default) or English. After rewriting, the text (the rewrite, or the dictation
+when the rewrite was sent back) is translated on the Mac and checked like a rewrite, across the two languages
+(`RewriteCheck.failure(..., target:)`), and also for a time of day the translation adds ("halb zehn", half past
+nine, written "dix heures et demie"; only an added time counts, since the time reader misses forms like "at
+eight"). A failed check, an error such as a language pack not installed, or more than 3 s (plus 5 ms per word, at
+most 8 s) pastes the text before translation. Swiss spelling runs on a German result when Swiss German is among
+your languages. Switching app or website meanwhile pastes the dictation as it was, as for a rewrite. Voice notes
+are not translated. The rule's target is a plain optional string, so older rules read unchanged and a value an
+older version doesn't know reads as "As dictated" instead of dropping every rule.
+
+Engine: `TranslationSession(installedSource:target:)`, one session per translation (sessions aren't Sendable;
+a new one costs nothing once macOS has the pair loaded), warmed at the key press. This initializer needs macOS 26;
+Murmeli still supports macOS 14, links the framework weakly and shows "needs macOS 26" there. The `.translationTask`
+route of macOS 15 would need a SwiftUI view alive for every dictation. Settings → Rewriting offers "Download…" for
+missing pairs (`prepareTranslation()`, one system confirmation each). The language packs are Apple's, downloaded by
+macOS; Murmeli sends nothing.
+
+Measured on 2026-12-08 (macOS 27.2, `scripts/test-translation.sh`, the 28 model-test dictations and 8 aimed at the
+checks, from each of German, French, Italian and English into each other): into English 28 of 28 pass the check,
+median about 220 ms per dictation, slowest 290 ms. A fresh reader read all 84 model-test translations: into English
+one serious error in 21 ("over budget by about 2000 francs" became "a budget of about 2000 francs"); into German,
+French and Italian one or two each (a time an hour off, caught by the time check since; "drop the setup fee"
+became "lower"), and German results with grammar errors and mixed "du" and "Sie". So only English is offered;
+the other targets are measured in the same test and can be offered when the owner decides. The baseline
+(`scripts/model-test/translation-baseline.json`) holds every pair; the test fails when a pair pastes fewer
+translations, and Local CI merge runs it. The check also learned French "s'il" as "if" and that only the
+capitalized words of a translated place name ("stazione di Bellinzona", "Bellinzona station") are the name.
+

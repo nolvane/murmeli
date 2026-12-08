@@ -272,12 +272,17 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6")
   ("half past nine") are not checked, so read a rewrite before you send it. The developer style may write a
   number you said in words as digits (a version such as "Node eighteen"), never a time like "halb zehn"; it
   got the expected terms right in about nine of ten test dictations, so check commands before you run them.
+- Translation (macOS 26 or later): next to a style, pick **English** and dictations there are translated
+  after rewriting, with Apple's translation on your Mac. macOS downloads the languages once ("Download…" in
+  Settings → Rewriting asks it to); nothing is sent anywhere. The translation is checked like a rewrite, and
+  for a time of day it moves ("halb zehn" is half past nine); if it fails, the text is pasted untranslated.
+  In tests about one translation in twenty still changed a fact the check can't see, so read it before you send it.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
 - Voice notes: notes keep what you said by default; "Voice notes" sets a style for them (notes up to 150
   words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and
   loads while you speak it. A note waits up to about 4 seconds for its title, longer with a style.
 
-<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, and the websites mail.google.com formal and web.whatsapp.com informal, and voice notes as spoken"></p>
+<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, each as dictated, the websites mail.google.com formal and web.whatsapp.com informal, the translation section, and voice notes as spoken"></p>
 
 ## Languages
 

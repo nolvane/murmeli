@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import MurmeliKit
 
-/// Rewriting into another language (#65, D-37): the prompt, its examples and the check across languages.
+/// Translating a dictation for an app or website rule (#65, D-52): which rules and pairs translate, the check
+/// across languages, the time limit and the fallback. Apple's Translation framework is passed in.
 struct TranslationTests {
 
     private func check(_ original: String, _ result: String, from language: String, into target: String)
@@ -10,64 +11,130 @@ struct TranslationTests {
         RewriteCheck.failure(original: original, rewritten: result, language: language, target: target)
     }
 
-    @Test("Without a target, or with the dictation's own language, the prompt is the rewrite it always was")
-    func sameLanguageUnchanged() {
-        for style in RewriteStyle.allCases {
-            let plain = RewritePrompt.chatML(for: "Hallo Lukas", language: "de", style: style)
-            #expect(plain != nil)
-            #expect(RewritePrompt.chatML(for: "Hallo Lukas", language: "de", style: style, target: "de") == plain)
-            #expect(RewritePrompt.fixedPart(language: "de", style: style, target: "de")
-                    == RewritePrompt.fixedPart(language: "de", style: style))
-        }
+    private func translate(_ text: String, from language: String? = "de", into target: String? = "en",
+                           swiss: Bool = false, limit: Duration = .seconds(3),
+                           _ reply: @escaping @Sendable (String) async throws -> String) async -> RewriteFlow.Outcome {
+        await TranslateFlow.run(text, language: language, target: target, swissSpelling: swiss, timeLimit: limit,
+                                offered: ["en", "de", "fr", "it"], translate: { text, _, _ in try await reply(text) })
     }
 
-    @Test("A translation names both languages and shows the target's examples, dictated in the source language")
-    func translationPrompt() throws {
-        let chat = try #require(RewritePrompt.messages(for: "Ciao", language: "it", style: .formal, target: "en"))
-        #expect(chat[0].content.contains("written in Italian and translate it into English"))
-        #expect(chat[0].content.contains("Write the result in English only"))
-        #expect(!chat[0].content.contains("never translate"))
-        let english = try #require(RewritePrompt.examples["en"])
-        let dictated = try #require(RewritePrompt.translatedExamples["en"]?["it"])
-        for (index, example) in english.enumerated() {
-            #expect(chat[1 + 2 * index].content == "<dictation>\(dictated[index])</dictation>")
-            #expect(chat[2 + 2 * index].content == example.formal)
-        }
-        #expect(chat.last?.content == "<dictation>Ciao</dictation>")
-        #expect(RewritePrompt.chatML(for: "Hola", language: "it", style: .short, target: "es") == nil)
-        #expect(RewritePrompt.chatML(for: "Hola", language: "es", style: .short, target: "en") == nil)
+    // MARK: - Rules
+
+    @Test("A rule without a target, as saved before, still reads; an unknown target reads as none")
+    func rulesDecode() throws {
+        let old = Data(#"[{"bundleID":"com.apple.mail","appName":"Mail","style":"formal"}]"#.utf8)
+        #expect(AppTemplates.decode(old) == [AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal)])
+        let newer = Data((#"[{"bundleID":"com.apple.mail","appName":"Mail","style":"formal","target":"tlh"},"#
+                          + #"{"bundleID":"com.tinyspeck.slackmacgap","appName":"Slack","style":"short","target":"en"}]"#).utf8)
+        let rules = AppTemplates.decode(newer)
+        #expect(rules.count == 2)
+        #expect(AppTemplates.rule(for: "com.apple.mail", in: rules, ownBundleID: nil) == RewriteRule(style: .formal))
+        #expect(AppTemplates.rule(for: "com.tinyspeck.slackmacgap", in: rules, ownBundleID: nil)
+                == RewriteRule(style: .short, target: "en"))
+        let sites = WebsiteTemplates.decode(Data(#"[{"host":"mail.google.com","style":"informal"}]"#.utf8))
+        #expect(sites == [WebsiteTemplate(host: "mail.google.com", style: .informal)])
+        let round = AppTemplates.decode(AppTemplates.encode([AppTemplate(bundleID: "a.b", appName: "B", style: .short,
+                                                                          target: "en")]))
+        #expect(round.first?.target == "en")
     }
 
-    @Test("Every target has examples dictated in every other language, as in the model test's file")
-    func examplesComplete() throws {
-        for target in RewritePrompt.languageNames.keys {
-            for source in RewritePrompt.languageNames.keys where source != target {
-                let texts = try #require(RewritePrompt.translatedExamples[target]?[source], "\(source) to \(target)")
-                #expect(texts.count == RewritePrompt.examples[target]?.count)
-                #expect(texts.allSatisfy { !$0.contains("ß") })
-            }
+    @Test("A website rule's target wins with its style; adding a rule again keeps its target")
+    func decision() {
+        let apps = [AppTemplate(bundleID: "com.google.Chrome", appName: "Chrome", style: .formal, target: "en")]
+        let sites = [WebsiteTemplate(host: "mail.google.com", style: .informal)]
+        func rule(_ host: String?) -> RewriteRule? {
+            RewriteDecision.rule(enabled: true, modelReady: true, bundleID: "com.google.Chrome", templates: apps,
+                                 ownBundleID: nil, host: host, websiteTemplates: sites)
         }
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("scripts/model-test/examples.json")
-        struct File: Decodable { let translations: [String: [String: [String]]] }
-        #expect(try JSONDecoder().decode(File.self, from: Data(contentsOf: file)).translations
-                == RewritePrompt.translatedExamples)
+        #expect(rule(nil) == RewriteRule(style: .formal, target: "en"))
+        #expect(rule("mail.google.com") == RewriteRule(style: .informal))
+        #expect(RewriteDecision.rule(enabled: false, modelReady: true, bundleID: "com.google.Chrome", templates: apps,
+                                     ownBundleID: nil) == nil)
+        let again = AppTemplates.adding(AppTemplate(bundleID: "com.google.Chrome", appName: "Chrome", style: .short),
+                                        to: apps, ownBundleID: nil)
+        #expect(again?.first == AppTemplate(bundleID: "com.google.Chrome", appName: "Chrome", style: .short, target: "en"))
+        let site = WebsiteTemplates.adding(WebsiteTemplate(host: "mail.google.com", style: .formal),
+                                           to: [WebsiteTemplate(host: "mail.google.com", style: .short, target: "en")])
+        #expect(site.first?.target == "en")
     }
 
-    @Test("The model test's translation rules are the app's")
-    func promptMatchesModelTest() throws {
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("scripts/model-test/run.py")
-        let source = try String(contentsOf: file, encoding: .utf8)
-        let start = try #require(source.range(of: "SYSTEM_TRANSLATING = ("))
-        let stop = try #require(source.range(of: "\n)\n", range: start.upperBound..<source.endIndex))
-        let block = String(source[start.upperBound..<stop.lowerBound])
-        let regex = try NSRegularExpression(pattern: #""((?:[^"\\]|\\.)*)""#)
-        let joined = regex.matches(in: block, range: NSRange(block.startIndex..., in: block)).map {
-            String(block[Range($0.range(at: 1), in: block)!])
-        }.joined()
-        #expect(joined == RewritePrompt.systemTranslating)
+    @Test("Only pairs of two different supported languages translate, into an offered target")
+    func pairs() {
+        #expect(TranslateFlow.translates(from: "de", to: "en"))
+        #expect(TranslateFlow.translates(from: "fr", to: "en"))
+        #expect(!TranslateFlow.translates(from: "en", to: "en"))
+        #expect(!TranslateFlow.translates(from: "es", to: "en"))
+        #expect(!TranslateFlow.translates(from: nil, to: "en"))
+        #expect(!TranslateFlow.translates(from: "de", to: nil))
+        #expect(!TranslateFlow.translates(from: "de", to: "es"))
+        #expect(!TranslateFlow.translates(from: "de", to: "tlh"))
+        for target in TranslateFlow.targets { #expect(["en", "de", "fr", "it"].contains(target)) }
     }
+
+    // MARK: - Flow
+
+    @Test("A good translation is pasted, with Swiss spelling on a German result")
+    func flowGood() async {
+        #expect(await translate("Bitte schick mir das bis Freitag.") { _ in " Please send it to me by Friday. " }
+                == .rewritten("Please send it to me by Friday."))
+        #expect(await translate("Can you please send it by Friday?", from: "en", into: "de", swiss: true) { _ in
+            "Kannst du es bitte bis Freitag schicken? Grüße"
+        } == .rewritten("Kannst du es bitte bis Freitag schicken? Grüsse"))
+    }
+
+    @Test("A translation that loses a fact, a warning, a condition or the language is not pasted")
+    func flowChecked() async {
+        #expect(await translate("Der Zug fährt um 7 Uhr ab.") { _ in "The train leaves at 8." }
+                == .original(.check(.numberChanged)))
+        #expect(await translate("Achtung, der Boden ist nass.") { _ in "The floor is wet." }
+                == .original(.check(.warningLost)))
+        #expect(await translate("Wir grillieren nur falls es nicht regnet.") { _ in "We'll barbecue tomorrow." }
+                == .original(.check(.conditionLost)))
+        #expect(await translate("Kannst du mir die Unterlagen schicken?") { text in text }
+                == .original(.check(.languageChanged)))
+    }
+
+    @Test("A time of day moved by the translation is not pasted: halb zehn is half past nine")
+    func flowTimes() async {
+        let text = "Ich komme gegen halb zehn vorbei."
+        #expect(await translate(text, into: "fr") { _ in "Je passerai vers dix heures et demie." }
+                == .original(.check(.timeChanged)))
+        #expect(await translate(text, into: "it") { _ in "Passerò verso le dieci e mezza." }
+                == .original(.check(.timeChanged)))
+        #expect(await translate(text, into: "fr") { _ in "Je passerai vers neuf heures et demie." }
+                == .rewritten("Je passerai vers neuf heures et demie."))
+        #expect(await translate(text) { _ in "I'll come by around half past nine." }
+                == .rewritten("I'll come by around half past nine."))
+        // Digits count as written, as in a rewrite: "15 Uhr" as "3 p.m." is sent back (a false alarm that only costs
+        // the translation).
+        #expect(await translate("Der Zug fährt um 15 Uhr.") { _ in "The train leaves at 3 p.m." }
+                == .original(.check(.numberChanged)))
+    }
+
+    @Test("An error, a missing language or the time limit pastes the text as it was")
+    func flowFallback() async {
+        struct NotInstalled: Error {}
+        #expect(await translate("Bitte schick mir das bis Freitag.") { _ in throw NotInstalled() } == .original(.failed))
+        #expect(await translate("Bitte schick mir das bis Freitag.", limit: .milliseconds(50)) { _ in
+            try await Task.sleep(for: .seconds(2))
+            return "Please send it to me by Friday."
+        } == .original(.timedOut))
+        var called = false
+        let outcome = await TranslateFlow.run("Hola", language: "es", target: "en", swissSpelling: false,
+                                              translate: { _, _, _ in "Hello" })
+        called = outcome != .original(.unsupportedLanguage)
+        #expect(!called)
+        #expect(await translate("Hello there", from: "en", into: "en") { _ in "x" } == .original(.unsupportedLanguage))
+    }
+
+    @Test("The time limit grows with the text and stays bounded")
+    func limit() {
+        #expect(TranslateFlow.timeLimit(words: 0) == .seconds(3))
+        #expect(TranslateFlow.timeLimit(words: 200) > .seconds(3))
+        #expect(TranslateFlow.timeLimit(words: 100_000) == .seconds(8))
+    }
+
+    // MARK: - The check across languages
 
     @Test("A good translation passes")
     func goodTranslationPasses() {
@@ -95,6 +162,16 @@ struct TranslationTests {
                       from: "de", into: "en") == nil)
         #expect(check("Achtung, der Boden im Gang ist noch nass.", "The floor in the hallway is still wet.",
                       from: "de", into: "en") == .warningLost)
+    }
+
+    @Test("Measured false alarms pass: French s'il for if, the lowercase words of a place name")
+    func measuredFalseAlarms() {
+        #expect(check("Wir fahren nur falls es am Samstag nicht schneit.",
+                      "Nous ne partons que s'il ne neige pas samedi.", from: "de", into: "fr") == nil)
+        #expect(check("Ci vediamo davanti alla stazione di Bellinzona.",
+                      "See you in front of the Bellinzona station.", from: "it", into: "en") == nil)
+        #expect(check("Ci vediamo davanti alla stazione di Bellinzona.",
+                      "See you in front of the station.", from: "it", into: "en") == .nameMissing)
     }
 
     @Test("A deadline may become by or vor; a dropped one is sent back")
@@ -132,23 +209,5 @@ struct TranslationTests {
                 == .languageChanged)
         #expect(check("Kannst du mir bitte die Unterlagen für das Treffen schicken?",
                       "Could you please send me the documents for the meeting?", from: "de", into: "en") == nil)
-    }
-
-    @Test("Swiss spelling runs on a German result, whatever the dictation's language")
-    func swissSpellingOnResult() async {
-        let outcome = await RewriteFlow.run("Can you please send it by Friday?", language: "en", style: .formal,
-                                            target: "de", swissSpelling: true) { _ in
-            "Könnten Sie es bitte bis Freitag schicken? Grüße"
-        }
-        #expect(outcome == .rewritten("Könnten Sie es bitte bis Freitag schicken? Grüsse"))
-    }
-
-    @Test("A translation that fails the check pastes the dictation as it was")
-    func failedTranslationPastesOriginal() async {
-        let outcome = await RewriteFlow.run("Bitte bis Freitag schicken, Achtung zerbrechlich.", language: "de",
-                                            style: .short, target: "en", swissSpelling: false) { _ in
-            "Please send it by Friday."
-        }
-        #expect(outcome == .original(.check(.warningLost)))
     }
 }

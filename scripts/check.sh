@@ -61,6 +61,9 @@ if at_least merge; then
   step "End-to-end rewriting (DE, FR, IT, EN)"
   ./scripts/test-rewriting.sh
 
+  step "End-to-end translation (DE, FR, IT, EN, every pair)"
+  ./scripts/test-translation.sh
+
   step "UI checks (EN, DE, FR, IT, ES)"
   ./scripts/test-ui.sh
 

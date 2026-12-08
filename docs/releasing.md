@@ -128,7 +128,8 @@ to every user.
 |---|---|---|
 | End-to-end transcription | `scripts/test-transcription.sh`, macOS voices in five languages | transcripts, the dictionary and the words on screen |
 | End-to-end rewriting | `scripts/test-rewriting.sh`, the real rewriting model | no language and style rewrites fewer or sends more back than `baseline.json`; voice note titles; the developer style keeps all expected terms in no fewer of its 56 dictations than the baseline (#80) |
-| UI checks | `Murmeli demo check` in five languages | every settings pane and switching between them, the style pickers, permissions and the Accessibility grant, the setup assistant (every step, the model states, the tutorial from Settings → About, coming back after the Accessibility and microphone grants), the history window and the menu |
+| End-to-end translation | `scripts/test-translation.sh`, Apple's Translation framework | every pair of German, French, Italian and English, 36 dictations: no pair pastes fewer translations than `translation-baseline.json`; the app links Translation weakly (#65) |
+| UI checks | `Murmeli demo check` in five languages | every settings pane and switching between them, the style and language pickers, permissions and the Accessibility grant, the setup assistant (every step, the model states, the tutorial from Settings → About, coming back after the Accessibility and microphone grants), the history window and the menu |
 | Test build | `.build/test-hooks` | the test build of the end-to-end dictation compiles |
 
 ### Release
@@ -161,6 +162,8 @@ model files change.
 | Real apps like Mail, Messages, Notes, Slack and the Claude app | they use the person's accounts (#84); stand-in windows with a plain and a web field take their place |
 | A real browser's page and address bar | the stand-in browser is a WebKit view; real browsers were probed by hand (D-40) |
 | The setup assistant on a real first launch | it shows once per Mac and asks macOS for the real permissions; test sessions never show it, the UI checks draw it with permissions simulated. Try it on a Mac or user account that never ran Murmeli, and allow both permissions from System Settings to see the window come back |
+| Translation inside a real dictation, and "Download…" for missing languages | the stand-in apps speak an English clip, which is never translated; the translation step itself runs in the translation test. "Download…" shows a system confirmation. Try both by hand on macOS 26 or later |
+| Translation on macOS 14 and 15 | the Mac runs macOS 27; the note "needs macOS 26" is checked only through the weak link |
 | VoiceOver speaking | the UI checks read what the views mark, not what VoiceOver says |
 | How windows and the pill look | `Murmeli render-previews` renders them; a person looks at them |
 

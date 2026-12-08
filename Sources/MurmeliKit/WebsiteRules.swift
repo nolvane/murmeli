@@ -6,12 +6,15 @@ public struct WebsiteTemplate: Codable, Equatable, Identifiable, Sendable {
     /// Lowercase, without `www.`, international names in their ASCII (punycode) form.
     public var host: String
     public var style: RewriteStyle
+    /// As `AppTemplate.target` (#65, D-52).
+    public var target: String?
 
     public var id: String { host }
 
-    public init(host: String, style: RewriteStyle) {
+    public init(host: String, style: RewriteStyle, target: String? = nil) {
         self.host = host
         self.style = style
+        self.target = target
     }
 }
 
@@ -48,11 +51,15 @@ public enum WebsiteTemplates {
 
     /// The style for this host: a rule for it or for a domain it belongs to, the longest one winning.
     public static func style(forHost host: String?, in templates: [WebsiteTemplate]) -> RewriteStyle? {
-        guard let host else { return nil }
-        return templates
-            .filter { host == $0.host || host.hasSuffix("." + $0.host) }
-            .max { $0.host.count < $1.host.count }?
-            .style
+        rule(forHost: host, in: templates)?.style
+    }
+
+    /// The rule of the most specific website that matches, with its target (#65, D-52).
+    public static func rule(forHost host: String?, in templates: [WebsiteTemplate]) -> RewriteRule? {
+        guard let host, let template = templates
+            .filter({ host == $0.host || host.hasSuffix("." + $0.host) })
+            .max(by: { $0.host.count < $1.host.count }) else { return nil }
+        return RewriteRule(style: template.style, target: template.target)
     }
 
     /// The list with a rule for this host added, or its style changed when it has one.

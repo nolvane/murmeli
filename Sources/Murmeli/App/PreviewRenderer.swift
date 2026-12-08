@@ -26,6 +26,8 @@ enum PreviewRenderer {
             ("overlay-transcribing", .transcribing, ""),
             ("overlay-rewriting", .rewriting(RewriteStyle.formal.title),
              "Können Sie mir bitte den Bericht bis Freitag schicken?"),
+            ("overlay-rewriting-translate", .rewriting(OverlayController.rewritingLabel(style: .formal, target: "en")),
+             "Können Sie mir bitte den Bericht bis Freitag schicken?"),
             ("overlay-done", .done, ""),
             ("overlay-message", .message(String(localized: "Nothing to write"), symbol: "waveform.slash"), ""),
             ("overlay-not-pasted", .message(String(localized: "Not pasted. Press ⌘V to paste"), symbol: "doc.on.clipboard"), ""),

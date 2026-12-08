@@ -17,13 +17,29 @@ public struct AppTemplate: Codable, Equatable, Identifiable, Sendable {
     /// The app's name when the rule was made, shown in Settings.
     public var appName: String
     public var style: RewriteStyle
+    /// The language the dictation is translated into after rewriting (#65, D-52), `nil` for as dictated. A plain
+    /// string, so a value an older version doesn't know reads as none instead of dropping every rule.
+    public var target: String?
 
     public var id: String { bundleID }
 
-    public init(bundleID: String, appName: String, style: RewriteStyle) {
+    public init(bundleID: String, appName: String, style: RewriteStyle, target: String? = nil) {
         self.bundleID = bundleID
         self.appName = appName
         self.style = style
+        self.target = target
+    }
+}
+
+/// What a rule asks for: the style, and the language to translate into (#65, D-52), `nil` for as dictated.
+public struct RewriteRule: Equatable, Sendable {
+    public var style: RewriteStyle
+    public var target: String?
+
+    /// A target that isn't offered (unknown, or from a newer version) reads as none.
+    public init(style: RewriteStyle, target: String? = nil) {
+        self.style = style
+        self.target = target.flatMap { TranslateFlow.targets.contains($0) ? $0 : nil }
     }
 }
 
@@ -38,8 +54,14 @@ public enum AppTemplates {
 
     /// The style for the app you dictate into, `nil` without a rule or for an app that may not have one.
     public static func style(for bundleID: String?, in templates: [AppTemplate], ownBundleID: String?) -> RewriteStyle? {
-        guard mayRewrite(bundleID: bundleID, ownBundleID: ownBundleID) else { return nil }
-        return templates.first { $0.bundleID == bundleID }?.style
+        rule(for: bundleID, in: templates, ownBundleID: ownBundleID)?.style
+    }
+
+    /// The rule for the app you dictate into, `nil` without one or for an app that may not have one.
+    public static func rule(for bundleID: String?, in templates: [AppTemplate], ownBundleID: String?) -> RewriteRule? {
+        guard mayRewrite(bundleID: bundleID, ownBundleID: ownBundleID),
+              let template = templates.first(where: { $0.bundleID == bundleID }) else { return nil }
+        return RewriteRule(style: template.style, target: template.target)
     }
 
     /// The list with a rule for this app added, or its style changed when it has one; `nil` when the app
@@ -75,9 +97,17 @@ public enum RewriteDecision {
     public static func style(enabled: Bool, modelReady: Bool, bundleID: String?, templates: [AppTemplate],
                              ownBundleID: String?, host: String? = nil,
                              websiteTemplates: [WebsiteTemplate] = []) -> RewriteStyle? {
+        rule(enabled: enabled, modelReady: modelReady, bundleID: bundleID, templates: templates,
+             ownBundleID: ownBundleID, host: host, websiteTemplates: websiteTemplates)?.style
+    }
+
+    /// The same decision with the rule's target language (#65, D-52): a website rule wins with its target too.
+    public static func rule(enabled: Bool, modelReady: Bool, bundleID: String?, templates: [AppTemplate],
+                            ownBundleID: String?, host: String? = nil,
+                            websiteTemplates: [WebsiteTemplate] = []) -> RewriteRule? {
         guard enabled, modelReady, AppTemplates.mayRewrite(bundleID: bundleID, ownBundleID: ownBundleID) else { return nil }
-        return WebsiteTemplates.style(forHost: host, in: websiteTemplates)
-            ?? AppTemplates.style(for: bundleID, in: templates, ownBundleID: ownBundleID)
+        return WebsiteTemplates.rule(forHost: host, in: websiteTemplates)
+            ?? AppTemplates.rule(for: bundleID, in: templates, ownBundleID: ownBundleID)
     }
 
     public enum Skip: Equatable, Sendable {

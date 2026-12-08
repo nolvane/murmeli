@@ -9050,6 +9050,202 @@
           }
         }
       }
+    },
+    "Apple's translation runs on this Mac; macOS downloads the languages once. Nothing is sent anywhere.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übersetzung von Apple läuft auf diesem Mac; macOS lädt die Sprachen einmal herunter. Nichts wird irgendwohin gesendet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traduction d’Apple s’exécute sur ce Mac ; macOS télécharge les langues une seule fois. Rien n’est envoyé nulle part."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traduzione di Apple funziona su questo Mac; macOS scarica le lingue una sola volta. Non viene inviato nulla."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traducción de Apple funciona en este Mac; macOS descarga los idiomas una sola vez. No se envía nada a ningún sitio."
+          }
+        }
+      }
+    },
+    "As dictated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie diktiert"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme dicté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come dettato"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como se dictó"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lingua"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma"
+          }
+        }
+      }
+    },
+    "Languages to download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachen zum Herunterladen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langues à télécharger"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lingue da scaricare"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idiomas por descargar"
+          }
+        }
+      }
+    },
+    "Pick a language next to a style, and dictations there are translated into it after rewriting. A translation that changes a number, a name, a warning or a condition is pasted untranslated.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähl neben einem Stil eine Sprache, und Diktate dort werden nach dem Umschreiben in sie übersetzt. Eine Übersetzung, die eine Zahl, einen Namen, eine Warnung oder eine Bedingung ändert, wird unübersetzt eingefügt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez une langue à côté d’un style : les dictées y sont traduites après la réécriture. Une traduction qui change un nombre, un nom, un avertissement ou une condition est collée sans être traduite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli una lingua accanto a uno stile e i dettati lì vengono tradotti in quella lingua dopo la riscrittura. Una traduzione che cambia un numero, un nome, un avviso o una condizione viene incollata senza traduzione."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un idioma junto a un estilo y los dictados allí se traducen a él después de reescribirlos. Una traducción que cambia un número, un nombre, una advertencia o una condición se pega sin traducir."
+          }
+        }
+      }
+    },
+    "Translating into another language needs macOS 26 or later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für das Übersetzen in eine andere Sprache braucht es macOS 26 oder neuer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traduction dans une autre langue nécessite macOS 26 ou une version ultérieure."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per tradurre in un’altra lingua serve macOS 26 o successivo."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir a otro idioma requiere macOS 26 o posterior."
+          }
+        }
+      }
+    },
+    "Translation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzung"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduction"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduzione"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducción"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

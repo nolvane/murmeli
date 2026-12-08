@@ -34,9 +34,15 @@ final class OverlayController {
 
     /// The text is being rewritten (#38): the style's name in the pill, and the cleaned text above it when
     /// live preview is on (empty otherwise).
-    func showRewriting(style: RewriteStyle, text: String) {
+    /// With a target (#65, D-52) the label names the language too: "Formal, English".
+    func showRewriting(style: RewriteStyle, target: String? = nil, text: String) {
         model.previewText = text
-        show(.rewriting(style.title))
+        show(.rewriting(Self.rewritingLabel(style: style, target: target)))
+    }
+
+    static func rewritingLabel(style: RewriteStyle, target: String?) -> String {
+        guard let target, let language = Locale.current.localizedString(forLanguageCode: target) else { return style.title }
+        return "\(style.title), \(language)"
     }
 
     func showDone(hideAfter delay: TimeInterval = 0.9) {

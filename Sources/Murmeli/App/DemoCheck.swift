@@ -212,6 +212,7 @@ enum DemoCheck {
                                              makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
         let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
         DemoMode.keepAlive.append(controller)
+        UIProbe.reset()
         controller.show(.rewriting, activating: false)
         await pause(0.7)
         func measure(_ moment: String) {
@@ -241,6 +242,22 @@ enum DemoCheck {
             return
         }
         measure("as shown")
+        // A language picker next to the style of the apps and the websites shown (the lists draw only the rows in
+        // view) where macOS can translate (#65, D-52).
+        let pickers = UIProbe.seen["rewriting.language"] ?? []
+        if AppleTranslator.isAvailable,
+           !settings.appTemplates.contains(where: { pickers.contains($0.appName) })
+            || !settings.websiteTemplates.contains(where: { pickers.contains($0.host) }) {
+            fail("settings", "rewriting languages", "language pickers for \(pickers.sorted()), expected apps and websites")
+        }
+        if !AppleTranslator.isAvailable, UIProbe.count("rewriting.translationUnavailable") != 1 {
+            fail("settings", "rewriting languages", "no note that translation needs macOS 26")
+        }
+        // The overlay names the target language next to the style.
+        let label = OverlayController.rewritingLabel(style: .formal, target: "en")
+        if !label.hasPrefix(RewriteStyle.formal.title) || label == RewriteStyle.formal.title {
+            fail("overlay", "rewriting label", "\"\(label)\" does not name the language")
+        }
         let table = controller.window?.contentView.flatMap { descendants(of: $0).compactMap { $0 as? NSTableView }.first }
         table?.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
         await pause(0.4)
