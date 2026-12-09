@@ -6,6 +6,7 @@
 #   app rule, plain and web field   -> "rewritten formal"
 #   stand-in browser, web field     -> "rewriting: website rule", "rewritten short"
 #   voice note                      -> "note rewritten, title by the model", one file, nothing pasted
+#   translate shortcut, app rule    -> a German clip "translated en", English in the field, the app rule not used (#65)
 # Each case checks the key words in the field, the clipboard, and that no step held the main thread over 50 ms
 # while the model worked (D-31). A rewrite sent back or too slow fails with its reason. The step log holds no
 # dictated text. Release stage; needs what scripts/test-dictation.sh needs, plus the rewriting model in Murmeli's
@@ -112,6 +113,52 @@ record_note "note as spoken, title by the model"
 step="voice note, style"
 send_command note-style formal
 record_note "note rewritten, title"
+
+# The translate shortcut (#65, D-52): a German clip into the app with the formal rule comes out in English, translated
+# by macOS and not rewritten by the rule. Needs macOS 26 and the German to English language pair (docs/releasing.md).
+step="translate shortcut"
+if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then
+  fail "translating needs macOS 26 or later"
+fi
+ANNA="$(voice Anna de_DE)"
+# The test build hears clip.aiff instead of a microphone: the German clip takes its place for this case.
+cp "$session/clip.aiff" "$session/clip-en.aiff"
+say -v "$ANNA" -o "$session/clip.aiff" "Bitte schick den Quartalsbericht bis Freitag an das ganze Team."
+de_seconds="$(afinfo "$session/clip.aiff" | awk '/estimated duration/ { print $3 }')"
+send_command spoken-languages de en
+sleep 0.5
+before="$(wc -l <"$session/steps.log")"
+pastes="$(steps "pasted\|copied only")"
+rm -f "$session/rule.txt" "$session/rule.txt.focused"
+echo plain >"$session/rule.txt.focus"
+for _ in $(seq 1 50); do [ -f "$session/rule.txt.focused" ] && break; sleep 0.1; done
+[ -f "$session/rule.txt.focused" ] || fail "the plain field did not get the focus within 5 s"
+"$helper" clipboard-mark "murmeli-test-marker"
+"$helper" frontmost "$RULE_ID" || fail "see above"
+recordings="$(steps "recording started")"
+keys translate || fail "the key helper failed"
+wait_step "recording started" 5 "$recordings" || fail "the translate shortcut did not start a recording within 5 s"
+sleep "$(echo "$de_seconds - 0.2" | bc)"
+keys translate || fail "the key helper failed"
+wait_step "pasted\|copied only" 30 "$pastes" || fail "nothing was pasted within 30 s"
+case_lines="$(tail -n +"$((before + 1))" "$session/steps.log")"
+line="$(echo "$case_lines" | grep -E "^(translated|not translated|translation:)" | tail -1 || true)"
+[[ "$line" == "translated en "* ]] || fail "expected \"translated en\", got: ${line:-no translation step} (is the German to English pair downloaded? Settings → Dictation → Translation)"
+echo "$case_lines" | grep -qE "^(rewritten|not rewritten)" && fail "the app rule rewrote a translated dictation"
+deadline=$((SECONDS + 3))
+while :; do
+  text="$(tr '[:upper:]' '[:lower:]' <"$session/rule.txt" 2>/dev/null || true)"
+  missing=""
+  for word in report friday team; do [[ " $text " =~ [^a-z]$word[^a-z] ]] || missing="$missing $word"; done
+  [ -z "$missing" ] && break
+  [ "$SECONDS" -lt "$deadline" ] || fail "missing$missing in the field: $(cat "$session/rule.txt" 2>/dev/null)"
+  sleep 0.2
+done
+"$helper" clipboard-wait "murmeli-test-marker" 3 || fail "see above"
+check_main_thread
+echo "ok   translate shortcut: $line: $(cat "$session/rule.txt")"
+send_command spoken-languages en
+cp "$session/clip-en.aiff" "$session/clip.aiff"
 
 # Counts, styles and reasons only: none of the clip's words may be in the step log (CLAUDE.md, D-27).
 step="step log"

@@ -12,6 +12,8 @@ struct DictationPane: View {
 
     @State private var microphones: [AudioInputDevice] = []
     @State private var notesFailure: String?
+    /// Language pairs into the translation target that macOS hasn't downloaded yet (#65, D-52).
+    @State private var missingLanguages: [TranslationPair] = []
 
     var body: some View {
         SettingsPane {
@@ -19,21 +21,21 @@ struct DictationPane: View {
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.pushToTalk, defaultShortcut: .defaultPushToTalk,
-                        otherShortcuts: [settings.toggle, settings.pasteLast, settings.note], onRecordingChange: { hotkeys.isPaused = $0 })
+                        otherShortcuts: [settings.toggle, settings.pasteLast, settings.note, settings.translate], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Push to talk", detail: "Hold, speak, let go", role: .pushToTalk)
                 }
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.toggle, defaultShortcut: .defaultToggle,
-                        otherShortcuts: [settings.pushToTalk, settings.pasteLast, settings.note], onRecordingChange: { hotkeys.isPaused = $0 })
+                        otherShortcuts: [settings.pushToTalk, settings.pasteLast, settings.note, settings.translate], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Hands-free", detail: "Press to start, press again to stop", role: .toggle)
                 }
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.pasteLast, defaultShortcut: .defaultPasteLast,
-                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.note], onRecordingChange: { hotkeys.isPaused = $0 })
+                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.note, settings.translate], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Paste last dictation", detail: "Pastes your last dictation again where the cursor is",
                                   role: .pasteLast)
@@ -41,10 +43,22 @@ struct DictationPane: View {
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.note, defaultShortcut: .defaultNote,
-                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast],
+                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.translate],
                         onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Voice note", detail: "Press to start, press again to save it as a note", role: .note)
+                }
+                // Translation (#65, D-52): its own shortcut, with the Apple Translation framework of macOS 26.
+                if AppleTranslator.isAvailable {
+                    LabeledContent {
+                        ShortcutRecorder(
+                            shortcut: $settings.translate, defaultShortcut: .defaultTranslate,
+                            otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.note],
+                            onRecordingChange: { hotkeys.isPaused = $0 })
+                    } label: {
+                        shortcutLabel("Translate", detail: "Press to start, press again to paste it translated",
+                                      role: .translate)
+                    }
                 }
             } header: {
                 Text("Shortcuts")
@@ -76,6 +90,31 @@ struct DictationPane: View {
                 Text("Each note is saved as a Markdown file named with the date, the time and a short title. Nothing is pasted, and notes don't go to the history.")
                     .settingsFootnote()
             }
+
+            // What the translate shortcut writes in, and the languages macOS still has to download (#65, D-52).
+            Section {
+                if AppleTranslator.isAvailable {
+                    Picker("Translate into", selection: $settings.translationTarget) {
+                        ForEach(TranslateFlow.targets, id: \.self) { language in
+                            Text(verbatim: TranslationPair.name(language)).tag(language)
+                        }
+                    }
+                    .uiProbe("translation.target")
+                    if #available(macOS 26, *), !missingLanguages.isEmpty {
+                        TranslationDownload(pairs: missingLanguages) { refreshMissingLanguages() }
+                    }
+                } else {
+                    Label("Translating needs macOS 26 or later.", systemImage: "character.bubble")
+                        .foregroundStyle(.secondary)
+                        .uiProbe("translation.unavailable")
+                }
+            } header: {
+                Text("Translation")
+            } footer: {
+                Text("Dictations with the translate shortcut are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere.")
+                    .settingsFootnote()
+            }
+            .task(id: [settings.translationTarget] + settings.spokenLanguages) { refreshMissingLanguages() }
 
             Section("Microphone") {
                 Picker("Input", selection: $settings.microphoneUID) {
@@ -140,6 +179,21 @@ struct DictationPane: View {
         Task.detached {
             if isDefault { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
             await MainActor.run { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+        }
+    }
+
+    /// Your languages that can be translated, or all of them when Murmeli detects any language (none set).
+    private var translationSources: [String] {
+        guard !settings.spokenLanguages.isEmpty else { return TranslateFlow.sources }
+        let spoken = Set(settings.spokenLanguages.map(SpeechLanguages.baseCode))
+        return TranslateFlow.sources.filter(spoken.contains)
+    }
+
+    private func refreshMissingLanguages() {
+        let target = settings.translationTarget, sources = translationSources
+        Task {
+            missingLanguages = await AppleTranslator.missing(sources: sources, target: target)
+                .map { TranslationPair(source: $0, target: target) }
         }
     }
 

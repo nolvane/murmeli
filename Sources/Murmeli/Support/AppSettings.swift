@@ -9,6 +9,8 @@ final class AppSettings: ObservableObject {
         static let toggle = "shortcut.toggle"
         static let pasteLast = "shortcut.pasteLast"
         static let note = "shortcut.note"
+        static let translate = "shortcut.translate"
+        static let translationTarget = "translationTarget"
         static let notesFolder = "notesFolder"
         static let playSounds = "playSounds"
         static let muteWhileDictating = "muteWhileDictating"
@@ -55,6 +57,10 @@ final class AppSettings: ObservableObject {
     @Published var pasteLast: Shortcut? { didSet { store(pasteLast, forKey: Key.pasteLast) } }
     /// Starts and saves a voice note (#85); off until you set it.
     @Published var note: Shortcut? { didSet { store(note, forKey: Key.note) } }
+    /// Starts a dictation that is translated into `translationTarget` before it is pasted (#65, D-52).
+    @Published var translate: Shortcut? { didSet { store(translate, forKey: Key.translate) } }
+    /// The language the translate shortcut writes in; only languages in `TranslateFlow.targets` take effect.
+    @Published var translationTarget: String { didSet { defaults.set(translationTarget, forKey: Key.translationTarget) } }
     /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
     @Published var notesFolder: String? { didSet { defaults.set(notesFolder, forKey: Key.notesFolder) } }
     @Published var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Key.playSounds) } }
@@ -140,6 +146,9 @@ final class AppSettings: ObservableObject {
         // Off on new installations and after an update: no fallback for a key never set (#76).
         pasteLast = Self.loadShortcut(defaults, Key.pasteLast, fallback: nil)
         note = Self.loadShortcut(defaults, Key.note, fallback: nil)
+        translate = Self.loadShortcut(defaults, Key.translate, fallback: nil)
+        translationTarget = defaults.string(forKey: Key.translationTarget)
+            .flatMap { TranslateFlow.targets.contains($0) ? $0 : nil } ?? TranslateFlow.targets[0]
         notesFolder = defaults.string(forKey: Key.notesFolder)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         muteWhileDictating = defaults.object(forKey: Key.muteWhileDictating) as? Bool ?? true

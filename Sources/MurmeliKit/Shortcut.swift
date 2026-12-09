@@ -59,6 +59,8 @@ public struct Shortcut: Codable, Hashable, Sendable {
     public static let defaultPasteLast = Shortcut.combo(keyCode: 9, modifiers: [.option, .shift])
     /// ⌥⇧N starts and saves a voice note; off until you turn it on (#85). 45 is the N key.
     public static let defaultNote = Shortcut.combo(keyCode: 45, modifiers: [.option, .shift])
+    /// ⌥⇧T starts a dictation that is translated, and pastes it; off until you turn it on (#65). 17 is the T key.
+    public static let defaultTranslate = Shortcut.combo(keyCode: 17, modifiers: [.option, .shift])
 
     public var modifierKey: ModifierKey? {
         kind == .modifierKey ? ModifierKey(rawValue: keyCode) : nil

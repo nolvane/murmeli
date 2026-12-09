@@ -11,6 +11,8 @@ final class DictationController: ObservableObject {
         case toggle
         /// A voice note (#85): press to start, press again to save; nothing is pasted.
         case note
+        /// Translated before it is pasted (#65, D-52): press to start, press again to paste.
+        case translate
     }
 
     enum Phase: Equatable {
@@ -51,6 +53,8 @@ final class DictationController: ObservableObject {
     /// Voice notes (#85, D-42): where they go, and the session of the note being recorded, if any.
     private let notes: NoteStore?
     private var noteSession: Int?
+    /// The session the translate shortcut started (#65, D-52).
+    private var translateSession: Int?
     /// Counts pastes and recording starts, so only the latest paste's outcome shows (D-38).
     private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
@@ -70,9 +74,8 @@ final class DictationController: ObservableObject {
     private var screenTask: Task<Void, Never>?
     /// Rewriting by app (#38): the model and the rewriter, `nil` where the app runs without them.
     private let rewriting: Rewriting?
-    /// What the key press decided: the app, the page's host when website rules apply there (D-40), the style
-    /// and the language to translate into (#65, D-52).
-    private var rewriteTarget: (bundleID: String?, readsPage: Bool, host: String?, style: RewriteStyle, target: String?)?
+    /// What the key press decided: the app, the page's host when website rules apply there (D-40), the style.
+    private var rewriteTarget: (bundleID: String?, readsPage: Bool, host: String?, style: RewriteStyle)?
     /// The key press's decision while the page is read off the main thread (D-40); the rewrite waits for it.
     private var rewriteDecision: Task<Void, Never>?
     /// Apps macOS opens web links with, read once off the main thread (D-40).
@@ -221,6 +224,13 @@ final class DictationController: ObservableObject {
             } else if phase == .recording(hold: false), noteSession == session {
                 finish()
             }
+        case .translate:
+            // Starts a translated dictation, or pastes the one being recorded; never ends another dictation.
+            if phase == .idle, AppleTranslator.isAvailable {
+                start(.translate)
+            } else if phase == .recording(hold: false), translateSession == session {
+                finish()
+            }
         }
     }
 
@@ -278,6 +288,7 @@ final class DictationController: ObservableObject {
         recordingStarted = pressed
         microphoneDelay = nil
         noteSession = mode == .note ? currentSession : nil
+        translateSession = mode == .translate ? currentSession : nil
         phase = .recording(hold: mode == .hold)
         // A paste still waiting for its app must not replace the listening pill (D-38).
         latestPaste += 1
@@ -300,6 +311,13 @@ final class DictationController: ObservableObject {
             rewriteDecision?.cancel()
             rewriteDecision = nil
             prepareNote()
+        } else if mode == .translate {
+            // Translated as dictated: no app or website rule rewrites it first (D-52). macOS loads the language
+            // pair while you speak.
+            rewriteTarget = nil
+            rewriteDecision?.cancel()
+            rewriteDecision = nil
+            if let language = likelyRewriteLanguage() { AppleTranslator.warm(from: language, to: settings.translationTarget) }
         } else {
             prepareRewriting()
         }
@@ -438,6 +456,19 @@ final class DictationController: ObservableObject {
                     if currentSession == session { phase = .idle }
                     return
                 }
+                if translateSession == currentSession {
+                    let translation = await translate(cleaned, session: currentSession)
+                    guard currentSession == session else { return }
+                    await deliver(translation.text, dictated: cleaned.text, speakingSeconds: speakingSeconds,
+                                  session: currentSession)
+                    // You asked for a translation: say so when the text went in as dictated.
+                    if translation.untranslated, currentSession == session, !translation.text.isEmpty {
+                        overlay.showMessage(String(localized: "Not translated. Pasted as you said it"),
+                                            symbol: "character.bubble", duration: 2.2)
+                    }
+                    if currentSession == session { phase = .idle }
+                    return
+                }
                 let pasted = await rewrite(cleaned, session: currentSession)
                 guard currentSession == session else { return }
                 // Up to the release: the tail is not speaking time (#74).
@@ -492,20 +523,16 @@ final class DictationController: ObservableObject {
     /// The style for this app (or page) and the model warmed for it; nothing without a rule.
     private func decideRewriting(bundleID: String?, readsPage: Bool, host: String?) {
         guard let rewriting else { return }
-        guard let rule = RewriteDecision.rule(
+        guard let style = RewriteDecision.style(
             enabled: settings.rewriteByApp, modelReady: rewriting.model.isReady, bundleID: bundleID,
             templates: settings.appTemplates, ownBundleID: Bundle.main.bundleIdentifier,
             host: readsPage ? host : nil, websiteTemplates: settings.websiteTemplates)
         else { return }
-        let style = rule.style
-        // macOS loads the language pair while you speak (#65, D-52).
-        let target = AppleTranslator.isAvailable ? rule.target : nil
-        if let target, let language = likelyRewriteLanguage() { AppleTranslator.warm(from: language, to: target) }
         if WebsiteTemplates.style(forHost: readsPage ? host : nil, in: settings.websiteTemplates) != nil {
             Log.engine.info("Website rule")
             onStep?("rewriting: website rule")
         }
-        rewriteTarget = (bundleID, readsPage, host, style, target)
+        rewriteTarget = (bundleID, readsPage, host, style)
         rewriting.rewriter.prepare(fixedPart: likelyRewriteLanguage().flatMap { RewritePrompt.fixedPart(language: $0, style: style) })
     }
 
@@ -609,33 +636,21 @@ final class DictationController: ObservableObject {
             return cleaned.text
         }
         guard currentSession == session else { return cleaned.text }
-        let translateTo = TranslateFlow.translates(from: cleaned.language, to: target.target) ? target.target : nil
-        overlay.showRewriting(style: target.style, target: translateTo, text: settings.livePreview ? cleaned.text : "")
+        overlay.showRewriting(style: target.style, text: settings.livePreview ? cleaned.text : "")
 
         let rewriter = rewriting.rewriter
-        let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
-        // Swiss spelling on a German translation when Swiss German is one of your languages (#65, D-52).
-        let swissTarget = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)
         #if MURMELI_TEST_HOOKS
         // The longest the main thread was busy while the model worked, for the test's 50 ms check (#95, D-31).
         let watch = onStep == nil ? nil : MainThreadWatch()
         #endif
-        let task = Task { () -> (rewrite: RewriteFlow.Outcome, translation: RewriteFlow.Outcome?, ms: Double) in
-            let rewrite = await RewriteFlow.run(
+        let task = Task {
+            await RewriteFlow.run(
                 cleaned.text, language: cleaned.language, style: target.style, swissSpelling: cleaned.swiss,
-                isKnownWord: isKnownWord
+                isKnownWord: ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
             ) { prompt in try await rewriter.rewrite(prompt) }
-            guard let translateTo, !Task.isCancelled else { return (rewrite, nil, 0) }
-            // The rewrite, or the dictation when the rewrite was sent back, goes into the target language.
-            let translationStarted = Date()
-            let translation = await TranslateFlow.run(
-                rewrite.text(original: cleaned.text), language: cleaned.language, target: translateTo,
-                swissSpelling: swissTarget, isKnownWord: isKnownWord
-            ) { text, source, target in try await AppleTranslator.translate(text, from: source, to: target) }
-            return (rewrite, translation, Date().timeIntervalSince(translationStarted) * 1000)
         }
         cancelRewrite = { task.cancel() }
-        let (outcome, translation, translationMs) = await task.value
+        let outcome = await task.value
         #if MURMELI_TEST_HOOKS
         if let watch { onStep?("main thread rewriting \(watch.stop()) ms") }
         #endif
@@ -643,17 +658,14 @@ final class DictationController: ObservableObject {
         if currentSession == session { cancelRewrite = nil }
         if case .original(.failed) = outcome { rewriting.model.checkFile() }
         let milliseconds = Date().timeIntervalSince(started) * 1000
-        var changed = false
-        if case .rewritten = outcome { changed = true }
-        if case .rewritten = translation { changed = true }
         // The rule was for the app at the key press: switched away meanwhile, the dictation goes as it was.
-        if changed, NSWorkspace.shared.frontmostApplication?.bundleIdentifier != target.bundleID {
+        if case .rewritten = outcome, NSWorkspace.shared.frontmostApplication?.bundleIdentifier != target.bundleID {
             Log.engine.info("Not rewritten: \(String(describing: RewriteDecision.Skip.otherApp), privacy: .public) while rewriting")
             onStep?("not rewritten: \(RewriteDecision.Skip.otherApp) while rewriting")
             return cleaned.text
         }
         // The same for another tab or website (D-40).
-        if changed, let pressedHost = target.host {
+        if case .rewritten = outcome, let pressedHost = target.host {
             let now = await Task.detached { AccessibilityReader.focusedPageHost() }.value
             // Only another website read for sure counts; a page that can't be read now keeps the rewrite.
             if let now, now != pressedHost {
@@ -672,21 +684,47 @@ final class DictationController: ObservableObject {
                 "Not rewritten after \(milliseconds, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
             onStep?("not rewritten: \(reason)")
         }
-        let rewritten = outcome.text(original: cleaned.text)
-        switch translation {
-        case .rewritten(let text)?:
-            Log.engine.info(
-                "Translated (\(translateTo ?? "", privacy: .public)) in \(translationMs, format: .fixed(precision: 0)) ms, \(rewritten.count) → \(text.count) characters")
-            onStep?("translated \(translateTo ?? "") \(Int(translationMs.rounded())) ms")
-            return text
-        case .original(let reason)?:
-            Log.engine.info(
-                "Not translated after \(translationMs, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
-            onStep?("not translated: \(reason)")
-        case nil:
-            break
+        return outcome.text(original: cleaned.text)
+    }
+
+    // MARK: - Translation (#65, D-52)
+
+    /// The text of a translated dictation: translated by the Apple Translation framework when the check passes,
+    /// else as dictated (`untranslated` true). A dictation already in the target language goes as it is. Only
+    /// languages, times and reasons are logged, never the text.
+    private func translate(_ cleaned: Cleaned, session currentSession: Int) async -> (text: String, untranslated: Bool) {
+        let target = settings.translationTarget
+        guard !cleaned.text.isEmpty, cleaned.language != target else {
+            onStep?("translation: already \(target)")
+            return (cleaned.text, false)
         }
-        return rewritten
+        overlay.showRewriting(label: TranslationPair.name(target), text: settings.livePreview ? cleaned.text : "")
+        let started = Date()
+        // Swiss spelling on a German translation when Swiss German is one of your languages.
+        let swiss = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)
+        let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
+        let task = Task {
+            await TranslateFlow.run(cleaned.text, language: cleaned.language, target: target, swissSpelling: swiss,
+                                    isKnownWord: isKnownWord) { text, source, target in
+                try await AppleTranslator.translate(text, from: source, to: target)
+            }
+        }
+        cancelRewrite = { task.cancel() }
+        let outcome = await task.value
+        if currentSession == session { cancelRewrite = nil }
+        let milliseconds = Date().timeIntervalSince(started) * 1000
+        switch outcome {
+        case .rewritten(let text):
+            Log.engine.info(
+                "Translated (\(cleaned.language ?? "?", privacy: .public) → \(target, privacy: .public)) in \(milliseconds, format: .fixed(precision: 0)) ms")
+            onStep?("translated \(target) \(Int(milliseconds.rounded())) ms")
+            return (text, false)
+        case .original(let reason):
+            Log.engine.info(
+                "Not translated after \(milliseconds, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
+            onStep?("not translated: \(reason)")
+            return (cleaned.text, true)
+        }
     }
 
     // MARK: - Screen words (#37)

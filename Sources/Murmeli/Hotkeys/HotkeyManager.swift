@@ -18,6 +18,8 @@ final class HotkeyManager: ObservableObject {
         case pasteLast
         /// Starts and saves a voice note (#85).
         case note
+        /// Starts a dictation that is translated, and pastes it (#65, D-52).
+        case translate
     }
 
     enum Action {
@@ -29,6 +31,7 @@ final class HotkeyManager: ObservableObject {
         case cancel
         case pasteLast
         case note
+        case translate
     }
 
     var onAction: ((Action) -> Void)?
@@ -49,6 +52,7 @@ final class HotkeyManager: ObservableObject {
     private var toggle: Shortcut?
     private var pasteLast: Shortcut?
     private var note: Shortcut?
+    private var translate: Shortcut?
 
     private enum HotKeyID: UInt32 {
         case pushToTalk = 1
@@ -56,6 +60,7 @@ final class HotkeyManager: ObservableObject {
         case escape = 3
         case pasteLast = 4
         case note = 5
+        case translate = 6
     }
 
     private static let signature: OSType = 0x4D52_4D4C // "MRML"
@@ -71,6 +76,8 @@ final class HotkeyManager: ObservableObject {
     private var pasteLastHold = ModifierHoldTracker(role: .toggle)
     /// A tap of a single modifier key starts or saves a voice note (#85).
     private var noteHold = ModifierHoldTracker(role: .toggle)
+    /// A tap of a single modifier key starts or ends a translated dictation (#65).
+    private var translateHold = ModifierHoldTracker(role: .toggle)
     private var wakeObservers: [NSObjectProtocol] = []
 
     init() {
@@ -99,13 +106,16 @@ final class HotkeyManager: ObservableObject {
         toggleHold.reset()
         pasteLastHold.reset()
         noteHold.reset()
+        translateHold.reset()
     }
 
-    func configure(pushToTalk: Shortcut?, toggle: Shortcut?, pasteLast: Shortcut? = nil, note: Shortcut? = nil) {
+    func configure(pushToTalk: Shortcut?, toggle: Shortcut?, pasteLast: Shortcut? = nil, note: Shortcut? = nil,
+                   translate: Shortcut? = nil) {
         self.pushToTalk = pushToTalk
         self.toggle = toggle
         self.pasteLast = pasteLast
         self.note = note
+        self.translate = translate
         applyRegistrations()
         reinstallMonitors()
     }
@@ -117,6 +127,7 @@ final class HotkeyManager: ObservableObject {
         unregister(.toggle)
         unregister(.pasteLast)
         unregister(.note)
+        unregister(.translate)
         guard !isPaused else { return }
 
         var failed: Set<Role> = []
@@ -131,6 +142,9 @@ final class HotkeyManager: ObservableObject {
         }
         if let note, note.kind == .keyCombo, !register(note, as: .note) {
             failed.insert(.note)
+        }
+        if let translate, translate.kind == .keyCombo, !register(translate, as: .translate) {
+            failed.insert(.translate)
         }
         if failed != unavailable { unavailable = failed }
     }
@@ -150,7 +164,7 @@ final class HotkeyManager: ObservableObject {
         globalMonitor = nil
         localMonitor = nil
 
-        guard [pushToTalk, toggle, pasteLast, note].contains(where: { $0?.kind == .modifierKey }) else { return }
+        guard [pushToTalk, toggle, pasteLast, note, translate].contains(where: { $0?.kind == .modifierKey }) else { return }
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
         }
@@ -220,6 +234,8 @@ final class HotkeyManager: ObservableObject {
             if pressed { onAction?(.pasteLast) }
         case .note:
             if pressed { onAction?(.note) }
+        case .translate:
+            if pressed { onAction?(.translate) }
         }
     }
 
@@ -241,6 +257,7 @@ final class HotkeyManager: ObservableObject {
         var actions: [ModifierHoldTracker.Action] = []
         var pasteActions: [ModifierHoldTracker.Action] = []
         var noteActions: [ModifierHoldTracker.Action] = []
+        var translateActions: [ModifierHoldTracker.Action] = []
         let now = Date()
         switch event.type {
         case .flagsChanged:
@@ -257,11 +274,15 @@ final class HotkeyManager: ObservableObject {
             if let key = note?.modifierKey {
                 noteActions += noteHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
             }
+            if let key = translate?.modifierKey {
+                translateActions += translateHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
+            }
         case .keyDown:
             actions += pushToTalkHold.keyDown(at: now)
             actions += toggleHold.keyDown(at: now)
             pasteActions += pasteLastHold.keyDown(at: now)
             noteActions += noteHold.keyDown(at: now)
+            translateActions += translateHold.keyDown(at: now)
         default:
             break
         }
@@ -279,6 +300,9 @@ final class HotkeyManager: ObservableObject {
         }
         for action in noteActions where action == .toggle {
             onAction?(.note)
+        }
+        for action in translateActions where action == .toggle {
+            onAction?(.translate)
         }
     }
 }

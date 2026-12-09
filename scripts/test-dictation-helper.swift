@@ -9,6 +9,7 @@
 //   hold <seconds>             holds right Control (push-to-talk) for that long
 //   toggle                     presses Control-Option-Shift-F19 (hands-free) once
 //   note                       presses Control-Option-Shift-F18 (voice note, #85) once
+//   translate                  presses Control-Option-Shift-F17 (translate, #65) once
 //   escape                     presses Esc once (a key command, run in the key app)
 //   frontmost <bundle id>      fails unless that app is in front
 //   clipboard-save <folder>    saves every item of the clipboard
@@ -31,6 +32,7 @@ let rightControlKeyCode: CGKeyCode = 62
 let rightControlDeviceBit: UInt64 = 0x2000
 let f19KeyCode: CGKeyCode = 80
 let f18KeyCode: CGKeyCode = 79
+let f17KeyCode: CGKeyCode = 64
 
 func post(_ event: CGEvent?) {
     event?.post(tap: .cghidEventTap)
@@ -46,7 +48,7 @@ func flagsChanged(down: Bool) -> CGEvent? {
 func installedShortcuts() -> [String: Any] {
     guard let domain = UserDefaults(suiteName: "io.github.nolvane.murmeli") else { return [:] }
     var result: [String: Any] = [:]
-    for key in ["shortcut.pushToTalk", "shortcut.toggle"] {
+    for key in ["shortcut.pushToTalk", "shortcut.toggle", "shortcut.note", "shortcut.translate"] {
         guard let data = domain.data(forKey: key), !data.isEmpty,
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
         result[key] = object
@@ -72,7 +74,7 @@ case "shortcuts":
         let kind = shortcut["kind"] as? String
         let flags = shortcut["modifiers"] as? Int ?? 0
         if (kind == "modifierKey" && keyCode == Int(rightControlKeyCode))
-            || (kind == "keyCombo" && [Int(f19KeyCode), Int(f18KeyCode)].contains(keyCode) && flags == modifiers) {
+            || (kind == "keyCombo" && [Int(f19KeyCode), Int(f18KeyCode), Int(f17KeyCode)].contains(keyCode) && flags == modifiers) {
             fail("The installed Murmeli uses a test shortcut (\(key)): it would dictate too. Change it in its settings.")
         }
     }
@@ -87,8 +89,8 @@ case "press":
     // Right Control down and never up: a release a screen lock swallowed (#98). The cleanup's "hold 0" lets go.
     post(flagsChanged(down: true))
 
-case "toggle", "note":
-    let functionKey = arguments[0] == "note" ? f18KeyCode : f19KeyCode
+case "toggle", "note", "translate":
+    let functionKey = ["note": f18KeyCode, "translate": f17KeyCode][arguments[0]] ?? f19KeyCode
     // As a keyboard sends it: left Control, Option and Shift go down one after another, F19 is pressed with
     // all three held, then they come up. Left keys, so the right Control of push-to-talk is never touched.
     let modifiers: [(key: CGKeyCode, flag: CGEventFlags, deviceBit: UInt64)] = [

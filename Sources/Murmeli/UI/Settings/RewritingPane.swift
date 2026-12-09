@@ -1,7 +1,6 @@
 import AppKit
 import MurmeliKit
 import SwiftUI
-import Translation
 
 /// Rewriting by app (#38, beta, off by default): the switch, the model and the apps with their style.
 struct RewritingPane: View {
@@ -15,8 +14,6 @@ struct RewritingPane: View {
     @State private var refused: String?
     @State private var websiteSelection: String?
     @State private var addingWebsite = false
-    /// Language pairs a rule needs that macOS hasn't downloaded yet (#65, D-52).
-    @State private var missingLanguages: [TranslationPair] = []
 
     var body: some View {
         SettingsPane(innerScrolling: true) {
@@ -52,7 +49,7 @@ struct RewritingPane: View {
                     List(selection: $selection) {
                         ForEach($settings.appTemplates) { $template in
                             StyleRow(icon: Image(nsImage: Self.icon(for: template.bundleID)), name: template.appName,
-                                     style: $template.style, target: $template.target)
+                                     style: $template.style)
                                 .tag(template.bundleID).background(PersistentScrollBar())
                         }
                     }
@@ -91,8 +88,7 @@ struct RewritingPane: View {
                 VStack(alignment: .leading, spacing: 6) {
                     List(selection: $websiteSelection) {
                         ForEach($settings.websiteTemplates) { $template in
-                            StyleRow(icon: Image(systemName: "globe"), name: template.host, style: $template.style,
-                                     target: $template.target)
+                            StyleRow(icon: Image(systemName: "globe"), name: template.host, style: $template.style)
                                 .tag(template.host).background(PersistentScrollBar())
                         }
                     }
@@ -116,29 +112,6 @@ struct RewritingPane: View {
                 Text("In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it.")
                     .settingsFootnote()
             }
-
-            // Translation (#65, D-52): Apple's translation after rewriting, with the language packs macOS keeps.
-            Section {
-                if AppleTranslator.isAvailable {
-                    Label("Pick a language next to a style, and dictations there are translated into it after rewriting. A translation that changes a number, a name, a warning or a condition is pasted untranslated.",
-                          systemImage: "character.bubble")
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if #available(macOS 26, *), !missingLanguages.isEmpty {
-                        TranslationDownload(pairs: missingLanguages) { refreshMissingLanguages() }
-                    }
-                } else {
-                    Label("Translating into another language needs macOS 26 or later.", systemImage: "character.bubble")
-                        .foregroundStyle(.secondary)
-                        .uiProbe("rewriting.translationUnavailable")
-                }
-            } header: {
-                Text("Translation")
-            } footer: {
-                Text("The translation runs on this Mac with languages macOS downloads once. Nothing is sent anywhere.")
-                    .settingsFootnote()
-            }
-            .task(id: [usedTargets.sorted(), settings.spokenLanguages]) { refreshMissingLanguages() }
 
             // Voice notes (#85, D-42): a style of their own, and the title written by the model.
             Section {
@@ -289,42 +262,16 @@ struct RewritingPane: View {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// The targets the rules use.
-    private var usedTargets: Set<String> {
-        Set((settings.appTemplates.map(\.target) + settings.websiteTemplates.map(\.target)).compactMap { $0 })
-    }
-
-    /// Your languages that can be translated, or all of them when Murmeli detects any language (none set).
-    private var translationSources: [String] {
-        guard !settings.spokenLanguages.isEmpty else { return TranslateFlow.sources }
-        let spoken = Set(settings.spokenLanguages.map(SpeechLanguages.baseCode))
-        return TranslateFlow.sources.filter(spoken.contains)
-    }
-
-    private func refreshMissingLanguages() {
-        let targets = usedTargets.filter(TranslateFlow.targets.contains).sorted(), sources = translationSources
-        Task {
-            var missing: [TranslationPair] = []
-            for target in targets {
-                for source in await AppleTranslator.missing(sources: sources, target: target) {
-                    missing.append(TranslationPair(source: source, target: target))
-                }
-            }
-            missingLanguages = missing
-        }
-    }
-
     static func size(_ bytes: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }
 
-/// One app or website with its style, and the language to translate into where macOS can (#65, D-52).
+/// One app or website with its style.
 private struct StyleRow: View {
     let icon: Image
     let name: String
     @Binding var style: RewriteStyle
-    @Binding var target: String?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -343,26 +290,8 @@ private struct StyleRow: View {
             }
             .labelsHidden()
             .frame(width: Self.styleWidth)
-            if AppleTranslator.isAvailable {
-                Picker("Language", selection: $target) {
-                    Text("As dictated").tag(String?.none)
-                    ForEach(TranslateFlow.targets, id: \.self) { language in
-                        Text(verbatim: TranslationPair.name(language)).tag(String?.some(language))
-                    }
-                }
-                .labelsHidden()
-                .frame(width: Self.languageWidth)
-                .uiProbe("rewriting.language", item: name)
-            }
         }
     }
-
-    private static let languageWidth: CGFloat = {
-        let popup = NSPopUpButton(frame: .zero, pullsDown: false)
-        popup.addItems(withTitles: [String(localized: "As dictated")] + TranslateFlow.targets.map(TranslationPair.name))
-        popup.sizeToFit()
-        return popup.frame.width.rounded(.up)
-    }()
 
     /// As wide as the popup needs for the longest style name: the list's cells don't keep a popup's own width,
     /// so after removing an app a row could show only "F" (#55). The same width in every row keeps them lined up.
@@ -424,57 +353,5 @@ extension RewritingPane {
             return NSWorkspace.shared.icon(for: .application)
         }
         return NSWorkspace.shared.icon(forFile: url.path)
-    }
-}
-
-/// A language pair to translate (#65, D-52).
-struct TranslationPair: Hashable {
-    let source: String
-    let target: String
-
-    /// The language's name in the app's language: "English", "Englisch".
-    static func name(_ code: String) -> String {
-        let name = Locale.current.localizedString(forLanguageCode: code) ?? code
-        return name.prefix(1).uppercased() + name.dropFirst()
-    }
-}
-
-/// Asks macOS to download the language pairs a rule needs, one system confirmation each (#65, D-52), so no one
-/// has to find them in System Settings.
-@available(macOS 26, *)
-private struct TranslationDownload: View {
-    let pairs: [TranslationPair]
-    let done: () -> Void
-    @State private var configuration: TranslationSession.Configuration?
-    @State private var queue: [TranslationPair] = []
-
-    var body: some View {
-        LabeledContent {
-            Button("Download…") {
-                queue = pairs
-                next()
-            }
-            .disabled(configuration != nil)
-            .uiProbe("rewriting.translationDownload")
-        } label: {
-            DetailLabel(title: "Languages to download",
-                        detail: LocalizedStringKey(pairs.map { "\(TranslationPair.name($0.source)) → \(TranslationPair.name($0.target))" }
-                            .joined(separator: ", ")))
-        }
-        .translationTask(configuration) { session in
-            try? await session.prepareTranslation()
-            await MainActor.run { next() }
-        }
-    }
-
-    private func next() {
-        guard !queue.isEmpty else {
-            configuration = nil
-            done()
-            return
-        }
-        let pair = queue.removeFirst()
-        configuration = TranslationSession.Configuration(source: Locale.Language(identifier: pair.source),
-                                                         target: Locale.Language(identifier: pair.target))
     }
 }

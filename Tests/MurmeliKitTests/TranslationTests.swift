@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import MurmeliKit
 
-/// Translating a dictation for an app or website rule (#65, D-52): which rules and pairs translate, the check
+/// Translating a dictation with the translate shortcut (#65, D-52): which pairs translate, the check
 /// across languages, the time limit and the fallback. Apple's Translation framework is passed in.
 struct TranslationTests {
 
@@ -16,46 +16,6 @@ struct TranslationTests {
                            _ reply: @escaping @Sendable (String) async throws -> String) async -> RewriteFlow.Outcome {
         await TranslateFlow.run(text, language: language, target: target, swissSpelling: swiss, timeLimit: limit,
                                 offered: ["en", "de", "fr", "it"], translate: { text, _, _ in try await reply(text) })
-    }
-
-    // MARK: - Rules
-
-    @Test("A rule without a target, as saved before, still reads; an unknown target reads as none")
-    func rulesDecode() throws {
-        let old = Data(#"[{"bundleID":"com.apple.mail","appName":"Mail","style":"formal"}]"#.utf8)
-        #expect(AppTemplates.decode(old) == [AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal)])
-        let newer = Data((#"[{"bundleID":"com.apple.mail","appName":"Mail","style":"formal","target":"tlh"},"#
-                          + #"{"bundleID":"com.tinyspeck.slackmacgap","appName":"Slack","style":"short","target":"en"}]"#).utf8)
-        let rules = AppTemplates.decode(newer)
-        #expect(rules.count == 2)
-        #expect(AppTemplates.rule(for: "com.apple.mail", in: rules, ownBundleID: nil) == RewriteRule(style: .formal))
-        #expect(AppTemplates.rule(for: "com.tinyspeck.slackmacgap", in: rules, ownBundleID: nil)
-                == RewriteRule(style: .short, target: "en"))
-        let sites = WebsiteTemplates.decode(Data(#"[{"host":"mail.google.com","style":"informal"}]"#.utf8))
-        #expect(sites == [WebsiteTemplate(host: "mail.google.com", style: .informal)])
-        let round = AppTemplates.decode(AppTemplates.encode([AppTemplate(bundleID: "a.b", appName: "B", style: .short,
-                                                                          target: "en")]))
-        #expect(round.first?.target == "en")
-    }
-
-    @Test("A website rule's target wins with its style; adding a rule again keeps its target")
-    func decision() {
-        let apps = [AppTemplate(bundleID: "com.google.Chrome", appName: "Chrome", style: .formal, target: "en")]
-        let sites = [WebsiteTemplate(host: "mail.google.com", style: .informal)]
-        func rule(_ host: String?) -> RewriteRule? {
-            RewriteDecision.rule(enabled: true, modelReady: true, bundleID: "com.google.Chrome", templates: apps,
-                                 ownBundleID: nil, host: host, websiteTemplates: sites)
-        }
-        #expect(rule(nil) == RewriteRule(style: .formal, target: "en"))
-        #expect(rule("mail.google.com") == RewriteRule(style: .informal))
-        #expect(RewriteDecision.rule(enabled: false, modelReady: true, bundleID: "com.google.Chrome", templates: apps,
-                                     ownBundleID: nil) == nil)
-        let again = AppTemplates.adding(AppTemplate(bundleID: "com.google.Chrome", appName: "Chrome", style: .short),
-                                        to: apps, ownBundleID: nil)
-        #expect(again?.first == AppTemplate(bundleID: "com.google.Chrome", appName: "Chrome", style: .short, target: "en"))
-        let site = WebsiteTemplates.adding(WebsiteTemplate(host: "mail.google.com", style: .formal),
-                                           to: [WebsiteTemplate(host: "mail.google.com", style: .short, target: "en")])
-        #expect(site.first?.target == "en")
     }
 
     @Test("Only pairs of two different supported languages translate, into an offered target")
@@ -209,5 +169,20 @@ struct TranslationTests {
                 == .languageChanged)
         #expect(check("Kannst du mir bitte die Unterlagen für das Treffen schicken?",
                       "Could you please send me the documents for the meeting?", from: "de", into: "en") == nil)
+    }
+}
+
+@Suite("Translate shortcut")
+struct TranslateShortcutTests {
+    @Test("The suggested translate shortcut is ⌥⇧T and differs from every other suggested shortcut")
+    func defaultTranslate() {
+        #expect(Shortcut.defaultTranslate == .combo(keyCode: 17, modifiers: [.option, .shift]))
+        let others: [Shortcut] = [.defaultPushToTalk, .defaultToggle, .defaultPasteLast, .defaultNote]
+        #expect(!others.contains(.defaultTranslate))
+    }
+
+    @Test("English is the first target, so a missing or unknown stored target reads as English")
+    func firstTarget() {
+        #expect(TranslateFlow.targets.first == "en")
     }
 }

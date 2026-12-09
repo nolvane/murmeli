@@ -19,6 +19,8 @@ struct TestSession {
     static let toggle = Shortcut.combo(keyCode: 80, modifiers: [.control, .option, .shift])
     /// ⌃⌥⇧F18, the voice note (#85).
     static let note = Shortcut.combo(keyCode: 79, modifiers: [.control, .option, .shift])
+    /// ⌃⌥⇧F17, the translate shortcut (#65).
+    static let translate = Shortcut.combo(keyCode: 64, modifiers: [.control, .option, .shift])
 
     /// The stand-ins of the rewriting check (#95, D-43): no rule, an app rule, and a "browser" with a website rule.
     static let ruleAppBundleID = "io.github.nolvane.murmeli.test.rule"
@@ -194,14 +196,22 @@ final class FileAudioSource: AudioCapturing, @unchecked Sendable {
     var onLevel: ((Float) -> Void)?
     var onInterrupted: (() -> Void)?
 
-    private let clip: [Float]
+    private var clip: [Float]
+    private let clipURL: URL
+    private var clipDate: Date?
     private let lock = NSLock()
     private var samples: [Float] = []
     private var timer: Timer?
     private var started = Date()
 
     init(clipURL: URL) {
+        self.clipURL = clipURL
         clip = (try? AudioConverter().resampleAudioFile(clipURL)) ?? []
+        clipDate = Self.modified(clipURL)
+    }
+
+    private static func modified(_ url: URL) -> Date? {
+        (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
     }
 
     var isRecording: Bool { timer != nil }
@@ -213,6 +223,11 @@ final class FileAudioSource: AudioCapturing, @unchecked Sendable {
 
     func start(deviceUID: String?) throws {
         _ = stop()
+        // A clip the harness replaced, e.g. a German one for the translate shortcut (#65), is read again.
+        if let date = Self.modified(clipURL), date != clipDate {
+            clip = (try? AudioConverter().resampleAudioFile(clipURL)) ?? []
+            clipDate = date
+        }
         started = Date()
         let timer = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in self?.deliver() }
         RunLoop.main.add(timer, forMode: .common)

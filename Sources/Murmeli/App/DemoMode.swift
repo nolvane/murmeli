@@ -181,7 +181,7 @@ enum DemoMode {
             // Enough apps for the list to scroll, one with a long name, every style (#55).
             settings.appTemplates = [
                 AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal),
-                AppTemplate(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack", style: .informal, target: "en"),
+                AppTemplate(bundleID: "com.tinyspeck.slackmacgap", appName: "Slack", style: .informal),
                 AppTemplate(bundleID: "com.apple.Notes", appName: "Notes", style: .formal),
                 AppTemplate(bundleID: "com.apple.MobileSMS", appName: "Messages", style: .short),
                 AppTemplate(bundleID: "com.microsoft.teams2", appName: "Microsoft Teams", style: .formal),
@@ -192,7 +192,7 @@ enum DemoMode {
         }
         if settings.websiteTemplates.isEmpty {
             settings.websiteTemplates = [
-                WebsiteTemplate(host: "mail.google.com", style: .formal, target: "en"),
+                WebsiteTemplate(host: "mail.google.com", style: .formal),
                 WebsiteTemplate(host: "web.whatsapp.com", style: .informal),
             ]
         }
