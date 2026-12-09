@@ -35,8 +35,13 @@ final class OverlayController {
     /// The text is being rewritten (#38): the style's name in the pill, and the cleaned text above it when
     /// live preview is on (empty otherwise).
     func showRewriting(style: RewriteStyle, text: String) {
+        showRewriting(label: style.title, text: text)
+    }
+
+    /// The pill while the model or a translation works; a translation shows its language (#65).
+    func showRewriting(label: String, text: String) {
         model.previewText = text
-        show(.rewriting(style.title))
+        show(.rewriting(label))
     }
 
     func showDone(hideAfter delay: TimeInterval = 0.9) {

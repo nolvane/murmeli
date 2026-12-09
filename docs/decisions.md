@@ -496,6 +496,7 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   known errors. The new informal line also made two English informal results more casual ("Know if …?",
   the form of the worked example, and "running about ten minutes late"); no fact changed.
 
+→ D-52: a translate shortcut of its own translates a dictation into English, with the Apple Translation framework.
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
 which also draws the pill: stopping the microphone before the pill changed, the wave switching from voice
@@ -896,3 +897,53 @@ separate guide beyond that and "How Murmeli works" (owner's decision 2026-12-08)
 `demo check` checks every step with permissions missing and allowed, every model state, turned-off shortcuts, the
 tutorial from About, that each step's text stays above the buttons, and the bring-back after both grants
 (through the same detection as a real grant; the wiring in `AppDelegate` is tried by hand).
+
+## D-52: Translation by its own shortcut with the Apple Translation framework (#65)
+The owner decided on 2026-12-08 to translate with the Apple Translation framework instead of the rewriting model,
+which made a serious error in about one in six translations (#65, part 1), and on 2026-12-09 to translate through a
+shortcut of its own instead of a language next to each app and website rule: you choose when a dictation is
+translated, not the app. "Translate" (Settings → Dictation, off until you set it, ⌥⇧T suggested) works like
+hands-free: press to start, press again to paste. "Translate into" picks the language (only English is offered).
+The dictation is not rewritten by an app or website rule first, so the translation is of what you said; a dictation
+already in the target language is pasted as it is. The text is translated on the Mac and checked like a rewrite, across the two languages
+(`RewriteCheck.failure(..., target:)`), and also for a time of day the translation adds ("halb zehn", half past
+nine, written "dix heures et demie"; only an added time counts, since the time reader misses forms like "at
+eight"). A failed check, an error such as a language pack not installed, or more than 3 s (plus 5 ms per word, at
+most 8 s) pastes the text before translation. Swiss spelling runs on a German result when Swiss German is among
+your languages. When the translation is not used, the pill says "Not translated. Pasted as you said it". Voice
+notes are not translated. A stored target an older or newer version doesn't offer reads as English.
+
+Engine: `TranslationSession(installedSource:target:)`, one session per translation (sessions aren't Sendable;
+a new one costs nothing once macOS has the pair loaded), warmed at the key press. This initializer needs macOS 26;
+Murmeli still supports macOS 14, links the framework weakly and shows "needs macOS 26" there. The `.translationTask`
+route of macOS 15 would need a SwiftUI view alive for every dictation, and on older macOS the shortcut row is not
+shown and the shortcut is not registered. Settings → Dictation offers "Download…" for missing pairs (`prepareTranslation()`, one system confirmation each). The language packs are Apple's, downloaded by
+macOS; Murmeli sends nothing.
+
+Terms, read on 2026-12-08 (our reading, not a legal review): the framework is part of Apple's macOS SDK, used under
+the Apple Developer Program License Agreement
+(https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), whose purpose section
+allows macOS apps to be distributed separately from the App Store, as Murmeli is (Developer ID, notarized), and the
+Xcode and Apple SDKs Agreement (https://www.apple.com/legal/sla/docs/xcode.pdf). Read again on 2026-12-09, both in
+full: the Xcode and Apple SDKs Agreement (EA2002, 06/08/2026) lets you use the macOS SDK to develop software
+(section 2.2 A ii) and says macOS applications may be distributed without a separate agreement as long as they keep
+its terms (section 2.4); its limits that touch Murmeli are running only on Apple-branded computers and using Apple
+services only through Apple's own mechanisms (section 2.7). The Translation documentation
+(https://developer.apple.com/documentation/translation) describes the framework (macOS 14.4 and later, the
+session-based API used here from macOS 26) and states no further limit. The merge still waits for the owner, as
+every outside service does. Apple's
+trademark guidelines (https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html) use
+trademarks as adjectives, never possessive or plural, and imply no endorsement: the app's text says "macOS" and
+"Mac" factually, and the docs say "the Apple Translation framework".
+
+Measured on 2026-12-08 (macOS 27.2, `scripts/test-translation.sh`, the 28 model-test dictations and 8 aimed at the
+checks, from each of German, French, Italian and English into each other): into English 28 of 28 pass the check,
+median about 220 ms per dictation, slowest 290 ms. A fresh reader read all 84 model-test translations: into English
+one serious error in 21 ("over budget by about 2000 francs" became "a budget of about 2000 francs"); into German,
+French and Italian one or two each (a time an hour off, caught by the time check since; "drop the setup fee"
+became "lower"), and German results with grammar errors and mixed "du" and "Sie". So only English is offered;
+the other targets are measured in the same test and can be offered when the owner decides. The baseline
+(`scripts/model-test/translation-baseline.json`) holds every pair; the test fails when a pair pastes fewer
+translations, and Local CI merge runs it. The check also learned French "s'il" as "if" and that only the
+capitalized words of a translated place name ("stazione di Bellinzona", "Bellinzona station") are the name.
+

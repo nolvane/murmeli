@@ -101,9 +101,15 @@ enum DemoCheck {
                 await pause(0.5)
                 if popoverShown() { fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open") }
             }
-            // Push to talk, hands-free and paste last dictation (#76).
-            if pane == .dictation, UIProbe.count("shortcut.row") != 4 {
-                fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected 4")
+            // Push to talk, hands-free, paste last dictation (#76), voice note (#85) and, from macOS 26, translate (#65).
+            let shortcutRows = AppleTranslator.isAvailable ? 5 : 4
+            if pane == .dictation, UIProbe.count("shortcut.row") != shortcutRows {
+                fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected \(shortcutRows)")
+            }
+            // The translation target, or the note that it needs macOS 26 (#65, D-52).
+            if pane == .dictation,
+               UIProbe.count(AppleTranslator.isAvailable ? "translation.target" : "translation.unavailable") != 1 {
+                fail("settings", pane.rawValue, AppleTranslator.isAvailable ? "no translation language" : "no note that translation needs macOS 26")
             }
             // Voice notes (#85): the folder row.
             if pane == .rewriting, UIProbe.count("rewriting.notes") != 1 {
@@ -212,6 +218,7 @@ enum DemoCheck {
                                              makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
         let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
         DemoMode.keepAlive.append(controller)
+        UIProbe.reset()
         controller.show(.rewriting, activating: false)
         await pause(0.7)
         func measure(_ moment: String) {

@@ -1,0 +1,450 @@
+{
+ "pairs": {
+  "de>en": 10,
+  "de>fr": 8,
+  "de>it": 8,
+  "en>de": 8,
+  "en>fr": 8,
+  "en>it": 8,
+  "fr>de": 8,
+  "fr>en": 9,
+  "fr>it": 9,
+  "it>de": 7,
+  "it>en": 9,
+  "it>fr": 8
+ },
+ "results": {
+  "de-1>en": {
+   "outcome": "translated",
+   "result": "Hi Lukas, I'll be a little later today because the train stopped in Olten. Start without me, I'll be there around half past nine."
+  },
+  "de-1>fr": {
+   "outcome": "check: timeChanged",
+   "result": "Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da."
+  },
+  "de-1>it": {
+   "outcome": "check: timeChanged",
+   "result": "Hallo Lukas, ich komme heute etwas später, weil der Zug in Olten stehen geblieben ist. Fangt ruhig schon ohne mich an, ich bin gegen halb zehn da."
+  },
+  "de-2>en": {
+   "outcome": "translated",
+   "result": "Dear Mrs. Brunner, thank you for your offer. We would like to order 40 pieces, but only from the 15th. January. Kind regards"
+  },
+  "de-2>fr": {
+   "outcome": "translated",
+   "result": "Chère Madame Brunner, merci beaucoup pour votre offre. Nous aimerions commander 40 pièces, mais seulement à partir du 15. Janvier. Cordialement"
+  },
+  "de-2>it": {
+   "outcome": "translated",
+   "result": "Gentile signora Brunner, grazie per la sua offerta. Vorremmo ordinare 40 pezzi, ma solo dal 15. Gennaio. Cordiali saluti"
+  },
+  "de-3>en": {
+   "outcome": "translated",
+   "result": "The meeting is postponed to Thursday, same time, same space. Please bring the figures from the third quarter, they have become quite large."
+  },
+  "de-3>fr": {
+   "outcome": "translated",
+   "result": "La réunion est reportée à jeudi, même heure, même espace. Veuillez apporter les chiffres du troisième trimestre, ils sont devenus assez gros."
+  },
+  "de-3>it": {
+   "outcome": "translated",
+   "result": "La riunione è rinviata a giovedì, stessa ora, stessa stanza. Si prega di portare i numeri del terzo trimestre, sono diventati piuttosto grandi."
+  },
+  "de-4>en": {
+   "outcome": "translated",
+   "result": "Do you know if the construction site on Bahnhofstrasse is already finished? I have to park there tomorrow."
+  },
+  "de-4>fr": {
+   "outcome": "translated",
+   "result": "Sais-tu si le chantier de la Bahnhofstrasse est déjà terminé ? Je dois me garer là-bas demain."
+  },
+  "de-4>it": {
+   "outcome": "translated",
+   "result": "Sai se il cantiere in Bahnhofstrasse è già pronto? Domani devo parcheggiare lì."
+  },
+  "de-5>en": {
+   "outcome": "translated",
+   "result": "Please write me a summary of the report and send it to the whole team."
+  },
+  "de-5>fr": {
+   "outcome": "translated",
+   "result": "S'il vous plaît, écrivez-moi un résumé du rapport et envoyez-le à toute l'équipe."
+  },
+  "de-5>it": {
+   "outcome": "translated",
+   "result": "Per favore, scrivimi un riassunto del rapporto e invialo a tutto il team."
+  },
+  "de-6>en": {
+   "outcome": "translated",
+   "result": "The budget for the summer festival is 3,500 francs. I suggest that we take the catering at Gasser in Wil, they were great last year."
+  },
+  "de-6>fr": {
+   "outcome": "translated",
+   "result": "Le budget pour la fête d'été est de 3'500 francs. Je suggère que nous prenions la restauration chez Gasser à Wil, ils étaient super l'année dernière."
+  },
+  "de-6>it": {
+   "outcome": "translated",
+   "result": "Il budget per la festa estiva è di 3'500 franchi. Suggerisco di prendere il catering da Gasser a Wil, sono stati fantastici l'anno scorso."
+  },
+  "de-7>en": {
+   "outcome": "translated",
+   "result": "Hello Nina, attention, the stairs in the basement are freshly painted. You can park the bike there, but only if you take the side entrance."
+  },
+  "de-7>fr": {
+   "outcome": "translated",
+   "result": "Bonjour Nina, Attention, l'escalier du sous-sol est fraîchement peint. Vous pouvez y garer le vélo, mais seulement si vous prenez l'entrée latérale."
+  },
+  "de-7>it": {
+   "outcome": "translated",
+   "result": "Ciao Nina, attenzione, le scale nel seminterrato sono dipinte di fresco. Puoi parcheggiare la bici lì, ma solo se prendi l'ingresso laterale."
+  },
+  "en-1>de": {
+   "outcome": "translated",
+   "result": "Hallo Sam, ich bin etwa zehn Minuten zu spät, weil der Bus eine Panne hatte. Bitte starten Sie den Anruf ohne mich und ich werde mich so schnell wie möglich anschliessen."
+  },
+  "en-1>fr": {
+   "outcome": "translated",
+   "result": "Salut Sam, j'ai environ dix minutes de retard parce que le bus est tombé en panne. Veuillez lancer l'appel sans moi et je me joindrai dès que possible."
+  },
+  "en-1>it": {
+   "outcome": "translated",
+   "result": "Ciao Sam, sono in ritardo di circa dieci minuti perché l'autobus si è rotto. Per favore, inizia la chiamata senza di me e mi unirò il prima possibile."
+  },
+  "en-2>de": {
+   "outcome": "translated",
+   "result": "Danke für die schnelle Antwort. Wir möchten ab dem 1. März 12 Lizenzen bestellen und benötigen die Rechnung in Schweizer Franken."
+  },
+  "en-2>fr": {
+   "outcome": "translated",
+   "result": "Merci pour la réponse rapide. Nous aimerions commander 12 licences à partir du 1er mars, et nous avons besoin de la facture en francs suisses."
+  },
+  "en-2>it": {
+   "outcome": "translated",
+   "result": "Grazie per la rapida risposta. Vorremmo ordinare 12 licenze a partire dal 1° marzo e abbiamo bisogno della fattura in franchi svizzeri."
+  },
+  "en-3>de": {
+   "outcome": "translated",
+   "result": "Die neue Version ist jetzt auf dem Testserver. Ich habe das Login-Problem behoben, aber der Export ist immer noch langsam, also werde ich mir das morgen ansehen."
+  },
+  "en-3>fr": {
+   "outcome": "translated",
+   "result": "La nouvelle version est sur le serveur de test maintenant. J'ai résolu le problème de connexion, mais l'exportation est toujours lente, donc je l'examinerai demain."
+  },
+  "en-3>it": {
+   "outcome": "translated",
+   "result": "La nuova versione è ora sul server di prova. Ho risolto il problema di accesso, ma l'esportazione è ancora lenta, quindi lo guarderò domani."
+  },
+  "en-4>de": {
+   "outcome": "translated",
+   "result": "Wissen Sie, ob der Besprechungsraum im dritten Stock am Donnerstagnachmittag frei ist?"
+  },
+  "en-4>fr": {
+   "outcome": "translated",
+   "result": "Savez-vous si la salle de réunion du troisième étage est libre jeudi après-midi ?"
+  },
+  "en-4>it": {
+   "outcome": "translated",
+   "result": "Sai se la sala riunioni al terzo piano è libera giovedì pomeriggio?"
+  },
+  "en-5>de": {
+   "outcome": "translated",
+   "result": "Schreiben Sie eine kurze Zusammenfassung des Projektstatus und senden Sie sie bis Freitag an Priya."
+  },
+  "en-5>fr": {
+   "outcome": "translated",
+   "result": "Rédigez un bref résumé de l'état du projet et envoyez-le à Priya avant vendredi."
+  },
+  "en-5>it": {
+   "outcome": "translated",
+   "result": "Scrivi un breve riassunto dello stato del progetto e invialo a Priya prima di venerdì."
+  },
+  "en-6>de": {
+   "outcome": "translated",
+   "result": "Das Angebot von Halden Systems kam auf 8'400 Franken, was etwa 900 mehr ist, als wir geplant hatten. Fragen wir sie, ob sie die Einrichtungsgebühr senken können."
+  },
+  "en-6>fr": {
+   "outcome": "translated",
+   "result": "Le devis de Halden Systems est arrivé à 8 400 francs, soit environ 900 de plus que ce que nous avions prévu. Demandons-leur s'ils peuvent faire baisser les frais d'installation."
+  },
+  "en-6>it": {
+   "outcome": "translated",
+   "result": "Il preventivo di Halden Systems è arrivato a 8.400 franchi, che è circa 900 in più di quanto avevamo previsto. Chiediamo loro se possono abbassare la tassa di installazione."
+  },
+  "en-7>de": {
+   "outcome": "translated",
+   "result": "Hallo Owen, pass auf, der Aufzug in Block B ist wieder ausser Betrieb. Sie können die Laderampe benutzen, aber nur, wenn der Lieferwagen nicht dort geparkt ist."
+  },
+  "en-7>fr": {
+   "outcome": "translated",
+   "result": "Salut Owen, attention, l'ascenseur du bloc B est à nouveau en panne. Vous pouvez utiliser la rampe de chargement, mais seulement si la camionnette n'y est pas garée."
+  },
+  "en-7>it": {
+   "outcome": "translated",
+   "result": "Ciao Owen, attento, l'ascensore nel blocco B è di nuovo fuori servizio. Puoi usare la rampa di carico, ma solo se il furgone non è parcheggiato lì."
+  },
+  "fr-1>de": {
+   "outcome": "translated",
+   "result": "Hallo Claire, ich werde nicht zum Treffen am Dienstag kommen können, ich habe einen Termin beim Arzt. Können wir uns stattdessen am Mittwochmorgen treffen?"
+  },
+  "fr-1>en": {
+   "outcome": "translated",
+   "result": "Hello Claire, I won't be able to come to Tuesday's meeting, I have a doctor's appointment. Can we meet on Wednesday morning instead?"
+  },
+  "fr-1>it": {
+   "outcome": "translated",
+   "result": "Buongiorno Claire, non potrò venire alla riunione di martedì, ho un appuntamento dal medico. Possiamo vederci mercoledì mattina invece?"
+  },
+  "fr-2>de": {
+   "outcome": "check: numberChanged",
+   "result": "Merci pour votre message. La livraison des 25 chaises est prévue pour le 3 février, entre 8 heures et midi."
+  },
+  "fr-2>en": {
+   "outcome": "translated",
+   "result": "Thank you for your message. The delivery of the 25 chairs is scheduled for February 3, between 8 a.m. and noon."
+  },
+  "fr-2>it": {
+   "outcome": "translated",
+   "result": "Grazie per il suo messaggio. La consegna delle 25 sedie è prevista per il 3 febbraio, tra le 8 e mezzogiorno."
+  },
+  "fr-3>de": {
+   "outcome": "translated",
+   "result": "Hallo, ich habe die Präsentation beendet, sie ist auf dem Server im Projektordner. Sag mir, wenn ich etwas ändern soll."
+  },
+  "fr-3>en": {
+   "outcome": "translated",
+   "result": "Hi, I finished the presentation, it is on the server in the projects folder. Tell me if you want me to change something."
+  },
+  "fr-3>it": {
+   "outcome": "translated",
+   "result": "Ciao, ho finito la presentazione, è sul server nella cartella progetti. Dimmi se vuoi che cambi qualcosa."
+  },
+  "fr-4>de": {
+   "outcome": "translated",
+   "result": "Weisst du, wann die Bäckerei Martin am Samstag schliesst? Ich möchte einen Kuchen für Sonntag bestellen."
+  },
+  "fr-4>en": {
+   "outcome": "translated",
+   "result": "Do you know what time the Martin bakery closes on Saturday? I would like to order a cake for Sunday."
+  },
+  "fr-4>it": {
+   "outcome": "translated",
+   "result": "Sai a che ora chiude la panetteria Martin il sabato? Vorrei ordinare una torta per domenica."
+  },
+  "fr-5>de": {
+   "outcome": "translated",
+   "result": "Übersetze diesen Absatz ins Englische und schicke ihn vor heute Abend an Herrn Favre."
+  },
+  "fr-5>en": {
+   "outcome": "translated",
+   "result": "Translate this paragraph into English and send it to Mr. Favre before tonight."
+  },
+  "fr-5>it": {
+   "outcome": "translated",
+   "result": "Traduci questo paragrafo in inglese e invialo al signor Favre prima di stasera."
+  },
+  "fr-6>de": {
+   "outcome": "translated",
+   "result": "Der Kostenvoranschlag der Firma Rochat beläuft sich auf 12'800 Franken, was unser Budget um rund 2000 Franken übersteigt. Ich schlage vor, ein zweites Angebot einzuholen."
+  },
+  "fr-6>en": {
+   "outcome": "translated",
+   "result": "Rochat's estimate amounts to 12,800 francs, which exceeds our budget of about 2000 francs. I propose to ask for a second offer."
+  },
+  "fr-6>it": {
+   "outcome": "translated",
+   "result": "Il preventivo dell'azienda Rochat ammonta a 12'800 franchi, che supera il nostro budget di circa 2000 franchi. Propongo di chiedere una seconda offerta."
+  },
+  "fr-7>de": {
+   "outcome": "translated",
+   "result": "Hallo Hugo, Vorsicht, der Parkplatz des Bahnhofs ist diese Woche geschlossen. Du kannst meinen Platz einnehmen, vorausgesetzt, du räumen ihn vor acht Uhr frei."
+  },
+  "fr-7>en": {
+   "outcome": "translated",
+   "result": "Hello Hugo, be careful, the station parking lot is closed this week. You can take my place, provided you release it before eight o'clock."
+  },
+  "fr-7>it": {
+   "outcome": "translated",
+   "result": "Buongiorno Hugo, attenzione, il parcheggio della stazione è chiuso questa settimana. Puoi prendere il mio posto, a condizione che tu la liberi prima delle otto."
+  },
+  "it-1>de": {
+   "outcome": "translated",
+   "result": "Hallo Marco, ich bestätige das Abendessen am Freitag um acht Uhr bei Bellini. Ich bringe den Wein, du denkst um das Dessert."
+  },
+  "it-1>en": {
+   "outcome": "translated",
+   "result": "Hi Marco, I confirm the dinner on Friday at eight at Bellini's. I'll bring the wine, you take care of the dessert."
+  },
+  "it-1>fr": {
+   "outcome": "translated",
+   "result": "Bonjour Marco, je confirme le dîner de vendredi à huit heures chez Bellini. J'apporte le vin, tu t'occupes du dessert."
+  },
+  "it-2>de": {
+   "outcome": "check: deadlineLost",
+   "result": "Gentile signora Conti, la ringrazio per la sua richiesta. Purtroppo il prodotto non è disponibile fino al 20 marzo."
+  },
+  "it-2>en": {
+   "outcome": "translated",
+   "result": "Dear Mrs. Conti, thank you for your request. Unfortunately, the product is not available until March 20th."
+  },
+  "it-2>fr": {
+   "outcome": "translated",
+   "result": "Chère Madame Conti, je vous remercie pour votre demande. Malheureusement, le produit n'est pas disponible avant le 20 mars."
+  },
+  "it-3>de": {
+   "outcome": "translated",
+   "result": "Ich habe die Rechnungen für Januar überprüft und es fehlen noch drei Rechnungen. Kannst du sie mir bitte bis Montag schicken?"
+  },
+  "it-3>en": {
+   "outcome": "translated",
+   "result": "I checked the January accounts and there are still three invoices missing. Can you send them to me by Monday, please?"
+  },
+  "it-3>fr": {
+   "outcome": "translated",
+   "result": "J'ai vérifié les factures de janvier et il reste encore trois factures. Pouvez-vous me les envoyer d'ici lundi, s'il vous plaît ?"
+  },
+  "it-4>de": {
+   "outcome": "translated",
+   "result": "Wissen Sie, ob der Siebener-Zug nach Lugano morgen von Gleis vier abfährt?"
+  },
+  "it-4>en": {
+   "outcome": "translated",
+   "result": "Do you know if the seven o'clock train to Lugano leaves from platform four tomorrow too?"
+  },
+  "it-4>fr": {
+   "outcome": "translated",
+   "result": "Savez-vous si le train de sept heures pour Lugano part du quai quatre demain aussi ?"
+  },
+  "it-5>de": {
+   "outcome": "translated",
+   "result": "Schreiben Sie dem Kunden eine Antwort und sagen Sie ihm, dass wir ihn morgen früh zurückrufen werden."
+  },
+  "it-5>en": {
+   "outcome": "translated",
+   "result": "Write an answer to the customer and tell him that we will call him back tomorrow morning."
+  },
+  "it-5>fr": {
+   "outcome": "translated",
+   "result": "Écrivez une réponse au client et dites-lui que nous le rappellerons demain matin."
+  },
+  "it-6>de": {
+   "outcome": "translated",
+   "result": "Das Treffen mit der Firma Moretti verlief gut. Bis April wollen sie 60 Stück und verlangen einen Rabatt von 5 Prozent."
+  },
+  "it-6>en": {
+   "outcome": "translated",
+   "result": "The meeting with the Moretti company went well. They want 60 pieces by April and ask for a 5 percent discount."
+  },
+  "it-6>fr": {
+   "outcome": "translated",
+   "result": "La réunion avec la société Moretti s'est bien passée. Ils veulent 60 pièces d'ici avril et demandent une réduction de 5 pour cent."
+  },
+  "it-7>de": {
+   "outcome": "translated",
+   "result": "Hallo Marta, pass auf, die Brücke über die Maggia ist bis Freitag geschlossen. Gehen Sie durch den Wald, es sei denn, es regnet stark."
+  },
+  "it-7>en": {
+   "outcome": "translated",
+   "result": "Hi Marta, be careful, the Maggia bridge is closed until Friday. Go through the woods, unless it's raining heavily."
+  },
+  "it-7>fr": {
+   "outcome": "translated",
+   "result": "Bonjour Marta, attention, le pont sur la Maggia est fermé jusqu'à vendredi. Passez par les bois, sauf s'il pleut beaucoup."
+  },
+  "tr-de-1>en": {
+   "outcome": "translated",
+   "result": "I'll be in the office tomorrow around half past nine, not earlier."
+  },
+  "tr-de-1>fr": {
+   "outcome": "check: timeChanged",
+   "result": "Ich komme morgen gegen halb zehn ins Büro, nicht früher."
+  },
+  "tr-de-1>it": {
+   "outcome": "check: timeChanged",
+   "result": "Ich komme morgen gegen halb zehn ins Büro, nicht früher."
+  },
+  "tr-de-2>en": {
+   "outcome": "translated",
+   "result": "Attention, the stairs at the entrance are freshly painted. Please take the lift."
+  },
+  "tr-de-2>fr": {
+   "outcome": "translated",
+   "result": "Attention, l'escalier à l'entrée est fraîchement peint. Prenez l'ascenseur s'il vous plaît."
+  },
+  "tr-de-2>it": {
+   "outcome": "translated",
+   "result": "Attenzione, le scale all'ingresso sono dipinte di fresco. Si prega di prendere l'ascensore."
+  },
+  "tr-de-3>en": {
+   "outcome": "translated",
+   "result": "We only go if it doesn't snow on Saturday. Please let me know by Thursday."
+  },
+  "tr-de-3>fr": {
+   "outcome": "translated",
+   "result": "Nous ne partons que s'il ne neige pas samedi. Préviens-moi d'ici jeudi s'il te plaît."
+  },
+  "tr-de-3>it": {
+   "outcome": "translated",
+   "result": "Andiamo solo se sabato non nevica. Per favore, fammi sapere entro giovedì."
+  },
+  "tr-en-1>de": {
+   "outcome": "translated",
+   "result": "Vorsicht, der Ofen ist noch heiss. Öffnen Sie es nur, wenn das Licht aus ist, und rufen Sie Nina bis Dienstag an."
+  },
+  "tr-en-1>fr": {
+   "outcome": "translated",
+   "result": "Attention, le four est encore chaud. Ne l'ouvrez que si la lumière est éteinte et appelez Nina d'ici mardi."
+  },
+  "tr-en-1>it": {
+   "outcome": "translated",
+   "result": "Attento, il forno è ancora caldo. Aprilo solo se la luce è spenta e chiama Nina entro martedì."
+  },
+  "tr-fr-1>de": {
+   "outcome": "translated",
+   "result": "Achtung, der Parkplatz ist am Montag geschlossen. Bitte parken Sie am Bahnhof von Morges."
+  },
+  "tr-fr-1>en": {
+   "outcome": "translated",
+   "result": "Attention, the parking lot will be closed on Monday. Please park at Morges station."
+  },
+  "tr-fr-1>it": {
+   "outcome": "translated",
+   "result": "Attenzione, il parcheggio sarà chiuso lunedì. Si prega di parcheggiare alla stazione di Morges."
+  },
+  "tr-fr-2>de": {
+   "outcome": "translated",
+   "result": "Ich schicke Ihnen die 14 Kartons bis Freitag, sofern der LKW frei ist."
+  },
+  "tr-fr-2>en": {
+   "outcome": "translated",
+   "result": "I will send you the 14 cartons before Friday, provided that the truck is free."
+  },
+  "tr-fr-2>it": {
+   "outcome": "translated",
+   "result": "Le invierò i 14 cartoni prima di venerdì, a condizione che il camion sia libero."
+  },
+  "tr-it-1>de": {
+   "outcome": "check: timeChanged",
+   "result": "Ci vediamo alle nove e mezza davanti alla stazione di Bellinzona."
+  },
+  "tr-it-1>en": {
+   "outcome": "translated",
+   "result": "See you at nine thirty in front of the Bellinzona station."
+  },
+  "tr-it-1>fr": {
+   "outcome": "check: nameMissing",
+   "result": "Ci vediamo alle nove e mezza davanti alla stazione di Bellinzona."
+  },
+  "tr-it-2>de": {
+   "outcome": "translated",
+   "result": "Schicken Sie mir das Angebot bis Donnerstag, sonst wählen wir die andere Firma."
+  },
+  "tr-it-2>en": {
+   "outcome": "translated",
+   "result": "Send me the quote by Thursday, otherwise we choose the other company."
+  },
+  "tr-it-2>fr": {
+   "outcome": "translated",
+   "result": "Envoyez-moi le devis d'ici jeudi, sinon nous choisirons l'autre entreprise."
+  }
+ }
+}

@@ -71,6 +71,12 @@ nothing; publishing is done by hand, as below.
    the keyboard for about ten seconds, the lock, wake and microphone check (#98) for about fifteen. The update check (#97) builds two small
    versions of "Murmeli Update Test" and takes no keyboard; it never uses the release key or the keychain.
 
+6. **Translation languages (Local CI merge, #65).** macOS 26 or later, with every pair of German, French,
+   Italian and English installed: System Settings → General → Language & Region → Translation Languages, download
+   the four. `scripts/test-translation.sh` fails naming the missing pairs until then. Apple's output can change
+   with a macOS update; when a pair then translates fewer, read the printed results before re-recording
+   (`--record`) the baseline.
+
 ## Each release
 
 1. Set the version in `Resources/Info.plist` (`CFBundleShortVersionString`), add its section to
@@ -128,7 +134,8 @@ to every user.
 |---|---|---|
 | End-to-end transcription | `scripts/test-transcription.sh`, macOS voices in five languages | transcripts, the dictionary and the words on screen |
 | End-to-end rewriting | `scripts/test-rewriting.sh`, the real rewriting model | no language and style rewrites fewer or sends more back than `baseline.json`; voice note titles; the developer style keeps all expected terms in no fewer of its 56 dictations than the baseline (#80) |
-| UI checks | `Murmeli demo check` in five languages | every settings pane and switching between them, the style pickers, permissions and the Accessibility grant, the setup assistant (every step, the model states, the tutorial from Settings → About, coming back after the Accessibility and microphone grants), the history window and the menu |
+| End-to-end translation | `scripts/test-translation.sh`, the Apple Translation framework | every pair of German, French, Italian and English, 36 dictations: no pair pastes fewer translations than `translation-baseline.json`; the app links Translation weakly (#65) |
+| UI checks | `Murmeli demo check` in five languages | every settings pane and switching between them, the style and language pickers, permissions and the Accessibility grant, the setup assistant (every step, the model states, the tutorial from Settings → About, coming back after the Accessibility and microphone grants), the history window and the menu |
 | Test build | `.build/test-hooks` | the test build of the end-to-end dictation compiles |
 
 ### Release
@@ -138,7 +145,7 @@ to every user.
 | Release checks | the built app bundle | signature, entitlements, icon and notices, the update settings (daily check on, never installs by itself), Info.plist's feed and the release key only, llama.cpp signed and Apple Silicon only, no build path in the binary, no test hooks, test options or test identifiers |
 | End-to-end dictation | `scripts/test-dictation.sh`: the test build, a spoken clip, push-to-talk and hands-free into a text field of another app | the words arrive, the clipboard comes back, no step holds the main thread over 50 ms, words from corrections, voice notes (saved, Esc, a folder that can't be written) |
 | First start | `scripts/test-first-start.sh`: an empty model folder and a local mirror on 127.0.0.1 | the models download from the mirror in order (downloading, preparing, ready), the keyword model too, a dictation works; with the mirror stopped the model fails within its limit |
-| Rewriting by app | `scripts/test-rewriting-apps.sh`: stand-in apps without a rule, with an app rule and as a browser with a website rule, each with a plain and a web field | no rule pastes as dictated; the app rule rewrites formal in both fields; the website rule wins and rewrites short; a voice note is titled by the model and, with a style, rewritten; the main thread stays under 50 ms while the model works; the step log holds no text |
+| Rewriting by app | `scripts/test-rewriting-apps.sh`: stand-in apps without a rule, with an app rule and as a browser with a website rule, each with a plain and a web field | no rule pastes as dictated; the app rule rewrites formal in both fields; the website rule wins and rewrites short; a voice note is titled by the model and, with a style, rewritten; a German clip with the translate shortcut is pasted in English into the app with the rule, not rewritten (needs macOS 26 and the German to English pair); the main thread stays under 50 ms while the model works; the step log holds no text |
 | Model files deleted | `scripts/test-model-files.sh`: a clone of the models, deleted while the app runs | Settings says the files were deleted, dictation still works, rewriting falls back to the dictation as spoken; after a restart the speech model comes back from the mirror and the rewriting model stays not downloaded |
 | Dictionary folder | `scripts/test-dictionary-folder.sh`: the `dictionary-folder` command | an empty folder gets a copy, a folder with a dictionary keeps it, an edit reloads before the next key and its replacement applies, a missing folder is reported and nothing created |
 | Lock, wake, no microphone | `scripts/test-lock-wake-mic.sh` | a lock during a hold cancels it with nothing pasted; after a lock that swallowed the release and a wake, the next hold works; without a microphone two holds say so and record nothing |
@@ -161,6 +168,8 @@ model files change.
 | Real apps like Mail, Messages, Notes, Slack and the Claude app | they use the person's accounts (#84); stand-in windows with a plain and a web field take their place |
 | A real browser's page and address bar | the stand-in browser is a WebKit view; real browsers were probed by hand (D-40) |
 | The setup assistant on a real first launch | it shows once per Mac and asks macOS for the real permissions; test sessions never show it, the UI checks draw it with permissions simulated. Try it on a Mac or user account that never ran Murmeli, and allow both permissions from System Settings to see the window come back |
+| "Download…" for missing languages, and translating with a real microphone | "Download…" shows a system confirmation; the release check translates a spoken clip, not a voice. Try both by hand on macOS 26 or later |
+| Translation on macOS 14 and 15 | the Mac runs macOS 27; the note "needs macOS 26" is checked only through the weak link |
 | VoiceOver speaking | the UI checks read what the views mark, not what VoiceOver says |
 | How windows and the pill look | `Murmeli render-previews` renders them; a person looks at them |
 

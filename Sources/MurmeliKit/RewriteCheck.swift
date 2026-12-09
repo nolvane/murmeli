@@ -125,7 +125,8 @@ public enum RewriteCheck {
     /// Plain "if" per language, counted on a translation's side only (#65): see `conditionPhrases` for why
     /// a rewrite leaves them out.
     static let plainConditionals: [String: [String]] = [
-        "de": ["wenn"], "en": ["if"], "fr": ["si"], "it": ["se"],
+        // "s'il" (and so "s'ils"): "si" before "il", as a translation writes "nur falls es" (#65, D-52).
+        "de": ["wenn"], "en": ["if"], "fr": ["si", "s'il", "s’il"], "it": ["se"],
     ]
 
     /// More ways a translation says a condition or warning (#65): "provided you …", "außer es regnet", a
@@ -320,6 +321,9 @@ public enum RewriteCheck {
         let words = names(in: original, isKnownWord: isKnownWord).flatMap { name in
             name.split(whereSeparator: { $0.isWhitespace }).map(String.init)
                 .filter { !titles.contains($0.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))) }
+                // "stazione di Bellinzona" is translated "Bellinzona station": its lowercase words are translated
+                // too; a word with a capital anywhere ("Bellinzona", "iPhone") is the name (#65, D-52).
+                .filter { $0.contains(where: \.isUppercase) }
         }
         return words.contains { word in
             if result.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return false }

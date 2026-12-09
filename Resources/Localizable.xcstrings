@@ -9050,6 +9050,230 @@
           }
         }
       }
+    },
+    "Languages to download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachen zum Herunterladen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langues à télécharger"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lingue da scaricare"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idiomas por descargar"
+          }
+        }
+      }
+    },
+    "Translation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzung"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduction"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduzione"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducción"
+          }
+        }
+      }
+    },
+    "Dictations with the translate shortcut are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktate mit dem Übersetzen-Kurzbefehl werden auf diesem Mac übersetzt, mit Sprachen, die macOS einmal lädt, und geprüft: Eine Übersetzung, die eine Zahl, einen Namen, eine Uhrzeit, eine Warnung oder eine Bedingung ändert, wird so eingefügt, wie du es gesagt hast. Nichts wird irgendwohin gesendet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les dictées faites avec le raccourci de traduction sont traduites sur ce Mac, avec des langues que macOS télécharge une fois, puis vérifiées : une traduction qui change un nombre, un nom, une heure, un avertissement ou une condition est collée telle que vous l’avez dite. Rien n’est envoyé nulle part."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dettature con la scorciatoia di traduzione vengono tradotte su questo Mac, con lingue che macOS scarica una volta, e controllate: una traduzione che cambia un numero, un nome, un orario, un avvertimento o una condizione viene incollata come l’hai detta. Nulla viene inviato da nessuna parte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dictados con el atajo de traducción se traducen en este Mac, con idiomas que macOS descarga una vez, y se comprueban: una traducción que cambia un número, un nombre, una hora, una advertencia o una condición se pega tal como la dijiste. No se envía nada a ningún sitio."
+          }
+        }
+      }
+    },
+    "Not translated. Pasted as you said it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht übersetzt. So eingefügt, wie du es gesagt hast"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non traduit. Collé tel que vous l’avez dit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non tradotto. Incollato come l’hai detto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No traducido. Pegado tal como lo dijiste"
+          }
+        }
+      }
+    },
+    "Press to start, press again to paste it translated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücken zum Starten, nochmals drücken, um es übersetzt einzufügen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez pour commencer, appuyez à nouveau pour le coller traduit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premi per iniziare, premi di nuovo per incollarlo tradotto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa para empezar, pulsa de nuevo para pegarlo traducido"
+          }
+        }
+      }
+    },
+    "Translate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduci"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir"
+          }
+        }
+      }
+    },
+    "Translate into": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzen in"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduire en"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduci in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir a"
+          }
+        }
+      }
+    },
+    "Translating needs macOS 26 or later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzen braucht macOS 26 oder neuer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traduction nécessite macOS 26 ou une version ultérieure."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La traduzione richiede macOS 26 o successivo."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir requiere macOS 26 o posterior."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

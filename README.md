@@ -18,6 +18,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
   without pasting anything.
+- **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, translated on your Mac.
 - **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
   into are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
@@ -30,7 +31,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
   to download the speech model once (and the rewriting model, if you turn rewriting on) and to look
-  for updates once a day (you can turn that off in Settings → About).
+  for updates once a day (you can turn that off in Settings → About). Translation runs on your Mac too; macOS
+  downloads its languages.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
@@ -99,6 +101,7 @@ On first launch Murmeli:
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 | Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
 | Voice note | Turn on **Voice note** in Settings → Dictation (default ⌥⇧N), press it to start and again to save; see [Voice notes](#voice-notes) |
+| Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default ⌥⇧T), press it to start and again to paste in English; see [Translation](#translation) |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
@@ -198,7 +201,8 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 
 | Setting | What it does |
 | --- | --- |
-| Push to talk, Hands-free, Paste last dictation, Voice note | The four shortcuts, or off; Paste last dictation and Voice note are off until you set them |
+| Push to talk, Hands-free, Paste last dictation, Voice note, Translate | The shortcuts, or off; Paste last dictation, Voice note and Translate are off until you set them (Translate needs macOS 26) |
+| Translate into, Download… | The language the translate shortcut writes in (English), and a button that asks macOS to download the languages it still needs |
 | Voice notes folder | Where notes are saved: Documents/Murmeli Notes, or a folder you choose, for example in iCloud Drive |
 | Microphone | System default or a specific input |
 | Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
@@ -246,6 +250,16 @@ Folders on), Time Machine backs them up, and they stay until you delete them. A 
 overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and
 the text is on the clipboard. The menu bar menu has Open last note and Show notes folder.
 
+## Translation
+
+On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, ⌥⇧T suggested). Press it,
+speak German, French or Italian, press it again, and the text is pasted in English, translated with the Apple
+Translation framework on your Mac. macOS downloads the languages once ("Download…" in Settings → Dictation asks it
+to); nothing is sent anywhere. App and website rules don't rewrite a translated dictation, and English stays as you
+said it. The translation is checked like a rewrite, and for a time of day it moves ("halb zehn" is half past nine);
+if a check fails, the text is pasted as you said it and the pill says so. In tests about one translation in twenty
+still changed a fact the check can't see, so read it before you send it.
+
 ## Rewriting
 
 Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps and websites you list, in the style
@@ -277,7 +291,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6")
   words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and
   loads while you speak it. A note waits up to about 4 seconds for its title, longer with a style.
 
-<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, and the websites mail.google.com formal and web.whatsapp.com informal, and voice notes as spoken"></p>
+<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, the websites mail.google.com formal and web.whatsapp.com informal, and voice notes as spoken"></p>
 
 ## Languages
 
@@ -332,6 +346,7 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
            field watched for a hand correction (only with Words from corrections on)
 
 voice note ─▶ the same recording and clean-up ─▶ a new .md file in the notes folder (never pasted)
+translate  ─▶ the same recording and clean-up ─▶ translated and checked (Apple Translation, on the Mac) ─▶ pasted
 ```
 
 - `Sources/MurmeliKit`: pure logic with unit tests (dictionary format, fillers and self-corrections,

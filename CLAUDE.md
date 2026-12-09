@@ -45,6 +45,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   `--style-file <file.json>` tries a candidate style that is not in the app (#100, D-44); report only, no baseline.
   A line with an `"instruction"` carries out a spoken edit instruction (#101, D-45, `scripts/test-editing.sh`,
   model test only, not in Local CI).
+- `Murmeli translate --input <file.jsonl>` runs the translation step with Apple's framework (#65, D-52,
+  `scripts/test-translation.sh`, in Local CI merge; needs macOS 26 and the language pairs installed).
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language.
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it
@@ -74,7 +76,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     (Italian), Eddy (German) and Mónica (Spanish, Spain),
     picked by name and locale so any system language works, and the model (downloaded on first run).
     Then `scripts/test-rewriting.sh` (the model test's dictations rewritten in every style and titled as voice
-    notes with the real model, 2.7 GB downloaded on the first run, against the recorded baseline) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
+    notes with the real model, 2.7 GB downloaded on the first run, against the recorded baseline), `scripts/test-translation.sh`
+    (every language pair translated with Apple's framework, against its baseline, #65) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
     between them, the style pickers of Settings → Rewriting, the permissions section and the Accessibility grant, the setup assistant, the history window and the menu)
     in five languages, with throwaway settings, without taking the keyboard except for one moment per
     language when it simulates the Accessibility grant (the real `show()` activates the app).
@@ -89,8 +92,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     `scripts/test-first-start.sh` (#93, D-43): the test build starts with an empty model folder and downloads
     the models from a local mirror of the owner's models (`scripts/model-mirror.py`, 127.0.0.1 only), then
     dictates once; with the mirror stopped it must fail. Then `scripts/test-rewriting-apps.sh` (#95, D-43):
-    rewriting by app in stand-in apps with an app rule, a website rule and none, and voice notes, with the
-    rewriting model from Murmeli's Models folder. Then `scripts/test-model-files.sh` (#94, D-43): a test copy of
+    rewriting by app in stand-in apps with an app rule, a website rule and none, voice notes, and a German clip
+    through the translate shortcut (#65, macOS 26, the German to English pair), with the rewriting model from
+    Murmeli's Models folder. Then `scripts/test-model-files.sh` (#94, D-43): a test copy of
     the models deleted while the test build runs and after a restart (#83). Then
     `scripts/test-dictionary-folder.sh` (#96, D-43): the dictionary in a chosen folder, adopted, edited and
     reloaded, and a folder that is gone. Then `scripts/test-lock-wake-mic.sh` (#98, D-43): a screen lock during a

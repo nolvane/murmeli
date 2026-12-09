@@ -132,8 +132,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
 
         settings.$pushToTalk.combineLatest(settings.$toggle, settings.$pasteLast, settings.$note)
-            .sink { [unowned self] pushToTalk, toggle, pasteLast, note in
-                hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle, pasteLast: pasteLast, note: note)
+            .combineLatest(settings.$translate)
+            .sink { [unowned self] shortcuts, translate in
+                let (pushToTalk, toggle, pasteLast, note) = shortcuts
+                // The translate shortcut needs macOS 26 (D-52); elsewhere it stays unregistered.
+                hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle, pasteLast: pasteLast, note: note,
+                                  translate: AppleTranslator.isAvailable ? translate : nil)
             }
             .store(in: &cancellables)
 
@@ -223,6 +227,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Voice notes (#85) into the session's own folder.
         settings.note = TestSession.note
         settings.notesFolder = nil
+        // Translation (#65) into English.
+        settings.translate = TestSession.translate
+        settings.translationTarget = "en"
         dictionaryStore = DictionaryStore(fileURL: session.dictionaryURL)
         corrections = CorrectionStore(dictionaryStore: dictionaryStore,
                                       fileURL: session.dictionaryURL.deletingLastPathComponent()
@@ -390,6 +397,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 } catch {
                     session.log("dictionary folder failed")
                 }
+            },
+            // Your languages, e.g. "de en" (#65): a German clip is then heard as German.
+            "spoken-languages": { [unowned self] arguments in
+                settings.spokenLanguages = arguments
             },
             // The notes style: a style's raw value or "none" (#95).
             "note-style": { [unowned self] arguments in

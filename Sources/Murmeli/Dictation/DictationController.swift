@@ -11,6 +11,8 @@ final class DictationController: ObservableObject {
         case toggle
         /// A voice note (#85): press to start, press again to save; nothing is pasted.
         case note
+        /// Translated before it is pasted (#65, D-52): press to start, press again to paste.
+        case translate
     }
 
     enum Phase: Equatable {
@@ -51,6 +53,10 @@ final class DictationController: ObservableObject {
     /// Voice notes (#85, D-42): where they go, and the session of the note being recorded, if any.
     private let notes: NoteStore?
     private var noteSession: Int?
+    /// The session the translate shortcut started (#65, D-52).
+    private var translateSession: Int?
+    /// Shown in place of the checkmark once the paste lands: a translated dictation pasted untranslated (#65).
+    private var pastedNotice: (text: String, symbol: String)?
     /// Counts pastes and recording starts, so only the latest paste's outcome shows (D-38).
     private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
@@ -220,6 +226,13 @@ final class DictationController: ObservableObject {
             } else if phase == .recording(hold: false), noteSession == session {
                 finish()
             }
+        case .translate:
+            // Starts a translated dictation, or pastes the one being recorded; never ends another dictation.
+            if phase == .idle, AppleTranslator.isAvailable {
+                start(.translate)
+            } else if phase == .recording(hold: false), translateSession == session {
+                finish()
+            }
         }
     }
 
@@ -277,6 +290,8 @@ final class DictationController: ObservableObject {
         recordingStarted = pressed
         microphoneDelay = nil
         noteSession = mode == .note ? currentSession : nil
+        translateSession = mode == .translate ? currentSession : nil
+        pastedNotice = nil
         phase = .recording(hold: mode == .hold)
         // A paste still waiting for its app must not replace the listening pill (D-38).
         latestPaste += 1
@@ -299,6 +314,13 @@ final class DictationController: ObservableObject {
             rewriteDecision?.cancel()
             rewriteDecision = nil
             prepareNote()
+        } else if mode == .translate {
+            // Translated as dictated: no app or website rule rewrites it first (D-52). macOS loads the language
+            // pair while you speak.
+            rewriteTarget = nil
+            rewriteDecision?.cancel()
+            rewriteDecision = nil
+            if let language = likelyRewriteLanguage() { AppleTranslator.warm(from: language, to: settings.translationTarget) }
         } else {
             prepareRewriting()
         }
@@ -434,6 +456,18 @@ final class DictationController: ObservableObject {
                 let speakingSeconds = Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate
                 if noteSession == currentSession {
                     await saveNote(cleaned, speakingSeconds: speakingSeconds, session: currentSession)
+                    if currentSession == session { phase = .idle }
+                    return
+                }
+                if translateSession == currentSession {
+                    let translation = await translate(cleaned, session: currentSession)
+                    guard currentSession == session else { return }
+                    // You asked for a translation: when the text goes in as dictated, the pill says so once it is
+                    // pasted, instead of the checkmark.
+                    pastedNotice = translation.untranslated
+                        ? (String(localized: "Not translated. Pasted as you said it"), "character.bubble") : nil
+                    await deliver(translation.text, dictated: cleaned.text, speakingSeconds: speakingSeconds,
+                                  session: currentSession)
                     if currentSession == session { phase = .idle }
                     return
                 }
@@ -655,6 +689,46 @@ final class DictationController: ObservableObject {
         return outcome.text(original: cleaned.text)
     }
 
+    // MARK: - Translation (#65, D-52)
+
+    /// The text of a translated dictation: translated by the Apple Translation framework when the check passes,
+    /// else as dictated (`untranslated` true). A dictation already in the target language goes as it is. Only
+    /// languages, times and reasons are logged, never the text.
+    private func translate(_ cleaned: Cleaned, session currentSession: Int) async -> (text: String, untranslated: Bool) {
+        let target = settings.translationTarget
+        guard !cleaned.text.isEmpty, cleaned.language != target else {
+            onStep?("translation: already \(target)")
+            return (cleaned.text, false)
+        }
+        overlay.showRewriting(label: TranslationPair.name(target), text: settings.livePreview ? cleaned.text : "")
+        let started = Date()
+        // Swiss spelling on a German translation when Swiss German is one of your languages.
+        let swiss = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)
+        let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
+        let task = Task {
+            await TranslateFlow.run(cleaned.text, language: cleaned.language, target: target, swissSpelling: swiss,
+                                    isKnownWord: isKnownWord) { text, source, target in
+                try await AppleTranslator.translate(text, from: source, to: target)
+            }
+        }
+        cancelRewrite = { task.cancel() }
+        let outcome = await task.value
+        if currentSession == session { cancelRewrite = nil }
+        let milliseconds = Date().timeIntervalSince(started) * 1000
+        switch outcome {
+        case .rewritten(let text):
+            Log.engine.info(
+                "Translated (\(cleaned.language ?? "?", privacy: .public) → \(target, privacy: .public)) in \(milliseconds, format: .fixed(precision: 0)) ms")
+            onStep?("translated \(target) \(Int(milliseconds.rounded())) ms")
+            return (text, false)
+        case .original(let reason):
+            Log.engine.info(
+                "Not translated after \(milliseconds, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
+            onStep?("not translated: \(reason)")
+            return (cleaned.text, true)
+        }
+    }
+
     // MARK: - Screen words (#37)
 
     /// Reads the focused window of the app you dictate into while you speak and builds a booster with its
@@ -790,6 +864,7 @@ final class DictationController: ObservableObject {
     /// Pastes the last dictation again where the cursor is (#76): as it was pasted (rewritten when it was),
     /// with the same spacing, capital and clipboard rules, no new history entry and no statistics.
     private func pasteLast() async {
+        pastedNotice = nil
         guard let text = lastDictationText else {
             overlay.showMessage(String(localized: "Nothing to paste yet"), symbol: "clock.arrow.circlepath", duration: 1.5)
             return
@@ -852,10 +927,16 @@ final class DictationController: ObservableObject {
     }
 
     private func showPasteOutcome(_ outcome: TextInserter.Outcome) {
+        let notice = pastedNotice
+        pastedNotice = nil
         switch outcome {
         case .pasted:
             onStep?("pasted")
-            overlay.showDone()
+            if let notice {
+                overlay.showMessage(notice.text, symbol: notice.symbol, duration: 2.2)
+            } else {
+                overlay.showDone()
+            }
         case .pastedAndKept:
             onStep?("pasted without a text field")
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste"), symbol: "doc.on.clipboard", duration: 2.5)

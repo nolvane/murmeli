@@ -1,0 +1,13 @@
+{
+  "note": "Extra invented dictations for the translation test (#65, D-52), each aimed at one check: a time in words, a warning, a condition, a deadline, a name and a number. Translated into every other language with the model test's dictations (dictations.json). German is in Swiss spelling.",
+  "dictations": [
+    {"id": "tr-de-1", "language": "de", "text": "Ich komme morgen gegen halb zehn ins Büro, nicht früher."},
+    {"id": "tr-de-2", "language": "de", "text": "Achtung, die Treppe beim Eingang ist frisch gestrichen. Bitte nehmt den Lift."},
+    {"id": "tr-de-3", "language": "de", "text": "Wir fahren nur falls es am Samstag nicht schneit. Gib mir bitte bis Donnerstag Bescheid."},
+    {"id": "tr-fr-1", "language": "fr", "text": "Attention, le parking sera fermé lundi. Merci de vous garer à la gare de Morges."},
+    {"id": "tr-fr-2", "language": "fr", "text": "Je vous envoie les 14 cartons avant vendredi, à condition que le camion soit libre."},
+    {"id": "tr-it-1", "language": "it", "text": "Ci vediamo alle nove e mezza davanti alla stazione di Bellinzona."},
+    {"id": "tr-it-2", "language": "it", "text": "Mandami il preventivo entro giovedì, altrimenti scegliamo l'altra ditta."},
+    {"id": "tr-en-1", "language": "en", "text": "Careful, the oven is still hot. Only open it if the light is off, and call Nina by Tuesday."}
+  ]
+}

@@ -15,7 +15,8 @@ Do not open a public issue for security problems.
   ID, in Murmeli's settings), so it can unmute it after a quit or crash, and never reads or changes
   the volume.
 - The only network requests download models from Hugging Face and, in releases, check GitHub for
-  updates. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
+  updates. With the translate shortcut (macOS 26 or later), "Download…" in Settings → Dictation asks macOS to
+  download its translation languages; macOS does that, not Murmeli. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked
   against its checksum) only after you turn on rewriting by app and confirm the download. The update
   check runs once a day (on by default; turn it off in Settings → About), or when you choose Check
@@ -61,6 +62,9 @@ Do not open a public issue for security problems.
   run with llama.cpp; nothing is sent anywhere. It never runs in password fields, in Murmeli or in
   password apps. With a rule for a website, Murmeli reads the address of the page you dictate into, in a
   browser only, to pick the rule; only its host is compared, and it is never stored, logged or sent. No
-  dictated or rewritten text is logged; the history keeps the text that was pasted,
-  and the statistics keep only counts: words, dictations and speaking time per day. "Remove" in
+  dictated or rewritten text is logged; the history keeps the text that was pasted (translated, when you used the
+  translate shortcut), and the statistics keep only counts: words, dictations and speaking time per day. "Remove" in
   Settings deletes the model.
+- Translation (macOS 26 or later, only with the translate shortcut, off until you set it): the text is translated on your
+  Mac with the Apple Translation framework and its on-device languages; nothing is sent anywhere, and no
+  translated text is logged.
