@@ -94,13 +94,16 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         // 13 pt keeps every state at 16 pt or less, like the system's own menu bar icons (#15).
         var configuration = NSImage.SymbolConfiguration(pointSize: iconPointSize, weight: .medium)
         if look.tintRed {
-            configuration = configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.white, .systemRed]))
+            // Not a template image (the dot is red): the waveform takes the menu bar's opaque text color, resolved when
+            // the image is drawn, so it follows a light or dark menu bar.
+            configuration = configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.textColor]))
         }
         guard let symbolImage = NSImage(systemSymbolName: look.symbol, accessibilityDescription: AppInfo.name)?
             .withSymbolConfiguration(configuration) else { return nil }
         let badge = look.badge.flatMap {
             NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil)?
-                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: iconPointSize, weight: .bold))
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: iconPointSize, weight: .bold)
+                    .applying(look.tintRed ? NSImage.SymbolConfiguration(paletteColors: [.systemRed]) : .init()))
         }
         return canvasImage(for: symbolImage, badge: badge, template: !look.tintRed)
     }

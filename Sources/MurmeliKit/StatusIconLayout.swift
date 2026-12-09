@@ -26,7 +26,7 @@ public enum StatusIconLayout {
     }
 
     /// Diameter of the badge circle in the bottom trailing corner while the model is not ready (#40).
-    public static let badgeDiameter: CGFloat = 8
+    public static let badgeDiameter: CGFloat = 9
 
     /// Clear space cut around the badge, so it reads apart from the waveform.
     public static let badgeGap: CGFloat = 1.5

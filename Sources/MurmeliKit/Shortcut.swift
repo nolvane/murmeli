@@ -59,8 +59,9 @@ public struct Shortcut: Codable, Hashable, Sendable {
     public static let defaultPasteLast = Shortcut.combo(keyCode: 9, modifiers: [.option, .shift])
     /// ⌥⇧N starts and saves a voice note; off until you turn it on (#85). 45 is the N key.
     public static let defaultNote = Shortcut.combo(keyCode: 45, modifiers: [.option, .shift])
-    /// ⌥⇧T starts a dictation that is translated, and pastes it; off until you turn it on (#65). 17 is the T key.
-    public static let defaultTranslate = Shortcut.combo(keyCode: 17, modifiers: [.option, .shift])
+    /// A tap of right ⌘ starts a dictation that is translated, a second tap pastes it; off until you turn it on
+    /// (#65, D-52). One key, no reach across the keyboard; ⌘ shortcuts typed with right ⌘ don't count as a tap.
+    public static let defaultTranslate = Shortcut.modifierKey(.rightCommand)
 
     public var modifierKey: ModifierKey? {
         kind == .modifierKey ? ModifierKey(rawValue: keyCode) : nil

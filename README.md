@@ -101,7 +101,7 @@ On first launch Murmeli:
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 | Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
 | Voice note | Turn on **Voice note** in Settings → Dictation (default ⌥⇧N), press it to start and again to save; see [Voice notes](#voice-notes) |
-| Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default ⌥⇧T), press it to start and again to paste in English; see [Translation](#translation) |
+| Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default: tap right ⌘), tap to start and again to paste in English; see [Translation](#translation) |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
@@ -252,8 +252,8 @@ the text is on the clipboard. The menu bar menu has Open last note and Show note
 
 ## Translation
 
-On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, ⌥⇧T suggested). Press it,
-speak German, French or Italian, press it again, and the text is pasted in English, translated with the Apple
+On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, a tap of right ⌘ suggested). Tap it,
+speak German, French or Italian, tap it again, and the text is pasted in English, translated with the Apple
 Translation framework on your Mac. macOS downloads the languages once ("Download…" in Settings → Dictation asks it
 to); nothing is sent anywhere. App and website rules don't rewrite a translated dictation, and English stays as you
 said it. The translation is checked like a rewrite, and for a time of day it moves ("halb zehn" is half past nine);

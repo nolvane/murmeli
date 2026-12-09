@@ -233,6 +233,10 @@ different symbol. SF Symbols has no waveform badge variant within 16 pt, so Murm
 itself into the same canvas, with a gap cut around it; the canvas comes from the waveform alone, so the
 badge never makes the icon bigger (`StatusIcon`, `StatusIconLayout.badgeRect`).
 
+While recording (owner's decision, 2026-12-09): the icon stays the waveform and gets a red dot in the badge corner,
+instead of turning into a red filled circle. An image with a red part can't be a template image, so the waveform is
+then drawn in the opaque text color of the appearance it is drawn in (the menu bar's). The badges grew from 8 to 9 pt.
+
 ## D-23: Long-term statistics in their own pane
 Settings has a Statistics pane (#23) with the words of a period and a heatmap of the last 53 weeks; the
 typing speed and reset moved there from Dictation. Words per day are now kept for good instead of about
@@ -902,7 +906,7 @@ tutorial from About, that each step's text stays above the buttons, and the brin
 The owner decided on 2026-12-08 to translate with the Apple Translation framework instead of the rewriting model,
 which made a serious error in about one in six translations (#65, part 1), and on 2026-12-09 to translate through a
 shortcut of its own instead of a language next to each app and website rule: you choose when a dictation is
-translated, not the app. "Translate" (Settings → Dictation, off until you set it, ⌥⇧T suggested) works like
+translated, not the app. "Translate" (Settings → Dictation, off until you set it, a tap of right ⌘ suggested: one key, without reaching across the keyboard; ⌘ shortcuts typed with right ⌘ don't count, and a double tap of right ⌥ was not taken because right ⌥ starts push to talk at once) works like
 hands-free: press to start, press again to paste. "Translate into" picks the language (only English is offered).
 The dictation is not rewritten by an app or website rule first, so the translation is of what you said; a dictation
 already in the target language is pasted as it is. The text is translated on the Mac and checked like a rewrite, across the two languages

@@ -31,10 +31,19 @@ struct StatusIconTests {
                                                                  tintRed: false))
     }
 
-    @Test("Recording and transcribing look as before")
-    func dictation() {
-        #expect(StatusIcon.look(for: .recording) == StatusIcon.Look(symbol: "waveform.circle.fill", badge: nil,
+    @Test("Recording keeps the waveform and adds a red dot in the badge corner (owner's decision, 2026-12-09)")
+    func recording() {
+        #expect(StatusIcon.look(for: .recording) == StatusIcon.Look(symbol: "waveform", badge: .recording,
                                                                     tintRed: true))
+        #expect(StatusIcon.Badge.recording.symbol == "circle.fill")
+        // Only recording is red: the other badges stay template images the menu bar tints.
+        for phase in [StatusIcon.Phase.downloading, .preparing, .ready, .transcribing, .failed] {
+            #expect(!StatusIcon.look(for: phase).tintRed)
+        }
+    }
+
+    @Test("Transcribing looks as before")
+    func dictation() {
         #expect(StatusIcon.look(for: .transcribing) == StatusIcon.Look(symbol: "waveform.circle", badge: nil,
                                                                        tintRed: false))
     }
