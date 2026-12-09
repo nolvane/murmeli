@@ -78,7 +78,8 @@ and labels in five languages.
 ## 7. Known departures and open points
 7.1. The recording dot in the menu bar is red, so that icon is not a template image while you dictate; its waveform
 is drawn in the menu bar's text color instead (D-22). A deliberate departure from 2.2, chosen by the owner.
-7.2. `OverlayPalette` uses fixed colors, not system colors, so they don't adapt to Increase Contrast. Red and green
-could become `systemRed` and `systemGreen`; the waveform gradient is Murmeli's own look. Open until decided.
+7.2. `OverlayPalette` uses fixed colors, not system colors, so they don't adapt to Increase Contrast. Kept on
+purpose (owner's decision, 2026-12-09): the pill is Murmeli's own look and gives the app its character. A change to
+these colors keeps text contrast at the levels of 6.2, since the text itself stays `.primary`.
 7.3. On a second display the system draws a copy of the menu bar icon; while recording, the waveform there may keep
 the main display's text color when the two menu bars differ (light and dark). Not tested.
