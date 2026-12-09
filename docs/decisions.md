@@ -902,7 +902,7 @@ tutorial from About, that each step's text stays above the buttons, and the brin
 The owner decided on 2026-12-08 to translate with the Apple Translation framework instead of the rewriting model,
 which made a serious error in about one in six translations (#65, part 1), and on 2026-12-09 to translate through a
 shortcut of its own instead of a language next to each app and website rule: you choose when a dictation is
-translated, not the app. "Translate" (Settings → Dictation, off until you set it, ⌥⇧T suggested) works like
+translated, not the app. "Translate" (Settings → Dictation, off until you set it, a tap of right ⌘ suggested: one key, without reaching across the keyboard; ⌘ shortcuts typed with right ⌘ don't count, and a double tap of right ⌥ was not taken because right ⌥ starts push to talk at once) works like
 hands-free: press to start, press again to paste. "Translate into" picks the language (only English is offered).
 The dictation is not rewritten by an app or website rule first, so the translation is of what you said; a dictation
 already in the target language is pasted as it is. The text is translated on the Mac and checked like a rewrite, across the two languages

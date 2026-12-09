@@ -7,8 +7,8 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
-- Translation (macOS 26 or later, Settings → Dictation): a translate shortcut of its own, off until you set it.
-  Press it, speak, press again, and the dictation is pasted in English, translated on your Mac with the Apple
+- Translation (macOS 26 or later, Settings → Dictation): a translate shortcut of its own, off until you set it
+  (a tap of right ⌘ suggested). Tap it, speak, tap again, and the dictation is pasted in English, translated on your Mac with the Apple
   Translation framework. A translation that changes a number, a name, a time, a warning or a condition is pasted as
   you said it, and the pill says so (#65).
 - A setup assistant on the first launch: it asks for the microphone and Accessibility, shows the speech model

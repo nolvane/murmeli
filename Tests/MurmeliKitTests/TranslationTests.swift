@@ -174,9 +174,9 @@ struct TranslationTests {
 
 @Suite("Translate shortcut")
 struct TranslateShortcutTests {
-    @Test("The suggested translate shortcut is ⌥⇧T and differs from every other suggested shortcut")
+    @Test("The suggested translate shortcut is a tap of right ⌘ and differs from every other suggested shortcut")
     func defaultTranslate() {
-        #expect(Shortcut.defaultTranslate == .combo(keyCode: 17, modifiers: [.option, .shift]))
+        #expect(Shortcut.defaultTranslate == .modifierKey(.rightCommand))
         let others: [Shortcut] = [.defaultPushToTalk, .defaultToggle, .defaultPasteLast, .defaultNote]
         #expect(!others.contains(.defaultTranslate))
     }
@@ -184,5 +184,36 @@ struct TranslateShortcutTests {
     @Test("English is the first target, so a missing or unknown stored target reads as English")
     func firstTarget() {
         #expect(TranslateFlow.targets.first == "en")
+    }
+
+    /// Raw flags with right ⌘ held.
+    private var rightCommandDown: UInt { Shortcut.Modifiers.command.rawValue | ModifierKey.rightCommand.deviceMask }
+
+    @Test("A tap of right ⌘ starts and ends a translated dictation")
+    func rightCommandTap() {
+        let key = ModifierKey.rightCommand, start = Date(timeIntervalSinceReferenceDate: 1_000)
+        var tracker = ModifierHoldTracker(role: .toggle)
+        #expect(tracker.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: rightCommandDown, at: start).isEmpty)
+        #expect(tracker.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: 0, at: start + 0.15) == [.toggle])
+    }
+
+    @Test("⌘C, ⌘⇧ and a long hold with right ⌘ don't translate")
+    func rightCommandShortcutsLeftAlone() {
+        let key = ModifierKey.rightCommand, start = Date(timeIntervalSinceReferenceDate: 1_000)
+        // ⌘C typed with right ⌘.
+        var copy = ModifierHoldTracker(role: .toggle)
+        _ = copy.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: rightCommandDown, at: start)
+        _ = copy.keyDown(at: start + 0.1)
+        #expect(copy.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: 0, at: start + 0.2).isEmpty)
+        // Shift joins in (⌘⇧4 and similar).
+        var shift = ModifierHoldTracker(role: .toggle)
+        _ = shift.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: rightCommandDown, at: start)
+        let withShift = rightCommandDown | Shortcut.Modifiers.shift.rawValue | ModifierKey.leftShift.deviceMask
+        _ = shift.flagsChanged(key: key, keyCode: ModifierKey.leftShift.rawValue, rawFlags: withShift, at: start + 0.1)
+        #expect(shift.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: 0, at: start + 0.2).isEmpty)
+        // Held, then let go without typing.
+        var held = ModifierHoldTracker(role: .toggle)
+        _ = held.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: rightCommandDown, at: start)
+        #expect(held.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: 0, at: start + 1).isEmpty)
     }
 }
