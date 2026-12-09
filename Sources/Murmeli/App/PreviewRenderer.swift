@@ -264,12 +264,21 @@ enum PreviewRenderer {
     /// template image (#40).
     static func menuBarIcons() -> some View {
         let phases: [StatusIcon.Phase] = [.ready, .downloading, .preparing, .failed, .recording, .transcribing]
-        func strip(foreground: Color, background: Color) -> some View {
+        // A non-template icon (the red recording dot) resolves the waveform's color from the appearance it is
+        // drawn in, as the menu bar draws it in its own; each strip draws it in its appearance.
+        func drawn(_ image: NSImage, in appearance: NSAppearance?) -> NSImage {
+            guard let appearance else { return image }
+            return NSImage(size: image.size, flipped: false) { rect in
+                appearance.performAsCurrentDrawingAppearance { image.draw(in: rect) }
+                return true
+            }
+        }
+        func strip(foreground: Color, background: Color, appearance: NSAppearance?) -> some View {
             HStack(spacing: 18) {
                 ForEach(phases, id: \.self) { phase in
                     let look = StatusIcon.look(for: phase)
                     if let image = StatusItemController.iconImage(for: look) {
-                        Image(nsImage: image)
+                        Image(nsImage: look.tintRed ? drawn(image, in: appearance) : image)
                             .renderingMode(look.tintRed ? .original : .template)
                             .foregroundStyle(foreground)
                     }
@@ -280,8 +289,8 @@ enum PreviewRenderer {
             .background(background)
         }
         return VStack(spacing: 0) {
-            strip(foreground: .black, background: Color(white: 0.93))
-            strip(foreground: .white, background: Color(white: 0.16))
+            strip(foreground: .black, background: Color(white: 0.93), appearance: NSAppearance(named: .aqua))
+            strip(foreground: .white, background: Color(white: 0.16), appearance: NSAppearance(named: .darkAqua))
         }
     }
 

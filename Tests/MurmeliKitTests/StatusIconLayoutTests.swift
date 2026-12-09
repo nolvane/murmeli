@@ -86,6 +86,11 @@ struct StatusIconLayoutTests {
         #expect(badge.height <= 16)
     }
 
+    @Test("The badge is 9 pt, a little bigger than the first 8 pt (owner's decision, 2026-12-09)")
+    func badgeSize() {
+        #expect(StatusIconLayout.badgeDiameter == 9)
+    }
+
     @Test("A gap wider than the badge is cut around it")
     func gapAroundBadge() {
         let canvas = CGSize(width: 17, height: 18)

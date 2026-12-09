@@ -233,6 +233,10 @@ different symbol. SF Symbols has no waveform badge variant within 16 pt, so Murm
 itself into the same canvas, with a gap cut around it; the canvas comes from the waveform alone, so the
 badge never makes the icon bigger (`StatusIcon`, `StatusIconLayout.badgeRect`).
 
+While recording (owner's decision, 2026-12-09): the icon stays the waveform and gets a red dot in the badge corner,
+instead of turning into a red filled circle. An image with a red part can't be a template image, so the waveform is
+then drawn in the opaque text color of the appearance it is drawn in (the menu bar's). The badges grew from 8 to 9 pt.
+
 ## D-23: Long-term statistics in their own pane
 Settings has a Statistics pane (#23) with the words of a period and a heatmap of the last 53 weeks; the
 typing speed and reset moved there from Dictation. Words per day are now kept for good instead of about
