@@ -496,7 +496,7 @@ is pasted. Only these three tested styles; free instructions wait for their own 
   known errors. The new informal line also made two English informal results more casual ("Know if …?",
   the form of the worked example, and "running about ten minutes late"); no fact changed.
 
-→ D-52: a rule can also translate the rewrite into English, with the Apple Translation framework.
+→ D-52: a translate shortcut of its own translates a dictation into English, with the Apple Translation framework.
 ## D-31: The overlay keeps moving after you let go (#56)
 In 1.1.0 (44) the pill stuttered after the release. The causes found in the code, all on the main thread,
 which also draws the pill: stopping the microphone before the pill changed, the wave switching from voice

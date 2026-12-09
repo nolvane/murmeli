@@ -291,7 +291,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6")
   words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and
   loads while you speak it. A note waits up to about 4 seconds for its title, longer with a style.
 
-<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, each as dictated, the websites mail.google.com formal and web.whatsapp.com informal, and voice notes as spoken"></p>
+<p align="center"><img src="docs/settings-rewriting.png" width="540" alt="Settings, Rewriting: rewriting on, the language model ready, Mail formal, Messages informal and Notes short, the websites mail.google.com formal and web.whatsapp.com informal, and voice notes as spoken"></p>
 
 ## Languages
 

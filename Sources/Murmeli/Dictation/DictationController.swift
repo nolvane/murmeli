@@ -55,6 +55,8 @@ final class DictationController: ObservableObject {
     private var noteSession: Int?
     /// The session the translate shortcut started (#65, D-52).
     private var translateSession: Int?
+    /// Shown in place of the checkmark once the paste lands: a translated dictation pasted untranslated (#65).
+    private var pastedNotice: (text: String, symbol: String)?
     /// Counts pastes and recording starts, so only the latest paste's outcome shows (D-38).
     private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
@@ -289,6 +291,7 @@ final class DictationController: ObservableObject {
         microphoneDelay = nil
         noteSession = mode == .note ? currentSession : nil
         translateSession = mode == .translate ? currentSession : nil
+        pastedNotice = nil
         phase = .recording(hold: mode == .hold)
         // A paste still waiting for its app must not replace the listening pill (D-38).
         latestPaste += 1
@@ -459,13 +462,12 @@ final class DictationController: ObservableObject {
                 if translateSession == currentSession {
                     let translation = await translate(cleaned, session: currentSession)
                     guard currentSession == session else { return }
+                    // You asked for a translation: when the text goes in as dictated, the pill says so once it is
+                    // pasted, instead of the checkmark.
+                    pastedNotice = translation.untranslated
+                        ? (String(localized: "Not translated. Pasted as you said it"), "character.bubble") : nil
                     await deliver(translation.text, dictated: cleaned.text, speakingSeconds: speakingSeconds,
                                   session: currentSession)
-                    // You asked for a translation: say so when the text went in as dictated.
-                    if translation.untranslated, currentSession == session, !translation.text.isEmpty {
-                        overlay.showMessage(String(localized: "Not translated. Pasted as you said it"),
-                                            symbol: "character.bubble", duration: 2.2)
-                    }
                     if currentSession == session { phase = .idle }
                     return
                 }
@@ -862,6 +864,7 @@ final class DictationController: ObservableObject {
     /// Pastes the last dictation again where the cursor is (#76): as it was pasted (rewritten when it was),
     /// with the same spacing, capital and clipboard rules, no new history entry and no statistics.
     private func pasteLast() async {
+        pastedNotice = nil
         guard let text = lastDictationText else {
             overlay.showMessage(String(localized: "Nothing to paste yet"), symbol: "clock.arrow.circlepath", duration: 1.5)
             return
@@ -924,10 +927,16 @@ final class DictationController: ObservableObject {
     }
 
     private func showPasteOutcome(_ outcome: TextInserter.Outcome) {
+        let notice = pastedNotice
+        pastedNotice = nil
         switch outcome {
         case .pasted:
             onStep?("pasted")
-            overlay.showDone()
+            if let notice {
+                overlay.showMessage(notice.text, symbol: notice.symbol, duration: 2.2)
+            } else {
+                overlay.showDone()
+            }
         case .pastedAndKept:
             onStep?("pasted without a text field")
             overlay.showMessage(String(localized: "Copied. Press ⌘V to paste"), symbol: "doc.on.clipboard", duration: 2.5)

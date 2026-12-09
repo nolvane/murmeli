@@ -162,7 +162,7 @@ cp "$session/clip-en.aiff" "$session/clip.aiff"
 
 # Counts, styles and reasons only: none of the clip's words may be in the step log (CLAUDE.md, D-27).
 step="step log"
-for word in quarterly report team friday; do
+for word in quarterly report team friday quartalsbericht freitag; do
   grep -qi "$word" "$session/steps.log" && fail "the step log holds dictated text (\"$word\")"
 done
 echo "ok   step log: no dictated or rewritten text"

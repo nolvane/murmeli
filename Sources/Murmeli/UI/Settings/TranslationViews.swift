@@ -30,7 +30,7 @@ struct TranslationDownload: View {
                 next()
             }
             .disabled(configuration != nil)
-            .uiProbe("rewriting.translationDownload")
+            .uiProbe("translation.download")
         } label: {
             DetailLabel(title: "Languages to download",
                         detail: LocalizedStringKey(pairs.map { "\(TranslationPair.name($0.source)) → \(TranslationPair.name($0.target))" }
