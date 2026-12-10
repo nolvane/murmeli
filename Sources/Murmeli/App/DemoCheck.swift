@@ -121,6 +121,10 @@ enum DemoCheck {
                 fail("settings", pane.rawValue, "the notes folder appeared \(UIProbe.count("notes.folder")) times, expected once")
             }
             // Mute sound while dictating (#74).
+            // Export history (#113): on, as the sample history has dictations.
+            if pane == .history, UIProbe.seen[HistoryView.exportIdentifier] != ["enabled"] {
+                fail("settings", pane.rawValue, "export button \(UIProbe.seen[HistoryView.exportIdentifier]?.sorted() ?? []), expected enabled")
+            }
             if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
                 fail("settings", pane.rawValue, "the mute switch appeared \(UIProbe.count("dictation.mute")) times, expected once")
             }
@@ -185,6 +189,19 @@ enum DemoCheck {
                 window.sendEvent(event)
             }
         }
+    }
+
+    /// A SwiftUI toolbar button, found by its label or tooltip in the window's toolbar items.
+    private static func toolbarButton(in window: NSWindow, titled title: String) -> NSButton? {
+        func buttons(in view: NSView) -> [NSButton] {
+            (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(buttons(in:))
+        }
+        for item in window.toolbar?.items ?? [] where item.label == title || item.toolTip == title
+            || item.view?.toolTip == title {
+            if let view = item.view, let button = buttons(in: view).first { return button }
+        }
+        let all = (window.toolbar?.items ?? []).compactMap(\.view).flatMap(buttons(in:))
+        return all.first { $0.toolTip == title || $0.title == title || $0.accessibilityLabel() == title }
     }
 
     private static func popoverShown() -> Bool {
@@ -609,12 +626,13 @@ enum DemoCheck {
             settings.historyRetention = item.retention
             let store = HistoryStore(retention: .week, directory: nil)
             store.showForPreview(item.history)
+            var exported: [DictationHistory.Entry]?
             let controller = HostingWindowController(
                 title: String(localized: "History"), size: NSSize(width: 520, height: 560),
                 minimumSize: NSSize(width: 460, height: 360)
             ) {
                 HistoryView(history: store, settings: settings, copy: { _ in }, openSettings: {},
-                            initialQuery: item.query)
+                            initialQuery: item.query, export: { exported = $0 })
             }
             DemoMode.keepAlive.append(contentsOf: [store, controller] as [AnyObject])
             UIProbe.reset()
@@ -626,9 +644,59 @@ enum DemoCheck {
             } else if UIProbe.count(item.identifier) == 0 {
                 fail("history", item.name, "expected \"\(item.identifier)\", shown: \(UIProbe.seen.keys.sorted())")
             }
+            // "Export history…" (#113): on with dictations, off without; it hands over every dictation, also
+            // while a search is typed.
+            let state = item.history.entries.isEmpty ? "disabled" : "enabled"
+            if UIProbe.seen[HistoryView.exportIdentifier] != [state] {
+                fail("history", item.name, "export button \(UIProbe.seen[HistoryView.exportIdentifier]?.sorted() ?? []), expected \(state)")
+            }
+            if item.name == "search" {
+                if let button = controller.window.flatMap({ toolbarButton(in: $0, titled: String(localized: "Export history…")) }) {
+                    button.performClick(nil)
+                    await pause(0.3)
+                    if exported?.count != item.history.entries.count {
+                        fail("history", "export", "handed over \(exported?.count ?? 0) dictations, expected all \(item.history.entries.count)")
+                    }
+                } else {
+                    fail("history", "export", "no export button in the toolbar")
+                }
+            }
             controller.window?.close()
         }
         settings.historyRetention = original
+        await checkExportFile()
+    }
+
+    /// The export file (#113, D-55): written whole and readable only by you; a folder that can't be written is an
+    /// error and the history stays as it was.
+    private static func checkExportFile() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-export-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let entries = DemoMode.sampleHistory().entries
+        let url = folder.appendingPathComponent("export.md")
+        do {
+            try await HistoryExporter.write(entries, to: url)
+            let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            if text.components(separatedBy: "\n> ").count - 1 < entries.count {
+                fail("history", "export file", "the file holds fewer dictations than the \(entries.count) kept")
+            }
+            let mode = (try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int) ?? 0
+            if mode != 0o600 { fail("history", "export file", String(format: "permissions %o, expected 600", mode)) }
+        } catch {
+            fail("history", "export file", "not written: \(error.localizedDescription)")
+        }
+        let locked = folder.appendingPathComponent("locked")
+        try? FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path) }
+        do {
+            try await HistoryExporter.write(entries, to: locked.appendingPathComponent("export.md"))
+            fail("history", "export file", "a read-only folder did not fail")
+        } catch {}
     }
 
     // MARK: - Main window (#118, D-54)

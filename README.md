@@ -40,7 +40,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   and your statistics. Settings stay their own window, and Murmeli stays a menu bar app without a Dock icon.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
   again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
-  it, or not at all); it stays on your Mac and out of backups.
+  it, or not at all); it stays on your Mac and out of backups. "Export history…" saves a copy as one Markdown
+  file where you choose; that copy is yours to keep and is not deleted with the history.
 - **Statistics**: words dictated, speaking speed and time saved in the last 30 days, and days in a
   row, at the top of the menu bar menu. In the main window, which day with Murmeli it is, your current and
   longest run of days in a row, the same figures for the last 7 days up to a year, and a heatmap of the
@@ -234,7 +235,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Add words from my corrections | Off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short or for developers (see [Rewriting](#rewriting)) |
-| Show history, Clear history | Opens the history in the main window, or deletes all saved dictations |
+| Show history, Export history, Clear history | Opens the history in the main window, saves every kept dictation as one Markdown file where you choose (a copy the history's retention never deletes), or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
 
@@ -246,7 +247,7 @@ it forward.
 
 | Section | What it shows |
 | --- | --- |
-| History | Your kept dictations by day, with search, copy, delete and Clear history. "Show history…" in the menu opens it |
+| History | Your kept dictations by day, with search, copy, delete, Export history and Clear history. "Show history…" in the menu opens it |
 | Notes | Your voice notes in the notes folder, newest first, with date and title read from the file name (no note's text is read). Double-click opens a note in its default app; the context menu also shows it in Finder |
 | Statistics | Which day with Murmeli it is, days in a row, your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, a heatmap of the last 53 weeks, your typing speed (60 words per minute until you set it) and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
@@ -435,7 +436,7 @@ also removes the speech and rewriting models, your dictionary, the history and t
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
 2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, your dictionary and the history are all
    in there. A dictionary in a folder you chose stays where it is; delete it there if you want. Voice notes stay
-   in `Documents/Murmeli Notes` or the folder you chose.
+   in `Documents/Murmeli Notes` or the folder you chose, and history exports where you saved them.
 3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics, the dictionary's counts too), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 

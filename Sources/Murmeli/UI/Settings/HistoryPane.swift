@@ -6,6 +6,8 @@ struct HistoryPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var history: HistoryStore
     let openHistory: () -> Void
+    /// "Export history…" (#113, D-55); replaced in `demo check`.
+    var export: @MainActor ([DictationHistory.Entry]) -> Void = { HistoryExporter.export($0) }
 
     @State private var confirmingHistoryClear = false
 
@@ -20,6 +22,9 @@ struct HistoryPane: View {
                 HStack {
                     Button("Show history", action: openHistory)
                     Spacer()
+                    Button("Export history…") { export(history.history.entries) }
+                        .disabled(history.history.entries.isEmpty)
+                        .uiProbe(HistoryView.exportIdentifier, item: history.history.entries.isEmpty ? "disabled" : "enabled")
                     Button("Clear history…") { confirmingHistoryClear = true }
                         .disabled(history.history.entries.isEmpty)
                 }

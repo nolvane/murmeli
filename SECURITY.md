@@ -57,6 +57,10 @@ Do not open a public issue for security problems.
   the clipboard so it isn't lost. macOS asks once for access to Documents when you turn the shortcut on.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.
+- Export history (only when you choose it): "Export history…" writes every kept dictation, with its date,
+  time and app, into one Markdown file where you save it, readable only by your user account. That file is
+  a copy: the history's retention and "Clear history" never delete it, and iCloud and Time Machine treat it
+  like any file in that folder. Nothing is exported by itself and nothing is sent.
 - Words from corrections (off by default): after a dictation is pasted, Murmeli reads up to
   1,500 characters on each side of the cursor of that field through Accessibility, before the paste
   and once more when you leave the field, the app or start the next dictation (at most a minute
