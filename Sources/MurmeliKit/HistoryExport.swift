@@ -47,7 +47,10 @@ public enum HistoryExport {
         for group in days(of: entries, calendar: calendar) {
             lines.append(contentsOf: ["## \(dayTitle(group.day, locale: locale, calendar: calendar))", ""])
             for entry in group.entries {
-                lines.append(contentsOf: ["**\(details(of: entry, locale: locale, calendar: calendar))**", ""])
+                // `*` and `_` in an app's name would end the bold early.
+                let line = details(of: entry, locale: locale, calendar: calendar)
+                    .replacingOccurrences(of: "*", with: "\\*").replacingOccurrences(of: "_", with: "\\_")
+                lines.append(contentsOf: ["**\(line)**", ""])
                 // Every line quoted, an empty one as a bare ">", so headings, lists and paragraphs stay text.
                 // Split by characters, so "\r\n" is one line break, not two.
                 lines.append(contentsOf: entry.text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
