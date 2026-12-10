@@ -15,6 +15,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let updater: Updater
     private let openSettings: () -> Void
     private let openHistory: () -> Void
+    /// The main window with history, notes and statistics (#118, D-54).
+    private let openMain: () -> Void
     /// Words from corrections (#77, D-41): the menu line and where it leads.
     private let corrections: CorrectionStore?
     private let openDictionarySettings: () -> Void
@@ -24,7 +26,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
          dictionaryStore: DictionaryStore, stats: StatsStore, history: HistoryStore, updater: Updater,
-         openSettings: @escaping () -> Void, openHistory: @escaping () -> Void,
+         openSettings: @escaping () -> Void, openHistory: @escaping () -> Void, openMain: @escaping () -> Void = {},
          corrections: CorrectionStore? = nil, openDictionarySettings: @escaping () -> Void = {},
          notes: NoteStore? = nil) {
         self.settings = settings
@@ -36,6 +38,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         self.updater = updater
         self.openSettings = openSettings
         self.openHistory = openHistory
+        self.openMain = openMain
         self.corrections = corrections
         self.openDictionarySettings = openDictionarySettings
         self.notes = notes
@@ -270,6 +273,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         howItWorks.target = self
         menu.addItem(howItWorks)
 
+        let main = NSMenuItem(title: String(localized: "Open \(AppInfo.name)…"), action: #selector(showMain), keyEquivalent: "")
+        main.target = self
+        menu.addItem(main)
+
         let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
@@ -363,6 +370,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if let text = sender.representedObject as? String { dictation.copy(text) }
     }
     @objc private func showHistory() { openHistory() }
+    @objc private func showMain() { openMain() }
     @objc private func openDictionary() { dictionaryStore.open() }
     @objc private func showAddedWords() { openDictionarySettings() }
     @objc private func openLastNote() { notes?.openLast() }

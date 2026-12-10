@@ -37,6 +37,41 @@ public enum VoiceNote {
         files.filter { isNoteName($0.name) }.max { $0.created < $1.created }?.name
     }
 
+    /// A note in the main window's list (#118, D-54): read from its file name only, never from its text.
+    public struct Listed: Equatable, Sendable {
+        public let fileName: String
+        public let date: Date
+        public let title: String
+    }
+
+    /// The date, time and title a note's file name holds (the reverse of `fileName`), `nil` for other names.
+    public static func parse(fileName: String, calendar: Calendar = .current) -> (date: Date, title: String)? {
+        guard isNoteName(fileName) else { return nil }
+        let stamp = fileName.prefix(16) // "2026-12-07 14.12"
+        let numbers = stamp.split(whereSeparator: { "- .".contains($0) }).compactMap { Int($0) }
+        guard numbers.count == 5 else { return nil }
+        var parts = DateComponents()
+        (parts.year, parts.month, parts.day, parts.hour, parts.minute) =
+            (numbers[0], numbers[1], numbers[2], numbers[3], numbers[4])
+        guard parts.isValidDate(in: calendar), let date = calendar.date(from: parts) else { return nil }
+        let title = fileName.dropFirst(17).dropLast(3) // after "… 14.12 ", without ".md"
+        return (date, String(title))
+    }
+
+    /// The notes among `files`, newest first: by the time in the name, then the file created last, then by name.
+    public static func listed(_ files: [(name: String, created: Date)], calendar: Calendar = .current) -> [Listed] {
+        files.compactMap { file -> (Listed, Date)? in
+            guard let note = parse(fileName: file.name, calendar: calendar) else { return nil }
+            return (Listed(fileName: file.name, date: note.date, title: note.title), file.created)
+        }
+        .sorted { a, b in
+            if a.0.date != b.0.date { return a.0.date > b.0.date }
+            if a.1 != b.1 { return a.1 > b.1 }
+            return a.0.fileName > b.0.fileName
+        }
+        .map(\.0)
+    }
+
     /// What the file holds: the text, ending with one line break.
     public static func content(_ text: String) -> String {
         text.hasSuffix("\n") ? text : text + "\n"

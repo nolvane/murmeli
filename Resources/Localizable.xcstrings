@@ -1451,6 +1451,34 @@
         }
       }
     },
+    "Choose another folder for voice notes in Settings → Dictation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähl in Einstellungen → Diktieren einen anderen Ordner für Sprachnotizen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige otra carpeta para las notas de voz en Ajustes → Dictado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez un autre dossier pour les notes vocales dans Réglages → Dictée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli un’altra cartella per le note vocali in Impostazioni → Dettatura."
+          }
+        }
+      }
+    },
     "Could not use this folder": {
       "localizations": {
         "de": {
@@ -4113,6 +4141,34 @@
         }
       }
     },
+    "No notes yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Notizen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay notas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune note pour l’instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna nota"
+          }
+        }
+      }
+    },
     "No replacements yet": {
       "localizations": {
         "de": {
@@ -4305,6 +4361,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nota non salvata. È negli appunti"
+          }
+        }
+      }
+    },
+    "Notes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
           }
         }
       }
@@ -4539,6 +4623,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activado para las palabras de la pantalla"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri"
+          }
+        }
+      }
+    },
+    "Open %@…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ öffnen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir %@…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir %@…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri %@…"
           }
         }
       }
@@ -5859,6 +5999,34 @@
         }
       }
     },
+    "Set a shortcut for voice notes in Settings → Dictation. Each note is saved as a file you can open here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leg in Einstellungen → Diktieren ein Kürzel für Sprachnotizen fest. Jede Notiz wird als Datei gespeichert, die du hier öffnen kannst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Define un atajo para las notas de voz en Ajustes → Dictado. Cada nota se guarda como un archivo que puedes abrir aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définissez un raccourci pour les notes vocales dans Réglages → Dictée. Chaque note est enregistrée dans un fichier que vous pouvez ouvrir ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta una scorciatoia per le note vocali in Impostazioni → Dettatura. Ogni nota viene salvata come file che puoi aprire qui."
+          }
+        }
+      }
+    },
     "Settings…": {
       "localizations": {
         "de": {
@@ -6839,6 +7007,34 @@
         }
       }
     },
+    "The notes folder is gone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Notizordner ist weg"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta de notas ya no existe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier des notes n’existe plus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cartella delle note non c’è più"
+          }
+        }
+      }
+    },
     "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.": {
       "localizations": {
         "de": {
@@ -7731,6 +7927,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Note vocali"
+          }
+        }
+      }
+    },
+    "Voice notes are off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnotizen sind aus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notas de voz están desactivadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notes vocales sont désactivées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le note vocali sono disattivate"
           }
         }
       }
@@ -9383,6 +9607,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traducir requiere macOS 26 o posterior."
+          }
+        }
+      }
+    },
+    "Your voice notes appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Sprachnotizen erscheinen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus notas de voz aparecerán aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos notes vocales apparaîtront ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tue note vocali appariranno qui."
           }
         }
       }

@@ -49,6 +49,38 @@ struct VoiceNoteTests {
         #expect(!VoiceNote.isNoteName("2026-12-07 Note.md"))
     }
 
+    // The main window's notes list (#118, D-54): date and title read back from the name, newest first.
+    @Test func nameIsReadBackAsDateAndTitle() throws {
+        let note = try #require(VoiceNote.parse(fileName: "2026-12-07 14.12 Call the garage.md", calendar: calendar))
+        #expect(note.date == date)
+        #expect(note.title == "Call the garage")
+        #expect(VoiceNote.parse(fileName: "2026-12-07 14.12 Call the garage 3.md", calendar: calendar)?.title
+                == "Call the garage 3")
+        #expect(VoiceNote.parse(fileName: "2026-12-07 14.12 v1.2 Plan.md", calendar: calendar)?.title == "v1.2 Plan")
+        #expect(VoiceNote.parse(fileName: "readme.md", calendar: calendar) == nil)
+        #expect(VoiceNote.parse(fileName: "2026-12-07 Note.md", calendar: calendar) == nil)
+        #expect(VoiceNote.parse(fileName: "2026-13-40 25.99 Not a date.md", calendar: calendar) == nil)
+        // Every name `fileName` makes reads back to its title and minute.
+        let name = VoiceNote.fileName(date: date, title: "Einkauf für Samstag", number: 1, calendar: calendar)
+        #expect(VoiceNote.parse(fileName: name, calendar: calendar)?.title == "Einkauf für Samstag")
+    }
+
+    @Test func notesAreListedNewestFirst() {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let files: [(name: String, created: Date)] = [
+            ("2026-12-07 14.12 Call.md", t), ("2026-12-08 09.00 Later.md", t.addingTimeInterval(-500)),
+            ("2026-12-07 14.12 Call 2.md", t.addingTimeInterval(20)), ("notes.txt", t.addingTimeInterval(99)),
+            ("2026-12-01 08.00 Early.md", t.addingTimeInterval(900)),
+        ]
+        let listed = VoiceNote.listed(files, calendar: calendar)
+        #expect(listed.map(\.fileName) == [
+            "2026-12-08 09.00 Later.md", "2026-12-07 14.12 Call 2.md", "2026-12-07 14.12 Call.md",
+            "2026-12-01 08.00 Early.md",
+        ])
+        #expect(listed.first?.title == "Later")
+        #expect(VoiceNote.listed([], calendar: calendar).isEmpty)
+    }
+
     @Test func contentIsTheTextWithAFinalLineBreak() {
         #expect(VoiceNote.content("Erste Zeile\nZweite") == "Erste Zeile\nZweite\n")
         #expect(VoiceNote.content("Text\n") == "Text\n")

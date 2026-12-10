@@ -14,13 +14,12 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSToolbarDelegate {
 
     enum Pane: String, CaseIterable {
-        case general, dictation, statistics, languages, dictionary, rewriting, history, about
+        case general, dictation, languages, dictionary, rewriting, history, about
 
         var title: String {
             switch self {
             case .general: return String(localized: "General")
             case .dictation: return String(localized: "Dictation")
-            case .statistics: return String(localized: "Statistics")
             case .languages: return String(localized: "Languages")
             case .dictionary: return String(localized: "Dictionary")
             case .rewriting: return String(localized: "Rewriting")
@@ -33,7 +32,6 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
             switch self {
             case .general: return "gearshape"
             case .dictation: return "mic"
-            case .statistics: return "chart.bar"
             case .languages: return "globe"
             case .dictionary: return "character.book.closed"
             case .rewriting: return "wand.and.stars"
@@ -79,7 +77,8 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
         if window?.isVisible == true { show() }
     }
 
-    /// The order before the statistics pane, when the last pane was stored as its index.
+    /// The order before the statistics pane, when the last pane was stored as its index. A stored "statistics"
+    /// (the pane moved to the main window, #118, D-54) opens General.
     private static let paneOrderBeforeStatistics: [Pane] = [.general, .dictation, .languages, .dictionary, .history, .about]
 
     /// The pane you used last, stored by name. Older versions stored its index in the old order; that

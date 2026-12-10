@@ -6,18 +6,28 @@ struct SettingsPane<Content: View>: View {
     /// A pane with lists that scroll inside it keeps scrolling on: a pane that turns it off turns it
     /// off for every scroll view it contains (`scrollDisabled`).
     var innerScrolling = false
+    /// Shown in the main window instead (#118, D-54): the form fills the space it gets and scrolls itself.
+    var fillsWindow = false
     @ViewBuilder let content: Content
 
     static var width: CGFloat { 540 }
 
     var body: some View {
-        Form {
-            content
+        if fillsWindow {
+            Form {
+                content
+            }
+            .formStyle(.grouped)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            Form {
+                content
+            }
+            .formStyle(.grouped)
+            .scrollDisabled(!innerScrolling)
+            .frame(width: Self.width)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .formStyle(.grouped)
-        .scrollDisabled(!innerScrolling)
-        .frame(width: Self.width)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

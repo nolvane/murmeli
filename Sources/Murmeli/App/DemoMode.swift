@@ -40,6 +40,11 @@ enum DemoMode {
             controller.show()
             keepAlive.append(controller)
             report(controller.window)
+        } else if target == "main" {
+            // The main window with sample history, notes and statistics (#118, D-54).
+            let controller = sampleMainWindow(settings: settings, defaults: defaults, history: history).controller
+            controller.show()
+            report(controller.window)
         } else if target == "settings-small" {
             // The Dictionary pane on a screen 600 points tall (D-50), saved as an image to look at.
             SettingsWindowController.heightLimitForChecks = 600
@@ -204,7 +209,6 @@ enum DemoMode {
             switch pane {
             case .general: AnyView(GeneralPane(settings: settings, permissions: permissions))
             case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
-            case .statistics: AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
             case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
                                                      corrections: corrections, stats: stats))
@@ -417,6 +421,55 @@ enum DemoMode {
             print("toolbar shows \(visible.count) of \(panes.count) panes")
         }
         fflush(stdout)
+    }
+
+    /// The main window (#118, D-54) with sample statistics and a notes folder of sample notes, kept alive.
+    struct SampleMain {
+        let controller: HostingWindowController<MainWindowView>
+        let model: MainWindowModel
+        let notes: NotesList
+        let noteStore: NoteStore
+        let folder: URL
+    }
+
+    static func sampleMainWindow(settings: AppSettings, defaults: UserDefaults, history: HistoryStore,
+                                 section: MainSection? = nil, open: @escaping (URL) -> Void = { _ in },
+                                 reveal: @escaping (URL) -> Void = { _ in }) -> SampleMain {
+        let stats = StatsStore(defaults: defaults)
+        stats.showForPreview(PreviewRenderer.yearOfStats())
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-demo-notes-\(UUID().uuidString)", isDirectory: true)
+        writeSampleNotes(to: folder)
+        settings.notesFolder = folder.path
+        if settings.note == nil { settings.note = .defaultNote }
+        let noteStore = NoteStore(settings: settings)
+        let notes = NotesList(settings: settings, noteStore: noteStore, open: open, reveal: reveal)
+        let model = MainWindowModel(defaults: defaults)
+        if let section { model.section = section }
+        let controller = HostingWindowController(
+            title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
+            followsActiveSpace: true, fullSizeContent: true
+        ) {
+            MainWindowView(model: model, history: history, settings: settings, stats: stats, notes: notes,
+                           copy: { _ in }, openSettings: { _ in })
+        }
+        keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller] as [AnyObject])
+        return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder)
+    }
+
+    /// A few notes as the note shortcut names them, in German like the other samples.
+    nonisolated static let sampleNoteNames = [
+        "2026-12-09 18.40 Garage anrufen wegen Winterreifen.md",
+        "2026-12-08 07.55 Ideen fürs Teamessen.md",
+        "2026-12-05 12.10 Einkauf für Samstag.md",
+        "2026-11-28 21.03 Buchempfehlung von Anna.md",
+    ]
+
+    static func writeSampleNotes(to folder: URL, names: [String] = sampleNoteNames) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in names {
+            try? Data("Notiz\n".utf8).write(to: folder.appendingPathComponent(name))
+        }
     }
 
     static func sampleHistory() -> DictationHistory {

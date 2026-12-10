@@ -133,11 +133,14 @@ enum PreviewRenderer {
         var panes: [(String, AnyView)] = [
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
-            ("settings-statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats))),
-            ("settings-statistics-hover", AnyView(StatisticsPane(settings: appSettings, stats: yearStats,
-                                                                 previewHoveredDay: Self.lastActiveDay(yearStats.stats)))),
-            ("settings-statistics-empty", AnyView(StatisticsPane(settings: appSettings,
-                                                                 stats: StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.empty"))))),
+            // The main window's Statistics section (#118, D-54), pictured whole at its own height.
+            ("statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats, fillsWindow: false))),
+            ("statistics-hover", AnyView(StatisticsPane(settings: appSettings, stats: yearStats,
+                                                        previewHoveredDay: Self.lastActiveDay(yearStats.stats),
+                                                        fillsWindow: false))),
+            ("statistics-empty", AnyView(StatisticsPane(settings: appSettings,
+                                                        stats: StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.empty")),
+                                                        fillsWindow: false))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
                                                          languageUsage: languageUsage))),
             ("settings-dictionary", AnyView(DictionaryPane(
@@ -194,6 +197,27 @@ enum PreviewRenderer {
         for (name, pane) in panes {
             let view = pane.background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
+
+        // The main window (#118, D-54) at each section, pictured as a real window: the split view and its
+        // toolbar only draw inside one.
+        for section in MainSection.allCases {
+            let controller = DemoMode.sampleMainWindow(settings: appSettings, defaults: defaults, history: history,
+                                                       section: section).controller
+            controller.show(activating: false)
+            RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+            // Twice the points in pixels on any display, like `render` (#68).
+            if let frame = controller.window?.contentView?.superview,
+               let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.bounds.width * 2),
+                                          pixelsHigh: Int(frame.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                          hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                          bytesPerRow: 0, bitsPerPixel: 0) {
+                rep.size = frame.bounds.size
+                frame.cacheDisplay(in: frame.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?
+                    .write(to: folder.appendingPathComponent("main-\(section.rawValue).png"))
+            }
+            controller.close()
         }
 
         // The dictionary pane empty and with a long dictionary: the empty state, and lists that scroll

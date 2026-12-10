@@ -77,6 +77,7 @@ dictate, when the setting changes and every five minutes. The menu shows the lat
 shows all of them with search. Each entry stores the date, the text and the app that was in front.
 
 → D-42: voice notes are a second place: files in the notes folder you chose, kept until you delete them.
+→ D-54: the history window became the History section of the main window.
 
 ## D-11: Spoken languages limit the alphabet, not the language
 Parakeet TDT v3 picks the language itself, and FluidAudio's language hint only filters tokens by
@@ -190,6 +191,7 @@ shown again once Accessibility is granted, but only while it is still open. The 
 stays in Settings → General with "Allowed" once granted, so you can see that it worked. A full-screen
 System Settings is a limit: the window cannot join that desktop and shows on the normal one.
 → D-51: the setup assistant follows the same rules, and also comes back when the microphone is allowed.
+→ D-54: the main window follows the same rules.
 
 ## D-20: Defaults on a new installation
 A new installation starts with no spoken languages, so the speech model detects any language, and with
@@ -252,6 +254,7 @@ A day shows them only once it was counted in full: on an installation that had s
 day of the update and older days show words only, so a day never reads "500 words, 1 dictation". Saved
 statistics without the new key load unchanged. The heatmap shows the day under the pointer at once in a
 line under it instead of a tooltip.
+→ D-54: the statistics moved out of Settings into the main window's Statistics section.
 
 ## D-24: A new installation starts with the languages of macOS
 A new installation takes the languages set in macOS as its spoken languages again, as 1.0.0 did (D-11):
@@ -997,3 +1000,30 @@ skipped. Counters of entries gone from the file are dropped only after the file 
 reached or a failed read loses nothing. Only keys, counts and
 dates are stored, never dictated text (CLAUDE.md, statistics). `scripts/test-dictionary-folder.sh` checks the count
 of an applied replacement and that an unreachable folder keeps the counters.
+
+## D-54: A main window with history, notes and statistics; Settings stay their own window (#118)
+The owner decided on 2026-12-10 (taking the triage's recommendations): "Open Murmeli…" in the menu bar menu opens
+one window with a sidebar of History, Notes and Statistics; the settings stay their own window (the Mac's convention,
+and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
+rules bring the window to the current desktop and to the front instead); the menu keeps everything it had.
+
+- History: `HistoryView` as it was, so the separate history window is gone; "Show history…" in the menu and "Show
+  history" in Settings → History open this section. Its search field and buttons go into the window's toolbar
+  (`sceneBridgingOptions`) and leave it in the other sections. The window always has a toolbar, also in a section
+  without buttons, so the content never jumps up when switching.
+- Notes: the notes folder listed by file name only (`VoiceNote.parse`, the reverse of `fileName`), newest first by
+  the time in the name, off the main thread (D-31). No note's text is read, so nothing changes in what Murmeli reads
+  (`SECURITY.md` unchanged: "Open last note" already listed the folder). A name with a number added for a second note
+  of the same minute (`Call 2`) shows that number in its title, as Finder does. The default folder missing counts as
+  empty and is not created; a chosen folder that is gone is said so and not created (D-42). The list reloads when a
+  note is saved, the folder or note shortcut changes, and the window becomes key.
+- Statistics: the pane of D-23 moved, unchanged, into the window; Settings has seven panes. A stored last pane
+  "statistics" opens General. In the window the form fills the space and scrolls itself (`SettingsPane(fillsWindow:)`),
+  where a settings pane is as tall as its content.
+- Opening Murmeli again from Finder or Spotlight shows the main window; the first start is unchanged (D-51). Nothing
+  in a dictation, note or paste shows it. The section used last is stored by name (`main.lastSection`), History the
+  first time. The window is never larger than the screen (`HostingWindowController.fit`, as D-50).
+
+Rejected: settings inside the main window (a split into three issues, touching D-12, D-19's permission flow and every
+settings check). `demo check` opens every section in five languages with sample data, the notes states, a saved note
+and 400 notes, and checks the toolbar, the stored section and the window size.
