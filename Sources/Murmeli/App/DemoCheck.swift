@@ -120,11 +120,11 @@ enum DemoCheck {
             if pane == .dictation, UIProbe.count("notes.folder") != 1 {
                 fail("settings", pane.rawValue, "the notes folder appeared \(UIProbe.count("notes.folder")) times, expected once")
             }
-            // Mute sound while dictating (#74).
             // Export history (#113): on, as the sample history has dictations.
             if pane == .history, UIProbe.seen[HistoryView.exportIdentifier] != ["enabled"] {
                 fail("settings", pane.rawValue, "export button \(UIProbe.seen[HistoryView.exportIdentifier]?.sorted() ?? []), expected enabled")
             }
+            // Mute sound while dictating (#74).
             if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
                 fail("settings", pane.rawValue, "the mute switch appeared \(UIProbe.count("dictation.mute")) times, expected once")
             }
@@ -678,10 +678,12 @@ enum DemoCheck {
         }
         let entries = DemoMode.sampleHistory().entries
         let url = folder.appendingPathComponent("export.md")
+        // An older file that others could read is replaced, and the new one is not.
+        FileManager.default.createFile(atPath: url.path, contents: Data("old".utf8), attributes: [.posixPermissions: 0o644])
         do {
             try await HistoryExporter.write(entries, to: url)
             let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-            if text.components(separatedBy: "\n> ").count - 1 < entries.count {
+            if text.contains("old") || text.components(separatedBy: "\n> ").count - 1 < entries.count {
                 fail("history", "export file", "the file holds fewer dictations than the \(entries.count) kept")
             }
             let mode = (try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int) ?? 0

@@ -49,7 +49,8 @@ public enum HistoryExport {
             for entry in group.entries {
                 lines.append(contentsOf: ["**\(details(of: entry, locale: locale, calendar: calendar))**", ""])
                 // Every line quoted, an empty one as a bare ">", so headings, lists and paragraphs stay text.
-                lines.append(contentsOf: entry.text.components(separatedBy: .newlines)
+                // Split by characters, so "\r\n" is one line break, not two.
+                lines.append(contentsOf: entry.text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
                     .map { $0.isEmpty ? ">" : "> \($0)" })
                 lines.append("")
             }

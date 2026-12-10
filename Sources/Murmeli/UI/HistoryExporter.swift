@@ -37,9 +37,26 @@ enum HistoryExporter {
     static func write(_ entries: [DictationHistory.Entry], to url: URL) async throws {
         let title = String(localized: "Murmeli history")
         try await Task.detached {
-            let text = HistoryExport.markdown(entries, title: title)
-            try Data(text.utf8).write(to: url, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            let data = Data(HistoryExport.markdown(entries, title: title).utf8)
+            // Created as 0600 beside the target, then moved in place, so the file is never readable by others.
+            let temporary = url.deletingLastPathComponent()
+                .appendingPathComponent(".murmeli-export-\(UUID().uuidString)")
+            guard FileManager.default.createFile(atPath: temporary.path, contents: data,
+                                                 attributes: [.posixPermissions: 0o600]) else {
+                throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: url.path])
+            }
+            do {
+                if FileManager.default.fileExists(atPath: url.path) {
+                    // Replacing may keep the old file's permissions.
+                    let replaced = try FileManager.default.replaceItemAt(url, withItemAt: temporary) ?? url
+                    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: replaced.path)
+                } else {
+                    try FileManager.default.moveItem(at: temporary, to: url)
+                }
+            } catch {
+                try? FileManager.default.removeItem(at: temporary)
+                throw error
+            }
         }.value
     }
 

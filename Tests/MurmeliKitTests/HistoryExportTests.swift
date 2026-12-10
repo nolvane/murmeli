@@ -59,6 +59,9 @@ struct HistoryExportTests {
         let text = export([.init(date: now, text: "# Not a heading\n- not a list\n\nSecond paragraph", appName: nil)],
                           locale: english)
         #expect(text.contains("> # Not a heading\n> - not a list\n>\n> Second paragraph\n"))
+        // Windows line breaks count once.
+        let crlf = export([.init(date: now, text: "Line one\r\nLine two", appName: nil)], locale: english)
+        #expect(crlf.contains("> Line one\n> Line two\n"))
     }
 
     @Test func datesFollowTheLanguage() {
