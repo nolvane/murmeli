@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Settings → Dictionary shows how often each word came out in a dictation and each replacement was applied,
+  and when last; click a column title to sort. Only counts and dates are kept, on this Mac; Reset statistics
+  clears them too (#109).
 - Words on screen (beta) reads the whole screen: besides the window you dictate into, the other windows you
   can see count too, the one you dictate into first. A known word right before a version number, such as
   Haiku in "Haiku 5.5", now counts as a name (#104).

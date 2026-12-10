@@ -975,3 +975,25 @@ the other targets are measured in the same test and can be offered when the owne
 translations, and Local CI merge runs it. The check also learned French "s'il" as "if" and that only the
 capitalized words of a translated place name ("stazione di Bellinzona", "Bellinzona station") are the name.
 
+
+## D-53: How often each dictionary entry was used, kept on this Mac (#109)
+Settings → Dictionary shows per word how often it came out in a finished dictation and when last, per replacement how
+often it was applied and when last, sortable by column (the sort is not stored, like the statistics period, D-23).
+The owner decided on 2026-12-10 (taking the triage's recommendations): the counters stay local to each Mac in
+Murmeli's settings (`dictionaryUsage`, next to `stats`, kept by `StatsStore`), also when the dictionary is in a
+shared folder, so D-25 is unchanged and two Macs never overwrite each other's counts; "Reset statistics" clears them
+too; an entry whose text changes starts at 0. Words are keyed by their lowercase form, as `UserDictionary.parse`
+keeps one entry per word whatever its case, so a change of case only keeps the count; a replacement is keyed by its
+spoken side in lowercase and its written side exactly (two lines that differ only in the case of the spoken side
+share one count; the first of them already replaces every match).
+
+What counts: a dictation once pasted and a voice note once saved, on the cleaned text before rewriting or
+translation (what the dictionary did); never the live preview, a cancelled dictation, "Nothing to write", "Paste last
+dictation" or `Murmeli transcribe`. A word counts each time it is in the result as a whole word, also when a
+replacement wrote it; a command each time its own pattern applied it. Counting uses the regex each rule and word
+already compiles (a count before each replace), so it compiles nothing twice; with nothing found the replace is
+skipped. Counters of entries gone from the file are dropped only after the file in use was really read
+(`DictionaryStore.onLoaded`, and once at launch when the first read was of the file in use), so a folder that can't be
+reached or a failed read loses nothing. Only keys, counts and
+dates are stored, never dictated text (CLAUDE.md, statistics). `scripts/test-dictionary-folder.sh` checks the count
+of an applied replacement and that an unreachable folder keeps the counters.

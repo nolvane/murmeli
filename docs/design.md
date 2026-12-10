@@ -52,7 +52,10 @@ and titled after it, grouped forms (`Form` with sections), a
 footnote under a section for explanations, and the system's buttons, toggles and pickers.
 4.2. The setup assistant and the history window use the same controls. The setup assistant's background gradient
 is its only decoration.
-4.3. Symbols are SF Symbols at the weight of the text next to them
+4.3. Lists with more than one value per row are standard tables (`Table`, bordered, alternating rows): the
+dictionary's words and replacements with how often and when last they were used (#109), sorted by a click on a column
+title, numbers right-aligned, "Never" in secondary text.
+4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 
 ## 5. Text

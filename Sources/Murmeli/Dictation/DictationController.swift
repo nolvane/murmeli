@@ -466,7 +466,7 @@ final class DictationController: ObservableObject {
                     // pasted, instead of the checkmark.
                     pastedNotice = translation.untranslated
                         ? (String(localized: "Not translated. Pasted as you said it"), "character.bubble") : nil
-                    await deliver(translation.text, dictated: cleaned.text, speakingSeconds: speakingSeconds,
+                    await deliver(translation.text, dictated: cleaned, speakingSeconds: speakingSeconds,
                                   session: currentSession)
                     if currentSession == session { phase = .idle }
                     return
@@ -474,7 +474,7 @@ final class DictationController: ObservableObject {
                 let pasted = await rewrite(cleaned, session: currentSession)
                 guard currentSession == session else { return }
                 // Up to the release: the tail is not speaking time (#74).
-                await deliver(pasted, dictated: cleaned.text, speakingSeconds: Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate,
+                await deliver(pasted, dictated: cleaned, speakingSeconds: Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate,
                               session: currentSession)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
@@ -830,6 +830,8 @@ final class DictationController: ObservableObject {
         let text: String
         let language: String?
         let swiss: Bool
+        /// What the dictionary did, recorded once the text is pasted or saved (#109).
+        let hits: DictionaryHits
     }
 
     /// Cleans up a transcript for the language it was spoken in. A single word counts as the language
@@ -841,14 +843,17 @@ final class DictationController: ObservableObject {
             languageUsage.record(language)
         }
         let swiss = guess.language == "de" && languages.contains(SpeechLanguages.swissGerman)
-        let text = TextPostProcessor.process(
+        let (text, hits) = TextPostProcessor.processCounting(
             raw, dictionary: dictionaryStore.dictionary, removeDisfluencies: settings.removeDisfluencies,
             swissSpelling: swiss)
-        return Cleaned(text: text, language: guess.language, swiss: swiss)
+        return Cleaned(text: text, language: guess.language, swiss: swiss, hits: hits)
     }
 
-    /// Pastes `text`; the statistics count the words you `dictated`, the history keeps what was pasted.
-    private func deliver(_ text: String, dictated: String, speakingSeconds: Double, session currentSession: Int) async {
+    /// Pastes `text`; the statistics count the words you `dictated` and what the dictionary did in it (before any
+    /// rewrite or translation, #109), the history keeps what was pasted.
+    private func deliver(_ text: String, dictated cleaned: Cleaned, speakingSeconds: Double,
+                         session currentSession: Int) async {
+        let dictated = cleaned.text
         guard !text.isEmpty else {
             overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
             return
@@ -865,9 +870,10 @@ final class DictationController: ObservableObject {
         let appName = Self.frontmostAppName()
         await Task.yield()
         let bookkeeping = CACurrentMediaTime()
-        stats.record(text: dictated, speakingSeconds: speakingSeconds)
+        stats.record(text: dictated, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
         lastTranscriptEntry = history.add(text, appName: appName)
         reportMainThread("bookkeeping", since: bookkeeping)
+        onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
         // Words from corrections found while this dictation ran go into the dictionary now (D-41).
         addWordsFromCorrections()
     }
@@ -892,7 +898,8 @@ final class DictationController: ObservableObject {
             guard currentSession == session else { return }
             overlay.showMessage(String(localized: "Saved to \(notes.folder.lastPathComponent)"), symbol: "note.text", duration: 2)
             // What you said counts, not its rewrite, as for a dictation.
-            stats.record(text: cleaned.text, speakingSeconds: speakingSeconds)
+            stats.record(text: cleaned.text, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
+            onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
         } catch {
             Log.app.error("Note not saved: \(String(describing: type(of: error)), privacy: .public)")
             onStep?("note not saved")
@@ -998,6 +1005,12 @@ final class DictationController: ObservableObject {
         let ms = (CACurrentMediaTime() - start) * 1000
         Log.engine.debug("Main thread busy \(ms, format: .fixed(precision: 0)) ms for \(step, privacy: .public)")
         onStep?("main thread \(step) \(Int(ms.rounded())) ms")
+    }
+
+    /// For a test session (#109): counts only, never an entry.
+    static func usageStep(_ hits: DictionaryHits, _ usage: DictionaryUsage) -> String {
+        "dictionary usage \(hits.terms.values.reduce(0, +)) words \(hits.replacements.values.reduce(0, +)) replacements, "
+            + "\(usage.storedEntries) stored"
     }
 
     func cancel(silently: Bool) {

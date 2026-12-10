@@ -16,6 +16,14 @@ final class DictionaryStore: ObservableObject {
     let defaultFileURL: URL
     var usesCustomFolder: Bool { fileURL != defaultFileURL }
 
+    /// Called after the file in use was really read (not while its folder can't be reached, not after a failed
+    /// read), so the dictionary's counters are pruned only against a dictionary that is there (#109).
+    var onLoaded: ((UserDictionary) -> Void)?
+    /// The file the loaded dictionary was really read from; nil after a failed read or before the first one.
+    private var readFrom: URL?
+    /// Whether the dictionary in use was read from the file in use (not a fallback kept while a folder is gone).
+    var hasReadFileInUse: Bool { readFrom == fileURL }
+
     private var watchers: [DispatchSourceFileSystemObject] = []
     private var lastModified: Date?
 
@@ -149,12 +157,14 @@ final class DictionaryStore: ObservableObject {
         let modified = DictionaryLocation.modificationDate(of: fileURL)
         guard modified == nil || modified != lastModified else { return }
         lastModified = modified
-        let text = (try? DictionaryLocation.read(fileURL)) ?? ""
-        let parsed = UserDictionary.parse(text)
+        let text = try? DictionaryLocation.read(fileURL)
+        let parsed = UserDictionary.parse(text ?? "")
         if parsed != dictionary {
             dictionary = parsed
             Log.app.info("Dictionary loaded: \(parsed.terms.count) terms, \(parsed.replacements.count) replacements")
         }
+        readFrom = text == nil ? nil : fileURL
+        if text != nil { onLoaded?(parsed) }
     }
 
     /// Writes the template only into a folder that is there, never creating the folder.

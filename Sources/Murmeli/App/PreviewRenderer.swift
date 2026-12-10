@@ -127,6 +127,9 @@ enum PreviewRenderer {
         languageUsage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
         appSettings.spokenLanguages = ["de-CH", "en"]
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
+        // How often each entry was used (#109): a few made up, the rest never.
+        let usageStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.usage"))
+        usageStats.showDemoUsage(for: dictionaryStore.dictionary)
         var panes: [(String, AnyView)] = [
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
@@ -139,7 +142,8 @@ enum PreviewRenderer {
                                                          languageUsage: languageUsage))),
             ("settings-dictionary", AnyView(DictionaryPane(
                 settings: appSettings, engine: engine, dictionaryStore: dictionaryStore,
-                corrections: .throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])))),
+                corrections: .throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")]),
+                stats: usageStats))),
             ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history,
                                                      openHistory: {}))),
             ("settings-about", AnyView(AboutPane(updater: Updater(preview: true), showTutorial: {}))),
@@ -201,7 +205,7 @@ enum PreviewRenderer {
             try? text.write(to: url, atomically: true, encoding: .utf8)
             let store = DictionaryStore(fileURL: url)
             let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: store,
-                                      corrections: .throwaway(dictionaryStore: store))
+                                      corrections: .throwaway(dictionaryStore: store), stats: usageStats)
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
@@ -213,7 +217,7 @@ enum PreviewRenderer {
         for (name, chosen) in [("settings-dictionary-folder", longFolder), ("settings-dictionary-unreachable", gone)] {
             let store = DictionaryStore(fileURL: dictionaryURL, folder: chosen)
             let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: store,
-                                      corrections: .throwaway(dictionaryStore: store))
+                                      corrections: .throwaway(dictionaryStore: store), stats: usageStats)
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }

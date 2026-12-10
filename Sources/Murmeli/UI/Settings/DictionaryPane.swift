@@ -9,6 +9,8 @@ struct DictionaryPane: View {
     @ObservedObject var dictionaryStore: DictionaryStore
     /// Words from corrections (#77, D-41): which entries Murmeli added, for their AI mark.
     @ObservedObject var corrections: CorrectionStore
+    /// How often and when last each entry was used (#109, D-53).
+    @ObservedObject var stats: StatsStore
 
     @State private var selectedTerm: Int?
     @State private var selectedRule: Int?
@@ -16,28 +18,50 @@ struct DictionaryPane: View {
     @State private var failure: String?
     /// An entry just added or changed, to scroll to and select once the file is read back.
     @State private var changedEntry: DictionaryEntry?
+    /// The column each list is sorted by; none keeps the file's order. Not stored, like the statistics period.
+    @State private var termOrder: [KeyPathComparator<UsageRow>] = []
+    @State private var ruleOrder: [KeyPathComparator<UsageRow>] = []
+    /// The tables behind the two lists, to scroll a new or changed entry into view (#14).
+    @State private var termTable = TableHandle()
+    @State private var ruleTable = TableHandle()
 
     private var terms: [String] { dictionaryStore.dictionary.terms }
     private var rules: [DictionaryReplacement] { dictionaryStore.dictionary.replacements }
+
+    private var termRows: [UsageRow] {
+        let rows = terms.enumerated().map { index, term in
+            UsageRow(id: index, text: term, usage: stats.dictionaryUsage.entry(forTerm: term))
+        }
+        return termOrder.isEmpty ? rows : rows.sorted(using: termOrder)
+    }
+
+    private var ruleRows: [UsageRow] {
+        let rows = rules.enumerated().map { index, rule in
+            UsageRow(id: index, text: rule.pattern, usage: stats.dictionaryUsage.entry(for: rule))
+        }
+        return ruleOrder.isEmpty ? rows : rows.sorted(using: ruleOrder)
+    }
 
     var body: some View {
         SettingsPane(innerScrolling: true) {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    ScrollViewReader { proxy in
-                        List(selection: $selectedTerm) {
-                            ForEach(Array(terms.enumerated()), id: \.offset) { index, term in
+                    Group {
+                        Table(termRows, selection: $selectedTerm, sortOrder: $termOrder) {
+                            TableColumn("Word or name", value: \.text) { row in
                                 HStack {
-                                    Text(term)
-                                    if corrections.isAdded(.term(term)) {
+                                    Text(row.text)
+                                    if corrections.isAdded(.term(row.text)) {
                                         Spacer()
-                                        AddedMark { removeAdded(.term(term)) }
+                                        AddedMark { removeAdded(.term(row.text)) }
                                     }
                                 }
-                                .tag(index).background(PersistentScrollBar())
+                                .background(PersistentScrollBar(table: termTable))
                             }
+                            UsageRow.countColumn
+                            UsageRow.lastUsedColumn
                         }
-                        .dictionaryList(isEmpty: terms.isEmpty, emptyText: "No words yet")
+                        .dictionaryTable(isEmpty: terms.isEmpty, emptyText: "No words yet")
                         .contextMenu(forSelectionType: Int.self) { selection in
                             if let index = selection.first, terms.indices.contains(index) {
                                 Button("Edit…") { editing = .term(terms[index]) }
@@ -49,7 +73,7 @@ struct DictionaryPane: View {
                         .onDeleteCommand { removeSelectedTerm() }
                         .scrollsInForm()
                         .onChange(of: selectedTerm) { _, index in
-                            if let index { proxy.scrollTo(index) }
+                            if index != nil { termTable.scrollToSelection() }
                         }
                     }
                     AddRemoveButtons(canRemove: selectedTerm != nil,
@@ -65,20 +89,25 @@ struct DictionaryPane: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    ScrollViewReader { proxy in
-                        List(selection: $selectedRule) {
-                            ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
+                    Group {
+                        Table(ruleRows, selection: $selectedRule, sortOrder: $ruleOrder) {
+                            TableColumn("Replacement", value: \.text) { row in
+                                let rule = rules.indices.contains(row.id) ? rules[row.id] : nil
                                 HStack {
-                                    ReplacementRow(rule: rule)
-                                    if corrections.isAdded(.replacement(rule)) {
-                                        Spacer()
-                                        AddedMark { removeAdded(.replacement(rule)) }
+                                    if let rule {
+                                        ReplacementRow(rule: rule)
+                                        if corrections.isAdded(.replacement(rule)) {
+                                            Spacer()
+                                            AddedMark { removeAdded(.replacement(rule)) }
+                                        }
                                     }
                                 }
-                                .tag(index).background(PersistentScrollBar())
+                                .background(PersistentScrollBar(table: ruleTable))
                             }
+                            UsageRow.countColumn
+                            UsageRow.lastUsedColumn
                         }
-                        .dictionaryList(isEmpty: rules.isEmpty, emptyText: "No replacements yet")
+                        .dictionaryTable(isEmpty: rules.isEmpty, emptyText: "No replacements yet")
                         .contextMenu(forSelectionType: Int.self) { selection in
                             if let index = selection.first, rules.indices.contains(index) {
                                 Button("Edit…") { editing = .rule(rules[index]) }
@@ -90,7 +119,7 @@ struct DictionaryPane: View {
                         .onDeleteCommand { removeSelectedRule() }
                         .scrollsInForm()
                         .onChange(of: selectedRule) { _, index in
-                            if let index { proxy.scrollTo(index) }
+                            if index != nil { ruleTable.scrollToSelection() }
                         }
                     }
                     AddRemoveButtons(canRemove: selectedRule != nil,
@@ -380,7 +409,64 @@ struct AddRemoveButtons: View {
     }
 }
 
+/// The table behind a SwiftUI `Table`, to scroll its selected row into view (#14): `ScrollViewReader` does not reach
+/// the rows of a macOS table.
+final class TableHandle {
+    weak var tableView: NSTableView?
+
+    /// After SwiftUI has set the selection on the table.
+    func scrollToSelection() {
+        DispatchQueue.main.async { [weak self] in
+            guard let tableView = self?.tableView, tableView.selectedRow >= 0 else { return }
+            tableView.scrollRowToVisible(tableView.selectedRow)
+        }
+    }
+}
+
+/// One entry of a dictionary list with how often and when last it was used (#109). Its id is the entry's place
+/// in the file, so selection, editing and removing work the same in any sort order.
+struct UsageRow: Identifiable {
+    let id: Int
+    let text: String
+    let usage: DictionaryUsage.Entry?
+
+    var count: Int { usage?.count ?? 0 }
+    /// Never used sorts as the oldest.
+    var lastUsedOrder: Date { usage?.lastUsed ?? .distantPast }
+
+    static var countColumn: TableColumn<UsageRow, KeyPathComparator<UsageRow>, some View, Text> {
+        TableColumn("Used", value: \.count) { row in
+            Text(row.count, format: .number)
+                .monospacedDigit()
+                .foregroundStyle(row.count == 0 ? .secondary : .primary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .width(min: 40, ideal: 48, max: 70)
+    }
+
+    static var lastUsedColumn: TableColumn<UsageRow, KeyPathComparator<UsageRow>, some View, Text> {
+        TableColumn("Last used", value: \.lastUsedOrder) { row in
+            if let date = row.usage?.lastUsed {
+                Text(date, format: .dateTime.day().month(.abbreviated).year())
+            } else {
+                Text("Never").foregroundStyle(.secondary)
+            }
+        }
+        .width(min: 70, ideal: 96, max: 130)
+    }
+}
+
 extension View {
+    /// A bordered table that scrolls inside the pane (`scrollsInForm`), as `dictionaryList` does for a list.
+    func dictionaryTable(isEmpty: Bool, emptyText: LocalizedStringKey) -> some View {
+        tableStyle(.bordered(alternatesRowBackgrounds: true))
+            .overlay {
+                if isEmpty {
+                    Text(emptyText).foregroundStyle(.secondary)
+                }
+            }
+    }
+
     /// A bordered list that scrolls inside the pane (`scrollsInForm`), so a long dictionary never grows
     /// the settings window past the screen.
     func dictionaryList(isEmpty: Bool, emptyText: LocalizedStringKey) -> some View {
@@ -518,12 +604,24 @@ struct DictionaryEditor: View {
 /// does not change that on macOS, so a row sets its list's scroll view to the classic style; with
 /// `autohidesScrollers` the bar is gone again when everything fits.
 struct PersistentScrollBar: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { Probe() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    /// Also hands the table a row sits in to this, so the pane can scroll to its selection (#109).
+    var table: TableHandle?
+
+    func makeNSView(context: Context) -> NSView {
+        let probe = Probe()
+        probe.table = table
+        return probe
+    }
+    func updateNSView(_ nsView: NSView, context: Context) { (nsView as? Probe)?.table = table }
 
     final class Probe: NSView {
+        weak var table: TableHandle?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            if let table, let tableView = enclosingScrollView?.documentView as? NSTableView {
+                table.tableView = tableView
+            }
             guard let scrollView = enclosingScrollView, scrollView.scrollerStyle != .legacy else { return }
             scrollView.scrollerStyle = .legacy
             scrollView.autohidesScrollers = true

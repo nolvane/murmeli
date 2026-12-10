@@ -42,7 +42,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Statistics**: words dictated, speaking speed and time saved in the last 30 days, and days in a
   row, at the top of the menu bar menu. In Settings, which day with Murmeli it is, your current and
   longest run of days in a row, the same figures for the last 7 days up to a year, and a heatmap of the
-  days you dictated. Only counts are stored, never text.
+  days you dictated, and in Settings → Dictionary how often and when last each word and replacement was
+  used. Only counts and dates are stored, never text.
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
   German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
 - **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,
@@ -131,6 +132,11 @@ folder in iCloud Drive in Settings → Dictionary (Choose folder…) on each of 
 has a dictionary is used as it is, an empty one gets a copy of yours. Use default folder copies the
 shared dictionary back to this Mac. The speech models and the history always stay on the Mac.
 
+Each word shows how often it came out in a dictation or saved voice note and when last, each
+replacement how often it was applied; click a column title to sort by it. Only these counts and dates
+are kept, in Murmeli's settings on this Mac, also when the dictionary is shared. An entry removed or
+changed starts again at 0 (a change of case only keeps its count), and Reset statistics clears them all.
+
 ```text
 # Words and names you use often. Murmeli listens for them and spells them as written:
 Kubernetes
@@ -212,7 +218,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
 | Overview, Activity | Statistics: your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, and a heatmap of the last 53 weeks |
 | Your typing speed | Used for the time saved in the statistics (60 words per minute until you set it) |
-| Reset statistics | Starts all counts from zero |
+| Reset statistics | Starts all counts from zero, the dictionary's counts too |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
 | Show live text while speaking | The preview above the pill |
 | Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word, also right after your last dictation in apps that don't expose their text, and after it when a word follows. Before lowercase text the final period goes, before punctuation the dictation's own . , ; : |
@@ -417,7 +423,7 @@ also removes the speech and rewriting models, your dictionary, the history and t
 2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, your dictionary and the history are all
    in there. A dictionary in a folder you chose stays where it is; delete it there if you want. Voice notes stay
    in `Documents/Murmeli Notes` or the folder you chose.
-3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics), and remove Murmeli from
+3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics, the dictionary's counts too), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 
 ## License

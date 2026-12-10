@@ -80,6 +80,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Everything after the stores and the dictation flow exist, shared with a test session.
     private func finishLaunching(showSettings: Bool = true) {
+        // Counters of entries gone from the file go too, only after a real read of it (#109, D-53).
+        dictionaryStore.onLoaded = { [unowned self] dictionary in stats.pruneDictionaryUsage(keeping: dictionary) }
+        // The first read came before that: entries removed while Murmeli was closed lose their counters now.
+        if dictionaryStore.hasReadFileInUse { stats.pruneDictionaryUsage(keeping: dictionaryStore.dictionary) }
         settingsWindow = SettingsWindowController { [unowned self] pane in
             switch pane {
             case .general:
@@ -92,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
             case .dictionary:
                 AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-                                       corrections: corrections))
+                                       corrections: corrections, stats: stats))
             case .rewriting:
                 AnyView(RewritingPane(settings: settings, model: rewriteModel,
                                       unloadModel: { [unowned self] in rewriter.unload() }))
@@ -297,6 +301,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The dictionary in use and the word boosting list, as counts only (#96, D-43).
         dictionaryStore.$dictionary
             .map { "dictionary \($0.terms.count) terms \($0.replacements.count) replacements" }
+            .removeDuplicates()
+            .sink { line in session.log(line) }
+            .store(in: &cancellables)
+        // How many entries have a counter, as a count only (#109): a folder that can't be reached keeps them.
+        stats.$dictionaryUsage
+            .map { "dictionary usage stored \($0.storedEntries)" }
             .removeDuplicates()
             .sink { line in session.log(line) }
             .store(in: &cancellables)
