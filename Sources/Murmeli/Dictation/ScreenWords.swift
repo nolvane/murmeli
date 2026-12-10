@@ -19,11 +19,10 @@ enum ScreenWords {
         return bases.filter { available.contains($0) && seen.insert($0).inserted }
     }
 
-    /// The boost words of the focused window's text, then those of the other windows on screen that fit
+    /// The boost words of the focused window (`focused`, from `candidates(in:)`), then those of the other windows on screen that fit
     /// (#104: the focused window ranks first). Blocks; call it on `queue`.
-    static func candidates(in text: String, others: String, spokenLanguages: [String],
+    static func candidates(focused: [String], others: String, spokenLanguages: [String],
                            dictionary: [String]) -> [String] {
-        let focused = candidates(in: text, spokenLanguages: spokenLanguages, dictionary: dictionary)
         guard !others.isEmpty, focused.count < ScreenVocabulary.limit else { return focused }
         let rest = candidates(in: others, spokenLanguages: spokenLanguages, dictionary: dictionary + focused)
         return ScreenVocabulary.combined(focused: focused, others: rest)

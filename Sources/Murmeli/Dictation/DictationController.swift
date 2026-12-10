@@ -748,6 +748,7 @@ final class DictationController: ObservableObject {
         let languages = settings.spokenLanguages
         let dictionary = dictionaryStore.dictionary
         let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: languages)
+        let focusedWindow = FocusedWindow()
         screenTask = Task { [weak self] in
             /// The focused window's text, or `nil` when a secure field has the focus (nothing is read then).
             let focused: String? = await withCheckedContinuation { continuation in
@@ -757,6 +758,8 @@ final class DictationController: ObservableObject {
                         continuation.resume(returning: nil)
                         return
                     }
+                    // The window you dictate into now, left out of the other windows even if the focus moves.
+                    focusedWindow.element = AccessibilityReader.focusedWindow(processID: processID)
                     let screen = AccessibilityReader.screenText(processID: processID)
                     continuation.resume(returning: screen?.text ?? "")
                 }
@@ -776,15 +779,14 @@ final class DictationController: ObservableObject {
             guard !Task.isCancelled else { return }
             let all: (words: [String], elements: Int, characters: Int) = await withCheckedContinuation { continuation in
                 ScreenWords.queue.async {
-                    let window = AccessibilityReader.focusedWindow(processID: processID)
                     guard let others = AccessibilityReader.otherWindowsText(
-                        focusedWindow: window, mayRead: AccessibilityReader.mayReadScreenText(of:))
+                        focusedWindow: focusedWindow.element, mayRead: AccessibilityReader.mayReadScreenText(of:))
                     else {
                         continuation.resume(returning: (focusedWords, 0, 0))
                         return
                     }
-                    let words = ScreenWords.candidates(in: focused, others: others.text, spokenLanguages: languages,
-                                                       dictionary: dictionary.boostTerms)
+                    let words = ScreenWords.candidates(focused: focusedWords, others: others.text,
+                                                       spokenLanguages: languages, dictionary: dictionary.boostTerms)
                     continuation.resume(returning: (words, others.elements, others.text.count))
                 }
             }
@@ -797,6 +799,11 @@ final class DictationController: ObservableObject {
             else { return }
             screenBooster.deliver(booster, session: session)
         }
+    }
+
+    /// The focused window found in the first phase of `startScreenWords`, used only on `ScreenWords.queue`.
+    private final class FocusedWindow: @unchecked Sendable {
+        var element: AXUIElement?
     }
 
     private func stopScreenWords() {

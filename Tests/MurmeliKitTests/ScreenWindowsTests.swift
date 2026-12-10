@@ -101,6 +101,8 @@ struct ScreenWindowsTests {
             (CGRect(x: 300, y: 300, width: 500, height: 500), false),
         ]
         #expect(ScreenWindows.matching(windows, visible: visible) == [0])
+        let tabs: [(frame: CGRect, minimized: Bool)] = [(visible[0], false), (visible[0], false)]
+        #expect(ScreenWindows.matching(tabs, visible: visible) == [0], "a hidden tab behind the front one stays unread")
     }
 
     @Test("The booster with every window replaces the focused window's, only for the same dictation")

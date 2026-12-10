@@ -357,16 +357,21 @@ public enum ScreenWindows {
     }
 
     /// The indices of an app's Accessibility windows that are among its visible windows: not minimized, and
-    /// with a frame within `tolerance` points of one of them.
+    /// with a frame within `tolerance` points of one of them. Each visible window matches one Accessibility
+    /// window only, the first in the app's order (front to back): the hidden tabs of a tabbed window share
+    /// its frame and are not read.
     public static func matching(_ windows: [(frame: CGRect, minimized: Bool)], visible: [CGRect],
                                 tolerance: CGFloat = 2) -> [Int] {
-        windows.indices.filter { index in
+        var left = visible
+        return windows.indices.filter { index in
             let window = windows[index]
-            return !window.minimized && visible.contains { frame in
+            guard !window.minimized, let match = left.firstIndex(where: { frame in
                 abs(frame.minX - window.frame.minX) <= tolerance && abs(frame.minY - window.frame.minY) <= tolerance
                     && abs(frame.width - window.frame.width) <= tolerance
                     && abs(frame.height - window.frame.height) <= tolerance
-            }
+            }) else { return false }
+            left.remove(at: match)
+            return true
         }
     }
 }

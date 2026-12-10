@@ -179,7 +179,9 @@ enum AccessibilityReader {
             guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
                   let windows = value as? [AXUIElement]
             else { continue }
+            // Out of time, a window counts as minimized: never read, and a hung app stops the loop.
             let frames = windows.map { window -> (frame: CGRect, minimized: Bool) in
+                guard Date().timeIntervalSince(started) < limits.seconds else { return (.null, true) }
                 AXUIElementSetMessagingTimeout(window, limits.timeoutPerElement)
                 var minimized: CFTypeRef?
                 AXUIElementCopyAttributeValue(window, kAXMinimizedAttribute as CFString, &minimized)

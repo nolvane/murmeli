@@ -52,7 +52,8 @@ enum CommandLineTool {
             let text = screenTextPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
             let others = otherScreenTextPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
             let started = Date()
-            screenWords = ScreenWords.candidates(in: text, others: others, spokenLanguages: languages,
+            let focused = ScreenWords.candidates(in: text, spokenLanguages: languages, dictionary: dictionary.boostTerms)
+            screenWords = ScreenWords.candidates(focused: focused, others: others, spokenLanguages: languages,
                                                  dictionary: dictionary.boostTerms)
             // The words of a test file, never of a screen: the app logs counts only.
             printError(String(format: "screen text: %d words picked in %.0f ms: ", screenWords.count,
