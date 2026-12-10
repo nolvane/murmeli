@@ -750,8 +750,9 @@ final class DictationController: ObservableObject {
         let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: languages)
         let focusedWindow = FocusedWindow()
         screenTask = Task { [weak self] in
-            /// The focused window's text, or `nil` when a secure field has the focus (nothing is read then).
-            let focused: String? = await withCheckedContinuation { continuation in
+            let started = Date()
+            /// The focused window's walk, or `nil` when a secure field has the focus (nothing is read then).
+            let read: AccessibilityReader.ScreenText? = await withCheckedContinuation { continuation in
                 ScreenWords.queue.async {
                     _ = AccessibilityReader.requestAccessibilityOnce(of: processID)
                     guard !AccessibilityReader.hasSecureFocus(processID: processID) else {
@@ -761,11 +762,16 @@ final class DictationController: ObservableObject {
                     // The window you dictate into now, left out of the other windows even if the focus moves.
                     focusedWindow.element = AccessibilityReader.focusedWindow(processID: processID)
                     let screen = AccessibilityReader.screenText(processID: processID)
-                    continuation.resume(returning: screen?.text ?? "")
+                    // A password field that took the focus during the walk stops everything too.
+                    guard !AccessibilityReader.hasSecureFocus(processID: processID) else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: screen ?? AccessibilityReader.ScreenText(text: "", elements: 0, seconds: 0))
                 }
             }
-            guard let focused, !Task.isCancelled, let self else { return }
-            let started = Date()
+            guard let read, !Task.isCancelled, let self else { return }
+            let focused = read.text
             let focusedWords: [String] = await withCheckedContinuation { continuation in
                 ScreenWords.queue.async {
                     continuation.resume(returning: ScreenWords.candidates(
@@ -791,7 +797,7 @@ final class DictationController: ObservableObject {
                 }
             }
             Log.engine.info(
-                "Screen: \(focused.count) characters in the focused window, \(all.elements) elements and \(all.characters) characters in other windows, \(focusedWords.count) then \(all.words.count) words after \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+                "Screen: \(read.elements) elements and \(focused.count) characters in the focused window in \(read.seconds * 1000, format: .fixed(precision: 0)) ms, \(all.elements) elements and \(all.characters) characters in other windows, \(focusedWords.count) then \(all.words.count) words after \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
             guard all.words.count > focusedWords.count, !Task.isCancelled,
                   let booster = await engine.screenBooster(words: all.words, dictionary: dictionary,
                                                            isKnownWord: isKnownWord),
