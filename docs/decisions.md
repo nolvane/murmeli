@@ -984,7 +984,8 @@ Murmeli's settings (`dictionaryUsage`, next to `stats`, kept by `StatsStore`), a
 shared folder, so D-25 is unchanged and two Macs never overwrite each other's counts; "Reset statistics" clears them
 too; an entry whose text changes starts at 0. Words are keyed by their lowercase form, as `UserDictionary.parse`
 keeps one entry per word whatever its case, so a change of case only keeps the count; a replacement is keyed by its
-spoken side in lowercase and its written side exactly.
+spoken side in lowercase and its written side exactly (two lines that differ only in the case of the spoken side
+share one count; the first of them already replaces every match).
 
 What counts: a dictation once pasted and a voice note once saved, on the cleaned text before rewriting or
 translation (what the dictionary did); never the live preview, a cancelled dictation, "Nothing to write", "Paste last

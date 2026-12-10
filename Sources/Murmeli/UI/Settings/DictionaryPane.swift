@@ -607,7 +607,11 @@ struct PersistentScrollBar: NSViewRepresentable {
     /// Also hands the table a row sits in to this, so the pane can scroll to its selection (#109).
     var table: TableHandle?
 
-    func makeNSView(context: Context) -> NSView { Probe() }
+    func makeNSView(context: Context) -> NSView {
+        let probe = Probe()
+        probe.table = table
+        return probe
+    }
     func updateNSView(_ nsView: NSView, context: Context) { (nsView as? Probe)?.table = table }
 
     final class Probe: NSView {
