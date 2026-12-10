@@ -24,8 +24,8 @@ enum DemoCheck {
     static func run(settings: AppSettings, defaults: UserDefaults, history: HistoryStore) {
         UIProbe.isRecording = true
         // A check that hangs (a window that never appears) fails instead of holding Local CI up.
-        DemoMode.onMenuRunLoop(after: 120) {
-            fail("check", "-", "did not finish within 120 s")
+        DemoMode.onMenuRunLoop(after: 180) {
+            fail("check", "-", "did not finish within 180 s")
             finish()
         }
         Task { @MainActor in
@@ -40,6 +40,7 @@ enum DemoCheck {
             await checkPermissions(settings: settings, defaults: defaults)
             await checkSetup(defaults: defaults, makePane: panes)
             await checkHistory(settings: settings)
+            await checkMainWindow(settings: settings)
             await checkDictionaryTable(settings: settings)
             await checkMenu(settings: settings, defaults: defaults)
             await checkDeletedModel(settings: settings, defaults: defaults)
@@ -129,10 +130,6 @@ enum DemoCheck {
             }
             if pane == .dictionary, UIProbe.count("dictionary.removeAdded") != 1 {
                 fail("settings", pane.rawValue, "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
-            }
-            // The sample statistics start a year ago, so the pane says since when (#67).
-            if pane == .statistics, UIProbe.count("stats.journey") != 1 {
-                fail("settings", pane.rawValue, "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
             }
             // The pane sits in its own scroll view (D-50) and is shown at most as tall as the screen allows.
             let available = window.contentRect(forFrameRect: screen.visibleFrame).height.rounded(.down)
@@ -634,6 +631,134 @@ enum DemoCheck {
         settings.historyRetention = original
     }
 
+    // MARK: - Main window (#118, D-54)
+
+    /// The main window: its three sections and their toolbars, the notes states, the section kept, the window
+    /// inside the screen, and the settings window without Statistics.
+    private static func checkMainWindow(settings: AppSettings) async {
+        let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.main")
+        let (note, notesFolder) = (settings.note, settings.notesFolder)
+        defer { (settings.note, settings.notesFolder) = (note, notesFolder) }
+        let history = HistoryStore(retention: .week, directory: nil)
+        let sampleHistory = DemoMode.sampleHistory()
+        history.showForPreview(sampleHistory)
+        var opened: [URL] = []
+        var revealed: [URL] = []
+        let main = DemoMode.sampleMainWindow(settings: settings, defaults: defaults, history: history, section: nil,
+                                             open: { opened.append($0) }, reveal: { revealed.append($0) })
+        DemoMode.keepAlive.append(history)
+        let controller = main.controller
+        if main.model.section != .history { fail("main", "first open", "opened at \(String(describing: main.model.section)), expected History") }
+
+        func searchFields() -> Int {
+            (controller.window?.toolbar?.items ?? []).filter { $0 is NSSearchToolbarItem }.count
+        }
+        func show(_ section: MainSection) async {
+            UIProbe.reset()
+            main.model.section = section
+            controller.show(activating: false)
+            await pause(0.8)
+        }
+
+        await show(.history)
+        let rows = UIProbe.count(HistoryView.rowIdentifier)
+        if rows != sampleHistory.entries.count { fail("main", "history", "\(rows) rows, expected \(sampleHistory.entries.count)") }
+        if searchFields() != 1 { fail("main", "history", "\(searchFields()) search fields in the toolbar, expected 1") }
+        if UIProbe.count("main.section") != MainSection.allCases.count {
+            fail("main", "sidebar", "\(UIProbe.count("main.section")) sections, expected \(MainSection.allCases.count)")
+        }
+        if UIProbe.count(MainWindowView.settingsButtonIdentifier) != 1 { fail("main", "sidebar", "no Settings… button") }
+        if let window = controller.window, let screen = window.screen ?? NSScreen.main {
+            if window.frame.height > screen.visibleFrame.height + 0.5 || window.frame.width > screen.visibleFrame.width + 0.5 {
+                fail("main", "window", "the window is larger than the screen")
+            }
+            if !window.collectionBehavior.contains(.moveToActiveSpace) { fail("main", "window", "does not come to the current desktop") }
+        } else {
+            fail("main", "window", "no window")
+        }
+
+        await show(.notes)
+        let names = DemoMode.sampleNoteNames
+        if UIProbe.count(NotesView.rowIdentifier) != names.count {
+            fail("main", "notes", "\(UIProbe.count(NotesView.rowIdentifier)) rows, expected \(names.count)")
+        }
+        guard case .notes(let listed) = main.notes.state else {
+            fail("main", "notes", "no list: \(main.notes.state)")
+            controller.close()
+            return
+        }
+        if listed.map(\.fileName) != names { fail("main", "notes", "not newest first: \(listed.map(\.fileName))") }
+        if searchFields() != 0 { fail("main", "notes", "the history's search field stayed in the toolbar") }
+        main.notes.open(listed[0])
+        main.notes.reveal(listed[0])
+        let expected = main.folder.appendingPathComponent(names[0])
+        if opened != [expected] { fail("main", "notes", "opening the newest note opened \(opened.map(\.lastPathComponent))") }
+        if revealed != [expected] { fail("main", "notes", "Show in Finder showed \(revealed.map(\.lastPathComponent))") }
+
+        // A note saved while the window is open appears without opening it again.
+        _ = try? await main.noteStore.save("Neue Notiz", title: "Neu gespeichert", date: Date())
+        await pause(0.6)
+        let after: [VoiceNote.Listed]
+        if case .notes(let list) = main.notes.state { after = list } else { after = [] }
+        if after.count != names.count + 1 || after.first?.title != "Neu gespeichert" {
+            fail("main", "notes", "a saved note did not appear on top: \(main.notes.state)")
+        }
+
+        // Many notes are listed off the main thread, without holding it.
+        let many = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-many-\(UUID().uuidString)")
+        DemoMode.writeSampleNotes(to: many, names: (0..<400).map { String(format: "2026-11-%02d 10.%02d Notiz %d.md", $0 % 28 + 1, $0 % 60, $0) })
+        func listedCount() -> Int? {
+            if case .notes(let list) = main.notes.state { return list.count }
+            return nil
+        }
+        let started = Date()
+        settings.notesFolder = many.path
+        while listedCount() != 400, Date().timeIntervalSince(started) < 3 { await pause(0.1) }
+        let took = Date().timeIntervalSince(started)
+        if listedCount() != 400 {
+            fail("main", "notes", "400 notes were not listed: \(main.notes.state)")
+        } else if took > 2 {
+            fail("main", "notes", String(format: "400 notes took %.1f s", took))
+        }
+
+        // The states: no note shortcut, a chosen folder that is gone (not created), an empty folder.
+        let gone = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-gone-\(UUID().uuidString)")
+        let empty = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-empty-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        let states: [(name: String, apply: () -> Void, identifier: String)] = [
+            ("off", { settings.note = nil }, NotesView.offIdentifier),
+            ("missing", { settings.note = .defaultNote; settings.notesFolder = gone.path }, NotesView.missingIdentifier),
+            ("empty", { settings.notesFolder = empty.path }, NotesView.emptyIdentifier),
+        ]
+        for state in states {
+            UIProbe.reset()
+            state.apply()
+            await pause(0.6)
+            if UIProbe.count(state.identifier) == 0 {
+                fail("main", "notes \(state.name)", "expected \"\(state.identifier)\", shown: \(UIProbe.seen.keys.sorted())")
+            }
+        }
+        if FileManager.default.fileExists(atPath: gone.path) { fail("main", "notes missing", "the gone folder was created") }
+
+        await show(.statistics)
+        if UIProbe.count("main.statistics") != 1 { fail("main", "statistics", "the statistics did not appear") }
+        // The sample statistics start a year ago, so the section says since when (#67).
+        if UIProbe.count("stats.journey") != 1 {
+            fail("main", "statistics", "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
+        }
+        if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the toolbar") }
+        // No section selected (a click on empty sidebar space) keeps the one shown.
+        main.model.section = nil
+        await pause(0.2)
+        if main.model.section != .statistics { fail("main", "sidebar", "an empty selection left no section") }
+        controller.close()
+        for folder in [main.folder, many, empty] { try? FileManager.default.removeItem(at: folder) }
+
+        // The section used last opens next time; Settings no longer have a Statistics pane.
+        if MainWindowModel(defaults: defaults).section != .statistics { fail("main", "last section", "Statistics was not kept") }
+        if SettingsWindowController.Pane(rawValue: "statistics") != nil { fail("settings", "statistics", "Settings still have a Statistics pane") }
+    }
+
     // MARK: - Dictionary tables (#109)
 
     /// The words table of a long dictionary: three columns, and a selected entry far down is scrolled into view
@@ -760,7 +885,8 @@ enum DemoCheck {
             String(localized: "History"), String(localized: "Open last note"), String(localized: "Show notes folder"),
             String(localized: "Words added from your corrections: \(1)"),
             String(localized: "Open dictionary…"),
-            String(localized: "How Murmeli works"), String(localized: "Settings…"),
+            String(localized: "How Murmeli works"), String(localized: "Open \(AppInfo.name)…"),
+            String(localized: "Settings…"),
             String(localized: "Check for updates…"), String(localized: "Quit \(AppInfo.name)"),
         ], in: titles).forEach { fail("menu", "items", $0) }
         let entries = menu.items.first { $0.title == String(localized: "History") }?.submenu?.items

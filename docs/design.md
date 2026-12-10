@@ -50,8 +50,10 @@ HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/se
 4.1. Settings is a standard macOS settings window: panes switched from the toolbar, the window sized to each pane
 and titled after it, grouped forms (`Form` with sections), a
 footnote under a section for explanations, and the system's buttons, toggles and pickers.
-4.2. The setup assistant and the history window use the same controls. The setup assistant's background gradient
-is its only decoration.
+4.2. The setup assistant and the main window use the same controls. The setup assistant's background gradient
+is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes and Statistics
+with SF Symbols, "Settings…" as a borderless button at the sidebar's bottom, the content reaching under a unified
+toolbar that stays in every section, and `ContentUnavailableView` for empty states.
 4.3. Lists with more than one value per row are standard tables (`Table`, bordered, alternating rows): the
 dictionary's words and replacements with how often and when last they were used (#109), sorted by a click on a column
 title, numbers right-aligned, "Never" in secondary text.

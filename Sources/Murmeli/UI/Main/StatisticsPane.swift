@@ -3,18 +3,20 @@ import SwiftUI
 
 /// Long-term statistics: since when Murmeli is used with the current and longest run of days (#67), words,
 /// time saved, speed and active days per period (D-34), a heatmap of the last year, and the typing speed and
-/// reset that belong to them (D-23).
+/// reset that belong to them (D-23). Shown as the main window's Statistics section (#118, D-54).
 struct StatisticsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
     /// A day shown as if the pointer were on it, for the previews.
     var previewHoveredDay: Date?
+    /// Off only for the previews, which picture the whole pane at its own height.
+    var fillsWindow = true
 
     @State private var period: StatsPeriod = .week
     @State private var confirmingStatsReset = false
 
     var body: some View {
-        SettingsPane {
+        SettingsPane(fillsWindow: fillsWindow) {
             if stats.stats.totalWords == 0 {
                 Section {
                     Text("Your statistics appear here after your first dictation.")

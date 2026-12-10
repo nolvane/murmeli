@@ -1,0 +1,106 @@
+import MurmeliKit
+import SwiftUI
+
+/// The main window's sections (#118, D-54). Settings stay their own window.
+enum MainSection: String, CaseIterable, Identifiable {
+    case history, notes, statistics
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .history: return "History"
+        case .notes: return "Notes"
+        case .statistics: return "Statistics"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .history: return "clock.arrow.circlepath"
+        case .notes: return "note.text"
+        case .statistics: return "chart.bar"
+        }
+    }
+}
+
+/// Which section the main window shows, stored by name like the settings window's last pane.
+@MainActor
+final class MainWindowModel: ObservableObject {
+    static let lastSectionKey = "main.lastSection"
+    private let defaults: UserDefaults
+
+    @Published var section: MainSection? {
+        didSet {
+            // A click on empty sidebar space keeps the section shown and highlighted.
+            guard let section else {
+                // After the view update that cleared it, so SwiftUI sees the change.
+                DispatchQueue.main.async { [weak self] in
+                    if let self, self.section == nil { self.section = oldValue }
+                }
+                return
+            }
+            defaults.set(section.rawValue, forKey: Self.lastSectionKey)
+        }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        section = defaults.string(forKey: Self.lastSectionKey).flatMap(MainSection.init(rawValue:)) ?? .history
+    }
+}
+
+/// One window for history, notes and statistics (#118, D-54), opened from the menu bar menu.
+struct MainWindowView: View {
+    @ObservedObject var model: MainWindowModel
+    @ObservedObject var history: HistoryStore
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var stats: StatsStore
+    @ObservedObject var notes: NotesList
+    let copy: (String) -> Void
+    /// Opens the settings window, at a pane when one is given.
+    let openSettings: (SettingsWindowController.Pane?) -> Void
+
+    static let size = NSSize(width: 820, height: 620)
+    static let minimumSize = NSSize(width: 720, height: 420)
+    static let settingsButtonIdentifier = "main.settings"
+
+    var body: some View {
+        NavigationSplitView {
+            List(MainSection.allCases, selection: $model.section) { section in
+                Label(section.title, systemImage: section.systemImage)
+                    .tag(section)
+                    .uiProbe("main.section", item: section.rawValue)
+            }
+            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 260)
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    openSettings(nil)
+                } label: {
+                    Label("Settings…", systemImage: "gearshape")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .uiProbe(Self.settingsButtonIdentifier)
+            }
+        } detail: {
+            detail
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch model.section ?? .history {
+        case .history:
+            HistoryView(history: history, settings: settings, copy: copy,
+                        openSettings: { openSettings(.history) })
+        case .notes:
+            NotesView(notes: notes, openSettings: { openSettings(.dictation) })
+        case .statistics:
+            StatisticsPane(settings: settings, stats: stats)
+                .uiProbe("main.statistics")
+        }
+    }
+}

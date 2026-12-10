@@ -2,7 +2,7 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// The history window: your recent dictations, searchable, to copy again or delete.
+/// The history: your recent dictations, searchable, to copy again or delete; the main window's History section (D-54).
 struct HistoryView: View {
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: AppSettings
@@ -58,7 +58,7 @@ struct HistoryView: View {
         }
     }
 
-    /// What the history window reports to `demo check` (#44).
+    /// What the history reports to `demo check` (#44).
     static let rowIdentifier = "history.row"
     static let emptyIdentifier = "history.empty"
     static let offIdentifier = "history.off"

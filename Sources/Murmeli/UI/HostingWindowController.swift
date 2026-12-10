@@ -11,16 +11,19 @@ final class HostingWindowController<Content: View> {
     private let makeView: () -> Content
     private let resizable: Bool
     /// D-19: the window comes to the desktop you are on and to the front even when macOS declines to
-    /// activate the app (the setup assistant, #125, D-51). The history window keeps the plain behaviour.
+    /// activate the app (the setup assistant, #125, D-51, and the main window, #118, D-54).
     private let followsActiveSpace: Bool
+    /// The content reaches under the toolbar, as a sidebar needs (the main window, #118, D-54).
+    private let fullSizeContent: Bool
 
     init(title: String, size: NSSize, minimumSize: NSSize, resizable: Bool = true, followsActiveSpace: Bool = false,
-         makeView: @escaping () -> Content) {
+         fullSizeContent: Bool = false, makeView: @escaping () -> Content) {
         self.title = title
         self.size = size
         self.minimumSize = minimumSize
         self.resizable = resizable
         self.followsActiveSpace = followsActiveSpace
+        self.fullSizeContent = fullSizeContent
         self.makeView = makeView
     }
 
@@ -49,6 +52,11 @@ final class HostingWindowController<Content: View> {
             let window = NSWindow(contentViewController: hosting)
             window.title = title
             window.styleMask = resizable ? [.titled, .closable, .miniaturizable, .resizable] : [.titled, .closable]
+            if fullSizeContent {
+                window.styleMask.insert(.fullSizeContentView)
+                // A toolbar in every section, also one without buttons, so the content never jumps up.
+                if window.toolbar == nil { window.toolbar = NSToolbar(identifier: "\(title).toolbar") }
+            }
             if followsActiveSpace { window.collectionBehavior.insert(.moveToActiveSpace) }
             window.toolbarStyle = .unified
             window.isReleasedWhenClosed = false
@@ -58,6 +66,7 @@ final class HostingWindowController<Content: View> {
             self.window = window
         }
         guard let window else { return }
+        Self.fit(window)
         if followsActiveSpace {
             WindowFront.bring(window, activating: activating)
         } else if activating {
@@ -66,6 +75,19 @@ final class HostingWindowController<Content: View> {
         } else {
             window.orderFrontRegardless()
         }
+    }
+}
+
+extension HostingWindowController {
+    /// D-50: a window is never taller or wider than the screen it is on; it moves inside the screen's visible part.
+    static func fit(_ window: NSWindow) {
+        guard let visible = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
+        var frame = window.frame
+        frame.size.width = min(frame.width, visible.width)
+        frame.size.height = min(frame.height, visible.height)
+        frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
+        frame.origin.y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
+        if frame != window.frame { window.setFrame(frame, display: true) }
     }
 }
 

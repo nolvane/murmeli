@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- A main window: "Open Murmeli…" in the menu bar menu opens your history, your voice notes and your statistics in
+  one window with a sidebar. Double-click a note to open it. The history window and the Statistics pane in Settings
+  are now sections of it; Settings stay their own window and Murmeli stays a menu bar app (#118).
 - Settings → Dictionary shows how often each word came out in a dictation and each replacement was applied,
   and when last; click a column title to sort. Only counts and dates are kept, on this Mac; Reset statistics
   clears them too (#109).

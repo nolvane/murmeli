@@ -24,7 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController!
     private var history: HistoryStore!
     private var settingsWindow: SettingsWindowController!
-    private var historyWindow: HostingWindowController<HistoryView>!
+    private var mainWindow: HostingWindowController<MainWindowView>!
+    private var mainModel: MainWindowModel!
     /// The setup assistant (#125, D-51): on the first launch, and its tutorial from Settings → About.
     private var setupWindow: HostingWindowController<SetupAssistantView>!
     private let setupAssistant = SetupAssistant()
@@ -90,8 +91,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AnyView(GeneralPane(settings: settings, permissions: permissions))
             case .dictation:
                 AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
-            case .statistics:
-                AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages:
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
             case .dictionary:
@@ -102,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                       unloadModel: { [unowned self] in rewriter.unload() }))
             case .history:
                 AnyView(HistoryPane(settings: settings, history: history,
-                                    openHistory: { [unowned self] in historyWindow.show() }))
+                                    openHistory: { [unowned self] in showMain(.history) }))
             case .about:
                 AnyView(AboutPane(updater: updater, showTutorial: { [unowned self] in showSetup(.tutorial) }))
             }
@@ -115,19 +114,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             SetupAssistantView(assistant: setupAssistant, settings: settings, permissions: permissions, engine: engine)
         }
         setupAssistant.onFinish = { [unowned self] in setupWindow.close() }
-        historyWindow = HostingWindowController(
-            title: String(localized: "History"),
-            size: NSSize(width: 520, height: 600), minimumSize: NSSize(width: 460, height: 360)
+        // The main window with history, notes and statistics (#118, D-54); it replaces the history window.
+        mainModel = MainWindowModel()
+        let notesList = NotesList(settings: settings, noteStore: notes)
+        mainWindow = HostingWindowController(
+            title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
+            followsActiveSpace: true, fullSizeContent: true
         ) { [unowned self] in
-            HistoryView(history: history, settings: settings,
-                        copy: { [unowned self] text in dictation.copy(text, confirm: false) },
-                        openSettings: { [unowned self] in settingsWindow.show(.history) })
+            MainWindowView(model: mainModel, history: history, settings: settings, stats: stats, notes: notesList,
+                           copy: { [unowned self] text in dictation.copy(text, confirm: false) },
+                           openSettings: { [unowned self] pane in settingsWindow.show(pane) })
         }
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
             stats: stats, history: history, updater: updater,
             openSettings: { [unowned self] in settingsWindow.show() },
-            openHistory: { [unowned self] in historyWindow.show() },
+            openHistory: { [unowned self] in showMain(.history) },
+            openMain: { [unowned self] in showMain() },
             corrections: corrections, openDictionarySettings: { [unowned self] in settingsWindow.show(.dictionary) },
             notes: notes)
 
@@ -199,6 +202,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .nothing: break
         }
         Log.app.info("\(AppInfo.name, privacy: .public) \(AppInfo.version, privacy: .public) started")
+    }
+
+    /// Opens the main window (#118, D-54), at a section when one is given.
+    func showMain(_ section: MainSection? = nil) {
+        if let section { mainModel.section = section }
+        mainWindow.show()
     }
 
     /// Opens the setup assistant at its first step (D-51); `activating: false` is for `demo check`.
@@ -434,8 +443,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        // Opening the app again (e.g. from Finder or Spotlight) shows the settings.
-        settingsWindow.show()
+        // Opening the app again (e.g. from Finder or Spotlight) shows the main window (#118, D-54).
+        showMain()
         return true
     }
 }
