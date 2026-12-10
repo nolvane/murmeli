@@ -85,13 +85,15 @@ enum CommandLineTool {
             let started = Date()
             do {
                 let raw = try await engine.transcribe(
-                    samples, boost: !dictionary.isEmpty || screenBooster != nil,
+                    samples, boost: !dictionary.boostTerms.isEmpty || screenBooster != nil,
                     script: SpeechLanguages.commonScript(of: languages),
                     context: SpeechContext.language(among: languages, usage: LanguageUsage()), screen: screenBooster)
                 let elapsed = Date().timeIntervalSince(started)
                 let language = LanguageGuess.detect(raw, among: languages, usage: LanguageUsage()).language
                 let swiss = language == "de" && languages.contains(SpeechLanguages.swissGerman)
-                let text = TextPostProcessor.process(raw, dictionary: dictionary, swissSpelling: swiss)
+                let cleaned = TextPostProcessor.process(raw, dictionary: dictionary, swissSpelling: swiss)
+                // A snippet as the app pastes it (#108, D-56).
+                let text = Snippets.paste(for: cleaned, in: dictionary, swissSpelling: swiss) ?? cleaned
                 printError(String(format: "run %d: %.1f s audio in %.0f ms (%.0fx real time)",
                                   run, seconds, elapsed * 1000, seconds / elapsed))
                 if run == runs {

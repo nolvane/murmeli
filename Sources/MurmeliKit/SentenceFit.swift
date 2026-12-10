@@ -31,6 +31,11 @@ public enum SentenceFit {
         return output
     }
 
+    /// A snippet (#108, D-56): exactly as written, only with the space in front that the text before the cursor needs.
+    public static func verbatim(_ text: String, before: TextBeforeCursor) -> String {
+        SmartSpacing.needsLeadingSpace(after: before, text: text) ? " " + text : text
+    }
+
     /// The dictation without the final punctuation the text after the cursor makes wrong: a "." before
     /// lowercase text, a ". , ; :" before punctuation. "?", "!", "…" and the period of an abbreviation
     /// or a number stay.

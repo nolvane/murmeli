@@ -98,6 +98,7 @@ struct HelpButton: View {
     static func label(of topic: HelpTopic) -> LocalizedStringKey {
         switch topic {
         case .wordsAndNames: return "About words and names"
+        case .snippets: return "About snippets"
         case .wordsOnScreen: return "About words on screen"
         case .corrections: return "About words from corrections"
         case .rewriting: return "About rewriting"
@@ -127,6 +128,8 @@ struct HelpPopover: View {
         switch topic {
         case .wordsAndNames:
             return "A small extra model listens for these words in your audio and fixes near misses, so \u{201C}Brönemann\u{201D} becomes \u{201C}Brönnimann\u{201D}. A word only replaces one spelled at least 70 percent alike, so a word you said clearly is never swapped. The model (about 100 MB) is downloaded the first time you add a word."
+        case .snippets:
+            return "Say the phrase on its own, and Murmeli pastes the text exactly as written: with its line breaks, without rewriting or translation. Inside a sentence the phrase stays as you said it. {date} and {time} become today\u{2019}s date and the time. A voice note is saved as you said it."
         case .wordsOnScreen:
             return "While you speak, Murmeli reads the windows on your screen, the one you dictate into first, and picks up to 100 words that look like names or terms: a capital inside, all capitals, letters with digits, a name macOS recognizes, a capitalized word the spell checker doesn't know, or a word right before a version number, such as Haiku in \u{201C}Haiku 5.5\u{201D}. They only correct a word the spell checker doesn't know either. Password fields, minimized windows and the apps Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC are never read, and nothing it reads is saved, logged or sent."
         case .corrections:

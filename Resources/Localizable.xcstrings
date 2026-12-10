@@ -639,6 +639,34 @@
         }
       }
     },
+    "About snippets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Textbausteine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de los fragmentos de texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos des blocs de texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni sui blocchi di testo"
+          }
+        }
+      }
+    },
     "About words and names": {
       "localizations": {
         "de": {
@@ -859,6 +887,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadir un reemplazo"
+          }
+        }
+      }
+    },
+    "Add a snippet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textbaustein hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un fragmento de texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un bloc de texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un blocco di testo"
           }
         }
       }
@@ -1475,6 +1531,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "El audio nunca sale de tu Mac. Después de permitir Accesibilidad, Murmeli lo detecta en unos segundos."
+          }
+        }
+      }
+    },
+    "Change a snippet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textbaustein ändern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar un fragmento de texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier un bloc de texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica un blocco di testo"
           }
         }
       }
@@ -3973,6 +4057,34 @@
         }
       }
     },
+    "Murmeli pastes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli fügt ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli pega"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli colle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli incolla"
+          }
+        }
+      }
+    },
     "Murmeli saves your voice notes in this folder.": {
       "localizations": {
         "de": {
@@ -4305,6 +4417,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay reemplazos"
+          }
+        }
+      }
+    },
+    "No snippets yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Textbausteine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay fragmentos de texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun bloc de texte pour l’instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun blocco di testo"
           }
         }
       }
@@ -6083,6 +6223,34 @@
         }
       }
     },
+    "Say the phrase on its own, and Murmeli pastes the text exactly as written: with its line breaks, without rewriting or translation. Inside a sentence the phrase stays as you said it. {date} and {time} become today’s date and the time. A voice note is saved as you said it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag den Ausdruck allein, und Murmeli fügt den Text genau so ein, wie er geschrieben ist: mit seinen Zeilenumbrüchen, ohne Umformulieren oder Übersetzen. Mitten in einem Satz bleibt der Ausdruck, wie du ihn gesagt hast. {date} und {time} werden zum heutigen Datum und zur Uhrzeit. Eine Sprachnotiz wird gespeichert, wie du sie gesagt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di la frase sola y Murmeli pega el texto exactamente como está escrito: con sus saltos de línea, sin reescribir ni traducir. Dentro de una oración, la frase se queda como la dijiste. {date} y {time} se convierten en la fecha de hoy y la hora. Una nota de voz se guarda como la dijiste."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites l’expression seule et Murmeli colle le texte exactement tel qu’il est écrit : avec ses retours à la ligne, sans reformulation ni traduction. Au milieu d’une phrase, l’expression reste telle que vous l’avez dite. {date} et {time} deviennent la date du jour et l’heure. Une note vocale est enregistrée telle que vous l’avez dite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di l’espressione da sola e Murmeli incolla il testo esattamente come è scritto: con i suoi a capo, senza riformulazione né traduzione. Dentro una frase l’espressione resta come l’hai detta. {date} e {time} diventano la data di oggi e l’ora. Una nota vocale viene salvata come l’hai detta."
+          }
+        }
+      }
+    },
     "Search": {
       "localizations": {
         "de": {
@@ -6163,6 +6331,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes…"
+          }
+        }
+      }
+    },
+    "Several lines are fine. {date} and {time} become today’s date and the time when it is pasted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehrere Zeilen sind möglich. {date} und {time} werden beim Einfügen zum heutigen Datum und zur Uhrzeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede tener varias líneas. {date} y {time} se convierten en la fecha de hoy y la hora al pegarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plusieurs lignes sont possibles. {date} et {time} deviennent la date du jour et l’heure au moment du collage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi usare più righe. {date} e {time} diventano la data di oggi e l’ora quando viene incollato."
           }
         }
       }
@@ -6415,6 +6611,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desde el %@"
+          }
+        }
+      }
+    },
+    "Snippets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textbausteine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragmentos de texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocs de texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocchi di testo"
           }
         }
       }
@@ -7315,6 +7539,34 @@
         }
       }
     },
+    "There is already a snippet for this phrase.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Ausdruck gibt es schon einen Textbaustein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay un fragmento de texto para esta frase."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il existe déjà un bloc de texte pour cette expression."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esiste già un blocco di testo per questa espressione."
+          }
+        }
+      }
+    },
     "This app can't be added": {
       "localizations": {
         "de": {
@@ -8183,6 +8435,34 @@
         }
       }
     },
+    "When you say": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du sagst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando dices"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand vous dites"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando dici"
+          }
+        }
+      }
+    },
     "While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words.": {
       "localizations": {
         "de": {
@@ -8487,6 +8767,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribir en su lugar"
+          }
+        }
+      }
+    },
+    "Write the text to paste.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreib den Text, der eingefügt werden soll."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe el texto que se va a pegar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez le texte à coller."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi il testo da incollare."
           }
         }
       }

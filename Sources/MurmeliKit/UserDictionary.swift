@@ -17,25 +17,40 @@ public struct DictionaryReplacement: Hashable, Sendable {
     }
 }
 
+/// A stored text pasted when you say its trigger phrase on its own (#108, D-56): `my email => me@example.com`.
+public struct DictionarySnippet: Hashable, Sendable {
+    public let trigger: String
+    public let text: String
+
+    public init(trigger: String, text: String) {
+        self.trigger = trigger
+        self.text = text
+    }
+}
+
 /// The parsed contents of the user's dictionary file.
 ///
 /// File format, one entry per line:
 /// - `Zürichsee` — a word or name the recognizer should prefer and spell exactly like this.
 /// - `chat gpt -> ChatGPT` — a fixed replacement, applied after transcription.
 /// - Lines starting with `#` are comments; blank lines are ignored.
-/// - On the right side of `->`, `\n` is a line break and `\t` a tab.
+/// - `my email => me@example.com` — a snippet: said on its own, the text is pasted as written (D-56).
+/// - On the right side of `->` and `=>`, `\n` is a line break and `\t` a tab.
 public struct UserDictionary: Equatable, Sendable {
     public var terms: [String]
     public var replacements: [DictionaryReplacement]
+    /// Never boosted, neither the trigger nor the text (D-56).
+    public var snippets: [DictionarySnippet]
 
-    public init(terms: [String] = [], replacements: [DictionaryReplacement] = []) {
+    public init(terms: [String] = [], replacements: [DictionaryReplacement] = [], snippets: [DictionarySnippet] = []) {
         self.terms = terms
         self.replacements = replacements
+        self.snippets = snippets
     }
 
     public static let empty = UserDictionary()
 
-    public var isEmpty: Bool { terms.isEmpty && replacements.isEmpty }
+    public var isEmpty: Bool { terms.isEmpty && replacements.isEmpty && snippets.isEmpty }
 
     /// Words worth boosting acoustically: the plain terms plus the written side of
     /// replacements that are real words (not commands, not empty).
@@ -65,7 +80,9 @@ public struct UserDictionary: Equatable, Sendable {
     public static func parse(_ text: String) -> UserDictionary {
         var terms: [String] = []
         var replacements: [DictionaryReplacement] = []
+        var snippets: [DictionarySnippet] = []
         var seenTerms = Set<String>()
+        var seenTriggers = Set<String>()
 
         for line in DictionaryFile.splitLines(text) {
             switch entry(fromLine: line.content) {
@@ -73,20 +90,31 @@ public struct UserDictionary: Equatable, Sendable {
                 if seenTerms.insert(term.lowercased()).inserted { terms.append(term) }
             case .replacement(let rule)?:
                 replacements.append(rule)
+            case .snippet(let snippet)?:
+                // The first one counts, as for words.
+                if seenTriggers.insert(snippet.trigger.lowercased()).inserted { snippets.append(snippet) }
             case nil:
                 continue
             }
         }
-        return UserDictionary(terms: terms, replacements: replacements)
+        return UserDictionary(terms: terms, replacements: replacements, snippets: snippets)
     }
 
-    /// The entry one line of the file holds, or nil for a comment, a blank line or a rule without a
-    /// left side.
+    /// The entry one line of the file holds, or nil for a comment, a blank line, or a rule or snippet without a
+    /// left side or a snippet without text.
     public static func entry(fromLine rawLine: String) -> DictionaryEntry? {
         let line = rawLine.trimmingCharacters(in: .whitespaces)
         if line.isEmpty || line.hasPrefix("#") { return nil }
 
-        if let arrow = line.range(of: "->") ?? line.range(of: "→") {
+        let ruleArrow = line.range(of: "->") ?? line.range(of: "→")
+        // A snippet only when `=>` comes first, so every rule written before snippets keeps its meaning (D-56).
+        if let arrow = line.range(of: "=>"), ruleArrow.map({ arrow.lowerBound < $0.lowerBound }) ?? true {
+            let trigger = line[..<arrow.lowerBound].trimmingCharacters(in: .whitespaces)
+            let text = unescape(line[arrow.upperBound...].trimmingCharacters(in: .whitespaces))
+            guard !trigger.isEmpty, !text.isEmpty else { return nil }
+            return .snippet(DictionarySnippet(trigger: trigger, text: text))
+        }
+        if let arrow = ruleArrow {
             let pattern = line[..<arrow.lowerBound].trimmingCharacters(in: .whitespaces)
             let replacement = unescape(line[arrow.upperBound...].trimmingCharacters(in: .whitespaces))
             guard !pattern.isEmpty else { return nil }
@@ -150,6 +178,12 @@ public struct UserDictionary: Equatable, Sendable {
         #
         #   chat gpt -> ChatGPT
         #   next column -> \\t
+        #
+        # Snippets: say the phrase on its own and Murmeli pastes the text
+        # exactly as written. {date} and {time} become today's date and
+        # the time:
+        #
+        #   my signature => Best regards\\nAlex Example
         #
         # Line and paragraph breaks need no entry: say "new line" or
         # "new paragraph" on its own. This also works in German

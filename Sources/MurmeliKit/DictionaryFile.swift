@@ -1,9 +1,10 @@
 import Foundation
 
-/// One entry of the dictionary file: a word to listen for, or a replacement rule.
+/// One entry of the dictionary file: a word to listen for, a replacement rule or a snippet.
 public enum DictionaryEntry: Hashable, Sendable {
     case term(String)
     case replacement(DictionaryReplacement)
+    case snippet(DictionarySnippet)
 }
 
 /// The text of the dictionary file, edited line by line (D-18).
@@ -21,12 +22,16 @@ public struct DictionaryFile: Equatable, Sendable {
     public enum EditError: Error, Equatable, Sendable {
         /// No word, or no left side of a rule.
         case empty
-        /// Starts with `#` or holds `->`, `→` or a line break, which the file would read differently.
+        /// Starts with `#` or holds `->`, `→`, `=>` or a line break, which the file would read differently.
         case invalidCharacters
         /// The word is already in the dictionary (ignoring case).
         case duplicateTerm
         /// There is already a rule for this left side (ignoring case).
         case duplicateRule
+        /// There is already a snippet for this phrase (ignoring case).
+        case duplicateSnippet
+        /// A snippet without text.
+        case emptyText
         /// The entry is no longer in the file, for example after an edit in a text editor.
         case notFound
     }
@@ -107,6 +112,8 @@ public struct DictionaryFile: Equatable, Sendable {
         case .replacement(let rule):
             let right = UserDictionary.escape(rule.replacement)
             return right.isEmpty ? "\(rule.pattern) ->" : "\(rule.pattern) -> \(right)"
+        case .snippet(let snippet):
+            return "\(snippet.trigger) => \(UserDictionary.escape(snippet.text))"
         }
     }
 
@@ -117,6 +124,9 @@ public struct DictionaryFile: Equatable, Sendable {
                 return found.lowercased() == term.lowercased()
             case (.replacement(let found)?, .replacement(let rule)):
                 return found == rule
+            case (.snippet(let found)?, .snippet(let snippet)):
+                // By phrase, as words: a later line with the same phrase, which the dictionary ignores, goes too.
+                return found.trigger.lowercased() == snippet.trigger.lowercased()
             default:
                 return false
             }
@@ -156,12 +166,31 @@ public struct DictionaryFile: Equatable, Sendable {
             let right = UserDictionary.unescape(
                 UserDictionary.escape(rule.replacement).trimmingCharacters(in: .whitespaces))
             return .replacement(DictionaryReplacement(pattern: pattern, replacement: right))
+
+        case .snippet(let snippet):
+            let trigger = snippet.trigger.trimmingCharacters(in: .whitespaces)
+            try Self.checkLeftSide(trigger)
+            let isItself: Bool
+            if case .snippet(let oldSnippet)? = old {
+                isItself = oldSnippet.trigger.lowercased() == trigger.lowercased()
+            } else {
+                isItself = false
+            }
+            if !isItself, current.snippets.contains(where: { $0.trigger.lowercased() == trigger.lowercased() }) {
+                throw EditError.duplicateSnippet
+            }
+            // Trimmed at its ends as the file reads it back; line breaks inside stay.
+            let text = UserDictionary.unescape(
+                UserDictionary.escape(snippet.text.trimmingCharacters(in: .whitespacesAndNewlines))
+                    .trimmingCharacters(in: .whitespaces))
+            guard !text.isEmpty else { throw EditError.emptyText }
+            return .snippet(DictionarySnippet(trigger: trigger, text: text))
         }
     }
 
     private static func checkLeftSide(_ value: String) throws {
         guard !value.isEmpty else { throw EditError.empty }
-        if value.hasPrefix("#") || value.contains("->") || value.contains("→")
+        if value.hasPrefix("#") || value.contains("->") || value.contains("→") || value.contains("=>")
             || value.unicodeScalars.contains(where: CharacterSet.newlines.contains) {
             throw EditError.invalidCharacters
         }

@@ -173,7 +173,7 @@ enum DemoMode {
             .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
+        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
         // One word added from corrections (#77), with its mark and its remove button.
         let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])

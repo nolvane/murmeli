@@ -53,7 +53,7 @@ enum PreviewRenderer {
             .appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(
             at: dictionaryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\nnext column -> \\t\n"
+        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\nnext column -> \\t\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n"
             .write(to: dictionaryURL, atomically: true, encoding: .utf8)
 
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.preview")
@@ -258,6 +258,12 @@ enum PreviewRenderer {
             .background(Color(nsColor: .windowBackgroundColor))
         render(editor, size: NSHostingView(rootView: editor).fittingSize,
                to: folder.appendingPathComponent("dictionary-editor.png"))
+        let snippetEditor = DictionaryEditor(
+            target: .snippet(DictionarySnippet(trigger: "my signature", text: "Best regards\nAlex Example\n{date}")),
+            save: { _, _ in nil })
+            .background(Color(nsColor: .windowBackgroundColor))
+        render(snippetEditor, size: NSHostingView(rootView: snippetEditor).fittingSize,
+               to: folder.appendingPathComponent("dictionary-snippet-editor.png"))
 
         print("Wrote previews to \(folder.path)")
         return 0

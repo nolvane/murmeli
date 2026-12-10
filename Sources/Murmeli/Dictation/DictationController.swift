@@ -28,6 +28,8 @@ final class DictationController: ObservableObject {
     @Published private(set) var lastTranscript: String?
     /// The history entry of `lastTranscript`, so deleting it there forgets it here too (#76).
     private var lastTranscriptEntry: DictationHistory.Entry.ID?
+    /// `lastTranscript` is a snippet, pasted again as written (#108, D-56).
+    private var lastTranscriptVerbatim = false
 
     /// What "Paste last dictation" and "Copy last dictation" use: the last one in memory, else the newest in
     /// the history, so both work after a restart (#76).
@@ -454,6 +456,17 @@ final class DictationController: ObservableObject {
                     "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
                 onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
                 let speakingSeconds = Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate
+                // The trigger phrase said on its own pastes its snippet as written: no rewriting or translation,
+                // never for a voice note (#108, D-56).
+                if let snippet = Snippets.paste(for: cleaned.text, in: dictionaryStore.dictionary,
+                                                swissSpelling: cleaned.swiss, isNote: noteSession == currentSession) {
+                    onStep?("snippet")
+                    pastedNotice = nil
+                    await deliver(snippet, dictated: cleaned, speakingSeconds: speakingSeconds, session: currentSession,
+                                  verbatim: true)
+                    if currentSession == session { phase = .idle }
+                    return
+                }
                 if noteSession == currentSession {
                     await saveNote(cleaned, speakingSeconds: speakingSeconds, session: currentSession)
                     if currentSession == session { phase = .idle }
@@ -850,9 +863,10 @@ final class DictationController: ObservableObject {
     }
 
     /// Pastes `text`; the statistics count the words you `dictated` and what the dictionary did in it (before any
-    /// rewrite or translation, #109), the history keeps what was pasted.
+    /// rewrite or translation, #109), the history keeps what was pasted. A `verbatim` snippet (D-56) gets no capital
+    /// or end fit and is never watched for a correction.
     private func deliver(_ text: String, dictated cleaned: Cleaned, speakingSeconds: Double,
-                         session currentSession: Int) async {
+                         session currentSession: Int, verbatim: Bool = false) async {
         let dictated = cleaned.text
         guard !text.isEmpty else {
             overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
@@ -862,16 +876,17 @@ final class DictationController: ObservableObject {
         let target = await inserter.target(readField: settings.learnFromCorrections && corrections != nil)
         guard currentSession == session else { return }
         lastTranscript = text
+        lastTranscriptVerbatim = verbatim
         lastTranscriptEntry = nil
         let pasting = CACurrentMediaTime()
-        paste(text, into: target, dictated: dictated)
+        paste(text, into: target, dictated: verbatim ? nil : dictated, verbatim: verbatim)
         reportMainThread("paste", since: pasting)
         // The bookkeeping after the checkmark has started, so the pill doesn't wait for it.
         let appName = Self.frontmostAppName()
         await Task.yield()
         let bookkeeping = CACurrentMediaTime()
         stats.record(text: dictated, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
-        lastTranscriptEntry = history.add(text, appName: appName)
+        lastTranscriptEntry = history.add(text, appName: appName, verbatim: verbatim)
         reportMainThread("bookkeeping", since: bookkeeping)
         onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
         // Words from corrections found while this dictation ran go into the dictionary now (D-41).
@@ -918,22 +933,24 @@ final class DictationController: ObservableObject {
             overlay.showMessage(String(localized: "Nothing to paste yet"), symbol: "clock.arrow.circlepath", duration: 1.5)
             return
         }
+        let verbatim = LastDictation.isVerbatim(memory: lastTranscript, memoryVerbatim: lastTranscriptVerbatim,
+                                                history: history.history)
         let target = await inserter.target()
         guard phase == .idle else { return }
         onStep?("paste last")
-        paste(text, into: target)
+        paste(text, into: target, verbatim: verbatim)
     }
 
     /// The paste and what the pill says about it, shared by a dictation and "Paste last dictation". The pill
     /// speaks once the app took the text or the wait ran out (D-38), unless a dictation started since.
     /// With `dictated` (a dictation, not "Paste last dictation") and the field read, the field is watched for
     /// a hand correction once the paste arrived (D-41).
-    private func paste(_ text: String, into target: TextInserter.Target, dictated: String? = nil) {
+    private func paste(_ text: String, into target: TextInserter.Target, dictated: String? = nil, verbatim: Bool = false) {
         latestPaste += 1
         let paste = latestPaste
         var pasted = text
         pasted = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
-                                 capitalize: settings.capitalizeSentenceStart,
+                                 capitalize: settings.capitalizeSentenceStart, verbatim: verbatim,
                                  restoreClipboard: settings.restoreClipboard) { [weak self] outcome in
             guard let self, let outcome, PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
             if outcome == .pasted, let field = target.field, let dictated, settings.learnFromCorrections {
