@@ -58,7 +58,7 @@ toolbar that stays in every section, and `ContentUnavailableView` for empty stat
 4.3. Lists with more than one value per row are standard tables (`Table`, bordered, alternating rows): the
 dictionary's words and replacements with how often and when last they were used (#109), sorted by a click on a column
 title, numbers right-aligned, "Never" in secondary text. The snippets (#108) are a table of the phrase and the text's
-first line, three rows high so the pane with three lists still fits the screen, their explanation behind the section's
+first line, all three lists 96 pt high (the column titles and three rows) so the pane still fits the screen in every language, their explanation behind the section's
 info button; the dictionary file's buttons share one row where they fit (`ViewThatFits`), else two.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).

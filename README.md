@@ -173,7 +173,7 @@ my signature => Best regards\nAlex Example
 - **Snippets** (`phrase => text`), see [Snippets](#snippets).
 - Lines starting with `#` are comments.
 
-<p align="center"><img src="docs/settings-dictionary.png" width="540" alt="Settings, Dictionary: words and names, and replacements such as chat gpt to ChatGPT"></p>
+<p align="center"><img src="docs/settings-dictionary.png" width="540" alt="Settings, Dictionary: words and names, replacements such as chat gpt to ChatGPT, and snippets such as my email"></p>
 
 ### Snippets
 

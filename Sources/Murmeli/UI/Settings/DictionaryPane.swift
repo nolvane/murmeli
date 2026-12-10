@@ -27,6 +27,10 @@ struct DictionaryPane: View {
     @State private var ruleTable = TableHandle()
     @State private var snippetTable = TableHandle()
 
+    /// The height of each of the three lists: the column titles and three rows, so the pane with words,
+    /// replacements and snippets fits the screen in every language (#108, D-50). Longer lists scroll.
+    static let listHeight: CGFloat = 96
+
     private var terms: [String] { dictionaryStore.dictionary.terms }
     private var rules: [DictionaryReplacement] { dictionaryStore.dictionary.replacements }
     private var snippets: [DictionarySnippet] { dictionaryStore.dictionary.snippets }
@@ -77,7 +81,7 @@ struct DictionaryPane: View {
                             if let index = selection.first, terms.indices.contains(index) { editing = .term(terms[index]) }
                         }
                         .onDeleteCommand { removeSelectedTerm() }
-                        .scrollsInForm()
+                        .scrollsInForm(height: Self.listHeight)
                         .onChange(of: selectedTerm) { _, index in
                             if index != nil { termTable.scrollToSelection() }
                         }
@@ -123,7 +127,7 @@ struct DictionaryPane: View {
                             if let index = selection.first, rules.indices.contains(index) { editing = .rule(rules[index]) }
                         }
                         .onDeleteCommand { removeSelectedRule() }
-                        .scrollsInForm()
+                        .scrollsInForm(height: Self.listHeight)
                         .onChange(of: selectedRule) { _, index in
                             if index != nil { ruleTable.scrollToSelection() }
                         }
@@ -167,7 +171,7 @@ struct DictionaryPane: View {
                             }
                         }
                         .onDeleteCommand { removeSelectedSnippet() }
-                        .scrollsInForm(height: 100)
+                        .scrollsInForm(height: Self.listHeight)
                         .onChange(of: selectedSnippet) { _, index in
                             if index != nil { snippetTable.scrollToSelection() }
                         }

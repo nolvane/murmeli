@@ -1068,8 +1068,9 @@ their own.
 - The statistics count the words of the phrase with the dictionary hits of that dictation (#109); the history keeps
   the pasted text and marks the entry (`verbatim`, absent in other entries), so Paste last dictation pastes it as
   written also after a restart, with the date and time it got the first time.
-- In Settings → Dictionary the snippets are a table after the replacements, three rows high, with their explanation
-  behind an info button and the file buttons in one row where they fit, so the pane still fits the screen (D-50).
+- In Settings → Dictionary the snippets are a table after the replacements; all three lists are 96 pt high (the
+  column titles and three rows; the words and replacements were 120), the snippets' explanation sits behind an info
+  button and the file buttons share one row where they fit, so the pane still fits the screen in every language (D-50).
   In the sheet Return starts a new line, so Add has no Return key there.
 - Known limits: a line with `=>` and no `->`, a word before, is now read as a snippet; an older Murmeli sharing the
   folder reads a snippet line as a word (and boosts it). Snippets have no usage counters yet.
