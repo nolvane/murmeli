@@ -13,17 +13,18 @@ public enum Snippets {
         return fill(snippet.text, now: now, locale: locale, timeZone: timeZone)
     }
 
-    /// The snippet whose trigger is the whole `cleaned` dictation, ignoring case, punctuation and spaces. The trigger
+    /// The snippet whose trigger is the whole `cleaned` dictation, ignoring case, punctuation, hyphens and spaces. The trigger
     /// also counts as your replacements and words would write it, so `email -> E-Mail` doesn't stop "my email".
     public static func match(_ cleaned: String, in dictionary: UserDictionary,
                              swissSpelling: Bool = false) -> DictionarySnippet? {
         guard !dictionary.snippets.isEmpty else { return nil }
-        let said = words(cleaned)
+        // Joined, so "e-mail" and "email" are the same phrase.
+        let said = words(cleaned).joined()
         guard !said.isEmpty else { return nil }
         return dictionary.snippets.first { snippet in
-            words(snippet.trigger) == said
+            words(snippet.trigger).joined() == said
                 || words(TextPostProcessor.process(snippet.trigger, dictionary: dictionary,
-                                                   removeDisfluencies: false, swissSpelling: swissSpelling)) == said
+                                                   removeDisfluencies: false, swissSpelling: swissSpelling)).joined() == said
         }
     }
 

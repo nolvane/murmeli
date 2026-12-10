@@ -140,6 +140,14 @@ struct SnippetsTests {
         #expect(Snippets.match(text, in: withRule)?.text == "name@example.com")
     }
 
+    @Test("A hyphen or a space inside the phrase doesn't matter: \"e-mail\" fires for \"email\"")
+    func hyphens() {
+        let hyphen = UserDictionary.parse("my e-mail => name@example.com\n")
+        #expect(Snippets.match("My email.", in: hyphen)?.text == "name@example.com")
+        #expect(Snippets.match("My e mail", in: hyphen)?.text == "name@example.com")
+        #expect(Snippets.match("My emails.", in: hyphen) == nil)
+    }
+
     @Test("Nothing fires without snippets or for an empty dictation")
     func nothingWithoutSnippets() {
         #expect(Snippets.match("my email", in: UserDictionary.parse("Kubernetes\n")) == nil)
