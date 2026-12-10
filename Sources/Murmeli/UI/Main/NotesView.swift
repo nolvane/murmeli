@@ -54,11 +54,12 @@ final class NotesList: ObservableObject {
 
     /// Lists the folder off the main thread (D-31); names and creation dates only.
     func reload() {
+        // A listing still running is dropped by every reload, also one that ends as off.
+        generation += 1
         guard settings.note != nil else {
             state = .off
             return
         }
-        generation += 1
         let current = generation
         let folder = folder
         let chosen = !noteStore.usesDefaultFolder
@@ -114,8 +115,11 @@ struct NotesView: View {
                 }
             }
             .onAppear { notes.reload() }
-            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-                notes.reload()
+            // Notes added in Finder appear when you come back to the main window (not to another window).
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+                if (notification.object as? NSWindow)?.contentViewController is NSHostingController<MainWindowView> {
+                    notes.reload()
+                }
             }
     }
 

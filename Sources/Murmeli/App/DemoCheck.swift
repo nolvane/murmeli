@@ -747,7 +747,11 @@ enum DemoCheck {
             fail("main", "statistics", "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
         }
         if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the toolbar") }
+        // No section selected (a click on empty sidebar space) keeps the one shown.
+        main.model.section = nil
+        if main.model.section != .statistics { fail("main", "sidebar", "an empty selection left no section") }
         controller.close()
+        for folder in [main.folder, many, empty] { try? FileManager.default.removeItem(at: folder) }
 
         // The section used last opens next time; Settings no longer have a Statistics pane.
         if MainWindowModel(defaults: defaults).section != .statistics { fail("main", "last section", "Statistics was not kept") }

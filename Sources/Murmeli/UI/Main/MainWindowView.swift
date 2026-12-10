@@ -31,7 +31,11 @@ final class MainWindowModel: ObservableObject {
     private let defaults: UserDefaults
 
     @Published var section: MainSection? {
-        didSet { if let section { defaults.set(section.rawValue, forKey: Self.lastSectionKey) } }
+        didSet {
+            // A click on empty sidebar space keeps the section shown and highlighted.
+            guard let section else { section = oldValue; return }
+            defaults.set(section.rawValue, forKey: Self.lastSectionKey)
+        }
     }
 
     init(defaults: UserDefaults = .standard) {

@@ -2,7 +2,7 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|settings-switch|history|menu|check> [seconds]`
+/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|settings-switch|history|main|menu|check> [seconds]`
 ///
 /// Shows one overlay state or window on screen with sample data for a few seconds, for checking the
 /// design with real Liquid Glass (which offscreen previews cannot draw). Prints the window number for
