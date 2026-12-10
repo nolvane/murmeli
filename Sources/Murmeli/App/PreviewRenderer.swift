@@ -204,7 +204,9 @@ enum PreviewRenderer {
         for section in MainSection.allCases {
             let controller = DemoMode.sampleMainWindow(settings: appSettings, defaults: defaults, history: history,
                                                        section: section).controller
+            // Drawn into the picture, never seen on the screen.
             controller.show(activating: false)
+            controller.window?.alphaValue = 0
             RunLoop.main.run(until: Date().addingTimeInterval(1.0))
             // Twice the points in pixels on any display, like `render` (#68).
             if let frame = controller.window?.contentView?.superview,

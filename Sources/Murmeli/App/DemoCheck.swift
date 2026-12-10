@@ -749,6 +749,7 @@ enum DemoCheck {
         if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the toolbar") }
         // No section selected (a click on empty sidebar space) keeps the one shown.
         main.model.section = nil
+        await pause(0.2)
         if main.model.section != .statistics { fail("main", "sidebar", "an empty selection left no section") }
         controller.close()
         for folder in [main.folder, many, empty] { try? FileManager.default.removeItem(at: folder) }

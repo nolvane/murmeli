@@ -33,7 +33,13 @@ final class MainWindowModel: ObservableObject {
     @Published var section: MainSection? {
         didSet {
             // A click on empty sidebar space keeps the section shown and highlighted.
-            guard let section else { section = oldValue; return }
+            guard let section else {
+                // After the view update that cleared it, so SwiftUI sees the change.
+                DispatchQueue.main.async { [weak self] in
+                    if let self, self.section == nil { self.section = oldValue }
+                }
+                return
+            }
             defaults.set(section.rawValue, forKey: Self.lastSectionKey)
         }
     }
