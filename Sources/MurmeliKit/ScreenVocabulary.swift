@@ -14,6 +14,10 @@ public enum ScreenVocabulary {
         case shape
         /// Capitalized and unknown to the spell checker, or tagged as a name (`Brönnimann`, `Siobhan`).
         case name
+        /// A capitalized known word directly followed by a version number (`Haiku 5.5`, `Windows 11`), owner's
+        /// decision B on #104. Known German nouns are not left out: "Haiku" is one. A page reference ("Seite 5")
+        /// can be taken too; the known-word undo keeps a clearly spoken word (D-27).
+        case versioned
         /// Letters and digits (`GPT4o`); last, because calendars and tables are full of `10am` or `3rd`.
         case digits
 
@@ -32,6 +36,7 @@ public enum ScreenVocabulary {
                                   isKnownNoun: (String) -> Bool = { _ in false },
                                   limit: Int = limit) -> [String] {
         let excluded = Set(dictionary.map { $0.lowercased() })
+        let versioned = versionedWords(in: text)
         var found: [String: (word: String, kind: Kind, count: Int, first: Int)] = [:]
         var verdicts: [String: Kind?] = [:]
         for (index, word) in words(in: text).enumerated() {
@@ -47,6 +52,7 @@ public enum ScreenVocabulary {
                 kind = known
             } else {
                 kind = Self.kind(of: word, isKnownWord: isKnownWord, names: names, isKnownNoun: isKnownNoun)
+                    ?? (versioned.contains(word) ? .versioned : nil)
                 verdicts[word] = kind
             }
             guard let kind else { continue }
@@ -60,6 +66,33 @@ public enum ScreenVocabulary {
             }
             .prefix(limit)
             .map(\.word)
+    }
+
+    /// The words of the focused window first, then those of the other windows on screen that are not among
+    /// them, together at most `limit` (#104: the window you dictate into ranks first).
+    public static func combined(focused: [String], others: [String], limit: Int = limit) -> [String] {
+        var result = Array(focused.prefix(limit))
+        var seen = Set(result.map { $0.lowercased() })
+        for word in others where result.count < limit && seen.insert(word.lowercased()).inserted {
+            result.append(word)
+        }
+        return result
+    }
+
+    /// Capitalized words (no digit, a small letter after the first) directly followed by a version number
+    /// (up to three digits, then dot parts: `5.5`, `11`, `3.11.2`; not an order number such as `4711-0815`),
+    /// with spaces only between them: a line break separates two elements of a window, such as a heading and
+    /// a badge (#104).
+    static func versionedWords(in text: String) -> Set<String> {
+        guard let regex = try? NSRegularExpression(
+            pattern: #"(?<![\p{L}\p{N}])(\p{Lu}\p{Ll}[\p{L}]*)[ \t\u00A0]+\d{1,3}(?:\.\d+)*(?![\p{L}\p{N}]|[.\-/]\d)"#)
+        else { return [] }
+        let range = NSRange(text.startIndex..., in: text)
+        var words = Set<String>()
+        for match in regex.matches(in: text, range: range) {
+            if let word = Range(match.range(at: 1), in: text) { words.insert(String(text[word])) }
+        }
+        return words
     }
 
     /// The words of a text: letters and digits, with `-`, `.`, `'` and `’` kept between them
@@ -263,5 +296,75 @@ public struct DictationScoped<Value> {
     public mutating func clear() {
         session = nil
         value = nil
+    }
+}
+
+/// A window of the on-screen window list: its process, layer, opacity and frame (global, top-left origin).
+public struct ScreenWindow: Equatable, Sendable {
+    public var processID: Int32
+    public var layer: Int
+    public var alpha: Double
+    public var frame: CGRect
+
+    public init(processID: Int32, layer: Int = 0, alpha: Double = 1, frame: CGRect) {
+        self.processID = processID
+        self.layer = layer
+        self.alpha = alpha
+        self.frame = frame
+    }
+}
+
+/// Which windows on screen words read besides the focused one (#104, owner's decision: the whole screen).
+public enum ScreenWindows {
+
+    /// Smaller windows (badges, floating buttons) are skipped.
+    public static let minimumSide: CGFloat = 50
+
+    /// The windows to read, front to back: normal windows (layer 0) that are not transparent, not tiny, of
+    /// an app that may be read, and not covered completely by the windows in front of them.
+    /// - Parameters:
+    ///   - list: The on-screen windows of every display of the current desktop, front to back (minimized
+    ///     windows and other desktops are not in it).
+    ///   - mayRead: Whether a process may be read (not Murmeli, not a password app, D-27).
+    public static func visible(_ list: [ScreenWindow], mayRead: (Int32) -> Bool) -> [ScreenWindow] {
+        var result: [ScreenWindow] = []
+        var inFront: [CGRect] = []
+        for window in list {
+            defer { if window.alpha > 0, window.layer >= 0 { inFront.append(window.frame) } }
+            guard window.layer == 0, window.alpha > 0,
+                  window.frame.width >= minimumSide, window.frame.height >= minimumSide,
+                  !isCovered(window.frame, by: inFront), mayRead(window.processID)
+            else { continue }
+            result.append(window)
+        }
+        return result
+    }
+
+    /// Whether every point of a grid over `frame` lies inside one of `rects`. A sample, not exact geometry:
+    /// a strip narrower than a grid cell left visible counts as covered.
+    static func isCovered(_ frame: CGRect, by rects: [CGRect], steps: Int = 8) -> Bool {
+        guard !rects.isEmpty else { return false }
+        for row in 0...steps {
+            for column in 0...steps {
+                let point = CGPoint(x: frame.minX + 1 + (frame.width - 2) * CGFloat(column) / CGFloat(steps),
+                                    y: frame.minY + 1 + (frame.height - 2) * CGFloat(row) / CGFloat(steps))
+                if !rects.contains(where: { $0.contains(point) }) { return false }
+            }
+        }
+        return true
+    }
+
+    /// The indices of an app's Accessibility windows that are among its visible windows: not minimized, and
+    /// with a frame within `tolerance` points of one of them.
+    public static func matching(_ windows: [(frame: CGRect, minimized: Bool)], visible: [CGRect],
+                                tolerance: CGFloat = 2) -> [Int] {
+        windows.indices.filter { index in
+            let window = windows[index]
+            return !window.minimized && visible.contains { frame in
+                abs(frame.minX - window.frame.minX) <= tolerance && abs(frame.minY - window.frame.minY) <= tolerance
+                    && abs(frame.width - window.frame.width) <= tolerance
+                    && abs(frame.height - window.frame.height) <= tolerance
+            }
+        }
     }
 }
