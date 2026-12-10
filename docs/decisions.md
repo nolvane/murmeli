@@ -25,6 +25,7 @@ FluidAudio's recall-oriented defaults replaced clearly spoken words ("geeignet" 
 Badly misheard words ("decklouen" for "deployen") are no longer rescued; a replacement rule covers them. Replacement rules run afterwards as whole-word,
 case-insensitive text substitutions. A text file is easy to edit, back up, sync and export; Settings
 → Dictionary edits the same file (D-18).
+→ D-56: snippets (`phrase => text`) are a third kind of line in the same file.
 
 ## D-4: Paste through the clipboard, then restore it
 Pasting works in every app, including web and Electron apps where synthetic typing is slow or
@@ -182,6 +183,7 @@ the resolved path, so comments, blank lines, line endings and lines written by h
 symlinked file stays linked. Regenerating the file from the parsed dictionary would lose all that.
 A read-only file is left alone and reported. The pane reloads the file when it appears and when the
 settings window becomes key, because the folder watcher misses editors that save in place.
+→ D-56: snippets are edited the same way, in a section of their own.
 
 ## D-19: The settings window follows you to the current desktop
 Murmeli is a menu bar app without a Dock icon or ⌘-Tab entry, so a window left on another desktop
@@ -1047,3 +1049,27 @@ would be indexed by Spotlight, synced and backed up, and the retention would hav
   and the save dialog asks before replacing a file.
 - This is the third place what you said can be (after the history and voice notes, D-42), made only on request; the
   history file, its retention and its exclusion from backups do not change. `SECURITY.md` and the README say so.
+
+## D-56: Snippets in the dictionary file, fired only by the whole dictation (#108)
+The owner decided on 2026-12-10 (taking the triage's recommendations): a snippet fires only when the whole
+dictation is its phrase, and `{date}` and `{time}` are filled in. Extends D-3 and D-18: snippets are a third kind of
+line in `Dictionary.txt`, so they are edited line by line, follow the chosen folder (D-25) and need no store of
+their own.
+
+- Format: `phrase => text`, the text escaped as a replacement's right side (`\n`, `\t`). A line is a snippet only when
+  `=>` comes before `->` (or `→`), so every rule written before keeps its meaning; `=>` is refused in words, rules'
+  left sides and phrases. The first snippet for a phrase counts, ignoring case, as for words.
+- Matching (`Snippets`, MurmeliKit): the cleaned dictation and the phrase compared as lowercased words, punctuation
+  ignored; the phrase also as your replacements, words and Swiss spelling write it, so `email -> E-Mail` doesn't stop
+  "my email". One pure `Snippets.paste` decides for the app and `Murmeli transcribe` alike.
+- A snippet is pasted as written: no rewriting or translation (also with an app rule or the translate shortcut), no
+  sentence-start capital, no end fit, only the leading space of smart spacing (`SentenceFit.verbatim`). A voice note
+  stays as said. Never watched for corrections (D-41), never boosted (neither phrase nor text).
+- The statistics count the words of the phrase with the dictionary hits of that dictation (#109); the history keeps
+  the pasted text and marks the entry (`verbatim`, absent in other entries), so Paste last dictation pastes it as
+  written also after a restart, with the date and time it got the first time.
+- In Settings → Dictionary the snippets are a table after the replacements, three rows high, with their explanation
+  behind an info button and the file buttons in one row where they fit, so the pane still fits the screen (D-50).
+  In the sheet Return starts a new line, so Add has no Return key there.
+- Known limits: a line with `=>` and no `->`, a word before, is now read as a snippet; an older Murmeli sharing the
+  folder reads a snippet line as a word (and boosts it). Snippets have no usage counters yet.

@@ -309,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // The dictionary in use and the word boosting list, as counts only (#96, D-43).
         dictionaryStore.$dictionary
-            .map { "dictionary \($0.terms.count) terms \($0.replacements.count) replacements" }
+            .map { "dictionary \($0.terms.count) terms \($0.replacements.count) replacements \($0.snippets.count) snippets" }
             .removeDuplicates()
             .sink { line in session.log(line) }
             .store(in: &cancellables)

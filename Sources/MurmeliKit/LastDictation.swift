@@ -8,6 +8,11 @@ public enum LastDictation {
         memory ?? history.entries.first?.text
     }
 
+    /// Whether that text is a snippet, pasted again exactly as written (#108, D-56).
+    public static func isVerbatim(memory: String?, memoryVerbatim: Bool, history: DictationHistory) -> Bool {
+        memory != nil ? memoryVerbatim : history.entries.first?.verbatim == true
+    }
+
     /// Whether removing history entries also forgets the dictation in memory: clearing the history
     /// (`removed` is nil) always does, deleting one entry only when it is the one kept in memory. Matched by
     /// entry, not by text, so deleting an older entry with the same words keeps it.

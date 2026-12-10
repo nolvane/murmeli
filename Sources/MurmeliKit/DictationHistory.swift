@@ -31,12 +31,15 @@ public struct DictationHistory: Codable, Equatable, Sendable {
         public let text: String
         /// The app that was in front when the text was written, if known.
         public let appName: String?
+        /// A snippet (#108, D-56): pasted again exactly as written. Absent in other entries and older files.
+        public let verbatim: Bool?
 
-        public init(id: UUID = UUID(), date: Date, text: String, appName: String?) {
+        public init(id: UUID = UUID(), date: Date, text: String, appName: String?, verbatim: Bool = false) {
             self.id = id
             self.date = date
             self.text = text
             self.appName = appName
+            self.verbatim = verbatim ? true : nil
         }
 
         /// The text on one line, shortened at a word boundary to about `maxLength` characters.
@@ -60,12 +63,12 @@ public struct DictationHistory: Codable, Equatable, Sendable {
     /// Adds a dictation unless the history is off or the text is empty, then drops what is too old.
     /// Returns the new entry's ID, `nil` when nothing was added.
     @discardableResult
-    public mutating func add(_ text: String, appName: String? = nil, at date: Date = Date(),
+    public mutating func add(_ text: String, appName: String? = nil, verbatim: Bool = false, at date: Date = Date(),
                              retention: HistoryRetention) -> Entry.ID? {
         var added: Entry.ID?
         if retention != .off, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let index = entries.firstIndex { $0.date <= date } ?? entries.count
-            let entry = Entry(date: date, text: text, appName: appName)
+            let entry = Entry(date: date, text: text, appName: appName, verbatim: verbatim)
             entries.insert(entry, at: index)
             added = entry.id
         }

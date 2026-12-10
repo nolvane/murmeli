@@ -1,0 +1,53 @@
+import Foundation
+
+/// Snippets (#108, D-56): a stored text pasted when the whole dictation is its trigger phrase, with `{date}` and
+/// `{time}` filled in.
+public enum Snippets {
+
+    /// The text to paste instead of `cleaned`, filled in, or nil when no snippet fires: never for a voice note, which
+    /// is saved as said (AC13). A snippet skips rewriting and translation and is pasted as written.
+    public static func paste(for cleaned: String, in dictionary: UserDictionary, swissSpelling: Bool = false,
+                             isNote: Bool = false, now: Date = Date(), locale: Locale = .current,
+                             timeZone: TimeZone = .current) -> String? {
+        guard !isNote, let snippet = match(cleaned, in: dictionary, swissSpelling: swissSpelling) else { return nil }
+        return fill(snippet.text, now: now, locale: locale, timeZone: timeZone)
+    }
+
+    /// The snippet whose trigger is the whole `cleaned` dictation, ignoring case, punctuation and spaces. The trigger
+    /// also counts as your replacements and words would write it, so `email -> E-Mail` doesn't stop "my email".
+    public static func match(_ cleaned: String, in dictionary: UserDictionary,
+                             swissSpelling: Bool = false) -> DictionarySnippet? {
+        guard !dictionary.snippets.isEmpty else { return nil }
+        let said = words(cleaned)
+        guard !said.isEmpty else { return nil }
+        return dictionary.snippets.first { snippet in
+            words(snippet.trigger) == said
+                || words(TextPostProcessor.process(snippet.trigger, dictionary: dictionary,
+                                                   removeDisfluencies: false, swissSpelling: swissSpelling)) == said
+        }
+    }
+
+    /// The lowercased words of `text`: runs of letters and digits; everything else separates them.
+    static func words(_ text: String) -> [String] {
+        text.lowercased()
+            .split { !($0.isLetter || $0.isNumber) }
+            .map(String.init)
+    }
+
+    /// `text` with `{date}` and `{time}` (any case) as the date and time of `now` in the region format of `locale`.
+    /// Anything else in braces stays as written.
+    public static func fill(_ text: String, now: Date = Date(), locale: Locale = .current,
+                            timeZone: TimeZone = .current) -> String {
+        guard text.contains("{") else { return text }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        calendar.timeZone = timeZone
+        let date = Date.FormatStyle(date: .numeric, time: .omitted, locale: locale, calendar: calendar,
+                                    timeZone: timeZone)
+        let time = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar,
+                                    timeZone: timeZone)
+        return text
+            .replacingOccurrences(of: "{date}", with: now.formatted(date), options: .caseInsensitive)
+            .replacingOccurrences(of: "{time}", with: now.formatted(time), options: .caseInsensitive)
+    }
+}

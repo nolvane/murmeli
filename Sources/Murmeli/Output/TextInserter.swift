@@ -92,13 +92,14 @@ final class TextInserter {
     /// Pastes `text` and calls `completion` once the outcome is known: at once without Accessibility, else when
     /// the app read the text or `PasteWatch.timeout` ran out (D-38); `nil` when a later paste came first.
     /// The main thread is never held while waiting (D-31).
-    /// Returns the text as pasted (with the capital and spaces it got).
+    /// Returns the text as pasted (with the capital and spaces it got). A `verbatim` snippet (D-56) gets neither
+    /// a capital nor an end fit, only the space in front that smart spacing adds.
     @discardableResult
-    func insert(_ text: String, into target: Target, smartSpacing: Bool, capitalize: Bool,
+    func insert(_ text: String, into target: Target, smartSpacing: Bool, capitalize: Bool, verbatim: Bool = false,
                 restoreClipboard: Bool, completion: @escaping (Outcome?) -> Void) -> String {
         guard target.trusted else {
             // Without Accessibility nothing tells what is before the cursor: a dictation starts a sentence.
-            let copied = capitalize ? SentenceStart.capitalize(text) : text
+            let copied = capitalize && !verbatim ? SentenceStart.capitalize(text) : text
             copyToClipboard(copied)
             completion(.copiedOnly)
             return copied
@@ -109,10 +110,12 @@ final class TextInserter {
         let acceptsText = target.acceptsText
 
         var output = text
-        if capitalize, SentenceStart.startsSentence(after: before) {
+        if verbatim {
+            if smartSpacing { output = SentenceFit.verbatim(output, before: before) }
+        } else if capitalize, SentenceStart.startsSentence(after: before) {
             output = SentenceStart.capitalize(output)
         }
-        if smartSpacing {
+        if smartSpacing, !verbatim {
             // D-38: the end and the spaces fit the text around the cursor; unknown sides change nothing.
             output = SentenceFit.fit(output, before: before, after: target.after ?? .unknown)
         }

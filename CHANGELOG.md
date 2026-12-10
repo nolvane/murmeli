@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Snippets: store a text such as your email address or signature with a phrase in Settings → Dictionary, and say
+  the phrase on its own to paste the text exactly as written, with its line breaks; `{date}` and `{time}` are filled
+  in. Inside a sentence the phrase stays as you said it (#108).
 - Export history: "Export history…" in the History section and in Settings → History saves every kept dictation,
   grouped by day with time and app, as one Markdown file where you choose. The file is a copy that the history's
   retention never deletes (#113).

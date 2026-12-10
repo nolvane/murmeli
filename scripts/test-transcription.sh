@@ -70,6 +70,22 @@ else
   failures=$((failures + 1))
 fi
 
+# Snippets (#108, D-56): the phrase said on its own pastes the stored lines; inside a sentence it stays as said.
+cat >"$work/snippets.txt" <<'EOF'
+my signature => Best regards\nAlex Example
+EOF
+say -v "$DANIEL" -o "$work/snippet-alone.aiff" "My signature."
+say -v "$DANIEL" -o "$work/snippet-sentence.aiff" "I will add my signature later."
+alone="$("$BIN" transcribe "$work/snippet-alone.aiff" --dictionary "$work/snippets.txt")"
+sentence="$("$BIN" transcribe "$work/snippet-sentence.aiff" --dictionary "$work/snippets.txt")"
+if [[ "$alone" == $'Best regards\nAlex Example' && "$sentence" != *"Best regards"* \
+      && "$(tr '[:upper:]' '[:lower:]' <<<"$sentence")" == *"signature"* ]]; then
+  echo "ok   snippets: ${alone//$'\n'/⏎} | $sentence"
+else
+  echo "FAIL snippets: alone gave \"${alone//$'\n'/⏎}\", in a sentence \"$sentence\""
+  failures=$((failures + 1))
+fi
+
 # Word boosting: names the model nearly gets right are corrected, but a dictionary word never
 # replaces a different word that was said clearly ("geeignet" once became "gemerged").
 printf '%s\n' "Brönnimann" "Wädenswil" "gemergt -> gemerged" "gemercht -> gemerged" >"$work/boost.txt"

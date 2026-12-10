@@ -32,7 +32,9 @@ Do not open a public issue for security problems.
 - To fit spaces, capitals and the final punctuation, Murmeli reads up to three characters before and
   after the cursor through Accessibility, for that paste only; they are never stored or logged.
 - The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`, or in a folder you
-  choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere.
+  choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere. Its snippets can
+  hold texts such as your email address, a postal address or a signature, stored there as you write them,
+  pasted only when you say their phrase, and never logged (step logs count them only).
 - How often and when last each dictionary entry was used: a count and a date per entry, filed under
   the entry's own text, kept in Murmeli's settings on this Mac only (also when the dictionary is in a
   shared folder), never any dictated text. Removing an entry removes its count; "Reset statistics"

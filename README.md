@@ -15,7 +15,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   yourself ("at 3, no, at 4") only the correction is written.
 - **Line and paragraph breaks**: say "new paragraph" or "new line" ("neuer Absatz", "neue Zeile",
   "nouveau paragraphe", "a capo", "nuevo párrafo") on its own, between pauses.
-- **Your dictionary**: a plain text file with names and words to get right, and replacement rules.
+- **Your dictionary**: a plain text file with names and words to get right, replacement rules, and
+  snippets: say "my email" on its own and Murmeli pastes your stored address, signature or other text.
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
   without pasting anything.
 - **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, translated on your Mac.
@@ -127,7 +128,7 @@ If you use fn and it opens the emoji picker, set System Settings → Keyboard �
 ## Dictionary
 
 Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Add, change and remove
-words and replacements in Settings → Dictionary, or open the file from the menu bar (Open
+words, replacements and snippets in Settings → Dictionary, or open the file from the menu bar (Open
 dictionary…) and edit it with any text editor; changes apply as soon as you save. Both edit the same
 file, and an edit in Settings leaves your comments and the order of your lines alone, so the file is
 also what you back up or copy to another Mac. To use the same dictionary on several Macs, choose a
@@ -149,6 +150,10 @@ Zürichsee
 chat gpt -> ChatGPT
 next column -> \t
 
+# Snippets: say the phrase on its own -> Murmeli pastes the text exactly as written.
+my email => name@example.com
+my signature => Best regards\nAlex Example
+
 # Line and paragraph breaks need no entry: say "new line" or "new paragraph" on its own.
 ```
 
@@ -165,9 +170,28 @@ next column -> \t
   `\n` inserts a line break and `\t` a tab. Commas or periods the model puts around a spoken
   line-break command are removed. Spoken line and paragraph breaks ("new line", "neuer Absatz")
   are built in and need no rule.
+- **Snippets** (`phrase => text`), see [Snippets](#snippets).
 - Lines starting with `#` are comments.
 
 <p align="center"><img src="docs/settings-dictionary.png" width="540" alt="Settings, Dictionary: words and names, and replacements such as chat gpt to ChatGPT"></p>
+
+### Snippets
+
+A snippet is a text you store once and paste by saying its phrase: your email address, a postal address, a
+signature. Add them in Settings → Dictionary under Snippets, where the text may have several lines, or write
+`phrase => text` in the file (`\n` for a line break, as for replacements).
+
+- It fires only when the whole dictation is the phrase: "My email." pastes the address, "send it to my email
+  address" stays as you said it. Case, punctuation and filler sounds around it don't matter, and your own
+  replacements don't stop it.
+- The text is pasted exactly as written: no capital, no period, no rewriting or translation, even in an app
+  with a rewriting rule. Only a space goes in front where the text before the cursor needs one.
+- `{date}` and `{time}` become today's date and the time in your Mac's region format when it is pasted.
+- A voice note is saved as you said it. The history keeps the pasted text, Paste last dictation pastes it
+  again as written (with the date it got the first time), the statistics count the words of the phrase, and
+  a snippet is never watched for corrections or boosted as a word.
+- Snippets live in the dictionary file, so they follow it to a folder in iCloud Drive. An older Murmeli
+  sharing that folder reads a snippet line as a word.
 
 ### Words on screen
 
@@ -230,7 +254,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
-| Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
+| Words and names, Replacements, Snippets | Your dictionary: add with +, remove with −, double-click to change |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | Off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
@@ -362,6 +386,8 @@ release  ─▶ Parakeet Ultra on the Neural Engine (via FluidAudio)
            dictionary words rescored with Parakeet CTC 110M (if any)
               ▼
            replacements, casing, spacing
+              ▼
+           the whole dictation a snippet's phrase? its text, pasted as written (skips the next step)
               ▼
            rewritten with Qwen3.5 4B via llama.cpp (only in apps and websites with a rule, then checked)
               ▼

@@ -42,6 +42,7 @@ enum DemoCheck {
             await checkHistory(settings: settings)
             await checkMainWindow(settings: settings)
             await checkDictionaryTable(settings: settings)
+            await checkSnippetEditor()
             await checkMenu(settings: settings, defaults: defaults)
             await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
@@ -132,6 +133,10 @@ enum DemoCheck {
             if pane == .dictionary, UIProbe.count("dictionary.corrections") != 1 {
                 fail("settings", pane.rawValue, "the corrections switch appeared \(UIProbe.count("dictionary.corrections")) times, expected once")
             }
+            // Snippets (#108): the section with the sample's two.
+            if pane == .dictionary, UIProbe.seen["dictionary.snippets"] != ["2"] {
+                fail("settings", pane.rawValue, "snippets section showed \(UIProbe.seen["dictionary.snippets"]?.sorted() ?? []), expected 2")
+            }
             if pane == .dictionary, UIProbe.count("dictionary.removeAdded") != 1 {
                 fail("settings", pane.rawValue, "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
             }
@@ -221,7 +226,7 @@ enum DemoCheck {
         switch pane {
         case .general: return [.fillers]
         case .languages: return [.languages]
-        case .dictionary: return [.wordsAndNames, .wordsOnScreen, .corrections]
+        case .dictionary: return [.wordsAndNames, .snippets, .wordsOnScreen, .corrections]
         case .rewriting: return [.rewriting]
         default: return []
         }
@@ -867,6 +872,41 @@ enum DemoCheck {
         await pause(0.5)
         if !tableView.visibleRect.intersects(tableView.rect(ofRow: last)) {
             fail("dictionary", "table", "the selected last entry was not scrolled into view")
+        }
+    }
+
+    /// The snippet sheet (#108): a text field for several lines (its Add button has no Return key, so Return starts a
+    /// new line; a window in the background can't be sent keys reliably). An empty dictionary says "No snippets yet".
+    private static func checkSnippetEditor() async {
+        UIProbe.reset()
+        let editor = HostingWindowController(title: "Editor", size: NSSize(width: 380, height: 300),
+                                             minimumSize: NSSize(width: 380, height: 200)) {
+            DictionaryEditor(target: .newSnippet, save: { _, _ in nil })
+        }
+        DemoMode.keepAlive.append(editor)
+        editor.show(activating: false)
+        await pause(0.5)
+        editor.window?.close()
+        if UIProbe.count("dictionary.snippetText") != 1 { fail("dictionary", "snippet", "no text field for the snippet's text") }
+        UIProbe.reset()
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-check-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? "Kubernetes\n".write(to: url, atomically: true, encoding: .utf8)
+        let store = DictionaryStore(fileURL: url)
+        let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.snippets"))
+        let engine = TranscriptionEngine()
+        let settings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.snippets.settings"))
+        let controller = HostingWindowController(title: "Dictionary", size: NSSize(width: 560, height: 520), minimumSize: NSSize(width: 460, height: 360)) {
+            DictionaryPane(settings: settings, engine: engine, dictionaryStore: store,
+                           corrections: .throwaway(dictionaryStore: store), stats: stats)
+        }
+        DemoMode.keepAlive.append(contentsOf: [store, stats, engine, settings, controller] as [AnyObject])
+        controller.show(activating: false)
+        await pause(0.6)
+        controller.window?.close()
+        if UIProbe.seen["dictionary.snippets"] != ["empty"] {
+            fail("dictionary", "snippets", "an empty list showed \(UIProbe.seen["dictionary.snippets"]?.sorted() ?? []), expected empty")
         }
     }
 

@@ -14,6 +14,7 @@ struct DictionaryPane: View {
 
     @State private var selectedTerm: Int?
     @State private var selectedRule: Int?
+    @State private var selectedSnippet: Int?
     @State private var editing: DictionaryEditor.Target?
     @State private var failure: String?
     /// An entry just added or changed, to scroll to and select once the file is read back.
@@ -24,9 +25,14 @@ struct DictionaryPane: View {
     /// The tables behind the two lists, to scroll a new or changed entry into view (#14).
     @State private var termTable = TableHandle()
     @State private var ruleTable = TableHandle()
+    @State private var snippetTable = TableHandle()
 
     private var terms: [String] { dictionaryStore.dictionary.terms }
     private var rules: [DictionaryReplacement] { dictionaryStore.dictionary.replacements }
+    private var snippets: [DictionarySnippet] { dictionaryStore.dictionary.snippets }
+    private var snippetRows: [SnippetRow] {
+        snippets.enumerated().map { SnippetRow(id: $0.offset, snippet: $0.element) }
+    }
 
     private var termRows: [UsageRow] {
         let rows = terms.enumerated().map { index, term in
@@ -133,6 +139,48 @@ struct DictionaryPane: View {
                     .settingsFootnote()
             }
 
+            // Snippets (#108, D-56). Stays after the words, whose table the UI check finds first.
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Group {
+                        Table(snippetRows, selection: $selectedSnippet) {
+                            TableColumn("When you say") { row in
+                                Text(row.snippet.trigger)
+                                    .lineLimit(1)
+                                    .background(PersistentScrollBar(table: snippetTable))
+                            }
+                            .width(min: 90, ideal: 130, max: 200)
+                            TableColumn("Murmeli pastes") { row in
+                                Text(row.preview).lineLimit(1).foregroundStyle(.secondary)
+                            }
+                        }
+                        .dictionaryTable(isEmpty: snippets.isEmpty, emptyText: "No snippets yet")
+                        .uiProbe("dictionary.snippets", item: snippets.isEmpty ? "empty" : "\(snippets.count)")
+                        .contextMenu(forSelectionType: Int.self) { selection in
+                            if let index = selection.first, snippets.indices.contains(index) {
+                                Button("Edit…") { editing = .snippet(snippets[index]) }
+                                Button("Remove") { remove(.snippet(snippets[index])) }
+                            }
+                        } primaryAction: { selection in
+                            if let index = selection.first, snippets.indices.contains(index) {
+                                editing = .snippet(snippets[index])
+                            }
+                        }
+                        .onDeleteCommand { removeSelectedSnippet() }
+                        .scrollsInForm(height: 100)
+                        .onChange(of: selectedSnippet) { _, index in
+                            if index != nil { snippetTable.scrollToSelection() }
+                        }
+                    }
+                    AddRemoveButtons(canRemove: selectedSnippet != nil,
+                                     add: { editing = .newSnippet }, remove: removeSelectedSnippet)
+                        .disabled(!dictionaryStore.isReachable)
+                }
+            } header: {
+                // The explanation sits behind the info button: the pane must keep fitting the screen (D-50).
+                SectionHeader(title: "Snippets", count: snippets.count, help: .snippets)
+            }
+
             Section {
                 LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
                 Toggle(isOn: $settings.useScreenWords) {
@@ -159,19 +207,18 @@ struct DictionaryPane: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack {
-                    Button("Open dictionary") { dictionaryStore.open() }
-                        .disabled(!dictionaryStore.isReachable)
-                    Button("Show in Finder") { dictionaryStore.revealInFinder() }
-                        .disabled(!dictionaryStore.isReachable)
-                    Spacer()
-                }
-                HStack {
-                    Button("Choose folder…") { chooseFolder() }
-                    if dictionaryStore.usesCustomFolder {
-                        Button("Use default folder") { useDefaultFolder() }
+                // One row where the buttons fit, so the pane with its three lists still fits the screen (#108, D-50);
+                // two rows where they don't, as with "Use default folder" or a longer language.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        fileButtons
+                        Spacer(minLength: 12)
+                        folderButtons
                     }
-                    Spacer()
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack { fileButtons; Spacer() }
+                        HStack { folderButtons; Spacer() }
+                    }
                 }
             } header: {
                 Text("Dictionary file")
@@ -196,12 +243,19 @@ struct DictionaryPane: View {
             case .term(let term)?:
                 selectedTerm = terms.firstIndex(of: term)
                 selectedRule = nil
+                selectedSnippet = nil
             case .replacement(let rule)?:
                 selectedRule = rules.firstIndex(of: rule)
                 selectedTerm = nil
+                selectedSnippet = nil
+            case .snippet(let snippet)?:
+                selectedSnippet = snippets.firstIndex(of: snippet)
+                selectedTerm = nil
+                selectedRule = nil
             case nil:
                 selectedTerm = nil
                 selectedRule = nil
+                selectedSnippet = nil
             }
             changedEntry = nil
         }
@@ -279,6 +333,25 @@ struct DictionaryPane: View {
         remove(.replacement(rules[index]))
     }
 
+    @ViewBuilder private var fileButtons: some View {
+        Button("Open dictionary") { dictionaryStore.open() }
+            .disabled(!dictionaryStore.isReachable)
+        Button("Show in Finder") { dictionaryStore.revealInFinder() }
+            .disabled(!dictionaryStore.isReachable)
+    }
+
+    @ViewBuilder private var folderButtons: some View {
+        Button("Choose folder…") { chooseFolder() }
+        if dictionaryStore.usesCustomFolder {
+            Button("Use default folder") { useDefaultFolder() }
+        }
+    }
+
+    private func removeSelectedSnippet() {
+        guard let index = selectedSnippet, snippets.indices.contains(index) else { return }
+        remove(.snippet(snippets[index]))
+    }
+
     /// One click on an added entry's mark: removed, and not added again for 30 days (D-41).
     private func removeAdded(_ entry: DictionaryEntry) {
         do {
@@ -306,6 +379,10 @@ struct DictionaryPane: View {
             return String(localized: "This word is already in the dictionary.")
         case DictionaryFile.EditError.duplicateRule:
             return String(localized: "There is already a replacement for this.")
+        case DictionaryFile.EditError.duplicateSnippet:
+            return String(localized: "There is already a snippet for this phrase.")
+        case DictionaryFile.EditError.emptyText:
+            return String(localized: "Write the text to paste.")
         case DictionaryFile.EditError.notFound:
             return String(localized: "The dictionary file changed in the meantime. Try again.")
         case DictionaryLocation.Failure.unreachable:
@@ -388,6 +465,18 @@ private struct ReplacementRow: View {
             }
         }
         .lineLimit(1)
+    }
+}
+
+/// A snippet in its table: the phrase, and the text's first line (#108).
+struct SnippetRow: Identifiable {
+    let id: Int
+    let snippet: DictionarySnippet
+
+    var preview: String {
+        let lines = snippet.text.split(whereSeparator: \.isNewline)
+        let first = lines.first.map(String.init) ?? ""
+        return lines.count > 1 ? first + " …" : first
     }
 }
 
@@ -481,12 +570,12 @@ extension View {
     /// A grouped form turns off scrolling for a list placed in it, so a list taller than 120 pt could not
     /// be scrolled (#14). A scroll view of the same height around it gives the list its own scrolling back;
     /// the outer one never scrolls itself, because its content is exactly as tall.
-    func scrollsInForm() -> some View {
+    func scrollsInForm(height: CGFloat = 120) -> some View {
         ScrollView {
-            frame(height: 120)
+            frame(height: height)
         }
         .scrollIndicators(.never)
-        .frame(height: 120)
+        .frame(height: height)
     }
 }
 
@@ -495,30 +584,42 @@ struct DictionaryEditor: View {
     enum Target: Identifiable {
         case newTerm
         case newRule
+        case newSnippet
         case term(String)
         case rule(DictionaryReplacement)
+        case snippet(DictionarySnippet)
 
         var id: String {
             switch self {
             case .newTerm: return "new-term"
             case .newRule: return "new-rule"
+            case .newSnippet: return "new-snippet"
             case .term(let term): return "term-\(term)"
             case .rule(let rule): return "rule-\(rule.pattern)-\(rule.replacement)"
+            case .snippet(let snippet): return "snippet-\(snippet.trigger)-\(snippet.text)"
             }
         }
 
         var isRule: Bool {
             switch self {
             case .newRule, .rule: return true
-            case .newTerm, .term: return false
+            case .newTerm, .term, .newSnippet, .snippet: return false
+            }
+        }
+
+        var isSnippet: Bool {
+            switch self {
+            case .newSnippet, .snippet: return true
+            case .newTerm, .term, .newRule, .rule: return false
             }
         }
 
         var existing: DictionaryEntry? {
             switch self {
-            case .newTerm, .newRule: return nil
+            case .newTerm, .newRule, .newSnippet: return nil
             case .term(let term): return .term(term)
             case .rule(let rule): return .replacement(rule)
+            case .snippet(let snippet): return .snippet(snippet)
             }
         }
     }
@@ -538,6 +639,8 @@ struct DictionaryEditor: View {
         case .term: return "Change a word"
         case .newRule: return "Add a replacement"
         case .rule: return "Change a replacement"
+        case .newSnippet: return "Add a snippet"
+        case .snippet: return "Change a snippet"
         }
     }
 
@@ -545,7 +648,19 @@ struct DictionaryEditor: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title).font(.headline)
             Form {
-                if target.isRule {
+                if target.isSnippet {
+                    TextField("When you say", text: $left, prompt: Text(verbatim: "my email"))
+                    LabeledContent("Murmeli pastes") {
+                        TextEditor(text: $right)
+                            .font(.body)
+                            .frame(height: 96)
+                            .scrollContentBackground(.hidden)
+                            .padding(4)
+                            .background(Color(nsColor: .textBackgroundColor))
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.35)))
+                            .uiProbe("dictionary.snippetText")
+                    }
+                } else if target.isRule {
                     TextField("When the model writes", text: $left, prompt: Text(verbatim: "chat gpt"))
                     TextField("Write instead", text: $right, prompt: Text(verbatim: "ChatGPT"))
                 } else {
@@ -553,6 +668,12 @@ struct DictionaryEditor: View {
                 }
             }
             .formStyle(.columns)
+            if target.isSnippet {
+                Text("Several lines are fine. {date} and {time} become today\u{2019}s date and the time when it is pasted.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if target.isRule {
                 Text("Leave it empty to remove the words. Write \\n for a line break and \\t for a tab.")
                     .font(.callout)
@@ -569,9 +690,11 @@ struct DictionaryEditor: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
+                // In a snippet's text Return starts a new line, so the button has no Return key there.
                 Button(target.existing == nil ? "Add" : "Save") { submit() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(left.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .keyboardShortcut(target.isSnippet ? nil : .defaultAction)
+                    .disabled(left.trimmingCharacters(in: .whitespaces).isEmpty
+                              || (target.isSnippet && right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
             }
         }
         .padding(20)
@@ -582,15 +705,23 @@ struct DictionaryEditor: View {
             case .rule(let rule):
                 left = rule.pattern
                 right = UserDictionary.escape(rule.replacement)
-            case .newTerm, .newRule: break
+            case .snippet(let snippet):
+                left = snippet.trigger
+                right = snippet.text
+            case .newTerm, .newRule, .newSnippet: break
             }
         }
     }
 
     private func submit() {
-        let entry: DictionaryEntry = target.isRule
-            ? .replacement(DictionaryReplacement(pattern: left, replacement: UserDictionary.unescape(right)))
-            : .term(left)
+        let entry: DictionaryEntry
+        if target.isSnippet {
+            entry = .snippet(DictionarySnippet(trigger: left, text: right))
+        } else if target.isRule {
+            entry = .replacement(DictionaryReplacement(pattern: left, replacement: UserDictionary.unescape(right)))
+        } else {
+            entry = .term(left)
+        }
         if let failure = save(target.existing, entry) {
             error = failure
         } else {

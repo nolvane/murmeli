@@ -202,6 +202,9 @@ public struct CorrectionLearning: Codable, Equatable, Sendable {
             case .replacement(let rule):
                 pattern = rule.pattern.lowercased()
                 replacement = rule.replacement.lowercased()
+            case .snippet(let snippet):
+                // Never added from corrections; a mark of its own kind that matches nothing Murmeli adds.
+                pattern = "=> " + snippet.trigger.lowercased()
             }
         }
     }
@@ -300,6 +303,7 @@ public struct CorrectionLearning: Codable, Equatable, Sendable {
         switch entry {
         case .term(let term): right = term.lowercased()
         case .replacement(let rule): right = rule.replacement.lowercased()
+        case .snippet: return
         }
         removed.append(Removed(right: right, date: now))
         if removed.count > Self.maxRemoved { removed.removeFirst(removed.count - Self.maxRemoved) }

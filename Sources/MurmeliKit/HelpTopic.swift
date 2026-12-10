@@ -4,6 +4,7 @@ import Foundation
 /// guide on GitHub (#66, D-35). The explanations themselves are the app's, translated with its strings.
 public enum HelpTopic: String, CaseIterable, Sendable {
     case wordsAndNames
+    case snippets
     case wordsOnScreen
     case corrections
     case rewriting
@@ -17,6 +18,7 @@ public enum HelpTopic: String, CaseIterable, Sendable {
     public var anchor: String {
         switch self {
         case .wordsAndNames: return "dictionary"
+        case .snippets: return "snippets"
         case .wordsOnScreen: return "words-on-screen"
         case .corrections: return "words-from-corrections"
         case .rewriting: return "rewriting"

@@ -94,10 +94,11 @@ echo "ok   before the edit: $(cat "$session/field.txt")"
 
 # Saved as an editor saves it: a new file renamed over the old one.
 step="edit"
-reloads="$(steps "dictionary 2 terms 1 replacements")"
-printf 'Kalbsrolle\nWunderbach\nquarterly -> Zentrovar\n' >"$shared/.Dictionary.txt.new"
+# A snippet goes with the folder's file too (#108), and is never boosted: the list still grows only by the rule.
+reloads="$(steps "dictionary 2 terms 1 replacements 1 snippets")"
+printf 'Kalbsrolle\nWunderbach\nquarterly -> Zentrovar\nmy email => name@example.com\n' >"$shared/.Dictionary.txt.new"
 mv "$shared/.Dictionary.txt.new" "$shared/Dictionary.txt"
-wait_step "dictionary 2 terms 1 replacements" 3 "$reloads" || fail "the edit was not reloaded within 3 s: $(last_line "dictionary [0-9]")"
+wait_step "dictionary 2 terms 1 replacements 1 snippets" 3 "$reloads" || fail "the edit was not reloaded within 3 s: $(last_line "dictionary [0-9]")"
 deadline=$((SECONDS + 30))
 until [ "$(last_line "vocabulary")" = "vocabulary active 3" ]; do
   [ "$SECONDS" -lt "$deadline" ] || fail "the word boosting list did not grow from 2 to 3 within 30 s: $(last_line "vocabulary")"
