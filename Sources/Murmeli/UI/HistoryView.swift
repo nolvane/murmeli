@@ -8,17 +8,21 @@ struct HistoryView: View {
     @ObservedObject var settings: AppSettings
     let copy: (String) -> Void
     let openSettings: () -> Void
+    /// "Export history…" (#113, D-55); replaced in `demo check`.
+    let export: @MainActor ([DictationHistory.Entry]) -> Void
 
     @State private var query: String
     @State private var copiedID: DictationHistory.Entry.ID?
     @State private var confirmingClear = false
 
     init(history: HistoryStore, settings: AppSettings, copy: @escaping (String) -> Void,
-         openSettings: @escaping () -> Void, initialQuery: String = "") {
+         openSettings: @escaping () -> Void, initialQuery: String = "",
+         export: @escaping @MainActor ([DictationHistory.Entry]) -> Void = { HistoryExporter.export($0) }) {
         self.history = history
         self.settings = settings
         self.copy = copy
         self.openSettings = openSettings
+        self.export = export
         _query = State(initialValue: initialQuery)
     }
 
@@ -42,6 +46,18 @@ struct HistoryView: View {
         .searchable(text: $query, placement: .toolbar, prompt: Text("Search"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                // Every kept dictation, also while a search is typed.
+                Button {
+                    export(history.history.entries)
+                } label: {
+                    Label("Export history…", systemImage: "square.and.arrow.up")
+                }
+                .help("Export history…")
+                .disabled(history.history.entries.isEmpty)
+                .uiProbe(Self.exportIdentifier, item: history.history.entries.isEmpty ? "disabled" : "enabled")
+                .uiProbeFrame(Self.exportIdentifier, item: "button")
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button {
                     confirmingClear = true
                 } label: {
@@ -63,6 +79,7 @@ struct HistoryView: View {
     static let emptyIdentifier = "history.empty"
     static let offIdentifier = "history.off"
     static let noMatchIdentifier = "history.noMatch"
+    static let exportIdentifier = "history.export"
 
     // MARK: - List
 
@@ -158,22 +175,8 @@ struct HistoryView: View {
 
     // MARK: - Formatting
 
-    struct Day {
-        let day: Date
-        let entries: [DictationHistory.Entry]
-    }
-
-    static func days(of entries: [DictationHistory.Entry], calendar: Calendar = .current) -> [Day] {
-        var days: [Day] = []
-        for entry in entries {
-            let day = calendar.startOfDay(for: entry.date)
-            if days.last?.day == day {
-                days[days.count - 1] = Day(day: day, entries: days[days.count - 1].entries + [entry])
-            } else {
-                days.append(Day(day: day, entries: [entry]))
-            }
-        }
-        return days
+    static func days(of entries: [DictationHistory.Entry], calendar: Calendar = .current) -> [HistoryExport.Day] {
+        HistoryExport.days(of: entries, calendar: calendar)
     }
 
     static func title(forDay day: Date, calendar: Calendar = .current) -> String {
@@ -185,11 +188,9 @@ struct HistoryView: View {
             : day.formatted(.dateTime.day().month(.wide).year())
     }
 
-    /// "14:05 · Mail"
+    /// "14:05 · Mail", as the export writes it (D-55).
     static func details(of entry: DictationHistory.Entry) -> String {
-        let time = entry.date.formatted(date: .omitted, time: .shortened)
-        guard let app = entry.appName else { return time }
-        return "\(time) · \(app)"
+        HistoryExport.details(of: entry)
     }
 }
 

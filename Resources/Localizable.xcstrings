@@ -471,6 +471,34 @@
         }
       }
     },
+    "A copy that Murmeli does not delete when the history's time is up.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Kopie, die Murmeli nicht löscht, wenn die Zeit des Verlaufs abläuft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una copia que Murmeli no borra cuando se cumple el tiempo del historial."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une copie que Murmeli ne supprime pas à l’expiration de l’historique."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una copia che Murmeli non cancella quando scade il tempo della cronologia."
+          }
+        }
+      }
+    },
     "A rewrite adds about a second after you let go. After 10 minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.": {
       "localizations": {
         "de": {
@@ -1616,6 +1644,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutto riparte da zero: parole dettate, tempo risparmiato, parole al minuto, giorni con dettatura, l’attività, giorni di fila, la serie più lunga e i giorni con Murmeli, che ripartono dal giorno 1 con la tua prossima dettatura, e quante volte è stata usata ogni voce del dizionario. La tua velocità di digitazione resta com’è."
+          }
+        }
+      }
+    },
+    "Export history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf exportieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar historial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter l'historique"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta cronologia"
+          }
+        }
+      }
+    },
+    "Export history…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf exportieren …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar historial…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter l'historique…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta cronologia…"
           }
         }
       }
@@ -3801,6 +3885,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli non può scrivere in questa cartella. Scegline un’altra."
+          }
+        }
+      }
+    },
+    "Murmeli history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli-Verlauf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial de Murmeli"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historique Murmeli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cronologia di Murmeli"
           }
         }
       }
@@ -6891,6 +7003,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "El diccionario aún se está descargando de iCloud. Vuelve a intentarlo en un momento."
+          }
+        }
+      }
+    },
+    "The history could not be exported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Verlauf konnte nicht exportiert werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo exportar el historial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'historique n'a pas pu être exporté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile esportare la cronologia"
           }
         }
       }

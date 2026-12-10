@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Export history: "Export history…" in the History section and in Settings → History saves every kept dictation,
+  grouped by day with time and app, as one Markdown file where you choose. The file is a copy that the history's
+  retention never deletes (#113).
 - A main window: "Open Murmeli…" in the menu bar menu opens your history, your voice notes and your statistics in
   one window with a sidebar. Double-click a note to open it. The history window and the Statistics pane in Settings
   are now sections of it; Settings stay their own window and Murmeli stays a menu bar app (#118).

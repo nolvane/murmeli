@@ -78,6 +78,7 @@ shows all of them with search. Each entry stores the date, the text and the app 
 
 → D-42: voice notes are a second place: files in the notes folder you chose, kept until you delete them.
 → D-54: the history window became the History section of the main window.
+→ D-55: "Export history…" makes a third, user-made copy outside this rule, on request only.
 
 ## D-11: Spoken languages limit the alphabet, not the language
 Parakeet TDT v3 picks the language itself, and FluidAudio's language hint only filters tokens by
@@ -769,6 +770,7 @@ folder"; no notification (owner's decision). "Open last note" after a restart pi
 created last. A chosen folder gets a test write right away, so macOS asks for Desktop, Downloads or a drive in
 Settings; going back to the default folder with the shortcut set creates it then. The notes folder is the second place Murmeli stores what you said
 (D-10) and the second outside its own folder (D-15, D-25); notes stay until you delete them.
+→ D-55: a history export is a third place, made only when you ask for it.
 
 ## D-43: The release checks share a harness; a test build can download from a local mirror (#93)
 The release stage grows from one end-to-end check to several (#84, split into #93 to #99). They share
@@ -1027,3 +1029,21 @@ rules bring the window to the current desktop and to the front instead); the men
 Rejected: settings inside the main window (a split into three issues, touching D-12, D-19's permission flow and every
 settings check). `demo check` opens every section in five languages with sample data, the notes states, a saved note
 and 400 notes, and checks the toolbar, the stored section and the window size.
+
+## D-55: Export history to one Markdown file you choose (#113)
+The owner decided on 2026-12-10 (taking the triage's recommendations): "Export history…" in the History section's
+toolbar and in Settings → History writes every kept dictation into one Markdown file, and the save dialog says that
+the file is a copy Murmeli does not delete when the history's time is up. An export instead of live files: live files
+would be indexed by Spotlight, synced and backed up, and the retention would have to delete them too (D-10).
+
+- Format (`HistoryExport`, MurmeliKit): `# Murmeli history`, a `##` heading per day with the full date in the app's
+  language (never "Today": the file is read later), per dictation its time and app in bold ("14:05 · Mail", the same
+  line and day grouping the history view shows, moved into MurmeliKit so the two agree) and its text as a block quote,
+  every line quoted, so headings, list marks and paragraphs stay exactly as dictated. Newest first, as the history.
+- Every kept dictation is exported, also while a search is typed; both buttons are off while the history is empty
+  (also when it is off, since that empties it), like "Clear history…".
+- The file is formatted and written off the main thread (D-31), atomically, readable only by your user account
+  (0600, like `History.json`). A failed write shows an alert and leaves the history untouched; Cancel writes nothing,
+  and the save dialog asks before replacing a file.
+- This is the third place what you said can be (after the history and voice notes, D-42), made only on request; the
+  history file, its retention and its exclusion from backups do not change. `SECURITY.md` and the README say so.
