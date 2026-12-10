@@ -40,9 +40,11 @@ struct DictionaryUsageTests {
 
     @Test("Voice commands count as applied replacements")
     func commands() {
-        let hits = Self.hits("first new line please second")
         let rule = DictionaryReplacement(pattern: "new line please", replacement: "\n")
-        #expect(hits.replacements == [DictionaryUsage.replacementKey(rule): 1])
+        #expect(Self.hits("first new line please second").replacements == [DictionaryUsage.replacementKey(rule): 1])
+        // With the commas and the period the model put around it, and twice.
+        #expect(Self.hits("First, new line please. Second, new line please, third").replacements
+                == [DictionaryUsage.replacementKey(rule): 2])
     }
 
     @Test("Nothing used gives no hits, and counting never changes the text")

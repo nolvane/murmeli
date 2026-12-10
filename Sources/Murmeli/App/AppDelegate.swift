@@ -82,6 +82,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func finishLaunching(showSettings: Bool = true) {
         // Counters of entries gone from the file go too, only after a real read of it (#109, D-53).
         dictionaryStore.onLoaded = { [unowned self] dictionary in stats.pruneDictionaryUsage(keeping: dictionary) }
+        // The first read came before that: entries removed while Murmeli was closed lose their counters now.
+        if dictionaryStore.hasReadFileInUse { stats.pruneDictionaryUsage(keeping: dictionaryStore.dictionary) }
         settingsWindow = SettingsWindowController { [unowned self] pane in
             switch pane {
             case .general:

@@ -21,6 +21,9 @@ struct DictionaryPane: View {
     /// The column each list is sorted by; none keeps the file's order. Not stored, like the statistics period.
     @State private var termOrder: [KeyPathComparator<UsageRow>] = []
     @State private var ruleOrder: [KeyPathComparator<UsageRow>] = []
+    /// The tables behind the two lists, to scroll a new or changed entry into view (#14).
+    @State private var termTable = TableHandle()
+    @State private var ruleTable = TableHandle()
 
     private var terms: [String] { dictionaryStore.dictionary.terms }
     private var rules: [DictionaryReplacement] { dictionaryStore.dictionary.replacements }
@@ -43,7 +46,7 @@ struct DictionaryPane: View {
         SettingsPane(innerScrolling: true) {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    ScrollViewReader { proxy in
+                    Group {
                         Table(termRows, selection: $selectedTerm, sortOrder: $termOrder) {
                             TableColumn("Word or name", value: \.text) { row in
                                 HStack {
@@ -53,7 +56,7 @@ struct DictionaryPane: View {
                                         AddedMark { removeAdded(.term(row.text)) }
                                     }
                                 }
-                                .background(PersistentScrollBar())
+                                .background(PersistentScrollBar(table: termTable))
                             }
                             UsageRow.countColumn
                             UsageRow.lastUsedColumn
@@ -70,7 +73,7 @@ struct DictionaryPane: View {
                         .onDeleteCommand { removeSelectedTerm() }
                         .scrollsInForm()
                         .onChange(of: selectedTerm) { _, index in
-                            if let index { proxy.scrollTo(index) }
+                            if index != nil { termTable.scrollToSelection() }
                         }
                     }
                     AddRemoveButtons(canRemove: selectedTerm != nil,
@@ -86,7 +89,7 @@ struct DictionaryPane: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    ScrollViewReader { proxy in
+                    Group {
                         Table(ruleRows, selection: $selectedRule, sortOrder: $ruleOrder) {
                             TableColumn("Replacement", value: \.text) { row in
                                 let rule = rules.indices.contains(row.id) ? rules[row.id] : nil
@@ -99,7 +102,7 @@ struct DictionaryPane: View {
                                         }
                                     }
                                 }
-                                .background(PersistentScrollBar())
+                                .background(PersistentScrollBar(table: ruleTable))
                             }
                             UsageRow.countColumn
                             UsageRow.lastUsedColumn
@@ -116,7 +119,7 @@ struct DictionaryPane: View {
                         .onDeleteCommand { removeSelectedRule() }
                         .scrollsInForm()
                         .onChange(of: selectedRule) { _, index in
-                            if let index { proxy.scrollTo(index) }
+                            if index != nil { ruleTable.scrollToSelection() }
                         }
                     }
                     AddRemoveButtons(canRemove: selectedRule != nil,
@@ -406,6 +409,20 @@ struct AddRemoveButtons: View {
     }
 }
 
+/// The table behind a SwiftUI `Table`, to scroll its selected row into view (#14): `ScrollViewReader` does not reach
+/// the rows of a macOS table.
+final class TableHandle {
+    weak var tableView: NSTableView?
+
+    /// After SwiftUI has set the selection on the table.
+    func scrollToSelection() {
+        DispatchQueue.main.async { [weak self] in
+            guard let tableView = self?.tableView, tableView.selectedRow >= 0 else { return }
+            tableView.scrollRowToVisible(tableView.selectedRow)
+        }
+    }
+}
+
 /// One entry of a dictionary list with how often and when last it was used (#109). Its id is the entry's place
 /// in the file, so selection, editing and removing work the same in any sort order.
 struct UsageRow: Identifiable {
@@ -587,12 +604,20 @@ struct DictionaryEditor: View {
 /// does not change that on macOS, so a row sets its list's scroll view to the classic style; with
 /// `autohidesScrollers` the bar is gone again when everything fits.
 struct PersistentScrollBar: NSViewRepresentable {
+    /// Also hands the table a row sits in to this, so the pane can scroll to its selection (#109).
+    var table: TableHandle?
+
     func makeNSView(context: Context) -> NSView { Probe() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: NSView, context: Context) { (nsView as? Probe)?.table = table }
 
     final class Probe: NSView {
+        weak var table: TableHandle?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            if let table, let tableView = enclosingScrollView?.documentView as? NSTableView {
+                table.tableView = tableView
+            }
             guard let scrollView = enclosingScrollView, scrollView.scrollerStyle != .legacy else { return }
             scrollView.scrollerStyle = .legacy
             scrollView.autohidesScrollers = true

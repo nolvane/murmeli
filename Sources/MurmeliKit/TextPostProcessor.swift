@@ -30,8 +30,7 @@ public enum TextPostProcessor {
         for rule in rules {
             let applied: Int
             if rule.isCommand {
-                applied = countWholeWords(rule.pattern, in: result)
-                result = applyCommand(rule, to: result)
+                (result, applied) = applyCommand(rule, to: result)
             } else {
                 (result, applied) = replaceCountingWholeWords(rule.pattern, with: rule.replacement, in: result)
             }
@@ -59,14 +58,6 @@ public enum TextPostProcessor {
         return "(?<![\\p{L}\\p{N}_])" + words.joined(separator: "\\s+") + "(?![\\p{L}\\p{N}_])"
     }
 
-    static func countWholeWords(_ phrase: String, in text: String) -> Int {
-        guard !phrase.trimmingCharacters(in: .whitespaces).isEmpty, !text.isEmpty,
-              let regex = try? NSRegularExpression(
-                pattern: wholeWordPattern(for: phrase), options: [.caseInsensitive])
-        else { return 0 }
-        return regex.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text))
-    }
-
     static func replaceWholeWords(_ phrase: String, with replacement: String, in text: String) -> String {
         replaceCountingWholeWords(phrase, with: replacement, in: text).text
     }
@@ -88,11 +79,11 @@ public enum TextPostProcessor {
 
     /// Voice commands such as "new line": drop the commas and spaces the model put
     /// around the spoken words, keep a sentence-ending period before them,
-    /// and capitalise the next word.
-    static func applyCommand(_ rule: DictionaryReplacement, to text: String) -> String {
+    /// and capitalise the next word. Also says how many times it was applied (#109).
+    static func applyCommand(_ rule: DictionaryReplacement, to text: String) -> (text: String, count: Int) {
         let pattern = "[\\s,;:]*" + wholeWordPattern(for: rule.pattern) + "[\\s,.;:!?]*"
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
-            return text
+            return (text, 0)
         }
         var result = text
         let matches = regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
@@ -106,7 +97,7 @@ public enum TextPostProcessor {
                 result.replaceSubrange(afterIndex...afterIndex, with: String(next).uppercased())
             }
         }
-        return result
+        return (result, matches.count)
     }
 
     // MARK: - Whitespace

@@ -989,8 +989,10 @@ spoken side in lowercase and its written side exactly.
 What counts: a dictation once pasted and a voice note once saved, on the cleaned text before rewriting or
 translation (what the dictionary did); never the live preview, a cancelled dictation, "Nothing to write", "Paste last
 dictation" or `Murmeli transcribe`. A word counts each time it is in the result as a whole word, also when a
-replacement wrote it. Counting rides on the regex that already fixes the casing, so it adds no second pass.
-Counters of entries gone from the file are dropped only after the file in use was really read
-(`DictionaryStore.onLoaded`), so a folder that can't be reached or a failed read loses nothing. Only keys, counts and
+replacement wrote it; a command each time its own pattern applied it. Counting uses the regex each rule and word
+already compiles (a count before each replace), so it compiles nothing twice; with nothing found the replace is
+skipped. Counters of entries gone from the file are dropped only after the file in use was really read
+(`DictionaryStore.onLoaded`, and once at launch when the first read was of the file in use), so a folder that can't be
+reached or a failed read loses nothing. Only keys, counts and
 dates are stored, never dictated text (CLAUDE.md, statistics). `scripts/test-dictionary-folder.sh` checks the count
 of an applied replacement and that an unreachable folder keeps the counters.

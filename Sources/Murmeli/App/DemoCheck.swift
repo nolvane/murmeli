@@ -40,6 +40,7 @@ enum DemoCheck {
             await checkPermissions(settings: settings, defaults: defaults)
             await checkSetup(defaults: defaults, makePane: panes)
             await checkHistory(settings: settings)
+            await checkDictionaryTable(settings: settings)
             await checkMenu(settings: settings, defaults: defaults)
             await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
@@ -631,6 +632,53 @@ enum DemoCheck {
             controller.window?.close()
         }
         settings.historyRetention = original
+    }
+
+    // MARK: - Dictionary tables (#109)
+
+    /// The words table of a long dictionary: three columns, and a selected entry far down is scrolled into view
+    /// (#14), as after adding or changing one.
+    private static func checkDictionaryTable(settings: AppSettings) async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-check-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? ((1...200).map { "Begriff \($0)" }.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+        let store = DictionaryStore(fileURL: url)
+        let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.usage"))
+        stats.showDemoUsage(for: store.dictionary)
+        let engine = TranscriptionEngine()
+        let controller = HostingWindowController(
+            title: String(localized: "Dictionary"), size: NSSize(width: 560, height: 520),
+            minimumSize: NSSize(width: 460, height: 360)
+        ) {
+            DictionaryPane(settings: settings, engine: engine, dictionaryStore: store,
+                           corrections: .throwaway(dictionaryStore: store), stats: stats)
+        }
+        DemoMode.keepAlive.append(contentsOf: [store, stats, engine, controller] as [AnyObject])
+        controller.show(activating: false)
+        await pause(0.8)
+        defer { controller.window?.close() }
+        guard let tableView = controller.window?.contentView.flatMap(Self.firstTable(in:)) else {
+            fail("dictionary", "table", "no table shown")
+            return
+        }
+        if tableView.numberOfColumns != 3 { fail("dictionary", "table", "\(tableView.numberOfColumns) columns, expected 3") }
+        let last = tableView.numberOfRows - 1
+        guard last > 20 else {
+            fail("dictionary", "table", "\(tableView.numberOfRows) rows, expected 200")
+            return
+        }
+        tableView.selectRowIndexes(IndexSet(integer: last), byExtendingSelection: false)
+        await pause(0.5)
+        if !tableView.visibleRect.intersects(tableView.rect(ofRow: last)) {
+            fail("dictionary", "table", "the selected last entry was not scrolled into view")
+        }
+    }
+
+    private static func firstTable(in view: NSView) -> NSTableView? {
+        if let table = view as? NSTableView { return table }
+        for subview in view.subviews { if let table = firstTable(in: subview) { return table } }
+        return nil
     }
 
     // MARK: - Deleted model files (#83)
