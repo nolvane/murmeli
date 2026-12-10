@@ -21,10 +21,18 @@ public enum Snippets {
         // Joined, so "e-mail" and "email" are the same phrase.
         let said = words(cleaned).joined()
         guard !said.isEmpty else { return nil }
+        // Only the rules can change a phrase's words (dictionary words only change case), so the clean-up runs only
+        // for a phrase that holds a rule's left side or could change with Swiss spelling: this runs on every dictation,
+        // on the main thread (D-31).
+        let rules = UserDictionary(replacements: dictionary.replacements)
         return dictionary.snippets.first { snippet in
-            words(snippet.trigger).joined() == said
-                || words(TextPostProcessor.process(snippet.trigger, dictionary: dictionary,
-                                                   removeDisfluencies: false, swissSpelling: swissSpelling)).joined() == said
+            if words(snippet.trigger).joined() == said { return true }
+            let lowered = snippet.trigger.lowercased()
+            let rulesApply = dictionary.replacements.contains { lowered.contains($0.pattern.lowercased()) }
+            let swissApplies = swissSpelling && lowered.contains { $0 == "ß" || $0.isNumber }
+            guard rulesApply || swissApplies else { return false }
+            return words(TextPostProcessor.process(snippet.trigger, dictionary: rules, removeDisfluencies: false,
+                                                   swissSpelling: swissSpelling)).joined() == said
         }
     }
 

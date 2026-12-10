@@ -125,7 +125,8 @@ public struct DictionaryFile: Equatable, Sendable {
             case (.replacement(let found)?, .replacement(let rule)):
                 return found == rule
             case (.snippet(let found)?, .snippet(let snippet)):
-                return found == snippet
+                // By phrase, as words: a later line with the same phrase, which the dictionary ignores, goes too.
+                return found.trigger.lowercased() == snippet.trigger.lowercased()
             default:
                 return false
             }

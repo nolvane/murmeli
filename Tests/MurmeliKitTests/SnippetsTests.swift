@@ -66,7 +66,16 @@ struct SnippetsTests {
                                                               with: "My email => new@example.com"))
         try file.remove(.snippet(DictionarySnippet(trigger: "My email", text: "new@example.com")))
         #expect(file.text == Self.sample.replacingOccurrences(of: "my email => name@example.com\n", with: ""))
-        #expect(throws: DictionaryFile.EditError.notFound) { try file.remove(.snippet(old)) }
+        #expect(throws: DictionaryFile.EditError.notFound) {
+            try file.remove(.snippet(DictionarySnippet(trigger: "my phone", text: "x")))
+        }
+    }
+
+    @Test("Removing a snippet also removes a later line with the same phrase, so it can't take its place")
+    func removesHiddenDuplicate() throws {
+        var file = DictionaryFile(text: "my email => a@example.com\nKubernetes\nMy Email => b@example.com\n")
+        try file.remove(.snippet(DictionarySnippet(trigger: "my email", text: "a@example.com")))
+        #expect(file.text == "Kubernetes\n")
     }
 
     @Test("AC6: an empty phrase, an empty text or a phrase that exists is refused and nothing is written")

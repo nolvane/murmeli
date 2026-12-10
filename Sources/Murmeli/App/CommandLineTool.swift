@@ -85,7 +85,7 @@ enum CommandLineTool {
             let started = Date()
             do {
                 let raw = try await engine.transcribe(
-                    samples, boost: !dictionary.isEmpty || screenBooster != nil,
+                    samples, boost: !dictionary.boostTerms.isEmpty || screenBooster != nil,
                     script: SpeechLanguages.commonScript(of: languages),
                     context: SpeechContext.language(among: languages, usage: LanguageUsage()), screen: screenBooster)
                 let elapsed = Date().timeIntervalSince(started)
