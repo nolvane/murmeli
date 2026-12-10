@@ -172,6 +172,8 @@ enum DemoMode {
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
         // One word added from corrections (#77), with its mark and its remove button.
         let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])
+        // How often each entry was used (#109).
+        stats.showDemoUsage(for: dictionaryStore.dictionary)
         let permissions = Permissions()
         let hotkeys = HotkeyManager()
         let updater = Updater(preview: true)
@@ -205,7 +207,7 @@ enum DemoMode {
             case .statistics: AnyView(StatisticsPane(settings: settings, stats: stats))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
             case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-                                                     corrections: corrections))
+                                                     corrections: corrections, stats: stats))
             case .rewriting: AnyView(RewritingPane(settings: settings, model: rewriteModel, unloadModel: {}))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
             case .about: AnyView(AboutPane(updater: updater, showTutorial: {}))

@@ -163,7 +163,7 @@ struct StatisticsPane: View {
         .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
             Button("Reset", role: .destructive) { stats.reset() }
         } message: {
-            Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation. Your typing speed stays as it is.")
+            Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation, and how often each dictionary entry was used. Your typing speed stays as it is.")
         }
     }
 }

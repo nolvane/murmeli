@@ -4,8 +4,10 @@
 #   1. an empty folder (with a space in its name) gets a copy of the dictionary in use; the session's file stays;
 #   2. a folder with its own dictionary: that one is used as it is, neither file changes;
 #   3. a dictation, then the file there gets "quarterly -> Zentrovar": the reload shows before any key is sent,
-#      the word boosting list grows by one, and the next dictation has "Zentrovar" for "quarterly";
-#   4. a folder that does not exist is reported unreachable, nothing is created, the dictionary in use stays.
+#      the word boosting list grows by one, and the next dictation has "Zentrovar" for "quarterly", counted once as
+#      an applied replacement (#109);
+#   4. a folder that does not exist is reported unreachable, nothing is created, the dictionary in use and the
+#      dictionary's counters stay.
 # Step lines hold counts and states only, never a word. Release stage; needs what scripts/test-dictation.sh needs.
 set -euo pipefail
 
@@ -110,6 +112,14 @@ dictate
 [ "$(shasum -a 256 "$session/Dictionary.txt")" = "$own_sum" ] || fail "the edit reached the session's own dictionary"
 echo "ok   after the edit: $(cat "$session/field.txt")"
 
+# How often each entry was used (#109): the replacement counts once, and its counter is kept.
+step="usage counts"
+line="$(last_line "dictionary usage [0-9]")"
+[[ "$line" =~ " 1 replacements, " ]] || fail "the applied replacement was not counted once: $line"
+stored="$(last_line "dictionary usage stored")"
+[ "${stored##* }" -ge 1 ] 2>/dev/null || fail "no counter was stored: $stored"
+echo "ok   usage counts: $line"
+
 step="missing folder"
 dictionaries="$(steps "dictionary [0-9]")"
 folder_command "$session/Unplugged"
@@ -118,6 +128,7 @@ line="$(last_line "dictionary folder")"
 [ -e "$session/Unplugged" ] && fail "a missing folder was created"
 sleep 1
 [ "$(steps "dictionary [0-9]")" = "$dictionaries" ] || fail "the dictionary in use changed: $(last_line "dictionary [0-9]")"
+[ "$(last_line "dictionary usage stored")" = "$stored" ] || fail "counters were lost: $(last_line "dictionary usage stored")"
 echo "ok   missing folder: unreachable, nothing created, the dictionary in use stays"
 
 step="step log"

@@ -33,6 +33,9 @@ Do not open a public issue for security problems.
   after the cursor through Accessibility, for that paste only; they are never stored or logged.
 - The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`, or in a folder you
   choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere.
+- How often and when last each dictionary entry was used: a count and a date per entry, kept in
+  Murmeli's settings on this Mac only (also when the dictionary is in a shared folder), never any
+  dictated text. Removing an entry removes its count; "Reset statistics" removes them all.
 - Words on screen (beta, off by default): while you speak, Murmeli reads the text of the windows on
   your screen through Accessibility: the window you dictate into, then the other windows you can see on
   every display, also of apps you are not using, such as mail or messages (not minimized windows,
