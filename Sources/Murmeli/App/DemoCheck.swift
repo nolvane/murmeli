@@ -882,6 +882,55 @@ enum DemoCheck {
         }
         // The text of a password field is never exposed by AppKit anyway; skipping secure fields and what is
         // inside them is covered by the unit tests of `ScreenTextPolicy`.
+
+        await checkOtherWindows(focused: window, field: field)
+    }
+
+    /// The other windows on screen (#104), through the window list and Accessibility as in a dictation, with
+    /// this app's own windows allowed for the check only (a dictation never reads Murmeli): a second visible
+    /// window is read, the focused window is left out, a minimized window and a password field are not read.
+    private static func checkOtherWindows(focused: NSWindow, field: NSTextField) async {
+        func makeWindow(_ title: String, x: CGFloat, text: String, secret: String? = nil) -> NSWindow {
+            let window = NSWindow(contentRect: NSRect(x: x, y: 200, width: 360, height: 140),
+                                  styleMask: [.titled, .miniaturizable], backing: .buffered, defer: false)
+            window.title = title
+            window.isReleasedWhenClosed = false
+            var views: [NSView] = [NSTextField(labelWithString: text)]
+            if let secret { views.append(NSSecureTextField(string: secret)) }
+            let stack = NSStackView(views: views)
+            stack.orientation = .vertical
+            stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+            window.contentView = stack
+            window.orderFrontRegardless()
+            return window
+        }
+        let secret = "Walrus9Pebble"
+        let second = makeWindow("Screen text second window", x: 600, text: "Report for Brunnfeld", secret: secret)
+        let hidden = makeWindow("Screen text minimized window", x: 1000, text: "Notes from Zollikerberg")
+        defer {
+            second.close()
+            hidden.close()
+        }
+        hidden.miniaturize(nil)
+        focused.makeKeyAndOrderFront(nil)
+        focused.makeFirstResponder(field)
+        await pause(1.0)
+        let processID = ProcessInfo.processInfo.processIdentifier
+        let text: String? = await withCheckedContinuation { continuation in
+            ScreenWords.queue.async {
+                let window = AccessibilityReader.focusedWindow(processID: processID)
+                continuation.resume(returning: AccessibilityReader.otherWindowsText(
+                    focusedWindow: window, mayRead: { $0 == processID })?.text)
+            }
+        }
+        guard let text else {
+            fail("screen text", "other windows", "no other window was read")
+            return
+        }
+        if !text.contains("Brunnfeld") { fail("screen text", "other windows", "the second window was not read") }
+        if text.contains("Quorvex") { fail("screen text", "other windows", "the focused window was read again") }
+        if text.contains("Zollikerberg") { fail("screen text", "other windows", "a minimized window was read") }
+        if text.contains(secret) { fail("screen text", "other windows", "a password field was read") }
     }
 
     // MARK: - Helpers

@@ -731,9 +731,12 @@ final class DictationController: ObservableObject {
 
     // MARK: - Screen words (#37)
 
-    /// Reads the focused window of the app you dictate into while you speak and builds a booster with its
-    /// special words. Off unless the setting is on; never Murmeli itself, password apps or secure fields.
-    /// The text and the words stay in this task and are gone with it; only counts are logged.
+    /// Reads the screen while you speak and builds a booster with its special words: first the focused
+    /// window of the app you dictate into, delivered as soon as it is ready, then the other windows visible
+    /// on screen (#104), whose booster replaces the first if it is ready before the key is let go. Off unless
+    /// the setting is on; never Murmeli itself, password apps or secure fields, and nothing at all while a
+    /// password app is in front or a secure field has the focus. The text and the words stay in this task and
+    /// are gone with it; only counts are logged.
     private func startScreenWords(session: Int) {
         stopScreenWords()
         guard settings.useScreenWords, AXIsProcessTrusted(),
@@ -744,26 +747,52 @@ final class DictationController: ObservableObject {
         let processID = app.processIdentifier
         let languages = settings.spokenLanguages
         let dictionary = dictionaryStore.dictionary
+        let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: languages)
         screenTask = Task { [weak self] in
-            let words: [String] = await withCheckedContinuation { continuation in
+            /// The focused window's text, or `nil` when a secure field has the focus (nothing is read then).
+            let focused: String? = await withCheckedContinuation { continuation in
                 ScreenWords.queue.async {
-                    let started = Date()
                     _ = AccessibilityReader.requestAccessibilityOnce(of: processID)
-                    guard let screen = AccessibilityReader.screenText(processID: processID) else {
-                        continuation.resume(returning: [])
+                    guard !AccessibilityReader.hasSecureFocus(processID: processID) else {
+                        continuation.resume(returning: nil)
                         return
                     }
-                    let words = ScreenWords.candidates(in: screen.text, spokenLanguages: languages,
-                                                       dictionary: dictionary.boostTerms)
-                    Log.engine.info(
-                        "Screen: \(screen.elements) elements, \(screen.text.count) characters in \(screen.seconds * 1000, format: .fixed(precision: 0)) ms, \(words.count) words after \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
-                    continuation.resume(returning: words)
+                    let screen = AccessibilityReader.screenText(processID: processID)
+                    continuation.resume(returning: screen?.text ?? "")
                 }
             }
-            guard !Task.isCancelled, let self,
-                  let booster = await engine.screenBooster(
-                      words: words, dictionary: dictionary,
-                      isKnownWord: ScreenWords.knownWordCheck(spokenLanguages: languages)),
+            guard let focused, !Task.isCancelled, let self else { return }
+            let started = Date()
+            let focusedWords: [String] = await withCheckedContinuation { continuation in
+                ScreenWords.queue.async {
+                    continuation.resume(returning: ScreenWords.candidates(
+                        in: focused, spokenLanguages: languages, dictionary: dictionary.boostTerms))
+                }
+            }
+            if !focusedWords.isEmpty, let booster = await engine.screenBooster(
+                words: focusedWords, dictionary: dictionary, isKnownWord: isKnownWord), !Task.isCancelled {
+                screenBooster.deliver(booster, session: session)
+            }
+            guard !Task.isCancelled else { return }
+            let all: (words: [String], elements: Int, characters: Int) = await withCheckedContinuation { continuation in
+                ScreenWords.queue.async {
+                    let window = AccessibilityReader.focusedWindow(processID: processID)
+                    guard let others = AccessibilityReader.otherWindowsText(
+                        focusedWindow: window, mayRead: AccessibilityReader.mayReadScreenText(of:))
+                    else {
+                        continuation.resume(returning: (focusedWords, 0, 0))
+                        return
+                    }
+                    let words = ScreenWords.candidates(in: focused, others: others.text, spokenLanguages: languages,
+                                                       dictionary: dictionary.boostTerms)
+                    continuation.resume(returning: (words, others.elements, others.text.count))
+                }
+            }
+            Log.engine.info(
+                "Screen: \(focused.count) characters in the focused window, \(all.elements) elements and \(all.characters) characters in other windows, \(focusedWords.count) then \(all.words.count) words after \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+            guard all.words.count > focusedWords.count, !Task.isCancelled,
+                  let booster = await engine.screenBooster(words: all.words, dictionary: dictionary,
+                                                           isKnownWord: isKnownWord),
                   !Task.isCancelled
             else { return }
             screenBooster.deliver(booster, session: session)

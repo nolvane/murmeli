@@ -2,24 +2,26 @@ import FluidAudio
 import Foundation
 import MurmeliKit
 
-/// `Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>]`
+/// `Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--other-screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>]`
 ///
 /// Runs the same pipeline as the app on a file and prints the text and timings.
 /// Used for testing and benchmarking without a microphone. `--screen-text` boosts the special words of a
-/// text the way a dictation does with the focused window (#37); `--screen-words` boosts the words of a
+/// text the way a dictation does with the focused window (#37), `--other-screen-text` adds the text of the other
+/// windows on screen, ranked after it (#104); `--screen-words` boosts the words of a
 /// file as they are, one per line, to measure what more words cost.
 @MainActor
 enum CommandLineTool {
 
     static func run(_ arguments: [String]) async -> Int32 {
         guard arguments.count >= 2, arguments[0] == "transcribe" else {
-            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>]")
+            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--other-screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>]")
             return 2
         }
         let audioURL = URL(fileURLWithPath: arguments[1])
         let dictionaryPath = value(after: "--dictionary", in: arguments)
         let screenTextPath = value(after: "--screen-text", in: arguments)
         let screenWordsPath = value(after: "--screen-words", in: arguments)
+        let otherScreenTextPath = value(after: "--other-screen-text", in: arguments)
         let runs = max(1, Int(value(after: "--runs", in: arguments) ?? "1") ?? 1)
         let languages = (value(after: "--languages", in: arguments) ?? "")
             .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -46,10 +48,12 @@ enum CommandLineTool {
         }
 
         var screenWords: [String] = []
-        if let screenTextPath {
-            let text = (try? String(contentsOfFile: screenTextPath, encoding: .utf8)) ?? ""
+        if screenTextPath != nil || otherScreenTextPath != nil {
+            let text = screenTextPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
+            let others = otherScreenTextPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
             let started = Date()
-            screenWords = ScreenWords.candidates(in: text, spokenLanguages: languages, dictionary: dictionary.boostTerms)
+            screenWords = ScreenWords.candidates(in: text, others: others, spokenLanguages: languages,
+                                                 dictionary: dictionary.boostTerms)
             // The words of a test file, never of a screen: the app logs counts only.
             printError(String(format: "screen text: %d words picked in %.0f ms: ", screenWords.count,
                               Date().timeIntervalSince(started) * 1000) + screenWords.joined(separator: ", "))

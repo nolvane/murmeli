@@ -72,6 +72,7 @@ struct ScreenWindowsTests {
     func visibleWindows() {
         let list = [
             Self.window(9, 0, 0, 1440, 25, layer: 24),           // menu bar
+            Self.window(10, 0, 0, 1440, 900, layer: 20),         // the Dock's overlay over the whole screen
             Self.window(1, 0, 25, 700, 800),                      // front app, left half
             Self.window(2, 700, 25, 740, 800),                    // browser, right half
             Self.window(3, 100, 100, 400, 400),                   // behind the front app, covered
@@ -100,5 +101,15 @@ struct ScreenWindowsTests {
             (CGRect(x: 300, y: 300, width: 500, height: 500), false),
         ]
         #expect(ScreenWindows.matching(windows, visible: visible) == [0])
+    }
+
+    @Test("The booster with every window replaces the focused window's, only for the same dictation")
+    func laterDelivery() {
+        var scoped = DictationScoped<String>()
+        scoped.begin(session: 1)
+        scoped.deliver("focused", session: 1)
+        scoped.deliver("all windows", session: 1)
+        scoped.deliver("old", session: 0)
+        #expect(scoped.take(session: 1) == "all windows")
     }
 }

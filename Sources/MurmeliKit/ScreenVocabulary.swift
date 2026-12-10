@@ -330,7 +330,9 @@ public enum ScreenWindows {
         var result: [ScreenWindow] = []
         var inFront: [CGRect] = []
         for window in list {
-            defer { if window.alpha > 0, window.layer >= 0 { inFront.append(window.frame) } }
+            // Only normal windows hide others: the Dock and other system overlays (layer 20 and up) span the
+            // whole screen while showing little.
+            defer { if window.alpha > 0, window.layer == 0 { inFront.append(window.frame) } }
             guard window.layer == 0, window.alpha > 0,
                   window.frame.width >= minimumSide, window.frame.height >= minimumSide,
                   !isCovered(window.frame, by: inFront), mayRead(window.processID)
