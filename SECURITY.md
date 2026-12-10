@@ -33,13 +33,17 @@ Do not open a public issue for security problems.
   after the cursor through Accessibility, for that paste only; they are never stored or logged.
 - The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`, or in a folder you
   choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere.
-- Words on screen (beta, off by default): while you speak, Murmeli reads the text of the focused
-  window through Accessibility and picks up to 100 words that look like names or terms, to recognize
-  them in that one dictation. The text and the words stay in memory for that dictation and are never
-  stored, logged or sent. Password fields are never read, and nothing is read while one has the
-  focus, or in Murmeli, Passwords, Keychain Access, 1Password, Bitwarden or KeePassXC. A password
-  another app shows as plain text could be read, but strings shaped like keys or tokens are never
-  picked. The dictation itself goes to the history as always.
+- Words on screen (beta, off by default): while you speak, Murmeli reads the text of the windows on
+  your screen through Accessibility: the window you dictate into, then the other windows you can see on
+  every display, also of apps you are not using, such as mail or messages (not minimized windows,
+  windows on other desktops or windows hidden behind others). It picks up to 100 words that look like
+  names or terms, to recognize them in that one dictation. The text and the words stay in memory for
+  that dictation and are never stored, logged or sent. Password fields are never read in any window,
+  windows of Murmeli, Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC never, and nothing
+  at all while a password field has the focus or one of those apps is in front. A password another app
+  shows as plain text could be read, but strings shaped like keys or tokens are never picked. Apps built
+  on Electron (Slack, the Claude app) are asked to expose their text, which they keep doing until they
+  quit. The dictation itself goes to the history as always.
 - Voice notes (off until you set their shortcut): a note is saved as a plain Markdown file in
   `Documents/Murmeli Notes` or the folder you choose, holding only the note's text (what you said, or its
   rewrite when you set a style for notes), and stays there until

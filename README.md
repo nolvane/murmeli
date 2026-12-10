@@ -19,8 +19,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
   without pasting anything.
 - **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, translated on your Mac.
-- **Words on screen** (beta, off unless you turn it on): names and terms in the window you dictate
-  into are recognized the way they are written there. They are read while you speak, never from
+- **Words on screen** (beta, off unless you turn it on): names and terms in the windows on your
+  screen are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
 - **Words from corrections** (off unless you turn it on): a name you correct by hand twice right
   after dictating it goes into your dictionary by itself, marked so you can remove it with one click.
@@ -148,7 +148,7 @@ next column -> \t
   time the dictionary contains a word. A dictionary word only replaces a word the model wrote with a
   similar spelling (at least 70 % alike), so a word you said clearly is never swapped for it. The
   casing you write is always applied to exact matches.
-- **Words on screen** (beta): names and terms in the window you dictate into, see
+- **Words on screen** (beta): names and terms in the windows on your screen, see
   [Words on screen](#words-on-screen).
 - **Words from corrections**: names you correct by hand after dictating, see
   [Words from corrections](#words-from-corrections).
@@ -163,12 +163,16 @@ next column -> \t
 ### Words on screen
 
 Turn on Use words on screen in Settings → Dictionary (beta, off by default). While you speak, Murmeli
-reads the text of the focused window through Accessibility and boosts up to 100 words that look like
-names or terms (a capital inside, all capitals, a capitalized word the spell checker does not know or
-that macOS recognizes as a name, or letters and digits). They only correct a word the spell checker
+reads the text of the windows on your screen through Accessibility, the window you dictate into first,
+then the other windows you can see on every display (not minimized ones, not windows on other desktops or
+hidden behind others), and boosts up to 100 words that look like names or terms (a capital inside, all
+capitals, a capitalized word the spell checker does not know or that macOS recognizes as a name, a word
+right before a version number such as "Haiku 5.5", or letters and digits). Words of the window you
+dictate into come first. They only correct a word the spell checker
 does not know either, so "Quervex" becomes "Quorvex" from your screen, but "Friday" never becomes
 "Fraiday". Whatever is not ready when you let go is skipped, so it never slows a dictation down.
-Password fields, and Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC, are never read.
+Password fields, and Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC, are never read, and
+nothing at all while a password field has the focus.
 Nothing read is stored, logged or sent; your dictation itself goes to the history as always. The small
 keyword model (~100 MB) is downloaded once when you turn it on.
 
@@ -220,7 +224,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Words and names, Replacements | Your dictionary: add with +, remove with −, double-click to change |
-| Use words on screen | Beta, off by default: boosts names and terms of the window you dictate into (see [Words on screen](#words-on-screen)) |
+| Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | Off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short or for developers (see [Rewriting](#rewriting)) |

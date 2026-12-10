@@ -292,8 +292,10 @@ names), so a missing microphone shows in the log.
 
 ## D-27: Words on screen boost one dictation (beta, off by default)
 With "Use words on screen" on (Settings → Dictionary, marked beta, off by default also after an update:
-owner's decision on #37), a dictation reads the focused window of the front app through Accessibility
-from the key press on, on a background queue, and boosts its special words for that dictation only.
+owner's decision on #37), a dictation reads the windows on screen through Accessibility from the key press
+on, on a background queue, and boosts their special words for that dictation only. Until #104 only the
+focused window of the front app was read; since then the other visible windows are read too (owner's
+decision on #104: words are taken from the whole screen).
 
 - **Reading**: breadth-first over the window's elements (values, titles, descriptions), within 0.3 s,
   1500 elements and 100,000 characters, 0.05 s per element. Secure text fields and everything inside them
@@ -301,6 +303,21 @@ from the key press on, on a background queue, and boosts its special words for t
   in Murmeli, Passwords, Keychain Access, 1Password, Bitwarden or KeePassXC. A revealed password in any other
   app is plain text and could be read; strings shaped like keys are never picked (below). Electron apps are asked to expose their
   text, as for pasting (D-21).
+- **Other windows** (#104): after the focused window, the other windows you can see, front to back: every
+  app's, the front app's other windows included, on every display of the current desktop. Which windows
+  comes from the window server's on-screen list (process, layer, opacity and frame, given without Screen
+  Recording, so no new permission), matched to each app's Accessibility windows by frame: normal windows
+  (layer 0) only, not minimized, at least 50 points wide and high, and not covered completely by normal
+  windows in front of them (checked on a grid of points; system overlays such as the Dock's span the whole
+  screen and hide nothing). Never Murmeli or the password apps above, and nothing at all while a secure
+  field has the focus or a password app is in front; secure fields are skipped in every window. All other
+  windows share one more budget of 0.3 s, 1500 elements and 100,000 characters, each app's Accessibility
+  calls included. Electron apps among them are asked to expose their text too, which they keep doing until
+  they quit (a little CPU in those apps).
+- **Ranking and speed** (#104): the focused window's words come first and fill the 100 before any other
+  window's. A booster with the focused window's words is delivered as soon as it is ready, as before #104;
+  one with every window replaces it when it is ready before the key is let go, so a short dictation keeps
+  what worked before and none is slower.
 - **Which words** (`ScreenVocabulary`, owner's decision A: only words that look special, at most 100): a
   capital inside, letters and digits, all capitals that are not an ordinary word, or a capitalized word the
   spell checker does not know in the spoken languages (Swiss "ss" counts as known when the "ß" form is).
@@ -309,8 +326,12 @@ from the key press on, on a background queue, and boosts its special words for t
   "Firma" next to a name). "Accents" from decision A is read as an accented capitalized unknown word
   (`Brönnimann`); accented everyday words (`für`, `café`) are not taken. Strings shaped like keys, tokens,
   IBANs or order numbers (over 24 characters, more than 4 digits, no vowel, random mixes) never are.
-  Ordered by kind (capital inside or all capitals, then names, then letters with digits, since calendars
-  and tables are full of `10am`), then frequency.
+  A capitalized known word directly followed, with spaces only, by a version number of up to three digits
+  and dot parts ("Haiku 5.5", "Windows 11"; not an order number like "4711-0815") counts too (owner's
+  decision B on #104), German nouns included, since "Haiku" is one; a page reference ("Seite 5") can be
+  taken, and the known-word undo below keeps it from replacing a clearly spoken word.
+  Ordered by kind (capital inside or all capitals, then names, then versioned words, then letters with
+  digits, since calendars and tables are full of `10am`), then frequency.
 - **Boosting**: a second `VocabularyBoostingSession` with the dictionary and the screen words, built
   while you speak with the same config and thresholds (D-3); screen words get their own floor of 0.75.
   FluidAudio's size-based thresholds do not apply, since Murmeli sets the floor itself. The result is
@@ -336,7 +357,10 @@ from the key press on, on a background queue, and boosts its special words for t
 - **Tests**: unit tests for the word choice, the policy, the dictation tagging and undoing known words;
   `test-transcription.sh` checks names corrected from a screen text and ordinary words kept in English,
   German, French, Italian and Spanish (new voice Mónica); `demo check` walks a test window with a password
-  field when the build has Accessibility (the end-to-end setup of #45), else it says it skipped.
+  field when the build has Accessibility (the end-to-end setup of #45), else it says it skipped; since #104
+  also a second window (read) and a minimized one (not read), with the window you dictate into left out.
+  `test-transcription.sh` adds a versioned name (Italian) and a name only in another window's text (English),
+  both checked to go wrong without the screen text.
 
 Words from corrections (D-41) read the field you dictate into under the same exclusions.
 

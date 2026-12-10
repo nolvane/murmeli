@@ -120,6 +120,29 @@ screen_case "screen keeps words (IT)" "$ALICE" "Buongiorno, vorrei prenotare un 
   "Tavolix, Prenotax, Buongiornix, Stasira" "Buongiorno, vorrei prenotare un tavolo per due persone stasera"
 screen_case "screen keeps words (ES)" "$MONICA" "Quisiera reservar una mesa para dos personas esta noche." \
   "Mesax, Reservix, Personix, Nochera" "una mesa para dos personas"
+# A known word right before a version number counts as a name (#104): "ICO" without it (checked on
+# 2026-12-10), "haiku" with it.
+screen_case "screen versioned name (IT)" "$ALICE" "Usiamo Haiku per i riassunti." \
+  "Modelli: Claude Haiku 5.5, Claude Sonnet 5.5. Claude Haiku 5.5 è il più veloce." "haiku per i riassunti" it
+# Words of the other windows on screen (#104): the name is only in a window next to the one you dictate
+# into, ranked after its words. "Quervex" without it (checked on 2026-12-10).
+other_screen_case() {
+  local label=$1 voice=$2 text=$3 focused=$4 other=$5 must=$6
+  say -v "$voice" -o "$work/screen.aiff" "$text"
+  printf '%s\n' "$focused" >"$work/screen.txt"
+  printf '%s\n' "$other" >"$work/other-screen.txt"
+  local result
+  result="$("$BIN" transcribe "$work/screen.aiff" --screen-text "$work/screen.txt" --other-screen-text "$work/other-screen.txt")"
+  if [[ "$result" == *"$must"* ]]; then
+    echo "ok   $label: $result"
+  else
+    echo "FAIL $label: expected '$must' in: $result"
+    failures=$((failures + 1))
+  fi
+}
+other_screen_case "screen other window (EN)" "$DANIEL" "Please forward the invoice to Siobhan Nakamura at Quorvex." \
+  "Inbox. Reply Forward Archive. Meeting notes." \
+  "From: Siobhan Nakamura. Subject: Invoice for the Quorvex project." "at Quorvex"
 
 # Languages: German (Switzerland) writes Swiss spelling; the same speech without it keeps "ß". A
 # Latin-only language list must not change what the model hears in normal speech.

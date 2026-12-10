@@ -3945,30 +3945,30 @@
         }
       }
     },
-    "Names in the window you dictate into. Never passwords, nothing saved.": {
+    "Names in the windows on your screen. Never passwords, nothing saved.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Namen im Fenster, in das du diktierst. Nie Passwörter, nichts gespeichert."
+            "value": "Namen in den Fenstern auf deinem Bildschirm. Nie Passwörter, nichts gespeichert."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les noms de la fenêtre dans laquelle vous dictez. Jamais de mots de passe, rien n’est enregistré."
+            "value": "Les noms des fenêtres de votre écran. Jamais de mots de passe, rien n’est enregistré."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I nomi nella finestra in cui detti. Mai le password, nulla viene salvato."
+            "value": "I nomi nelle finestre sul tuo schermo. Mai le password, nulla viene salvato."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los nombres de la ventana en la que dictas. Nunca contraseñas, nada se guarda."
+            "value": "Los nombres de las ventanas de tu pantalla. Nunca contraseñas, nada se guarda."
           }
         }
       }
@@ -7735,30 +7735,30 @@
         }
       }
     },
-    "While you speak, Murmeli reads the window you dictate into and picks up to 100 words that look like names or terms: a capital inside, all capitals, letters with digits, a name macOS recognizes, or a capitalized word the spell checker doesn't know. They only correct a word the spell checker doesn't know either. Password fields and the apps Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC are never read, and nothing it reads is saved, logged or sent.": {
+    "While you speak, Murmeli reads the windows on your screen, the one you dictate into first, and picks up to 100 words that look like names or terms: a capital inside, all capitals, letters with digits, a name macOS recognizes, a capitalized word the spell checker doesn't know, or a word right before a version number, such as Haiku in “Haiku 5.5”. They only correct a word the spell checker doesn't know either. Password fields, minimized windows and the apps Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC are never read, and nothing it reads is saved, logged or sent.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Während du sprichst, liest Murmeli das Fenster, in das du diktierst, und wählt bis zu 100 Wörter, die wie Namen oder Begriffe aussehen: ein Grossbuchstabe im Wort, nur Grossbuchstaben, Buchstaben mit Ziffern, ein Name, den macOS erkennt, oder ein grossgeschriebenes Wort, das die Rechtschreibprüfung nicht kennt. Sie korrigieren nur ein Wort, das die Rechtschreibprüfung ebenfalls nicht kennt. Passwortfelder und die Apps Passwörter, Schlüsselbundverwaltung, 1Password, Bitwarden und KeePassXC werden nie gelesen, und nichts Gelesenes wird gespeichert, protokolliert oder gesendet."
+            "value": "Während du sprichst, liest Murmeli die Fenster auf deinem Bildschirm, zuerst das, in das du diktierst, und wählt bis zu 100 Wörter, die wie Namen oder Begriffe aussehen: ein Grossbuchstabe im Wort, nur Grossbuchstaben, Buchstaben mit Ziffern, ein Name, den macOS erkennt, ein grossgeschriebenes Wort, das die Rechtschreibprüfung nicht kennt, oder ein Wort direkt vor einer Versionsnummer, etwa Haiku in «Haiku 5.5». Sie korrigieren nur ein Wort, das die Rechtschreibprüfung ebenfalls nicht kennt. Passwortfelder, minimierte Fenster und die Apps Passwörter, Schlüsselbundverwaltung, 1Password, Bitwarden und KeePassXC werden nie gelesen, und nichts Gelesenes wird gespeichert, protokolliert oder gesendet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras hablas, Murmeli lee la ventana en la que dictas y elige hasta 100 palabras que parecen nombres o términos: una mayúscula en medio, todo en mayúsculas, letras con cifras, un nombre que macOS reconoce o una palabra con mayúscula que el corrector no conoce. Solo corrigen una palabra que el corrector tampoco conoce. Los campos de contraseña y las apps Contraseñas, Acceso a Llaveros, 1Password, Bitwarden y KeePassXC nunca se leen, y nada de lo leído se guarda, registra ni envía."
+            "value": "Mientras hablas, Murmeli lee las ventanas de tu pantalla, primero aquella en la que dictas, y elige hasta 100 palabras que parecen nombres o términos: una mayúscula en medio, todo en mayúsculas, letras con cifras, un nombre que macOS reconoce, una palabra con mayúscula que el corrector no conoce, o una palabra justo antes de un número de versión, como Haiku en «Haiku 5.5». Solo corrigen una palabra que el corrector tampoco conoce. Los campos de contraseña, las ventanas minimizadas y las apps Contraseñas, Acceso a Llaveros, 1Password, Bitwarden y KeePassXC nunca se leen, y nada de lo leído se guarda, registra ni envía."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pendant que vous parlez, Murmeli lit la fenêtre dans laquelle vous dictez et retient jusqu’à 100 mots qui ressemblent à des noms ou des termes : une majuscule à l’intérieur, tout en majuscules, des lettres avec des chiffres, un nom reconnu par macOS, ou un mot avec majuscule inconnu du correcteur. Ils ne corrigent qu’un mot que le correcteur ne connaît pas non plus. Les champs de mot de passe et les apps Mots de passe, Trousseaux d’accès, 1Password, Bitwarden et KeePassXC ne sont jamais lus, et rien de ce qui est lu n’est enregistré, journalisé ou envoyé."
+            "value": "Pendant que vous parlez, Murmeli lit les fenêtres de votre écran, d’abord celle dans laquelle vous dictez, et retient jusqu’à 100 mots qui ressemblent à des noms ou des termes : une majuscule à l’intérieur, tout en majuscules, des lettres avec des chiffres, un nom reconnu par macOS, un mot avec majuscule inconnu du correcteur, ou un mot juste avant un numéro de version, comme Haiku dans « Haiku 5.5 ». Ils ne corrigent qu’un mot que le correcteur ne connaît pas non plus. Les champs de mot de passe, les fenêtres réduites et les apps Mots de passe, Trousseaux d’accès, 1Password, Bitwarden et KeePassXC ne sont jamais lus, et rien de ce qui est lu n’est enregistré, journalisé ou envoyé."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mentre parli, Murmeli legge la finestra in cui detti e sceglie fino a 100 parole che sembrano nomi o termini: una maiuscola all’interno, tutte maiuscole, lettere con cifre, un nome riconosciuto da macOS o una parola maiuscola che il correttore non conosce. Correggono solo una parola che anche il correttore non conosce. I campi password e le app Password, Accesso Portachiavi, 1Password, Bitwarden e KeePassXC non vengono mai letti, e niente di ciò che viene letto è salvato, registrato o inviato."
+            "value": "Mentre parli, Murmeli legge le finestre sul tuo schermo, prima quella in cui detti, e sceglie fino a 100 parole che sembrano nomi o termini: una maiuscola all’interno, tutte maiuscole, lettere con cifre, un nome riconosciuto da macOS, una parola maiuscola che il correttore non conosce, o una parola subito prima di un numero di versione, come Haiku in «Haiku 5.5». Correggono solo una parola che anche il correttore non conosce. I campi password, le finestre ridotte a icona e le app Password, Accesso Portachiavi, 1Password, Bitwarden e KeePassXC non vengono mai letti, e niente di ciò che viene letto è salvato, registrato o inviato."
           }
         }
       }

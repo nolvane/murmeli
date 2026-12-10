@@ -108,7 +108,7 @@ struct DictionaryPane: View {
                 LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
                 Toggle(isOn: $settings.useScreenWords) {
                     DetailLabel(title: "Use words on screen",
-                                detail: "Names in the window you dictate into. Never passwords, nothing saved.",
+                                detail: "Names in the windows on your screen. Never passwords, nothing saved.",
                                 beta: true, help: .wordsOnScreen)
                 }
                 Toggle(isOn: $settings.learnFromCorrections) {

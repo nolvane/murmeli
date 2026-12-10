@@ -132,7 +132,7 @@ to every user.
 
 | Step | What it drives | What it checks |
 |---|---|---|
-| End-to-end transcription | `scripts/test-transcription.sh`, macOS voices in five languages | transcripts, the dictionary and the words on screen |
+| End-to-end transcription | `scripts/test-transcription.sh`, macOS voices in five languages | transcripts, the dictionary and the words on screen (of the window you dictate into and of other windows, versioned names) |
 | End-to-end rewriting | `scripts/test-rewriting.sh`, the real rewriting model | no language and style rewrites fewer or sends more back than `baseline.json`; voice note titles; the developer style keeps all expected terms in no fewer of its 56 dictations than the baseline (#80) |
 | End-to-end translation | `scripts/test-translation.sh`, the Apple Translation framework | every pair of German, French, Italian and English, 36 dictations: no pair pastes fewer translations than `translation-baseline.json`; the app links Translation weakly (#65) |
 | UI checks | `Murmeli demo check` in five languages | every settings pane and switching between them, the style and language pickers, permissions and the Accessibility grant, the setup assistant (every step, the model states, the tutorial from Settings → About, coming back after the Accessibility and microphone grants), the history window and the menu |
