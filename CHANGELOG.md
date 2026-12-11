@@ -71,6 +71,9 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- English texts use American spelling everywhere: "Behavior", "Canceled", "Optimizing model for this Mac…" (#153).
+- While a Murmeli window is open, Murmeli has a Dock icon, ⌘Tab and menus, so copy, paste, undo, ⌘W and ⌘Q work in its windows; closing the last window makes it a menu bar app again (#149).
+- Settings: one window with a sidebar of panes, a title on each page and calmer spacing; Murmeli indigo is the accent color while you keep macOS's default accent; the setup assistant's titles are larger (#157).
 - Murmeli's marmot: the app icon, the last step of the setup assistant and the empty history show it (#130).
 - The menu bar icon is Murmeli's marmot; downloading, preparing, dictating (a red dot), transcribing and a model that
   can't be used show as a small badge in its corner, a little bigger than before (#156).

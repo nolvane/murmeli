@@ -376,7 +376,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         case .idle, .loading: return String(localized: "Loading speech model…")
         case .downloading(let fraction):
             return String(localized: "Downloading the speech model… \(fraction.formatted(.percent.precision(.fractionLength(0))))")
-        case .compiling: return String(localized: "Optimising model for this Mac…")
+        case .compiling: return String(localized: "Optimizing model for this Mac…")
         case .ready: return String(localized: "Ready")
         case .failed: return String(localized: "Speech model unavailable")
         }

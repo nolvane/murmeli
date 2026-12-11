@@ -10,6 +10,8 @@
 	<string>Murmeli</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
+	<key>NSAccentColorName</key>
+	<string>AccentColor</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.nolvane.murmeli</string>
 	<key>CFBundleInfoDictionaryVersion</key>

@@ -56,10 +56,24 @@ until the reading ends; no new color.
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
-4.1. Settings is a standard macOS settings window: panes switched from the toolbar, the window sized to each pane
-and titled after it, grouped forms (`Form` with sections), a
-footnote under a section for explanations, and the system's buttons, toggles and pickers.
-4.2. The setup assistant and the main window use the same controls. The setup assistant's background gradient
+4.1. Settings is one window with a standard sidebar (`List` in the sidebar style, as in the main window) of General,
+Dictation, Languages, Dictionary, Rewriting, History and About, each with its SF Symbol, and one page per pane
+(#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its grouped
+form (`Form` with sections: the name and a line of help on the left, the control on the right, a thin line between
+rows, a small gray section title), a footnote under a section for explanations, and the system's buttons, toggles and
+pickers. The window keeps one size while you switch; every page scrolls from its top (D-50).
+4.1.1. Spacing comes from 4, 8, 12, 16, 24 and 36 pt, corners are 7 pt for controls and rows and 12 pt for windows and
+grouped content (`DesignScale` in MurmeliKit); the pill keeps its own values (3). Gaps of 1 to 2 pt between the lines
+of one label, and the statistics heatmap's cells, are type and chart measures, not spacing.
+4.1.2. Departure, kept: the rows are the grouped form's own, so their height and the section's corners are the
+system's (about 10 pt above and below, not the design system's 14 pt). Drawing every row ourselves would give up what
+the grouped form does for free (light and dark, Increase Contrast, VoiceOver, keyboard) for 4 pt; recorded in D-70.
+4.1.3. The accent color is Murmeli indigo (#5B4FE0 light, #786BFF dark, #4A3FC8 and #8A7FFF with Increase Contrast),
+the app's accent color in `Resources/Assets.xcassets` named in Info.plist (`NSAccentColorName`): toggles, the selected
+sidebar row, default buttons and focus rings show it while the person keeps the default accent, and their own color
+when they picked one in System Settings.
+4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
+otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes and Statistics
 with SF Symbols, "Settings…" as a borderless button at the sidebar's bottom, the content reaching under a unified
 toolbar that stays in every section, and `ContentUnavailableView` for empty states. The History section's toolbar has
@@ -96,8 +110,8 @@ then try again"). No possessive brand names ("Apple's"), no emoji in the interfa
 ## 6. Accessibility
 HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), read on
 2026-12-09.
-6.1. Text sizes: macOS's default is 13 pt and its minimum 10 pt; Murmeli uses 12 to 14 pt, and 30 pt for the setup
-assistant's title.
+6.1. Text sizes: macOS's default is 13 pt and its minimum 10 pt; Murmeli uses 12 to 14 pt, 22 pt semibold for a settings
+page's title and 30 pt bold for the setup assistant's step title (the step symbol is 30 pt too).
 6.2. Contrast at least 4.5:1 for text up to 17 pt and 3:1 from 18 pt or bold, in light and dark mode; system colors
 are preferred, since they adapt to Increase Contrast.
 6.3. Never color alone: every state of the pill also has a symbol or words (a microphone, a checkmark, a message).
@@ -151,13 +165,7 @@ pill's left edge and faces the waveform, so the voice reads as its whistle; the 
 the live text stays in its own glass above. It stands up on start, stays still while listening and transcribing,
 tilts its head 7 degrees every 2 s while rewriting, and ducks below the edge before the green check. The red dot
 stays only in the menu bar (2.4). Reduce Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2, 6.3 and 7.2.
-9.3. Settings as a sidebar window instead of the toolbar panes of 4.1: panes with SF Symbols in a sidebar, one page
-per pane with a 22 pt title, rows with the label and a line of help on the left and the control on the right,
-spacing in multiples of 4, Murmeli indigo as the accent color. Decided by the owner on 2026-12-11 as the app style (D-70), built in
-#157: spacing 4, 8, 12, 16, 24 and 36 pt, pages inset 36 pt at the top and 48 pt at the sides, rows 14 pt above and
-below, 7 pt corners for controls and rows, 12 pt for windows, the setup title 30 pt bold. The accent is #5B4FE0 in
-light and #786BFF in dark mode (#4A3FC8 and #8A7FFF with Increase Contrast), set as the app's accent color: macOS
-shows it while the person keeps the default accent and their own color when they picked one.
+9.3. Settings as a sidebar window: built in #157 (D-70), now 4.1 to 4.1.3.
 9.4. Meeting transcription (#112): a floating, draggable bar in Liquid Glass with the status light, a timer, the
 waveform, pause, resume and stop, and the live transcript with speaker names unfolding below it; a reminder that
 others may have to agree to being recorded before Start; the summary after Stop with the rewriting shimmer.

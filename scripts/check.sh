@@ -84,6 +84,9 @@ if at_least release; then
   codesign --verify --deep --strict --verbose=1 build/Murmeli.app
   codesign -d --entitlements - build/Murmeli.app 2>/dev/null | grep -q "com.apple.security.device.audio-input"
   test -f build/Murmeli.app/Contents/Resources/AppIcon.icns
+  # The accent color (#157, D-70): compiled into the app and named in its Info.plist.
+  test -f build/Murmeli.app/Contents/Resources/Assets.car
+  test "$(/usr/libexec/PlistBuddy -c 'Print :NSAccentColorName' build/Murmeli.app/Contents/Info.plist)" = AccentColor
   test -f build/Murmeli.app/Contents/Resources/THIRD_PARTY_NOTICES.md
   # The daily update check is on by default (#82, D-39); updates are never installed without the user.
   test "$(/usr/libexec/PlistBuddy -c 'Print :SUEnableAutomaticChecks' build/Murmeli.app/Contents/Info.plist)" = true

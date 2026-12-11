@@ -103,7 +103,7 @@ toolbar style, but its transition cut the top of a pane off by 39 pt after some 
 to 63 pt on a second click and took up to 0.6 s to settle. Murmeli now shows the panes itself: each
 keeps its own height pinned to the top, the window grows or shrinks in one movement paced by the
 display (with a timer when the display sleeps), and the panes crossfade on the same clock, so a second
-click takes over from where it is. `Murmeli demo settings-switch` measures this. The history window
+click takes over from where it is. (Replaced by the sidebar window of D-70, #157.) The history window
 puts search and the clear button in a real toolbar. `Murmeli demo <state>` shows a state on screen,
 because offscreen previews cannot draw glass.
 
@@ -917,9 +917,11 @@ at is the most any pane is shown at, until you drag it back to full height, and 
 The crossfade and the one-movement resize of the switch stay as they were. `demo check` simulates a screen
 600 points tall (`heightLimitForChecks`) and fails when a pane does not fit or does not scroll from its top;
 `Murmeli demo settings-small` saves that view as an image.
+→ D-70 (#157): the sidebar window keeps one size while you switch; the window still fits the screen and every page
+scrolls from its top, and dragging it shorter or taller is its normal resizing.
 
 ## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125)
-On the first launch Murmeli opens a small assistant (540 × 470 points, not resizable, so it fits any screen) in
+On the first launch Murmeli opens a small assistant (540 × 470 points, 500 since #157; not resizable, so it fits any screen) in
 place of the settings window: Microphone, Accessibility, the speech model, how to dictate, done. Each step has
 Continue and none blocks: a permission not given or a model still downloading is named on "How to dictate" and
 can be finished later in Settings → General. "Show tutorial" while the assistant is still open keeps its place. The model download starts at launch as before, so it runs while you
@@ -1010,6 +1012,7 @@ The owner decided on 2026-12-10 (taking the triage's recommendations): "Open Mur
 one window with a sidebar of History, Notes and Statistics; the settings stay their own window (the Mac's convention,
 and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
 rules bring the window to the current desktop and to the front instead); the menu keeps everything it had.
+→ D-76 (#149): a Dock icon, ⌘Tab and menus while a Murmeli window is open.
 
 - History: `HistoryView` as it was, so the separate history window is gone; "Show history…" in the menu and "Show
   history" in Settings → History open this section. Its search field and buttons go into the window's toolbar
@@ -1318,6 +1321,17 @@ Murmeli is recognizable in its windows too. It is set as the app's accent color 
 and 4.2:1 against the window), not forced with a tint, so a person who picked their own accent in System Settings
 keeps it, as Apple's guidelines expect.
 
+Built in #157 (2026-12-11):
+- The settings window is one `NSSplitViewController`: a standard sidebar list of the panes and the page shown, each in
+  its own scroll view (D-50). It keeps one size while you switch (a sidebar window does not resize per pane), so D-12's
+  crossfade and one-movement resize, and the switch measurement that checked them, are gone; `demo check` now checks
+  each page's title, the sidebar's rows and selection, a page shown whole or scrolling from its top, and that a switch
+  keeps the window's frame.
+- The measures are `DesignScale` in MurmeliKit. The rows stay the grouped form's own (about 10 pt above and below, the
+  system's section corners) instead of the drawn 14 pt rows: drawing seven panes' rows ourselves would give up what
+  the form does for light and dark, Increase Contrast, VoiceOver and the keyboard, for 4 pt (`docs/design.md` 4.1.2).
+- The accent is an asset catalog color compiled by `scripts/build-app.sh` (`actool`) and named in Info.plist; the
+  release checks look for it. A debug build run with `swift run` has no bundle, so it shows the system accent.
 ## D-71: File references in AI editors (#140)
 - In the developer style, a rewrite into a listed AI editor gets a sign before every file name and path outside a
   command: `@` in Cursor, Windsurf and Zed, `#` in VS Code, whose chat attaches files with it (owner's decision on
@@ -1394,6 +1408,28 @@ keeps it, as Apple's guidelines expect.
   search without results keep the system's look.
 - Drawn in code from the reference geometry (`Marmot` in MurmeliKit), decorative and hidden from VoiceOver; the eye
   is cut out, so the background shows through in light and dark.
+
+## D-76: A Dock icon and menus while a window is open (#149)
+
+The owner changed D-54's "no Dock icon" on 2026-12-11: Murmeli stays a menu bar app (`LSUIElement`, started as an
+accessory app), and becomes a regular app while one of its windows is open, so working in it behaves like any Mac
+app: ⌘Tab, the Dock icon, and the keyboard shortcuts of copy, paste, undo, close and quit, which only reach a window
+through a main menu.
+- Which windows count: the main window, Settings and the setup assistant (`AppPresence`, the rule in `OpenWindows` in
+  MurmeliKit). A minimized or hidden window still counts; only closing it counts as closed. The dictation pill, the
+  menu bar menu, popovers and Sparkle's update window never count, and starting or ending a dictation never changes
+  the Dock icon. When the last window closes while Murmeli is in front, the app used last before it comes back; a window
+  closed in the background never takes the keyboard. A click on the Dock icon shows the main window only when no
+  Murmeli window is on screen.
+- The menus: the app menu (About Murmeli, which opens Settings → About; Settings… ⌘,; Hide ⌘H; Hide others ⌥⌘H; Show
+  all; Quit ⌘Q, as the menu bar menu's Quit), Edit (Undo, Redo, Cut, Copy, Paste, Delete, Select all) and Window
+  (Minimize ⌘M, Zoom, Close ⌘W, Bring all to front, and the open windows). No File, View or Help menu (#147 adds
+  what the notes editor needs). A click on the Dock icon with no window on screen shows the main window, restoring it when
+  minimized.
+- While a shortcut is being recorded, its key monitor takes ⌘W and ⌘Q before the menus see them, so they are recorded.
+- Only the running app turns this on: `demo`, `render-previews` and the command line tools never show a Dock icon,
+  and `demo check` checks the rule and the menus with a switch that only records, so it never takes the keyboard.
+  The real Dock icon and ⌘Tab are tried by hand in the test build.
 
 ## D-78: Transcribing files (#117)
 - Audio and video files are transcribed from the menu (Transcribe file…), a drop on the menu bar icon, Finder's
