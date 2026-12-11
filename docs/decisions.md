@@ -1193,3 +1193,21 @@ examples in `RewritePrompt`, kept equal to `scripts/model-test/precise.json` by 
   `baseline.json`; a new style gets its first counts with `--record`, and the other styles must stay as they were.
 - It is offered for app rules, website rules and voice notes alike; the measurement covered dictations, not notes.
 - A warning dictated without a form of address gets one the model chooses (D-61); kept as measured.
+
+## D-63: Spoken punctuation (#120, part 1)
+
+Extends D-14. Measured first with macOS voices and pauses through `Murmeli transcribe`: between pauses the model
+writes the sign word with its own punctuation around it ("Hallo? Komma, wie geht es dir? Fragezeichen."), and a
+sentence about the word has none ("Das Komma im Satz", "um Punkt 8", "utils punto py"). So a sign counts only with
+the model's sign before it (or at the start) and its own sign or the end after it, like the breaks; the spoken sign
+replaces the model's, so there is only one.
+
+- Signs: , . ? ! : in German, English, French, Italian and Spanish, longest phrase first. A Spanish question or
+  exclamation also gets ¿ or ¡ where the sentence starts, when it has none.
+- Left as words: a sign word next to another sign word or before "and", "und", "et", "e", "y" (an enumeration:
+  "Komma, Punkt und Strich", "intestine, colon, and rectum"); "Punkt" before a file extension ("config. Punkt.
+  Yaml", for the developer style, D-47); French "point" in English text.
+- Case: after . ? ! the next word starts with a capital; after a spoken comma it is lowercased except in German, a
+  name, "I", a polite form or an acronym; after a colon it stays as the model wrote it.
+- Not caught: a sign word the model wrote without a sign before it ("The following colon."), or dropped.
+- Numbered lists (part 2) are not part of this.

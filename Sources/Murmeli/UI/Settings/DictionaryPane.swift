@@ -140,7 +140,7 @@ struct DictionaryPane: View {
             } header: {
                 SectionHeader(title: "Replacements", count: rules.count)
             } footer: {
-                Text("Applied to the text after you speak, as whole words. Write \\n for a line break and \\t for a tab. \u{201C}New line\u{201D} and \u{201C}new paragraph\u{201D} said on their own work without an entry.")
+                Text("Applied to the text after you speak, as whole words. Write \\n for a line break and \\t for a tab. \u{201C}New line\u{201D}, \u{201C}new paragraph\u{201D} and spoken signs such as \u{201C}comma\u{201D} said on their own work without an entry.")
                     .settingsFootnote()
             }
 

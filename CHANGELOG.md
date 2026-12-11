@@ -7,6 +7,7 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Spoken punctuation: say "comma", "period", "question mark", "exclamation mark" or "colon" on its own, between pauses, in any of the five languages, for the sign (#120).
 - Rewriting: a precise style that writes complete, unambiguous full sentences in your form of address; it is no legal review (#116).
 - Rewriting, developer style: a file name said without "dot" ("open main ts") is written as the file name (#122).
 - Dictionary import and export: "Export…" in Settings → Dictionary saves your words, replacements and snippets as

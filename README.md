@@ -15,6 +15,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   yourself ("at 3, no, at 4") only the correction is written.
 - **Line and paragraph breaks**: say "new paragraph" or "new line" ("neuer Absatz", "neue Zeile",
   "nouveau paragraphe", "a capo", "nuevo párrafo") on its own, between pauses.
+- **Spoken punctuation**: say "comma", "period", "question mark", "exclamation mark" or "colon" ("Komma",
+  "Fragezeichen", "virgule", "punto interrogativo", "signo de interrogación") on its own, between pauses, for the
+  sign. The same word inside a sentence ("the comma in this sentence", "um Punkt 8") stays a word.
 - **Your dictionary**: a plain text file with names and words to get right, replacement rules, and
   snippets: say "my email" on its own and Murmeli pastes your stored address, signature or other text.
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
@@ -156,7 +159,8 @@ next column -> \t
 my email => name@example.com
 my signature => Best regards\nAlex Example
 
-# Line and paragraph breaks need no entry: say "new line" or "new paragraph" on its own.
+# Line and paragraph breaks and spoken signs need no entry: say "new line", "new paragraph" or
+# "comma" on its own.
 ```
 
 - **Words and names** (one per line) are boosted acoustically: a small extra model checks the audio

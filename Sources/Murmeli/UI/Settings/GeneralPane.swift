@@ -34,7 +34,7 @@ struct GeneralPane: View {
             } header: {
                 Text("Behaviour")
             } footer: {
-                Text("Filler words are sounds like \u{201C}ähm\u{201D} or \u{201C}uh\u{201D}. When you correct yourself (\u{201C}at 3, no, at 4\u{201D}), only the correction is written. Say \u{201C}new paragraph\u{201D} or \u{201C}new line\u{201D} on its own for a break.")
+                Text("Filler words are sounds like \u{201C}ähm\u{201D} or \u{201C}uh\u{201D}. When you correct yourself (\u{201C}at 3, no, at 4\u{201D}), only the correction is written. Say \u{201C}new paragraph\u{201D} or \u{201C}new line\u{201D} on its own for a break, and \u{201C}comma\u{201D}, \u{201C}period\u{201D}, \u{201C}question mark\u{201D}, \u{201C}exclamation mark\u{201D} or \u{201C}colon\u{201D} on its own for the sign.")
                     .settingsFootnote()
             }
 

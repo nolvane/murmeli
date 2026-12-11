@@ -71,10 +71,11 @@ struct UserDictionaryTests {
     }
 
     private static var builtInBreaks: Set<String> {
-        Set((FormattingCommands.lineBreak + FormattingCommands.paragraphBreak).map { $0.lowercased() })
+        Set((FormattingCommands.lineBreak + FormattingCommands.paragraphBreak + FormattingCommands.signs.map(\.phrase))
+            .map { $0.lowercased() })
     }
 
-    @Test("The template suggests no rule for a line or paragraph break Murmeli already knows")
+    @Test("The template suggests no rule for a break or spoken sign Murmeli already knows (#120)")
     func templateHasNoBuiltInBreakRule() {
         let rules = Self.templateExampleRules
         #expect(rules.contains(DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT")))
