@@ -8,8 +8,10 @@ public enum Marmot {
     public static let menuBarViewBox = CGRect(x: 44, y: 30, width: 150, height: 150)
 
     /// The menu bar marmot (#156, D-73): the side profile with its ear and two whistle bars, in the SVG's units with
-    /// y pointing down. One color; the eye is `menuBarEye`, cut out of it.
-    public static func menuBarFigure() -> CGPath {
+    /// y pointing down. One color; the eye is `menuBarEye`, cut out of it on Retina displays only.
+    /// - Parameter oneX: for a display without Retina: the outer bar moves out (`menuBarWhistleOneX`), so a pixel
+    ///   stays clear between the bars.
+    public static func menuBarFigure(oneX: Bool = false) -> CGPath {
         let path = CGMutablePath()
         path.move(to: CGPoint(x: 58, y: 234))
         let curves: [(CGPoint, CGPoint, CGPoint)] = [
@@ -32,7 +34,7 @@ public enum Marmot {
         path.closeSubpath()
         // The ear.
         path.addEllipse(in: CGRect(x: 86 - 12, y: 42 - 12, width: 24, height: 24))
-        for bar in menuBarWhistle {
+        for bar in oneX ? menuBarWhistleOneX : menuBarWhistle {
             path.addRoundedRect(in: bar, cornerWidth: bar.width / 2, cornerHeight: bar.width / 2)
         }
         return path
@@ -44,7 +46,14 @@ public enum Marmot {
         CGRect(x: 176, y: 44, width: 11, height: 46),
     ]
 
-    /// The eye, cut out of the figure.
+    /// The bars on a display without Retina: the outer one 4.5 units further out, so at 14 pt they are about 1 pt
+    /// (one pixel) apart instead of 0.65 pt.
+    public static let menuBarWhistleOneX = [
+        CGRect(x: 158, y: 56, width: 11, height: 22),
+        CGRect(x: 180.5, y: 44, width: 11, height: 46),
+    ]
+
+    /// The eye, cut out of the figure on Retina displays; below that it would be a blurred pixel (`docs/design.md` 8.2).
     public static let menuBarEye = CGRect(x: 120 - 6, y: 54 - 6, width: 12, height: 12)
 
     /// A rectangle in the SVG's units as it lands in an image of `size` points drawn from `menuBarViewBox`, with

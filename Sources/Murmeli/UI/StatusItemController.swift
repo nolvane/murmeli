@@ -112,15 +112,19 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let image = NSImage(size: size, flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             let box = Marmot.menuBarViewBox
+            // Device pixels per point: a display without Retina gets bars a pixel apart and no eye (D-73).
+            let oneX = abs(context.userSpaceToDeviceSpaceTransform.d) < 1.5
             context.beginTransparencyLayer(auxiliaryInfo: nil)
             context.clip(to: CGRect(origin: .zero, size: size))
             context.scaleBy(x: size.width / box.width, y: size.height / box.height)
             context.translateBy(x: -box.minX, y: -box.minY)
-            context.addPath(Marmot.menuBarFigure())
+            context.addPath(Marmot.menuBarFigure(oneX: oneX))
             context.setFillColor((tinted ? NSColor.textColor : NSColor.black).cgColor)
             context.fillPath()
-            context.setBlendMode(.clear)
-            context.fillEllipse(in: Marmot.menuBarEye)
+            if !oneX {
+                context.setBlendMode(.clear)
+                context.fillEllipse(in: Marmot.menuBarEye)
+            }
             context.endTransparencyLayer()
             return true
         }
@@ -128,7 +132,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         return image
     }
 
-    /// The symbol drawn into a fixed canvas, centered on the pixel grid of whatever it is drawn in, so the
+    /// The icon (the marmot) drawn into a fixed canvas, centered on the pixel grid of whatever it is drawn in, so the
     /// status item redraws it for each display instead of keeping a layout from another one (#20, D-22).
     /// A badge is drawn small into the bottom trailing corner, with a clear gap cut around it; the canvas
     /// comes from the symbol alone, so the badge never makes the icon bigger (#40, D-22).

@@ -130,7 +130,8 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 `ContentUnavailableView` symbol). Never in settings panes, menus or alerts.
 8.5. The menu bar icon is the marmot (decided by the owner on 2026-12-11, built in #156, D-73): the
 profile with two whistle bars, one color, as a template image (`docs/design/marmot-menubar.svg`, the eye a cut-out
-in the real icon), the badges of 2.4 in the same corner, no animation. Two bars read better than one at 16 pt.
+in the real icon, left out without Retina as 8.2 says for small sizes, where the outer bar also moves out a pixel
+so the two stay apart), the badges of 2.4 in the same corner, no animation. Two bars read better than one at 16 pt.
 
 ## 9. Proposals
 Drawn on the owner's design canvas on 2026-12-11; each needs the owner's decision before it is built, unless it says

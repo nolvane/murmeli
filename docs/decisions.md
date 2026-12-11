@@ -1326,8 +1326,9 @@ keeps it, as Apple's guidelines expect.
   waveform in a circle (`waveform.circle.fill`), the icon of that state before; a model that can't be used gets an
   exclamation mark (`exclamationmark.circle.fill`) instead of the warning triangle. Transcribing as a badge was the
   triage's recommendation, taken under the owner's "build everything".
-- Measured at 14 pt: the two bars are 0.65 pt apart, so on a display without Retina they may touch; on Retina they
-  stand apart (rendered previews). The 9 pt badge with its gap trims the feet of the bars by less than half their
+- Measured at 14 pt: the two bars are 0.65 pt apart, fine on Retina (rendered previews). Without Retina the outer
+  bar moves out 4.5 units, so they stand one pixel apart, and the eye is left out (a blurred pixel there, and
+  `docs/design.md` 8.2 drops it at small sizes). The 9 pt badge with its gap trims the feet of the bars by less than half their
   height, never more (unit test).
 - Nothing moves; VoiceOver still reads "Murmeli".
 

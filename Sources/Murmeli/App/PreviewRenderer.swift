@@ -300,7 +300,7 @@ enum PreviewRenderer {
     /// template image (#40).
     static func menuBarIcons() -> some View {
         let phases: [StatusIcon.Phase] = [.ready, .downloading, .preparing, .failed, .recording, .transcribing]
-        // A non-template icon (the red recording dot) resolves the waveform's color from the appearance it is
+        // A non-template icon (the red recording dot) resolves the marmot's color from the appearance it is
         // drawn in, as the menu bar draws it in its own; each strip draws it in its appearance.
         func drawn(_ image: NSImage, in appearance: NSAppearance?) -> NSImage {
             guard let appearance else { return image }

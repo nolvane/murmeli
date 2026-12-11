@@ -67,7 +67,7 @@ All notable changes to Murmeli are listed here. The format follows
 
 ### Changed
 - The menu bar icon is Murmeli's marmot; downloading, preparing, dictating, transcribing and a model that can't be used show as a small badge (#156).
-- While you dictate, the menu bar icon keeps its waveform and shows a red dot in its corner; the corner
+- While you dictate, the menu bar icon keeps its look and shows a red dot in its corner; the corner
   badges are a little bigger.
 - Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period
   before lowercase text and no doubled punctuation, from up to three characters after the cursor (#75).

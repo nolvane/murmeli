@@ -58,11 +58,15 @@ struct StatusIconTests {
         let size = CGSize(width: 14, height: 14)
         let bars = Marmot.menuBarWhistle.map { Marmot.menuBarRect($0, inImageOf: size) }
         #expect(bars[1].minX - bars[0].maxX >= 0.6)
-        // In the 16 pt canvas the image sits 1 pt up.
+        // Without Retina the bars stand a whole pixel apart and stay inside the square.
+        let oneX = Marmot.menuBarWhistleOneX.map { Marmot.menuBarRect($0, inImageOf: size) }
+        #expect(oneX[1].minX - oneX[0].maxX >= 1)
+        #expect(oneX[1].maxX <= size.width)
         let canvas = CGSize(width: 14, height: 16)
+        let origin = StatusIconLayout.drawRect(symbol: size, canvas: canvas, scale: 2).origin
         let cut = StatusIconLayout.badgeRect(canvas: canvas, scale: 2)
             .insetBy(dx: -StatusIconLayout.badgeGap, dy: -StatusIconLayout.badgeGap)
-        for bar in bars.map({ $0.offsetBy(dx: 0, dy: 1) }) {
+        for bar in (bars + oneX).map({ $0.offsetBy(dx: origin.x, dy: origin.y) }) {
             let trimmed = max(0, cut.maxY - bar.minY)
             #expect(trimmed < bar.height / 2)
         }
