@@ -94,7 +94,8 @@ struct DictionaryPane: View {
                         .disabled(!dictionaryStore.isReachable)
                 }
             } header: {
-                SectionHeader(title: "Words and names", count: terms.count, help: .wordsAndNames)
+                // The packs sit in the header, as import and export do, so they take no row (D-50, D-68).
+                SectionHeader(title: "Words and names", count: terms.count, help: .wordsAndNames) { packMenu }
             } footer: {
                 Text("Murmeli listens for these and spells them exactly as written. Double-click an entry to change it.")
                     .settingsFootnote()
@@ -190,22 +191,6 @@ struct DictionaryPane: View {
 
             Section {
                 LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
-                // Vocabulary packs (#110, D-68): one row per bundled pack, so the pane keeps fitting the screen (D-50).
-                ForEach(VocabularyPack.bundled) { pack in
-                    let isOn = dictionaryStore.dictionary.packs.contains(pack.id)
-                    // One line, so the pane keeps fitting the screen (D-50); the sheet says the rest.
-                    LabeledContent(Self.title(of: pack)) {
-                        HStack(spacing: 10) {
-                            Text("\(pack.words.count) words").foregroundStyle(.secondary)
-                            Button(isOn ? "Remove" : "Add…") {
-                                if isOn { removePack(pack) } else { packToAdd = pack }
-                            }
-                            .disabled(!dictionaryStore.isReachable)
-                            .uiProbe("dictionary.pack", item: "\(pack.id) \(isOn ? "on" : "off")")
-                            .id(isOn)
-                        }
-                    }
-                }
                 Toggle(isOn: $settings.useScreenWords) {
                     DetailLabel(title: "Use words on screen",
                                 detail: "Names in the windows on your screen. Never passwords, nothing saved.",
@@ -375,6 +360,36 @@ struct DictionaryPane: View {
     }
 
     /// Import and export in the dictionary file's own format (#110, D-57), in one pull-down button.
+    /// Vocabulary packs (#110, D-68): each bundled pack with its word count, checked when on. Turning one on shows
+    /// its words first; turning it off removes its line.
+    private var packMenu: some View {
+        let state = VocabularyPack.bundled
+            .map { "\($0.id) \(dictionaryStore.dictionary.packs.contains($0.id) ? "on" : "off")" }
+            .joined(separator: ",")
+        return Menu {
+            Section("Vocabulary packs") {
+                ForEach(VocabularyPack.bundled) { pack in
+                    Toggle(isOn: Binding(
+                        get: { dictionaryStore.dictionary.packs.contains(pack.id) },
+                        set: { on in if on { packToAdd = pack } else { removePack(pack) } })) {
+                        Text(Self.title(of: pack)) + Text(verbatim: " · ") + Text("\(pack.words.count) words")
+                    }
+                }
+            }
+        } label: {
+            Label("Vocabulary packs", systemImage: "shippingbox")
+                .labelStyle(.iconOnly)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help(Text("Vocabulary packs"))
+        .accessibilityLabel(Text("Vocabulary packs"))
+        .disabled(!dictionaryStore.isReachable)
+        .uiProbe("dictionary.pack", item: state)
+        .id(state)
+    }
+
     private var transferMenu: some View {
         Menu {
             Button("Import…") { importDictionary() }
@@ -571,10 +586,12 @@ struct DictionaryPane: View {
     }
 }
 
-struct SectionHeader: View {
+struct SectionHeader<Accessory: View>: View {
     let title: LocalizedStringKey
     let count: Int
     var help: HelpTopic?
+    /// A small control after the count, such as the vocabulary pack menu (D-68).
+    @ViewBuilder var accessory: () -> Accessory
 
     var body: some View {
         HStack {
@@ -582,7 +599,14 @@ struct SectionHeader: View {
             if let help { HelpButton(topic: help) }
             Spacer()
             Text(count, format: .number).foregroundStyle(.secondary)
+            accessory()
         }
+    }
+}
+
+extension SectionHeader where Accessory == EmptyView {
+    init(title: LocalizedStringKey, count: Int, help: HelpTopic? = nil) {
+        self.init(title: title, count: count, help: help) { EmptyView() }
     }
 }
 
@@ -937,7 +961,7 @@ struct PackSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline)
-            Text("Murmeli listens for these \(pack.words.count) words and spells them as written. They are not added to your word list, and Remove takes them all out again.")
+            Text("Murmeli listens for these \(pack.words.count) words and spells them as written. They are not added to your word list, and turning the pack off takes them all out again.")
                 .fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 Text(verbatim: pack.words.joined(separator: ", "))

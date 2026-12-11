@@ -64,8 +64,9 @@ title, numbers right-aligned, "Never" in secondary text. The snippets (#108) are
 first line, all three lists 96 pt high (the column titles and three rows) so the pane still fits the screen in every language, their explanation behind the section's
 info button; the dictionary file's buttons share one row where they fit (`ViewThatFits`), else two. Import and
 export (#110) are one icon pull-down button at the right of the section's header, so they need no row.
-Each vocabulary pack (#110, D-68) is one row under Word boost: its name, its word count in secondary text and
-"Add…" or "Remove". "Add…" opens a sheet with every word of the pack, Cancel (Escape) and Add (Return).
+The vocabulary packs (#110, D-68) are an icon pull-down button (`shippingbox`) after the count in the "Words and
+names" header, so they need no row: each pack with its word count, checked when on. Turning one on opens a sheet
+with every word of the pack, Cancel (Escape) and Add (Return); turning it off removes it.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 
