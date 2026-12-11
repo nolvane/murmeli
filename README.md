@@ -136,7 +136,7 @@ folder in iCloud Drive in Settings → Dictionary (Choose folder…) on each of 
 has a dictionary is used as it is, an empty one gets a copy of yours. Use default folder copies the
 shared dictionary back to this Mac. Export… saves a copy of the file where you choose; Import… adds the
 words, replacements and snippets of such a file that your dictionary doesn't have yet (one already there,
-in any case, keeps your version) and says how many it added. The speech models and the history always stay on the Mac.
+in any case, keeps your version), after showing you how many are new. The speech models and the history always stay on the Mac.
 
 Each word shows how often it came out in a dictation or saved voice note and when last, each
 replacement how often it was applied; click a column title to sort by it. Only these counts and dates

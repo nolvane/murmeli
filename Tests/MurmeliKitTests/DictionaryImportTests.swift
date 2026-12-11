@@ -76,6 +76,14 @@ struct DictionaryImportTests {
         #expect(file.text == "# Mine\nGitHub\nKubernetes\n")
     }
 
+    @Test("A byte order mark at the start is not part of the first word")
+    func byteOrderMark() {
+        var file = DictionaryFile(text: Self.mine)
+        let result = file.add(contentsOf: "\u{FEFF}GitHub\nKubernetes\n")
+        #expect(result == DictionaryFile.ImportResult(added: 1, duplicates: 1, invalid: 0))
+        #expect(!file.text.unicodeScalars.contains("\u{FEFF}"))
+    }
+
     @Test("Duplicates inside the imported file count once as added")
     func duplicatesInsideTheFile() {
         var file = DictionaryFile(text: "")

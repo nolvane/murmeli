@@ -79,6 +79,8 @@ public struct DictionaryFile: Equatable, Sendable {
         var result = ImportResult(added: 0, duplicates: 0, invalid: 0)
         // Parsed once and kept up to date, so a large import doesn't parse the file once per entry.
         var current = dictionary
+        // A byte order mark, as Windows editors write one, is not part of the first entry.
+        let other = other.unicodeScalars.first == "\u{FEFF}" ? String(other.unicodeScalars.dropFirst()) : other
         for line in Self.splitLines(other) {
             guard let entry = UserDictionary.entry(fromLine: line.content) else { continue }
             do {

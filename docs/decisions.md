@@ -1086,8 +1086,12 @@ of their own.
   of the file (D-18): comments and blank lines of that file are not taken over, an entry already there (a word, a
   rule's left side or a snippet's phrase, ignoring case, also earlier in the same file) is skipped and yours stays.
   The file is parsed once per import, not once per entry, so 1,000 entries take well under a second.
+- You confirm before anything is written: the import is first worked out on a copy (`previewImport`), and Settings
+  asks "Add the new entries to your dictionary?" with how many are new and how many already there, so a wrong
+  file never fills the dictionary with its lines. Nothing new: it says so and asks nothing.
 - The store reads, merges and writes off the main thread (D-31) through the same checks as any edit: a folder that
   can't be reached, a file still in iCloud or a read-only file adds nothing and says why. Nothing added, nothing
-  written. A file that isn't UTF-8 text, or holds no entry, adds nothing and says so.
+  written. A file is read as UTF-8, else in the encoding it names (UTF-16 with its mark), and a byte order mark
+  is dropped; a file that is not text, or holds no entry, adds nothing and says so.
 - The release check `scripts/test-dictionary-folder.sh` drives both through the test commands `dictionary-import`
   and `dictionary-export`, whose step lines hold counts and states only.

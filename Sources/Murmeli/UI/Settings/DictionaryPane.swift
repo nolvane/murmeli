@@ -371,7 +371,7 @@ struct DictionaryPane: View {
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [.plainText]
+        panel.allowedContentTypes = [.text]
         panel.title = String(localized: "Import dictionary")
         panel.message = String(localized: "Murmeli adds the words, replacements and snippets from this file that your dictionary doesn't have yet.")
         panel.prompt = String(localized: "Import")
@@ -379,7 +379,21 @@ struct DictionaryPane: View {
         FilePanels.begin(panel) { url in
             Task { @MainActor in
                 do {
-                    let result = try await store.importEntries(from: url)
+                    let preview = try await store.previewImport(from: url)
+                    // Nothing new: say so. Otherwise show what it adds and add it only on "Add", so a wrong file
+                    // never fills the dictionary.
+                    guard preview.result.added > 0 else {
+                        FilePanels.showAlert(String(localized: "Nothing to import"), Self.summary(of: preview.result),
+                                             style: .informational)
+                        return
+                    }
+                    let confirm = NSAlert()
+                    confirm.messageText = String(localized: "Add the new entries to your dictionary?")
+                    confirm.informativeText = Self.summary(of: preview.result, preview: true)
+                    confirm.addButton(withTitle: String(localized: "Add"))
+                    confirm.addButton(withTitle: String(localized: "Cancel"))
+                    guard confirm.runModal() == .alertFirstButtonReturn else { return }
+                    let result = try await store.importEntries(preview)
                     FilePanels.showAlert(String(localized: "Dictionary imported"), Self.summary(of: result),
                                          style: .informational)
                 } catch {
@@ -404,14 +418,18 @@ struct DictionaryPane: View {
                 do {
                     try await store.export(to: url)
                 } catch {
-                    FilePanels.showAlert(String(localized: "The dictionary could not be exported"), Self.message(for: error))
+                    // Errors of the place you chose are told as they are, not as a problem of the dictionary file.
+                    let known = error is DictionaryLocation.Failure
+                    FilePanels.showAlert(String(localized: "The dictionary could not be exported"),
+                                         known ? Self.message(for: error) : error.localizedDescription)
                 }
             }
         }
     }
 
-    static func summary(of result: DictionaryFile.ImportResult) -> String {
-        var lines = [String(localized: "Added: \(result.added)"),
+    /// The counts of an import, or with `preview` of the one you are asked to confirm.
+    static func summary(of result: DictionaryFile.ImportResult, preview: Bool = false) -> String {
+        var lines = [preview ? String(localized: "New: \(result.added)") : String(localized: "Added: \(result.added)"),
                      String(localized: "Already in your dictionary: \(result.duplicates)")]
         if result.invalid > 0 { lines.append(String(localized: "Not valid: \(result.invalid)")) }
         return lines.joined(separator: "\n")

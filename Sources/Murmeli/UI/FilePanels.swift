@@ -7,7 +7,7 @@ enum FilePanels {
     static func begin(_ panel: NSSavePanel, then use: @escaping @MainActor (URL) -> Void) {
         let done: (NSApplication.ModalResponse) -> Void = { response in
             guard response == .OK, let url = panel.url else { return }
-            Task { @MainActor in use(url) }
+            MainActor.assumeIsolated { use(url) }
         }
         if let window = NSApp.keyWindow {
             panel.beginSheetModal(for: window, completionHandler: done)

@@ -423,7 +423,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let file = URL(fileURLWithPath: arguments.joined(separator: " "))
                 Task { @MainActor in
                     do {
-                        let result = try await dictionaryStore.importEntries(from: file)
+                        let preview = try await dictionaryStore.previewImport(from: file)
+                        let result = try await dictionaryStore.importEntries(preview)
                         session.log("dictionary import added \(result.added) duplicates \(result.duplicates) invalid \(result.invalid)")
                     } catch {
                         session.log("dictionary import failed \(Self.failureKind(error))")
