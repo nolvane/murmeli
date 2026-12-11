@@ -633,6 +633,9 @@ enum DemoCheck {
             ("no match", sample, .week, "zzzz", HistoryView.noMatchIdentifier, nil),
             ("empty", DictationHistory(entries: []), .week, "", HistoryView.emptyIdentifier, nil),
             ("off", DictationHistory(entries: []), .off, "", HistoryView.offIdentifier, nil),
+            // A long history kept until deleted (#135): only the rows in view are built, so no row count.
+            ("long", DemoMode.longHistory(count: 2_000), .forever, "", HistoryView.rowIdentifier, nil),
+            ("long search", DemoMode.longHistory(count: 400), .forever, "Brot", HistoryView.rowIdentifier, nil),
         ]
         let original = settings.historyRetention
         for item in cases {
@@ -672,6 +675,27 @@ enum DemoCheck {
                     }
                 } else {
                     fail("history", "export", "no export button in the toolbar")
+                }
+            }
+            if item.name == "long search" {
+                // Clearing the search shows the whole long history again, and deleting a row updates it (#135).
+                let field = (controller.window?.toolbar?.items ?? []).compactMap { ($0 as? NSSearchToolbarItem)?.searchField }.first
+                if let field {
+                    // As typing does: SwiftUI's search binding follows the field's text-change notification.
+                    field.stringValue = ""
+                    NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: field)
+                    UIProbe.reset()
+                    await pause(0.5)
+                    if UIProbe.count(HistoryView.rowIdentifier) == 0 { fail("history", item.name, "no rows after clearing the search") }
+                } else {
+                    fail("history", item.name, "no search field in the toolbar")
+                }
+                if let first = store.history.entries.first {
+                    store.remove(first.id)
+                    await pause(0.5)
+                    if store.history.entries.contains(where: { $0.id == first.id }) || store.history.entries.count != item.history.entries.count - 1 {
+                        fail("history", item.name, "deleting a row left \(store.history.entries.count) dictations")
+                    }
                 }
             }
             controller.window?.close()
@@ -777,6 +801,42 @@ enum DemoCheck {
         let expected = main.folder.appendingPathComponent(names[0])
         if opened != [expected] { fail("main", "notes", "opening the newest note opened \(opened.map(\.lastPathComponent))") }
         if revealed != [expected] { fail("main", "notes", "Show in Finder showed \(revealed.map(\.lastPathComponent))") }
+
+        // The notes table (#135): Return opens the selected notes, a double-click the clicked one.
+        if let window = controller.window, let table = Self.views(of: NSTableView.self, in: window.contentView).first {
+            opened = []
+            table.selectRowIndexes(IndexSet([0, 1]), byExtendingSelection: false)
+            window.makeFirstResponder(table)
+            if let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                          windowNumber: window.windowNumber, context: nil, characters: "\r",
+                                          charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36) {
+                table.keyDown(with: key)
+            }
+            let firstTwo = names.prefix(2).map { main.folder.appendingPathComponent($0) }
+            if opened != firstTwo { fail("main", "notes", "Return opened \(opened.map(\.lastPathComponent)), expected the two selected") }
+            opened = []
+            table.selectRowIndexes(IndexSet(integer: 2), byExtendingSelection: false)
+            let rect = table.rect(ofRow: 2)
+            let point = table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+            // The table tracks a click by reading the mouse-up from the event queue, so it is queued first.
+            func event(_ type: NSEvent.EventType, clicks: Int) -> NSEvent? {
+                NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                   clickCount: clicks, pressure: type == .leftMouseDown ? 1 : 0)
+            }
+            for clicks in [1, 2] {
+                if let down = event(.leftMouseDown, clicks: clicks), let up = event(.leftMouseUp, clicks: clicks) {
+                    NSApp.postEvent(up, atStart: true)
+                    window.sendEvent(down)
+                }
+            }
+            await pause(0.3)
+            if opened != [main.folder.appendingPathComponent(names[2])] {
+                fail("main", "notes", "a double-click opened \(opened.map(\.lastPathComponent)), expected the clicked note")
+            }
+        } else {
+            fail("main", "notes", "no notes table")
+        }
 
         // A note saved while the window is open appears without opening it again.
         _ = try? await main.noteStore.save("Neue Notiz", title: "Neu gespeichert", date: Date())
@@ -1237,6 +1297,12 @@ enum DemoCheck {
         print(failures == 0 ? "UI checks passed (\(language))" : "\(failures) UI check(s) failed (\(language))")
         fflush(stdout)
         exit(failures == 0 ? 0 : 1)
+    }
+
+    /// Every view of a type in a view tree, depth first.
+    private static func views<T: NSView>(of type: T.Type, in root: NSView?) -> [T] {
+        guard let root else { return [] }
+        return (root as? T).map { [$0] } ?? [] + root.subviews.flatMap { views(of: type, in: $0) }
     }
 
     private static func pause(_ seconds: Double) async {

@@ -1258,3 +1258,18 @@ Extends the clean-up as the owner decided on #123, kept conservative:
   printed. Held-out: 54 of 110 right before, 104 after (107 with the first version), no must-keep case changed. `scripts/test-disfluencies.sh` (and
   `swift test`) fails when a must-keep case changes or a set and language scores below the baseline.
 - French, Italian and Spanish fillers are not part of this, as decided.
+
+## D-67: Long lists without SwiftUI's List (#135)
+
+From about 400 rows, SwiftUI's `List` and `Table` make AppKit log "reentrant operation in its NSTableView delegate",
+which macOS says will become an assert. Checked on main: plain one-line rows, no list style, fixed row heights, no
+selection or menu, a new list per folder and filling the list in steps all still warned; 50 rows did not.
+
+- The notes list is an AppKit `NSTableView` with Murmeli's own delegate (`NotesTable`), so selection, ⇧- and
+  ⌘-click, the arrow keys, type-to-select and VoiceOver stay the table's own; Return and a double-click open, the
+  context menu acts on the clicked row. A selection change is passed to SwiftUI after the delegate call returns.
+- The history, which has no selection, is a `LazyVStack` in a scroll view with pinned day headers, drawn like the
+  inset list (same paddings, separators and background); rows keep text selection, the copy button and the menu.
+- `scripts/test-ui.sh` fails when a language's `demo check` output contains the warning; `demo check` shows a history
+  of 2,000 dictations and a search, cleared search and deleted row in one of 400, besides the 400 notes it had.
+

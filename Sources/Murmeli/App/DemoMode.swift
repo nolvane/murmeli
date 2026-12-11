@@ -472,6 +472,17 @@ enum DemoMode {
         }
     }
 
+    /// `count` sample dictations, one every 20 minutes back from now, for the long-list checks (#135).
+    static func longHistory(count: Int) -> DictationHistory {
+        let now = Date()
+        let texts = sampleHistory().entries
+        return DictationHistory(entries: (0..<count).map { index in
+            let sample = texts[index % texts.count]
+            return .init(date: now.addingTimeInterval(-Double(index) * 20 * 60),
+                         text: "\(index + 1). \(sample.text)", appName: sample.appName)
+        })
+    }
+
     static func sampleHistory() -> DictationHistory {
         let now = Date()
         return DictationHistory(entries: [
