@@ -94,6 +94,9 @@ with every word of the pack, Cancel (Escape) and Add (Return); turning it off re
 text view (headings 22, 17 and 15 pt, list markers in secondary text, quotes indented in secondary text, code
 monospaced, links in the link color); the toolbar has New note (`square.and.pencil`), Edit (`pencil`) and Show notes
 folder, and while editing Cancel (Esc) and Save (⌘S) in their place, the Markdown in the same spot as plain text.
+A new note has a standard title field above it, its placeholder saying where the title comes from ("Title, written from
+your note" or "Title, from its first words"), and a small spinner while the model writes it. A line break inside a
+paragraph is a line break, not a new paragraph with its spacing.
 None or several selected show a standard empty state. The issue asked for an arrow to the editor; a pencil is what
 macOS uses for editing in place, so the arrow is not used.
 4.4. Symbols are SF Symbols at the weight of the text next to them

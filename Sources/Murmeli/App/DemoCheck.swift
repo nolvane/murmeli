@@ -1172,7 +1172,8 @@ enum DemoCheck {
         // A plain voice note keeps its line breaks (AC5).
         let plain = file("2026-12-07 14.40 Garage.md", "Call the garage.\nAsk about the tires.\n")
         _ = await shown(plain)
-        if detail.formatted?.string != "Call the garage.\nAsk about the tires." {
+        // A line break inside a paragraph is a line separator, so it doesn't get a paragraph's spacing.
+        if detail.formatted?.string != "Call the garage.\u{2028}Ask about the tires." {
             fail("notes", "plain", "shown as \(detail.formatted?.string.debugDescription ?? "nothing")")
         }
         // Several and none (AC6).
@@ -1210,6 +1211,30 @@ enum DemoCheck {
         _ = file(plain.lastPathComponent, "Theirs again\n")
         detail.askAboutConflict = { .keepTheirs }
         if !detail.save() || read(plain) != "Theirs again\n" { fail("notes", "conflict", "Keep the other version wrote \(read(plain).debugDescription)") }
+        // Changed in the same second, on a disk that keeps whole seconds: the text tells, not the date.
+        let wholeSecond = Date(timeIntervalSince1970: 1_800_000_000)
+        try? FileManager.default.setAttributes([.modificationDate: wholeSecond], ofItemAtPath: plain.path)
+        if let loaded = await shown(plain), loaded.modified == wholeSecond {
+            detail.edit()
+            detail.draft = "Mine, same second"
+            _ = file(plain.lastPathComponent, "Theirs, same second\n")
+            try? FileManager.default.setAttributes([.modificationDate: wholeSecond], ofItemAtPath: plain.path)
+            var asked = false
+            detail.askAboutConflict = { asked = true; return .cancel }
+            if detail.save() || !asked || read(plain) != "Theirs, same second\n" {
+                fail("notes", "conflict", "a change in the same second was overwritten without asking")
+            }
+            detail.cancelEditing()
+        } else {
+            fail("notes", "conflict", "the note's date could not be set to a whole second")
+        }
+        // Edit takes the note as it is on disk now.
+        if await shown(plain) != nil {
+            _ = file(plain.lastPathComponent, "Changed after it was shown\n")
+            detail.edit()
+            if detail.draft != "Changed after it was shown\n" { fail("notes", "edit", "Edit opened older text: \(detail.draft.debugDescription)") }
+            detail.cancelEditing()
+        }
 
         // Unsaved changes ask before leaving (AC10).
         _ = await shown(markdown)
@@ -1246,6 +1271,49 @@ enum DemoCheck {
             fail("notes", "new", "saved as \(saved.map(\.lastPathComponent)), expected two files named Shopping list")
         }
         if store.lastNote != saved.last { fail("notes", "new", "the list was not told about the new note") }
+
+        // The title (owner's decision on #147): the model's while you write, yours once you type it, the first words
+        // when the model gives none. A stand-in model, so the check needs no model on disk.
+        var modelTitle: String? = "Tires and brakes"
+        var modelCalls = 0
+        detail.titleWriter = .init(isAvailable: { true }, write: { _ in modelCalls += 1; return modelTitle })
+        detail.titlePause = .milliseconds(50)
+        saved = []
+        detail.newNote()
+        detail.draft = "Call the garage about the winter tires and the brakes."
+        _ = await waitUntil { detail.title == "Tires and brakes" }
+        if detail.title != "Tires and brakes" { fail("notes", "title", "the model's title was not shown: \(detail.title.debugDescription)") }
+        detail.typeTitle("Garage")
+        detail.draft += " Today."
+        await pause(0.2)
+        if detail.title != "Garage" { fail("notes", "title", "the model replaced a typed title: \(detail.title.debugDescription)") }
+        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Garage.md") != true {
+            fail("notes", "title", "saved as \(saved.map(\.lastPathComponent)), expected the typed title")
+        }
+        // Save before the pause is over waits for the model's title.
+        detail.titlePause = .seconds(60)
+        detail.newNote()
+        detail.draft = "Ask Anna for the book about the mountains."
+        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Tires and brakes.md") != true {
+            fail("notes", "title", "saved as \(saved.last?.lastPathComponent ?? "nothing"), expected the model's title")
+        }
+        // No title from the model: the first words.
+        modelTitle = nil
+        detail.newNote()
+        detail.draft = "Buy bread, milk and eggs."
+        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Buy bread.md") != true {
+            fail("notes", "title", "saved as \(saved.last?.lastPathComponent ?? "nothing"), expected the first words")
+        }
+        if modelCalls == 0 { fail("notes", "title", "the model was never asked") }
+        detail.titleWriter = nil
+
+        // Leaving Notes in the sidebar (AC10): asked first, kept on Cancel, and a deselecting click stays.
+        if MainWindowView.sectionChange(from: .notes, to: .history, mayLeave: { false }) != nil
+            || MainWindowView.sectionChange(from: .notes, to: .history, mayLeave: { true }) != .history
+            || MainWindowView.sectionChange(from: .notes, to: nil, mayLeave: { true }) != nil
+            || MainWindowView.sectionChange(from: .history, to: .notes, mayLeave: { false }) != .notes {
+            fail("notes", "leave", "the sidebar left Notes without asking, or emptied the window")
+        }
 
         // Deleted while edited: Save makes no file and says so (AC12).
         _ = await shown(markdown)

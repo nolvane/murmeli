@@ -231,7 +231,7 @@ enum PreviewRenderer {
         }
 
         // A note shown formatted and in the editor (#147, D-79).
-        for state in ["note", "editor"] {
+        for state in ["note", "editor", "new"] {
             let sample = DemoMode.sampleMainWindow(settings: appSettings, defaults: defaults, history: history, section: .notes)
             let url = sample.folder.appendingPathComponent(DemoMode.sampleNoteNames[1])
             try? Data(DemoMode.sampleNoteMarkdown.utf8).write(to: url)
@@ -240,6 +240,10 @@ enum PreviewRenderer {
             sample.controller.window?.alphaValue = 0
             RunLoop.main.run(until: Date().addingTimeInterval(0.8))
             if state == "editor" { sample.notes.detail.edit() }
+            if state == "new" {
+                sample.notes.detail.newNote()
+                sample.notes.detail.draft = "Garage anrufen wegen der Winterreifen und den Bremsen.\n"
+            }
             RunLoop.main.run(until: Date().addingTimeInterval(0.8))
             if let frame = sample.controller.window?.contentView?.superview,
                let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.bounds.width * 2),

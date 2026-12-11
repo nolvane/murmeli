@@ -68,4 +68,16 @@ struct NoteMarkdownTests {
         #expect(VoiceNote.content("Hello\n\n\n") == "Hello\n")
         #expect(VoiceNote.content("Hello") == "Hello\n")
     }
+
+    @Test("A list item's second paragraph has no second marker")
+    func listItemParagraphs() {
+        let blocks = NoteMarkdown.blocks("- First\n\n  More about first\n- Second\n")
+        #expect(blocks.map(\.kind) == [.listItem(marker: "•", depth: 0), .listItem(marker: "", depth: 0),
+                                        .listItem(marker: "•", depth: 0)])
+    }
+
+    @Test("Plain text for the title has no Markdown signs")
+    func plainText() {
+        #expect(NoteMarkdown.plainText("# Plan\n\nSome **bold** text.\n- one\n") == "Plan\nSome bold text.\none")
+    }
 }

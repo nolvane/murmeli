@@ -123,6 +123,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         mainModel = MainWindowModel()
         let notesList = NotesList(settings: settings, noteStore: notes)
         self.notesList = notesList
+        // A new note's title is written by the rewriting model when it is on and ready (#147), with the checks and
+        // time limit of voice notes' titles (D-42); the note's text goes only to the local model.
+        notesList.detail.titleWriter = .init(
+            isAvailable: { [unowned self] in settings.rewriteByApp && rewriteModel.isReady },
+            write: { [unowned self] text in
+                let language = LanguageGuess.detect(text, among: settings.spokenLanguages,
+                                                    usage: languageUsage.usage).language
+                let swiss = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)
+                let rewriter = rewriter!
+                let outcome = await NoteTitle.run(text, language: language) { prompt in
+                    try await rewriter.rewrite(prompt, maxTokens: NoteTitle.maxTokens)
+                }
+                Log.engine.info("New note title \(outcome.title == nil ? String(describing: outcome) : "by the model", privacy: .public)")
+                return outcome.title.map { swiss ? SwissSpelling.apply($0) : $0 }
+            })
         mainWindow = HostingWindowController(
             title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
             followsActiveSpace: true, fullSizeContent: true

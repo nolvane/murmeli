@@ -31,8 +31,28 @@ final class NoteDetailModel: ObservableObject {
     @Published private(set) var editing = false
     /// A note not saved yet: Save creates its file.
     @Published private(set) var isNew = false
-    @Published var draft = ""
+    @Published var draft = "" {
+        didSet { if isNew, draft != oldValue { scheduleTitle() } }
+    }
     @Published private(set) var saveError: String?
+    /// A new note's title (owner's decision on #147): written by the rewriting model from the note while you write,
+    /// and yours once you type in it. Empty means the model's, or the first words when the model can't.
+    @Published private(set) var title = ""
+    @Published private(set) var writingTitle = false
+    /// A save is writing its file; the editor waits for it.
+    @Published private(set) var saving = false
+
+    /// The rewriting model's title for a note's text, or nil when it can't write one (D-42's checks and time limit).
+    struct TitleWriter {
+        var isAvailable: () -> Bool
+        var write: (String) async -> String?
+    }
+
+    var titleWriter: TitleWriter?
+    /// How long writing pauses before the model titles the note.
+    var titlePause: Duration = .milliseconds(1500)
+    private var titleTyped = false
+    private var titleTask: Task<Void, Never>?
 
     private let noteStore: NoteStore
     private var original = ""
@@ -58,6 +78,9 @@ final class NoteDetailModel: ObservableObject {
         return false
     }
 
+    /// Whether the model can title a new note now (rewriting on and its model ready).
+    var canWriteTitle: Bool { titleWriter?.isAvailable() == true }
+
     // MARK: Showing
 
     /// Shows what is selected: one note's content, a count, or nothing. Reads off the main thread (D-31).
@@ -65,6 +88,7 @@ final class NoteDetailModel: ObservableObject {
         generation += 1
         editing = false
         isNew = false
+        endTitle()
         saveError = nil
         formatted = nil
         switch urls.count {
@@ -91,10 +115,25 @@ final class NoteDetailModel: ObservableObject {
         }
     }
 
+    /// The date is read before the text, so a change landing in between shows as a change at Save (AC9).
     nonisolated private static func read(_ url: URL) -> Loaded? {
-        guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else { return nil }
+        // A URL keeps resource values it read before; the date must be today's.
+        var url = url
+        url.removeAllCachedResourceValues()
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else { return nil }
         return Loaded(url: url, text: text, modified: modified)
+    }
+
+    /// Changed since it was read: a newer date, or other text when two writes fall in the same second on a disk
+    /// that keeps whole seconds (AC9).
+    nonisolated private static func changed(since loaded: Loaded) -> Bool {
+        var url = loaded.url
+        url.removeAllCachedResourceValues()
+        let now = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        if let before = loaded.modified, let now, now != before { return true }
+        guard let data = try? Data(contentsOf: url) else { return false }
+        return String(data: data, encoding: .utf8) != loaded.text
     }
 
     /// The list changed: a shown note whose file is gone says so (AC12).
@@ -105,8 +144,14 @@ final class NoteDetailModel: ObservableObject {
 
     // MARK: Editing
 
+    /// Edits the note as it is on disk now, not as it was when it was selected.
     func edit() {
-        guard case let .shown(loaded) = content else { return }
+        guard case var .shown(loaded) = content else { return }
+        if let fresh = Self.read(loaded.url), fresh != loaded {
+            loaded = fresh
+            content = .shown(fresh)
+            formatted = NoteRenderer.attributed(fresh.text)
+        }
         original = loaded.text
         draft = loaded.text
         saveError = nil
@@ -118,77 +163,150 @@ final class NoteDetailModel: ObservableObject {
         content = .none
         formatted = nil
         original = ""
+        endTitle()
+        isNew = true
         draft = ""
         saveError = nil
-        isNew = true
         editing = true
+    }
+
+    /// Typing in the title field: the title is yours from then on; emptying it gives it back to the model.
+    func typeTitle(_ text: String) {
+        title = text
+        titleTyped = !text.trimmingCharacters(in: .whitespaces).isEmpty
+        if titleTyped { titleTask?.cancel(); writingTitle = false } else { scheduleTitle() }
+    }
+
+    /// The model titles the note once writing pauses, unless you typed a title (owner's decision on #147).
+    private func scheduleTitle() {
+        titleTask?.cancel()
+        guard isNew, !titleTyped, let writer = titleWriter, writer.isAvailable() else { return }
+        let text = NoteMarkdown.plainText(draft)
+        guard DictationStats.wordCount(of: text) >= 3 else { writingTitle = false; return }
+        let pause = titlePause
+        titleTask = Task { [weak self] in
+            try? await Task.sleep(for: pause)
+            guard !Task.isCancelled else { return }
+            self?.writingTitle = true
+            let written = await writer.write(text)
+            guard let self, !Task.isCancelled, self.isNew, !self.titleTyped else { return }
+            self.writingTitle = false
+            if let written { self.title = written }
+        }
+    }
+
+    private func endTitle() {
+        titleTask?.cancel()
+        titleTask = nil
+        title = ""
+        titleTyped = false
+        writingTitle = false
     }
 
     /// Cancel: a new note leaves no file (AC3); an edit goes back to the formatted note.
     func cancelEditing() {
         editing = false
         isNew = false
+        endTitle()
         saveError = nil
         draft = original
     }
 
-    /// Saves the draft; true when it was written. A failure keeps the editor open with its text (AC16).
-    @discardableResult
-    func save() -> Bool {
+    // MARK: Saving
+
+    private enum Prepared {
+        case done(Bool)
+        case write(@Sendable () throws -> URL)
+    }
+
+    /// The checks before a save, on the main thread; the write they return may run elsewhere.
+    private func prepareSave() -> Prepared {
         saveError = nil
-        if isNew { return saveNew() }
-        guard case let .shown(loaded) = content else { return false }
+        if isNew {
+            let text = draft
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                saveError = String(localized: "Write something before you save the note.")
+                return .done(false)
+            }
+            let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = typed.isEmpty ? VoiceNote.titleForNewNote(text) : typed
+            let body = VoiceNote.content(text)
+            let folder = noteStore.folder, create = noteStore.usesDefaultFolder, date = Date()
+            return .write { try NoteStore.write(body, title: name, date: date, to: folder, createFolder: create) }
+        }
+        guard case let .shown(loaded) = content else { return .done(false) }
         let url = loaded.url
         // A note deleted meanwhile is not made again under its old name (AC12).
         guard FileManager.default.fileExists(atPath: url.path) else {
             saveError = String(localized: "This note is gone. Copy your text before you leave the editor.")
-            return false
+            return .done(false)
         }
         // Changed by another app or synced from another Mac since it was opened (AC9).
-        let now = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        if let before = loaded.modified, let now, now != before {
+        if Self.changed(since: loaded) {
             switch askAboutConflict() {
-            case .cancel: return false
+            case .cancel: return .done(false)
             case .keepTheirs:
                 editing = false
                 show([url])
-                return true
+                return .done(true)
             case .overwrite: break
             }
         }
-        do {
-            try Self.write(VoiceNote.content(draft), to: url)
-        } catch {
-            saveError = String(localized: "The note couldn't be saved: \(error.localizedDescription)")
-            return false
-        }
-        editing = false
-        onSaved(url)
-        show([url])
-        return true
+        let text = VoiceNote.content(draft)
+        return .write { try Self.write(text, to: url); return url }
     }
 
-    private func saveNew() -> Bool {
-        let text = draft
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            saveError = String(localized: "Write something before you save the note.")
-            return false
-        }
-        do {
-            let url = try NoteStore.write(VoiceNote.content(text), title: VoiceNote.titleForNewNote(text), date: Date(),
-                                          to: noteStore.folder, createFolder: noteStore.usesDefaultFolder)
-            noteStore.saved(url)
+    private func finish(_ result: Result<URL, Error>) -> Bool {
+        switch result {
+        case let .success(url):
+            if isNew { noteStore.saved(url) }
             isNew = false
             editing = false
+            endTitle()
             onSaved(url)
             show([url])
             return true
-        } catch NoteStore.SaveError.folderMissing {
+        case .failure(NoteStore.SaveError.folderMissing):
             saveError = String(localized: "The notes folder is gone. Choose another folder in Settings → Dictation.")
-        } catch {
+        case let .failure(error):
             saveError = String(localized: "The note couldn't be saved: \(error.localizedDescription)")
         }
         return false
+    }
+
+    /// Saves at once, on the main thread: when you leave the note, close the window or quit (AC10). A new note
+    /// without a typed title takes the model's title if it is there, else its first words. True when written; a
+    /// failure keeps the editor open with its text (AC16).
+    @discardableResult
+    func save() -> Bool {
+        titleTask?.cancel()
+        switch prepareSave() {
+        case let .done(saved): return saved
+        case let .write(job): return finish(Result { try job() })
+        }
+    }
+
+    /// Save in the toolbar (⌘S): a new note without a title waits for the model's title first; the file is written
+    /// off the main thread (D-31).
+    @discardableResult
+    func saveInBackground() async -> Bool {
+        guard !saving else { return false }
+        saving = true
+        defer { saving = false }
+        if isNew, title.trimmingCharacters(in: .whitespaces).isEmpty, let writer = titleWriter, writer.isAvailable(),
+           !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            titleTask?.cancel()
+            writingTitle = true
+            let written = await writer.write(NoteMarkdown.plainText(draft))
+            writingTitle = false
+            if title.trimmingCharacters(in: .whitespaces).isEmpty, let written { title = written }
+        }
+        switch prepareSave() {
+        case let .done(saved): return saved
+        case let .write(job):
+            let result = await Task.detached { Result { try job() } }.value
+            return finish(result)
+        }
     }
 
     /// Before leaving a note with unsaved changes: save, discard or stay (AC10). True when it may be left.
@@ -204,7 +322,7 @@ final class NoteDetailModel: ObservableObject {
     nonisolated static func write(_ text: String, to url: URL) throws {
         var coordinationError: NSError?
         var writeError: Error?
-        NSFileCoordinator().coordinate(writingItemAt: url, options: [], error: &coordinationError) { target in
+        NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in
             do { try Data(text.utf8).write(to: target, options: .atomic) } catch { writeError = error }
         }
         if let error = coordinationError ?? writeError { throw error }
@@ -294,7 +412,9 @@ enum NoteRenderer {
                 var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
                 if run.strikethrough { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
                 if let link = run.link { attributes[.link] = link }
-                out.append(NSAttributedString(string: run.text, attributes: attributes))
+                // A line break inside a block stays a line break, not a new paragraph with its spacing.
+                out.append(NSAttributedString(string: run.text.replacingOccurrences(of: "\n", with: "\u{2028}"),
+                                              attributes: attributes))
             }
             out.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: start, length: out.length - start))
         }
@@ -313,7 +433,19 @@ struct NoteDetailView: View {
         Group {
             if detail.editing {
                 VStack(alignment: .leading, spacing: DesignScale.m) {
-                    NoteTextView(text: $detail.draft, editable: true, formatted: nil)
+                    if detail.isNew {
+                        HStack(spacing: DesignScale.s) {
+                            TextField("Title", text: Binding(get: { detail.title }, set: { detail.typeTitle($0) }),
+                                      prompt: Text(detail.canWriteTitle ? "Title, written from your note" : "Title, from its first words"))
+                                .textFieldStyle(.roundedBorder)
+                                .uiProbe("notes.title")
+                            if detail.writingTitle {
+                                ProgressView().controlSize(.small)
+                                    .help("Writing a title")
+                            }
+                        }
+                    }
+                    NoteTextView(text: $detail.draft, editable: true, formatted: nil, locked: detail.saving)
                         .uiProbe(Self.editorIdentifier)
                     if let error = detail.saveError {
                         Label(error, systemImage: "exclamationmark.triangle")
@@ -356,6 +488,8 @@ struct NoteTextView: NSViewRepresentable {
     @Binding var text: String
     let editable: Bool
     let formatted: NSAttributedString?
+    /// The editor while its note is being saved.
+    var locked = false
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -383,6 +517,7 @@ struct NoteTextView: NSViewRepresentable {
         guard let view = scroll.documentView as? NSTextView else { return }
         context.coordinator.text = $text
         if editable {
+            view.isEditable = !locked
             if view.string != text { view.string = text }
         } else if let formatted, view.attributedString() != formatted {
             view.textStorage?.setAttributedString(formatted)

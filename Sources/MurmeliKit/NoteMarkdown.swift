@@ -34,6 +34,8 @@ public enum NoteMarkdown {
         }
         var blocks: [Block] = []
         var currentIdentity: Int?
+        // A list item's second paragraph continues it without a second marker.
+        var lastListItem: Int?
         for run in parsed.runs {
             var text = String(parsed[run.range].characters)
             let inline = run.inlinePresentationIntent ?? []
@@ -50,7 +52,13 @@ public enum NoteMarkdown {
                 blocks[blocks.count - 1].runs.append(piece)
             } else {
                 currentIdentity = identity
-                blocks.append(Block(kind: kind(of: components), runs: [piece]))
+                var kind = kind(of: components)
+                let listItem = components.first { if case .listItem = $0.kind { true } else { false } }?.identity
+                if case let .listItem(_, depth) = kind, let listItem, listItem == lastListItem {
+                    kind = .listItem(marker: "", depth: depth)
+                }
+                lastListItem = listItem
+                blocks.append(Block(kind: kind, runs: [piece]))
             }
         }
         // A code block ends with its own line break; the view adds the space between blocks.
@@ -86,6 +94,13 @@ public enum NoteMarkdown {
         if let marker { return .listItem(marker: marker, depth: max(0, lists - 1)) }
         if components.contains(where: { if case .blockQuote = $0.kind { true } else { false } }) { return .quote }
         return .paragraph
+    }
+}
+
+extension NoteMarkdown {
+    /// The note's text without Markdown signs, one block per line: what the model titles (#147).
+    public static func plainText(_ source: String) -> String {
+        blocks(source).map { $0.runs.map(\.text).joined() }.joined(separator: "\n")
     }
 }
 

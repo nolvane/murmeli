@@ -95,14 +95,22 @@ struct MainWindowView: View {
         Binding(
             get: { model.section },
             set: { new in
-                if model.section == .notes, new != .notes, new != nil, !notes.detail.mayLeave() {
-                    let current = model.section
-                    model.section = nil
-                    DispatchQueue.main.async { model.section = current }
+                guard let next = Self.sectionChange(from: model.section, to: new, mayLeave: notes.detail.mayLeave) else {
+                    // The sidebar shows the section again; it, and a note being edited, never left it.
+                    model.objectWillChange.send()
                     return
                 }
-                model.section = new
+                model.section = next
             })
+    }
+
+    /// The section a sidebar click leads to, or nil to stay: a click that deselects never empties the window, and
+    /// Notes is left only once an unsaved note was saved or dropped.
+    static func sectionChange(from current: MainSection?, to new: MainSection?,
+                              mayLeave: () -> Bool) -> MainSection? {
+        guard let new, new != current else { return nil }
+        if current == .notes, !mayLeave() { return nil }
+        return new
     }
 
     @ViewBuilder

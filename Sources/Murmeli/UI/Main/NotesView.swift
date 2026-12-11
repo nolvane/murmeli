@@ -15,6 +15,8 @@ final class NotesList: ObservableObject {
         case missing
         case empty
         case notes([VoiceNote.Listed])
+
+        var isList: Bool { if case .notes = self { true } else { false } }
     }
 
     @Published private(set) var state: State = .loading
@@ -119,8 +121,9 @@ struct NotesView: View {
                     if detail.editing {
                         Button("Cancel") { detail.cancelEditing() }
                             .keyboardShortcut(.cancelAction)
-                        Button("Save") { detail.save() }
+                        Button("Save") { Task { await detail.saveInBackground() } }
                             .keyboardShortcut("s")
+                            .disabled(detail.saving)
                             .uiProbe("notes.save")
                     } else {
                         Button {
@@ -136,7 +139,7 @@ struct NotesView: View {
                         Button {
                             detail.edit()
                         } label: {
-                            Label("Edit", systemImage: "pencil")
+                            Label("Edit note", systemImage: "pencil")
                         }
                         .help("Edit the note's Markdown")
                         .disabled(!detail.canEdit)
@@ -167,6 +170,17 @@ struct NotesView: View {
 
     @ViewBuilder
     private var content: some View {
+        if detail.editing, !notes.state.isList {
+            // A note being written stays in front while the list can't show (the shortcut turned off, the folder
+            // gone), so Save and Cancel act on what you see.
+            NoteDetailView(detail: detail)
+        } else {
+            list
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         switch notes.state {
         case .loading:
             ProgressView()
@@ -192,15 +206,11 @@ struct NotesView: View {
             .frame(maxHeight: .infinity)
             .uiProbe(Self.missingIdentifier)
         case .empty:
-            if detail.editing {
-                NoteDetailView(detail: detail)
-            } else {
-                ContentUnavailableView(
-                    "No notes yet", systemImage: "note.text",
-                    description: Text("Your voice notes appear here. New note writes one here."))
-                    .frame(maxHeight: .infinity)
-                    .uiProbe(Self.emptyIdentifier)
-            }
+            ContentUnavailableView(
+                "No notes yet", systemImage: "note.text",
+                description: Text("Your voice notes appear here. New note writes one here."))
+                .frame(maxHeight: .infinity)
+                .uiProbe(Self.emptyIdentifier)
         case .notes(let list):
             HSplitView {
                 NotesTable(notes: list, selection: guardedSelection,
