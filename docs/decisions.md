@@ -1247,11 +1247,14 @@ Extends the clean-up as the owner decided on #123, kept conservative:
 - English "like" and "you know" go only between commas ("It was, like, really slow, you know, so I restarted it."
   becomes "It was really slow, so I restarted it."); the comma before them stays when a clause follows.
 - "So," at a sentence start goes in every language, "Also," only outside English; "Also gut" and a lone "So." stay.
-- A short function word said twice with nothing between is written once (`Disfluencies.repeatable`); real doubles are
-  left out of the list (German articles and relative pronouns, "that that", "had had", "is is", "nous nous", "vous
-  vous", "che", "que", Italian "se se"), as are content words, numbers, capitalised names and repeats across a comma.
+- A short function word said twice with nothing between is written once (`Disfluencies.repeatable`). Words that are
+  doubled in real sentences ("I told you you were right", "turn it on on Monday", "ob es es schafft", German articles,
+  "that that", "nous nous", "che", "que", `doubledInRealSentences`) are collapsed only when said three times or more,
+  as Handy (the most used open-source dictation app) does for every word; content words, numbers, capitalised names
+  and repeats across a comma never are. The owner chose this careful version on 2026-12-11 ("auf der sicheren Seite
+  bleiben"), over a first version that cut those real doubles.
 - Measured on two sets written independently by other readers (`scripts/disfluencies/`, 110 cases each, at least a
   third must-keep); the held-out set was committed with today's scores before any rule change and its misses are never
-  printed. Held-out: 54 of 110 right before, 107 after, no must-keep case changed. `scripts/test-disfluencies.sh` (and
+  printed. Held-out: 54 of 110 right before, 104 after (107 with the first version), no must-keep case changed. `scripts/test-disfluencies.sh` (and
   `swift test`) fails when a must-keep case changes or a set and language scores below the baseline.
 - French, Italian and Spanish fillers are not part of this, as decided.

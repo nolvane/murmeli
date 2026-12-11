@@ -185,6 +185,17 @@ struct DisfluenciesTests {
         }
     }
 
+    @Test("A function word said three times is a stutter, even one that is doubled in real sentences; content words, numbers and names stay")
+    func tripleRepeats() {
+        #expect(clean("Wir müssen mit mit mit dem Kunden reden.") == "Wir müssen mit dem Kunden reden.")
+        #expect(clean("I think you you you should call her.") == "I think you should call her.")
+        #expect(clean("Das ist ist ist gut.") == "Das ist gut.")
+        for text in ["Das war sehr sehr sehr gut.", "Nein nein nein, so nicht.", "Der Code ist 4 4 4 4.",
+                     "Wir fahren nach Bora Bora Bora.", "Ich weiss, dass das das beste Angebot ist."] {
+            #expect(clean(text) == text, "\(text)")
+        }
+    }
+
     @Test("So, and (not in English) Also, at a sentence start go; Also gut and a lone So. stay")
     func sentenceStarters() {
         #expect(clean("Also, ähm, kannst du dem Team sagen, dass sich der Launch verschiebt?")

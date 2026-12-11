@@ -202,19 +202,41 @@ public enum Disfluencies {
         "el", "los", "las", "del", "y", "por", "para", "me",
     ]
 
-    /// Writes a repeated function word once: both the same word, nothing between them (no comma), the second in small
-    /// letters (a name such as "Bora Bora" stays).
+    /// Function words that are doubled in real sentences, so two stay ("I told you you were right", "turn it on on
+    /// Monday", "ob es es schafft"); said three times or more ("mit mit mit") they are a stutter and are written once,
+    /// as Handy does for every word (#123, D-66). Content words, numbers and names are never collapsed ("sehr sehr
+    /// sehr", "nein nein nein", "4 4 4").
+    static let doubledInRealSentences: Set<String> = [
+        "you", "was", "in", "on", "mit", "hat", "es", "est", "will", "can", "no", "non", "are", "is", "that", "had",
+        "der", "die", "das", "den", "dem", "des", "nous", "vous", "che", "que", "se",
+    ]
+
+    /// Writes a repeated function word once: the same word with nothing between (no comma), the repeats in small
+    /// letters (a name such as "Bora Bora" stays). Twice is enough for `repeatable`, three times for
+    /// `doubledInRealSentences`.
     static func removeRepeats(_ tokens: [Token]) -> [Token] {
         var output: [Token] = []
-        for token in tokens {
-            if let previous = output.last, previous.trailing.isEmpty, token.leading.isEmpty,
-               previous.lower == token.lower, !token.isCapitalized, !token.isNumeric,
-               repeatable.contains(token.lower),
-               !previous.isCapitalized || output.count == 1 || output[output.count - 2].endsSentence {
-                output[output.count - 1].trailing = token.trailing
-                continue
+        var index = 0
+        while index < tokens.count {
+            let first = tokens[index]
+            var end = index + 1
+            while end < tokens.count, tokens[end - 1].trailing.isEmpty, tokens[end].leading.isEmpty,
+                  tokens[end].lower == first.lower, !tokens[end].isCapitalized, !tokens[end].isNumeric {
+                end += 1
             }
-            output.append(token)
+            let count = end - index
+            let startsSentence = output.isEmpty || output[output.count - 1].endsSentence
+            let collapse = !first.isNumeric && (!first.isCapitalized || startsSentence)
+                && ((count >= 2 && repeatable.contains(first.lower))
+                    || (count >= 3 && doubledInRealSentences.contains(first.lower)))
+            if collapse {
+                var kept = first
+                kept.trailing = tokens[end - 1].trailing
+                output.append(kept)
+            } else {
+                output.append(contentsOf: tokens[index..<end])
+            }
+            index = end
         }
         return output
     }
