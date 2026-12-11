@@ -1295,3 +1295,19 @@ warning above 2,000 boosted words that still adds the pack, and Murmeli's own te
   version of the pack (144 words): about 105 ms without the pack and 170 ms with it (the last five of ten runs between 167 and 173 ms), also with screen text; the final 126 words cost the same (tenth run 109 ms without, 167 ms with). The plan aimed at 50 ms more; it is about
   65 ms more, well inside the owner's rule that only warns above 2,000 boosted words.
 
+## D-71: File references in AI editors (#140)
+- In the developer style, a rewrite into a listed AI editor gets a sign before every file name and path outside a
+  command: `@` in Cursor, Windsurf and Zed, `#` in VS Code, whose chat attaches files with it (owner's decision on
+  #140). The sign goes into the editors' code and terminal panels too: the app knows only which app is in front, and a
+  stray sign is easy to delete (owner's decision). No terminal apps (#122).
+- A fixed rule after the model (`FileReferences`, MurmeliKit), not a prompt change: the plain developer prompt and its
+  measured baseline stay as they are (D-47, where more rules made the model worse), the prompt's fixed part stays the
+  same for every app (D-30), the first rewrite is as fast as in any app, and a rewrite sent back by a check is pasted
+  as dictated, without a sign.
+- A file name is a word with a known extension (`main.ts`, `src/utils/date.ts`, `.env`); "2.0", "example.com",
+  URLs, email addresses and library names such as Node.js are not. A word that starts a command (`pip`, `git`,
+  `python`, a flag) keeps the file names after it in the same clause without a sign; a comma, a period or "and",
+  "then" (also in German, French and Italian) ends the clause. Words that are also prose ("go", "code", "open") do
+  not start a command.
+- Bundle IDs: VS Code read from the installed app; Cursor's from its maker's forum (stable across releases), Windsurf's and Zed's from software catalogs that read the signed bundles (checked 2026-12-11). A renamed app that keeps its bundle ID keeps working.
+- The log holds the count of added signs only.

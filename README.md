@@ -330,7 +330,8 @@ still changed a fact the check can't see, so read it before you send it.
 Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps and websites you list, in the style
 you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (only
 the facts), **precise** (complete, unambiguous full sentences in your form of address; no legal review) or **developer** (your wording, with terms, commands, paths and spoken symbols as developers
-type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6", "main ts" becomes `main.ts`). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
+type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6", "main ts" becomes `main.ts`). In AI editors whose chat attaches files by name (Cursor, Windsurf, Zed, and VS Code with
+`#`), file names and paths outside a command get the sign: "check main ts" becomes `check @main.ts`. It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
   checksum). It uses about 3 GB of memory while you dictate into an app with a rule or record a voice
