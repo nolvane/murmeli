@@ -41,7 +41,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   Transcripts are stored as before.
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
 - The look follows Apple's Human Interface Guidelines and `docs/design.md` (standard controls, the menu bar icon,
-  the pill's colors and motion, departures); a change to the look updates that page in the same pull request.
+  the pill's colors and motion, departures); a change to the look updates that page in the same pull request. It
+  starts from the owner's design system, whose version in the code `docs/design.md` is (D-74).
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
 - `Murmeli rewrite --input <file.jsonl>` runs rewriting with the real model (`scripts/test-rewriting.sh`).
   `--style-file <file.json>` tries a candidate style that is not in the app (#100, D-44); report only, no baseline.

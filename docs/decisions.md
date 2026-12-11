@@ -1317,3 +1317,26 @@ The accent: the canvas drew indigo while its text said system accent; the owner 
 Murmeli is recognizable in its windows too. It is set as the app's accent color (#5B4FE0 light, #786BFF dark, 5.8:1
 and 4.2:1 against the window), not forced with a tint, so a person who picked their own accent in System Settings
 keeps it, as Apple's guidelines expect.
+
+## D-73: The marmot in the menu bar (#156)
+- The menu bar icon is the marmot of D-69 (8.5 in `docs/design.md`): the side profile with two whistle bars, one color,
+  the eye cut out, drawn in code from `docs/design/marmot-menubar.svg` (`Marmot.menuBarFigure` in MurmeliKit), 14 pt
+  in the 16 pt canvas of D-22. Owner's decision on 2026-12-11; two bars read better than one at 16 pt.
+- Every state keeps the marmot and shows as a badge, D-22's canvas, gap and red dot unchanged. Transcribing gets the
+  waveform in a circle (`waveform.circle.fill`), the icon of that state before; a model that can't be used gets an
+  exclamation mark (`exclamationmark.circle.fill`) instead of the warning triangle. Transcribing as a badge was the
+  triage's recommendation, taken under the owner's "build everything".
+- Measured at 14 pt: the two bars are 0.65 pt apart, so on a display without Retina they may touch; on Retina they
+  stand apart (rendered previews). The 9 pt badge with its gap trims the feet of the bars by less than half their
+  height, never more (unit test).
+- Nothing moves; VoiceOver still reads "Murmeli".
+
+## D-74: The design system (#154)
+- Murmeli's look, voice and open proposals live in a design system the owner keeps privately; `docs/design.md` is
+  its version in the code and wins where the two differ in what ships. The repository holds no link to it.
+- The brief: calm, precise, warm, never childish; Murmeli is a calm helper; the form of address is du, vous, tu and
+  tú; English texts in American English.
+- It covers the menu bar icon, the dictation pill, the windows and settings, the setup assistant, the app icon and
+  the texts.
+- It uses only the system font, SF Symbols and artwork drawn in this repository (D-69), so no outside font or image
+  license applies.
