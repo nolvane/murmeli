@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import MurmeliKit
 
@@ -11,6 +12,10 @@ final class DictionaryStore: ObservableObject {
     @Published private(set) var fileURL: URL
     /// False while a chosen folder can't be reached; the last loaded dictionary stays in use meanwhile.
     @Published private(set) var isReachable = true
+    /// Copies of the dictionary a sync tool kept next to it when two Macs changed it while apart (#121, AC15).
+    @Published private(set) var copies: [String] = []
+    /// Every change seen in the folder, for settings sync (#121), whether or not the dictionary changed.
+    let folderEvents = PassthroughSubject<Void, Never>()
 
     /// The file in Murmeli's own folder.
     let defaultFileURL: URL
@@ -195,6 +200,36 @@ final class DictionaryStore: ObservableObject {
         return text
     }
 
+    /// Merges a copy a sync tool kept (#121, AC15): its words, replacements and snippets that the dictionary doesn't
+    /// have are added, as an import adds them, then the copy goes to the Trash. A word removed on one Mac can come
+    /// back this way, which is why it is your click and not automatic. Returns how many entries were added.
+    func mergeCopy(_ name: String) async throws -> Int {
+        guard copies.contains(name) else { return 0 }
+        let copy = fileURL.deletingLastPathComponent().appendingPathComponent(name)
+        var added = 0
+        do {
+            let preview = try await previewImport(from: copy)
+            added = try await importEntries(preview).added
+        } catch ImportFailure.noEntries {
+            // Nothing new in it: only the copy goes.
+        }
+        try await Task.detached {
+            var coordinationError: NSError?
+            var trashError: Error?
+            NSFileCoordinator().coordinate(writingItemAt: copy, options: .forDeleting, error: &coordinationError) { url in
+                do { try FileManager.default.trashItem(at: url, resultingItemURL: nil) } catch { trashError = error }
+            }
+            if let error = coordinationError ?? trashError { throw error }
+        }.value
+        reloadNow()
+        Log.app.info("Dictionary copy merged: \(added) entries added")
+        return added
+    }
+
+    func revealCopy(_ name: String) {
+        NSWorkspace.shared.activateFileViewerSelecting([fileURL.deletingLastPathComponent().appendingPathComponent(name)])
+    }
+
     /// Writes the file in use as it is, comments and order included, to `destination` (#110, D-57).
     func export(to destination: URL) async throws {
         createIfMissing()
@@ -240,6 +275,12 @@ final class DictionaryStore: ObservableObject {
         }
         // Gone: keep the dictionary loaded last.
         guard reachable else { return }
+        let found = usesCustomFolder
+            ? SettingsSync.dictionaryCopies(in: (try? FileManager.default.contentsOfDirectory(
+                atPath: fileURL.deletingLastPathComponent().path)) ?? [], dictionary: fileURL.lastPathComponent)
+            : []
+        if found != copies { copies = found }
+        folderEvents.send()
         // Not downloaded from iCloud yet: reading would wait for it, so load it on a later reload.
         if DictionaryLocation.startDownloadIfNeeded(fileURL) {
             lastModified = nil

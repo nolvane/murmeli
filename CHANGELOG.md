@@ -9,6 +9,8 @@ All notable changes to Murmeli are listed here. The format follows
 ### Added
 - Transcribe files: Transcribe file… in the menu, a drop on the menu bar icon, Finder's Transcribe with Murmeli and Open With transcribe audio and video files on your Mac into a window, to copy or save as Markdown (#117).
 - Notes in the main window: select a note to read it formatted, edit its Markdown and save it to the same file, or write a new note there, titled from its content by the rewriting model when it is on (#147).
+- Sync between Macs: with the dictionary in a folder you chose (iCloud Drive or any synced folder), Settings →
+  General can sync your settings through it too; a dictionary copy a sync tool kept is merged on request (#121).
 - Read aloud: a shortcut (off until you set it, ⌥⇧S suggested) reads the text you selected in any app with macOS's
   own voices, in the text's language; press it again or Esc to stop. Password fields and apps are never read (#132).
 - Vocabulary packs: the box button next to Words and names in Settings → Dictionary adds "Developer terms", 126 English names of tools, languages and
