@@ -9,6 +9,9 @@ Run it again:
 
     scripts/test-replies.sh
 
+Contents: [1. What was tested](#1-what-was-tested), [2. Results](#2-results),
+[3. What went wrong](#3-what-went-wrong), [4. What it means for part 2](#4-what-it-means-for-part-2)
+
 ## 1. What was tested
 
 Twenty invented messages (`scripts/model-test/replies.json`), five per language in German, French, Italian and English,
@@ -39,8 +42,7 @@ no added question. A fresh reader read every result.
    "wir können Ihnen den 21. Juni ab 8 Uhr anbieten" instead of accepting the 21st. French did the same and was sent
    back only because it also softened the warning. No check catches this.
 2. Language: the Italian instruction to a French message got a French reply. It was sent back, but by a deadline rule
-   that misread it; the check does not test the language of a reply against the instruction's when the message is in
-   another language.
+   that misread it; the language check runs on replies too but missed this one.
 3. Minor: "bis Freitag kläre und mich dann melde" became "melde mich bis Freitag"; an English reply opened with the
    message's "Ciao".
 4. A wrong title: "Dear Mr. Hill" for a message sent to Ms Hill (sent back for another reason).
@@ -49,5 +51,6 @@ no added question. A fresh reader read every result.
 
 Replies are fast and handle traps and long messages well, but 1 in 17 pasted replies reversed who does what, the error
 a user would least expect. Before part 2 the check needs two rules this test points to: a reply must not take the
-message sender's role (first-person offers of the message's dates), and its language must be the instruction's. The
+message sender's role (first-person offers of the message's dates), and a surer language check for a message in
+another language. The
 set is small (20 lines); part 2 should wait for #65's gate as decided, with these rules and a larger set first.
