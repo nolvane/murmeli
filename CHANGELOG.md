@@ -68,6 +68,7 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- Settings: one window with a sidebar of panes, a title on each page and calmer spacing; Murmeli indigo is the accent color while you keep macOS's default accent; the setup assistant's titles are larger (#157).
 - While you dictate, the menu bar icon keeps its waveform and shows a red dot in its corner; the corner
   badges are a little bigger.
 - Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period

@@ -103,7 +103,7 @@ toolbar style, but its transition cut the top of a pane off by 39 pt after some 
 to 63 pt on a second click and took up to 0.6 s to settle. Murmeli now shows the panes itself: each
 keeps its own height pinned to the top, the window grows or shrinks in one movement paced by the
 display (with a timer when the display sleeps), and the panes crossfade on the same clock, so a second
-click takes over from where it is. `Murmeli demo settings-switch` measures this. The history window
+click takes over from where it is. (Replaced by the sidebar window of D-70, #157.) The history window
 puts search and the clear button in a real toolbar. `Murmeli demo <state>` shows a state on screen,
 because offscreen previews cannot draw glass.
 
@@ -917,6 +917,8 @@ at is the most any pane is shown at, until you drag it back to full height, and 
 The crossfade and the one-movement resize of the switch stay as they were. `demo check` simulates a screen
 600 points tall (`heightLimitForChecks`) and fails when a pane does not fit or does not scroll from its top;
 `Murmeli demo settings-small` saves that view as an image.
+→ D-70 (#157): the sidebar window keeps one size while you switch; the window still fits the screen and every page
+scrolls from its top, and dragging it shorter or taller is its normal resizing.
 
 ## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125)
 On the first launch Murmeli opens a small assistant (540 × 470 points, not resizable, so it fits any screen) in
@@ -1318,6 +1320,17 @@ Murmeli is recognizable in its windows too. It is set as the app's accent color 
 and 4.2:1 against the window), not forced with a tint, so a person who picked their own accent in System Settings
 keeps it, as Apple's guidelines expect.
 
+Built in #157 (2026-12-11):
+- The settings window is one `NSSplitViewController`: a standard sidebar list of the panes and the page shown, each in
+  its own scroll view (D-50). It keeps one size while you switch (a sidebar window does not resize per pane), so D-12's
+  crossfade and one-movement resize, and the switch measurement that checked them, are gone; `demo check` now checks
+  each page's title, the sidebar's rows and selection, a page shown whole or scrolling from its top, and that a switch
+  keeps the window's frame.
+- The measures are `DesignScale` in MurmeliKit. The rows stay the grouped form's own (about 10 pt above and below, the
+  system's section corners) instead of the drawn 14 pt rows: drawing seven panes' rows ourselves would give up what
+  the form does for light and dark, Increase Contrast, VoiceOver and the keyboard, for 4 pt (`docs/design.md` 4.1.2).
+- The accent is an asset catalog color compiled by `scripts/build-app.sh` (`actool`) and named in Info.plist; the
+  release checks look for it. A debug build run with `swift run` has no bundle, so it shows the system accent.
 ## D-71: File references in AI editors (#140)
 - In the developer style, a rewrite into a listed AI editor gets a sign before every file name and path outside a
   command: `@` in Cursor, Windsurf and Zed, `#` in VS Code, whose chat attaches files with it (owner's decision on
