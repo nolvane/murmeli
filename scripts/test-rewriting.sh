@@ -80,6 +80,8 @@ def line(key, item):
                        "swiss": item["language"] == "de"}, ensure_ascii=False) + "\n"
 # The candidate's languages are those of its worked examples (#116: an English-only style).
 languages = [l for l in ("de", "fr", "it", "en") if l in candidate["examples"]]
+if not languages:
+    sys.exit("The style file has no worked examples in German, French, Italian or English")
 with open(sys.argv[3], "w") as out:
     for language in languages:
         own = [d for d in candidate["dictations"] if d["language"] == language]
