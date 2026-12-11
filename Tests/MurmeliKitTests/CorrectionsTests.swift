@@ -20,8 +20,8 @@ struct CorrectionDetectorTests {
     }
 
     @Test func findsAShortNameOfSeveralWords() {
-        let pair = detect(pasted: "Schick es an chat gpt bitte.", after: "Hallo Team. Schick es an ChatGPT bitte.")
-        #expect(pair == CorrectionPair(wrong: "chat gpt", right: "ChatGPT"))
+        let pair = detect(pasted: "Schick es an mac book bitte.", after: "Hallo Team. Schick es an MacBook bitte.")
+        #expect(pair == CorrectionPair(wrong: "mac book", right: "MacBook"))
     }
 
     @Test func typingOnAfterTheDictationStillFindsTheCorrection() {

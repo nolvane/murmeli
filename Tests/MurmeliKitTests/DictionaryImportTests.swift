@@ -11,7 +11,7 @@ struct DictionaryImportTests {
         GitHub
         Zürichsee
         # Replacements
-        chat gpt -> ChatGPT
+        mac book -> MacBook
         my email => name@example.com
 
         """
@@ -54,7 +54,7 @@ struct DictionaryImportTests {
     @Test("AC4: a replacement or snippet whose left side I have is skipped and mine stays")
     func ruleWithSameLeftSide() {
         var file = DictionaryFile(text: Self.mine)
-        let result = file.add(contentsOf: "Chat GPT -> chatGPT\nMY EMAIL => other@example.com\n")
+        let result = file.add(contentsOf: "Mac Book -> macBook\nMY EMAIL => other@example.com\n")
         #expect(result == DictionaryFile.ImportResult(added: 0, duplicates: 2, invalid: 0))
         #expect(file.text == Self.mine)
     }

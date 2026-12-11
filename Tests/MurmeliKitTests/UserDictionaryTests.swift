@@ -11,12 +11,12 @@ struct UserDictionaryTests {
             Kubernetes
 
               Zürichsee
-            chat gpt -> ChatGPT
+            mac book -> MacBook
             neue Zeile → \\n
             """)
         #expect(dictionary.terms == ["Kubernetes", "Zürichsee"])
         #expect(dictionary.replacements == [
-            DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT"),
+            DictionaryReplacement(pattern: "mac book", replacement: "MacBook"),
             DictionaryReplacement(pattern: "neue Zeile", replacement: "\n"),
         ])
     }
@@ -42,11 +42,11 @@ struct UserDictionaryTests {
         let dictionary = UserDictionary.parse("""
             Kubernetes
             ok
-            chat gpt -> ChatGPT
+            mac book -> MacBook
             new line -> \\n
             kubernetis -> Kubernetes
             """)
-        #expect(dictionary.boostTerms == ["Kubernetes", "ChatGPT"])
+        #expect(dictionary.boostTerms == ["Kubernetes", "MacBook"])
         #expect(dictionary.aliasesByTerm["Kubernetes"] == ["kubernetis"])
         #expect(dictionary.aliasesByTerm["\n"] == nil)
     }
@@ -78,7 +78,7 @@ struct UserDictionaryTests {
     @Test("The template suggests no rule for a break or spoken sign Murmeli already knows (#120)")
     func templateHasNoBuiltInBreakRule() {
         let rules = Self.templateExampleRules
-        #expect(rules.contains(DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT")))
+        #expect(rules.contains(DictionaryReplacement(pattern: "mac book", replacement: "MacBook")))
         for rule in rules {
             #expect(!Self.builtInBreaks.contains(rule.pattern.lowercased()), "\(rule.pattern)")
         }

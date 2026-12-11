@@ -10,7 +10,7 @@ public enum ScreenVocabulary {
 
     /// Why a word was taken, best first.
     enum Kind: Int, Comparable {
-        /// A capital inside (`iPhone`, `FluidAudio`) or all capitals (`UBS`).
+        /// A capital inside (`iPhone`, `FluidAudio`) or all capitals (`QVX`).
         case shape
         /// Capitalized and unknown to the spell checker, or tagged as a name (`Brönnimann`, `Siobhan`).
         case name

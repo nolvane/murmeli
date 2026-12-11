@@ -25,7 +25,7 @@ public enum TextPostProcessor {
         if swissSpelling { result = SwissSpelling.apply(result) }
         result = FormattingCommands.apply(result)
 
-        // Longest patterns first, so "chat gpt plus" wins over "chat gpt".
+        // Longest patterns first, so "mac book pro" wins over "mac book".
         let rules = dictionary.replacements.sorted { $0.pattern.count > $1.pattern.count }
         for rule in rules {
             let applied: Int
