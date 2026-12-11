@@ -263,7 +263,8 @@ PY
 printf 'not audio at all' >"$work/broken.wav"
 for case in "silent.wav|No speech" "tiny.wav|No speech" "broken.wav|can't read"; do
   IFS='|' read -r name expected <<<"$case"
-  if message="$("$BIN" transcribe-file "$work/$name" 2>&1 >/dev/null)"; then
+  # The messages are checked in English, whatever the language of this Mac.
+  if message="$("$BIN" transcribe-file "$work/$name" -AppleLanguages "(en)" 2>&1 >/dev/null)"; then
     echo "FAIL file $name: transcribed, expected '$expected'"
     failures=$((failures + 1))
   elif [[ "$message" == *"$expected"* ]]; then
