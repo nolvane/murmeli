@@ -1,4 +1,5 @@
 import AppKit
+import MurmeliKit
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 
@@ -9,6 +10,24 @@ if arguments.first == "render-previews" {
 } else if arguments.first == "demo" {
     MainActor.assumeIsolated {
         DemoMode.run(arguments)
+    }
+} else if arguments.first == "sounds" {
+    // Writes Murmeli's own sounds as WAV files to listen to them (#150, D-77).
+    guard arguments.count == 2 else {
+        FileHandle.standardError.write(Data("usage: Murmeli sounds <folder>\n".utf8))
+        exit(2)
+    }
+    let folder = URL(fileURLWithPath: arguments[1], isDirectory: true)
+    do {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for kind in MarmotSounds.Kind.allCases {
+            try MarmotSounds.wav(kind).write(to: folder.appendingPathComponent("\(kind.rawValue).wav"))
+        }
+        print("Wrote start.wav, stop.wav and error.wav to \(folder.path)")
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
+        exit(1)
     }
 } else if arguments.first == "transcribe" {
     Task { @MainActor in

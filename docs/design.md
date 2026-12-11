@@ -53,6 +53,11 @@ for labels.
 waveform (`model.reduceMotion`).
 3.5. Reading aloud (#132, D-72) uses the message state with a speaker symbol and "Reading aloud · Esc to stop", shown
 until the reading ends; no new color.
+3.6. Sounds: Murmeli's own sounds, made in code (`MarmotSounds`, #150, D-77): a rising marmot whistle (1.5 to 2.3 kHz, 0.2 s)
+when a dictation starts, the same whistle falling (0.18 s) when it stops, and two low, soft notes stepping down
+(392 and 311 Hz, 0.34 s) on an error, so start and error are never confused (#13). Each fades in and out and peaks at
+the level today's system sounds reach; "Play sounds" turns all of them off. A sound that can't be made falls back to
+the macOS sound it replaced (Morse, Pop, Basso). No "done" sound: the stop sound and the pasted text mark the end.
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).

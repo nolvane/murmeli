@@ -268,7 +268,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word, also right after your last dictation in apps that don't expose their text, and after it when a word follows. Before lowercase text the final period goes, before punctuation the dictation's own . , ; : |
 | Capitalize the start of a sentence | Writes the first letter as a capital at the start of a field, after . ? ! or a line break, and when the app doesn't tell what is before the cursor |
 | Restore the clipboard after pasting | Puts your previous clipboard contents back once the app in front took the text |
-| Play sounds | Short sounds when a dictation starts and stops |
+| Play sounds | Murmeli's own short sounds: a rising whistle when a dictation starts, a falling one when it stops, a low tone on an error |
 | Open at login | Starts Murmeli when you log in |
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |

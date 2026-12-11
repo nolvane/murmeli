@@ -1394,3 +1394,15 @@ keeps it, as Apple's guidelines expect.
   search without results keep the system's look.
 - Drawn in code from the reference geometry (`Marmot` in MurmeliKit), decorative and hidden from VoiceOver; the eye
   is cut out, so the background shows through in light and dark.
+
+## D-77: Murmeli's own sounds (#150)
+- Start, stop and error play Murmeli's own sounds instead of macOS's Morse, Pop and Basso: a rising whistle, a falling
+  whistle and two low notes stepping down (the triage's recommendation B, taken under the owner's "build everything").
+  No "done" sound (recommendation A: one more sound on every dictation is too much many times a day).
+- They are made in code at first use (`MarmotSounds` in MurmeliKit, `docs/design.md` 3.6), original work like the marmot
+  (D-69), so no recording, sound file or outside licence is involved. `Murmeli sounds <folder>` writes them as WAV
+  files to listen to.
+- Loudness: each peaks at 0.3 and plays at volume 0.3, so 0.09 of full scale, no louder than the system sounds at the
+  volumes they played at (Morse 0.374 × 0.25, Pop 0.280 × 0.3, Basso 0.275 × 0.3, measured 2026-12-11). Each is under
+  half a second, so muting the output waits only for the 0.2 s whistle (#74).
+- How they sound is the owner's to judge by ear: the merge waits for the owner to listen.

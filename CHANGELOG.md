@@ -70,6 +70,7 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- Murmeli's own sounds: a short marmot whistle rising when a dictation starts and falling when it stops, and a low tone on an error (#150).
 - Murmeli's marmot: the app icon, the last step of the setup assistant and the empty history show it (#130).
 - The menu bar icon is Murmeli's marmot; downloading, preparing, dictating (a red dot), transcribing and a model that
   can't be used show as a small badge in its corner, a little bigger than before (#156).
