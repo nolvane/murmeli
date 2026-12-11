@@ -327,14 +327,6 @@ extension AppSettings {
         }
     }
 
-    /// Whether this version can use an entry (a rule with a style from a newer Murmeli can't).
-    func canUseEntry(_ list: SyncedList, _ json: String) -> Bool {
-        switch list {
-        case .appRules: Self.value(json, as: AppTemplate.self) != nil
-        case .websiteRules: Self.value(json, as: WebsiteTemplate.self) != nil
-        }
-    }
-
     /// Sets a list to the entries synced from the folder that this version can use, in a stable order; entries it
     /// can't use are left out here and kept in the folder.
     func applySyncedEntries(_ list: SyncedList, _ entries: [String: String]) {

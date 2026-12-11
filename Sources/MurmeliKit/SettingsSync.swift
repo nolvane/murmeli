@@ -137,16 +137,18 @@ public enum SettingsSync {
     }
 
     /// Copies of the dictionary a sync tool kept next to it when two Macs changed it while apart: `Dictionary 2.txt`,
-    /// `Dictionary (1).txt`, `Dictionary (Conflicted copy …).txt`, `Dictionary-Mac.txt`; never the dictionary itself or
-    /// a placeholder of a file not downloaded yet.
+    /// `Dictionary (1).txt`, or a name that says it is a conflict (`Dictionary (Conflicted copy …).txt`,
+    /// `Dictionary.sync-conflict-….txt`); never the dictionary itself, a file of yours such as `Dictionary Notes.txt`,
+    /// or a placeholder of a file not downloaded yet.
     public static func dictionaryCopies(in names: [String], dictionary: String = DictionaryLocation.fileName) -> [String] {
         let base = (dictionary as NSString).deletingPathExtension
         let ext = (dictionary as NSString).pathExtension
         return names.filter { name in
             guard name != dictionary, name.hasPrefix(base), name.hasSuffix(".\(ext)") else { return false }
-            let middle = name.dropFirst(base.count).dropLast(ext.count + 1)
-            guard let first = middle.first else { return false }
-            return first == " " || first == "-" || first == "_"
+            let middle = String(name.dropFirst(base.count).dropLast(ext.count + 1))
+            guard !middle.isEmpty else { return false }
+            if middle.range(of: #"^ \d{1,3}$|^ \(\d{1,3}\)$"#, options: .regularExpression) != nil { return true }
+            return middle.range(of: "conflict", options: .caseInsensitive) != nil
         }.sorted()
     }
 }

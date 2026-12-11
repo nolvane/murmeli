@@ -29,6 +29,7 @@ final class SettingsSyncer: ObservableObject {
     private var lastLocalEntries: [String: [String: String]] = [:]
     private var lastSwitch = false
     private static let stateKey = "settingsSync.state"
+    private static let writes = DispatchQueue(label: "Murmeli settings sync writes")
     private static let folderKey = "settingsSync.folder"
 
     init(settings: AppSettings, dictionaryStore: DictionaryStore, defaults: UserDefaults = .standard) {
@@ -65,7 +66,11 @@ final class SettingsSyncer: ObservableObject {
             .sink { [weak self] _ in DispatchQueue.main.async { self?.settingsChanged() } }
             .store(in: &cancellables)
         // The folder changes (another Mac's file arrives) or another folder is chosen.
-        dictionaryStore.objectWillChange
+        dictionaryStore.folderEvents
+            .sink { [weak self] _ in self?.readFolder() }
+            .store(in: &cancellables)
+        dictionaryStore.$fileURL
+            .dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.readFolder() } }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
@@ -98,21 +103,26 @@ final class SettingsSyncer: ObservableObject {
 
     /// Turned on, or another folder: this Mac takes the folder's settings; with an empty folder its own are saved.
     private func restart() {
-        mine = SyncFile(device: settings.syncDevice)
+        // Rules removed here stay removed, so another Mac's older copy of one doesn't bring it back (AC8).
+        var fresh = SyncFile(device: settings.syncDevice)
+        for (list, items) in mine.entries {
+            for (id, stamped) in items where stamped.value == nil { fresh.entries[list, default: [:]][id] = stamped }
+        }
+        mine = fresh
         lastWritten = nil
         syncedFolder = nil
         defaults.removeObject(forKey: Self.folderKey)
         readFolder()
     }
 
-    /// Stamps what changed on this Mac since the last look with the time of the change. `missing`: also every
-    /// setting the folder doesn't have yet (the first read after turning sync on, AC3).
-    private func stampLocalChanges(missing: Bool = false, at date: Date = Date()) {
+    /// Stamps what changed on this Mac since the last look with the time of the change.
+    private func stampLocalChanges(at now: Date = Date()) {
         defer { snapshot() }
         guard isOn, syncedFolder == folder else { return }
+        let date = stampDate(now)
         var changed = 0
         for (key, value) in settings.syncedValues() where mine.values[key]?.value != value {
-            guard lastLocal[key] != value || (missing && mine.values[key] == nil) else { continue }
+            guard lastLocal[key] != value else { continue }
             mine.set(key, value, at: date)
             changed += 1
         }
@@ -120,7 +130,7 @@ final class SettingsSyncer: ObservableObject {
             let local = settings.syncedEntries(list)
             let before = lastLocalEntries[list.rawValue] ?? [:]
             for (id, value) in local where mine.entries[list.rawValue]?[id]?.value != value {
-                guard before[id] != value || (missing && mine.entries[list.rawValue]?[id] == nil) else { continue }
+                guard before[id] != value else { continue }
                 mine.setEntry(list.rawValue, id: id, value, at: date)
                 changed += 1
             }
@@ -133,6 +143,13 @@ final class SettingsSyncer: ObservableObject {
         guard changed > 0 else { return }
         Log.app.info("Settings sync: \(changed) change(s) on this Mac")
         save()
+    }
+
+    /// Now, but never before a change already seen: a Mac whose clock is behind still makes its change the newest.
+    private func stampDate(_ now: Date) -> Date {
+        let newest = (mine.values.values.map(\.changed) + mine.entries.values.flatMap { $0.values.map(\.changed) }).max()
+        guard let newest, newest >= now else { return now }
+        return newest.addingTimeInterval(0.001)
     }
 
     // MARK: The other Macs' changes
@@ -198,6 +215,23 @@ final class SettingsSyncer: ObservableObject {
         let firstRead = syncedFolder != folder
         isWaiting = !read.reachable || read.pending > 0
         guard read.reachable else { return }
+        if firstRead {
+            // Joining waits until every other Mac's file is downloaded, so this Mac never mistakes a folder still
+            // arriving for an empty one (AC3).
+            guard read.pending == 0 else { return }
+            // What this Mac has and the folder doesn't is this Mac's, kept before the folder's values apply.
+            let known = SettingsSync.merge(read.others + [mine])
+            let date = stampDate(Date())
+            for (key, value) in settings.syncedValues() where known.values[key] == nil { mine.set(key, value, at: date) }
+            for list in AppSettings.SyncedList.allCases {
+                for (id, value) in settings.syncedEntries(list) where known.entries[list.rawValue]?[id] == nil {
+                    mine.setEntry(list.rawValue, id: id, value, at: date)
+                }
+            }
+        } else {
+            // A change made here since the last look counts before the folder's (it may be newer).
+            stampLocalChanges()
+        }
         let changes = SettingsSync.incoming(mine: mine, others: read.others)
         var applied = 0
         for (key, stamped) in changes.values {
@@ -218,8 +252,6 @@ final class SettingsSyncer: ObservableObject {
         defaults.set(folder.path, forKey: Self.folderKey)
         // What was just taken is no change of this Mac's.
         snapshot()
-        // The first read on: what the folder didn't have is this Mac's, stamped now (AC3).
-        if firstRead { stampLocalChanges(missing: true) }
         save()
     }
 
@@ -233,14 +265,16 @@ final class SettingsSyncer: ObservableObject {
         guard isOn, let folder, syncedFolder == folder, data != lastWritten else { return }
         let url = folder.appendingPathComponent(SettingsSync.fileName(device: mine.device))
         lastWritten = data
-        Task.detached {
+        // One write after another, so the file always ends with the newest state.
+        Self.writes.async { [weak self] in
             var failed = false
             var coordinationError: NSError?
             NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in
                 do { try data.write(to: target, options: .atomic) } catch { failed = true }
             }
-            if failed || coordinationError != nil {
-                await MainActor.run { [weak self] in
+            guard failed || coordinationError != nil else { return }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
                     guard let self else { return }
                     if self.lastWritten == data { self.lastWritten = nil }
                     self.isWaiting = true

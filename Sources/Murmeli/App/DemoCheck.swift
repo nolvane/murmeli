@@ -1189,6 +1189,7 @@ enum DemoCheck {
         let b = mac("B", folder: shared)
         b.settings.playSounds = true
         b.settings.typingWordsPerMinute = 90
+        b.settings.websiteTemplates = [WebsiteTemplate(host: "own.example", style: .short)]
         if b.settings.playSounds == a.settings.playSounds { fail("sync", "second Mac", "the check's start is wrong") }
         b.settings.syncSettings = true
         await settle(a, b)
@@ -1196,6 +1197,10 @@ enum DemoCheck {
             fail("sync", "second Mac", "it kept its own settings: sounds \(b.settings.playSounds), speed \(b.settings.typingWordsPerMinute)")
         }
         if files().count != 2 { fail("sync", "second Mac", "the folder holds \(files())") }
+        // A rule only the joining Mac had is kept, and reaches the first Mac.
+        if b.settings.websiteTemplates.map(\.host) != ["own.example"] || a.settings.websiteTemplates.map(\.host) != ["own.example"] {
+            fail("sync", "second Mac", "a rule of the joining Mac was lost: \(b.settings.websiteTemplates.map(\.host)), \(a.settings.websiteTemplates.map(\.host))")
+        }
 
         // A change shows on the other Mac without a restart (AC4).
         a.settings.livePreview = !a.settings.livePreview
@@ -1206,11 +1211,11 @@ enum DemoCheck {
         // both (AC7, AC8).
         a.settings.smartSpacing = !a.settings.smartSpacing
         a.settings.typingWordsPerMinute = 66
-        a.settings.websiteTemplates = [WebsiteTemplate(host: "example.com", style: .short)]
+        a.settings.websiteTemplates.append(WebsiteTemplate(host: "example.com", style: .short))
         b.settings.capitalizeSentenceStart = !b.settings.capitalizeSentenceStart
         await pause(0.05)
         b.settings.typingWordsPerMinute = 55
-        b.settings.websiteTemplates = [WebsiteTemplate(host: "example.org", style: .formal)]
+        b.settings.websiteTemplates.append(WebsiteTemplate(host: "example.org", style: .formal))
         await settle(a, b)
         if a.settings.capitalizeSentenceStart != b.settings.capitalizeSentenceStart || a.settings.smartSpacing != b.settings.smartSpacing {
             fail("sync", "apart", "a change made on one Mac was lost")
@@ -1223,14 +1228,21 @@ enum DemoCheck {
             fail("sync", "apart", "the newer change did not win: \(a.settings.typingWordsPerMinute), \(b.settings.typingWordsPerMinute); \(stamps)")
         }
         let hosts = Set(a.settings.websiteTemplates.map(\.host))
-        if hosts != ["example.com", "example.org"] || Set(b.settings.websiteTemplates.map(\.host)) != hosts {
-            fail("sync", "rules", "rules added on both Macs: \(hosts), \(b.settings.websiteTemplates.map(\.host))")
+        if hosts != ["own.example", "example.com", "example.org"] || Set(b.settings.websiteTemplates.map(\.host)) != hosts {
+            let entries = files().sorted().map { name -> String in
+                let file = (try? Data(contentsOf: shared.appendingPathComponent(name))).flatMap(SettingsSync.decode)
+                return "\(name): " + (file?.entries["websiteRules"] ?? [:]).sorted { $0.key < $1.key }
+                    .map { "\($0.key)=\($0.value.value == nil ? "removed" : "on")@\($0.value.changed.timeIntervalSince1970)" }
+                    .joined(separator: ",")
+            }
+            fail("sync", "rules", "rules added on both Macs: \(hosts), \(b.settings.websiteTemplates.map(\.host)); \(entries)")
         }
         // Removed on one Mac: gone on both, and it doesn't come back.
         a.settings.websiteTemplates.removeAll { $0.host == "example.com" }
         await settle(a, b)
         await settle(b, a)
-        if a.settings.websiteTemplates.map(\.host) != ["example.org"] || b.settings.websiteTemplates.map(\.host) != ["example.org"] {
+        let left: Set<String> = ["own.example", "example.org"]
+        if Set(a.settings.websiteTemplates.map(\.host)) != left || Set(b.settings.websiteTemplates.map(\.host)) != left {
             fail("sync", "rules", "a removed rule came back: \(a.settings.websiteTemplates.map(\.host)), \(b.settings.websiteTemplates.map(\.host))")
         }
 
@@ -1266,6 +1278,32 @@ enum DemoCheck {
         if b.settings.playSounds != soundsB || b.settings.typingWordsPerMinute != speedB {
             fail("sync", "off", "a Mac with sync off took a change")
         }
+        // On again: the folder's settings, and a rule removed before stays removed on both (AC8).
+        b.settings.syncSettings = true
+        await settle(a, b)
+        await settle(a, b)
+        if b.settings.typingWordsPerMinute != 101 || b.settings.websiteTemplates.contains(where: { $0.host == "example.com" })
+            || a.settings.websiteTemplates.contains(where: { $0.host == "example.com" }) {
+            fail("sync", "on again", "speed \(b.settings.typingWordsPerMinute), rules \(b.settings.websiteTemplates.map(\.host)), \(a.settings.websiteTemplates.map(\.host))")
+        }
+
+        // A Mac joining while another Mac's file is still a placeholder waits, and writes nothing (AC3, AC11).
+        let placeholder = shared.appendingPathComponent(".\(SettingsSync.fileName(device: "LATE1")).icloud")
+        try? Data().write(to: placeholder)
+        let filesBefore = files().count
+        let c = mac("C", folder: shared)
+        c.settings.typingWordsPerMinute = 33
+        c.settings.syncSettings = true
+        await settle(c)
+        if files().count != filesBefore || !c.sync.isWaiting || c.settings.typingWordsPerMinute != 33 {
+            fail("sync", "joining", "a Mac joined while a file was still downloading: \(files()), waiting \(c.sync.isWaiting)")
+        }
+        try? FileManager.default.removeItem(at: placeholder)
+        await settle(c)
+        if files().count != filesBefore + 1 || c.settings.typingWordsPerMinute != 101 || c.sync.isWaiting {
+            fail("sync", "joining", "after the download the Mac did not join: \(files()), speed \(c.settings.typingWordsPerMinute)")
+        }
+        c.sync.stop()
 
         // A copy of the dictionary a sync tool kept: shown, merged on request, gone afterwards (AC15).
         let dictionary = shared.appendingPathComponent("Dictionary.txt")

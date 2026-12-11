@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import MurmeliKit
 
@@ -13,6 +14,8 @@ final class DictionaryStore: ObservableObject {
     @Published private(set) var isReachable = true
     /// Copies of the dictionary a sync tool kept next to it when two Macs changed it while apart (#121, AC15).
     @Published private(set) var copies: [String] = []
+    /// Every change seen in the folder, for settings sync (#121), whether or not the dictionary changed.
+    let folderEvents = PassthroughSubject<Void, Never>()
 
     /// The file in Murmeli's own folder.
     let defaultFileURL: URL
@@ -277,6 +280,7 @@ final class DictionaryStore: ObservableObject {
                 atPath: fileURL.deletingLastPathComponent().path)) ?? [], dictionary: fileURL.lastPathComponent)
             : []
         if found != copies { copies = found }
+        folderEvents.send()
         // Not downloaded from iCloud yet: reading would wait for it, so load it on a later reload.
         if DictionaryLocation.startDownloadIfNeeded(fileURL) {
             lastModified = nil

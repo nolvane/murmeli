@@ -80,9 +80,12 @@ struct SettingsSyncTests {
     @Test("A copy the sync tool kept of the dictionary is found by its name (AC15)")
     func conflictCopies() {
         let names = ["Dictionary.txt", "Dictionary 2.txt", "Dictionary (Conflicted copy 2026-12-11).txt",
-                     "Dictionary (1).txt", "Dictionary-Mac.txt", "Notes.txt", "Dictionary.txt.icloud"]
+                     "Dictionary (1).txt", "Dictionary.sync-conflict-20261211-101500-ABC.txt", "Notes.txt",
+                     "Dictionary.txt.icloud", "Dictionary Notes.txt", "Dictionary-old.txt", "Dictionary_backup.txt",
+                     "Dictionary 2026.txt"]
         #expect(SettingsSync.dictionaryCopies(in: names) == [
-            "Dictionary (1).txt", "Dictionary (Conflicted copy 2026-12-11).txt", "Dictionary 2.txt", "Dictionary-Mac.txt",
+            "Dictionary (1).txt", "Dictionary (Conflicted copy 2026-12-11).txt", "Dictionary 2.txt",
+            "Dictionary.sync-conflict-20261211-101500-ABC.txt",
         ])
     }
 
