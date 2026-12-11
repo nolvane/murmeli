@@ -1404,5 +1404,6 @@ keeps it, as Apple's guidelines expect.
   files to listen to.
 - Loudness: each peaks at 0.3 and plays at volume 0.3, so 0.09 of full scale, no louder than the system sounds at the
   volumes they played at (Morse 0.374 × 0.25, Pop 0.280 × 0.3, Basso 0.275 × 0.3, measured 2026-12-11). Each is under
-  half a second, so muting the output waits only for the 0.2 s whistle (#74).
+  half a second; muting the output waits for the 0.2 s whistle plus 0.15 s for the output to start (#74), and the sounds
+  are made at launch.
 - How they sound is the owner's to judge by ear: the merge waits for the owner to listen.

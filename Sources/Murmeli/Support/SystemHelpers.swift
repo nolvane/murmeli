@@ -9,8 +9,14 @@ enum Sounds {
     static func playStart() { play(.start, fallback: "Morse", volume: 0.25) }
     static func playStop() { play(.stop, fallback: "Pop", volume: 0.3) }
     static func playError() { play(.error, fallback: "Basso", volume: 0.3) }
-    /// How long the start sound plays, so muting the output waits for it (#74).
-    static var startDuration: TimeInterval { MarmotSounds.duration(.start) }
+    /// How long the start sound plays, so muting the output waits for it (#74), with 0.15 s more for the output to
+    /// start (a first play, Bluetooth headphones), so muting never cuts the whistle's tail.
+    static var startDuration: TimeInterval { MarmotSounds.duration(.start) + 0.15 }
+
+    /// Makes the sounds once at launch, so the first dictation's whistle starts without delay.
+    static func prepare() {
+        for kind in MarmotSounds.Kind.allCases where made[kind] == nil { made[kind] = NSSound(data: MarmotSounds.wav(kind)) }
+    }
 
     /// Made once; a copy plays each time, so quick dictations in a row neither cut a sound off nor stack it.
     private static var made: [MarmotSounds.Kind: NSSound] = [:]
