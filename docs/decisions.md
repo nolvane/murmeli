@@ -1250,7 +1250,7 @@ Extends the clean-up as the owner decided on #123, kept conservative:
 - A short function word said twice with nothing between is written once (`Disfluencies.repeatable`). Words that are
   doubled in real sentences ("I told you you were right", "turn it on on Monday", "ob es es schafft", German articles,
   "that that", "nous nous", "che", "que", `doubledInRealSentences`) are collapsed only when said three times or more,
-  as Handy (the most used open-source dictation app) does for every word; content words, numbers, capitalised names
+  as the most used open-source dictation app does for every word; content words, numbers, capitalised names
   and repeats across a comma never are. The owner chose this careful version on 2026-12-11 ("auf der sicheren Seite
   bleiben"), over a first version that cut those real doubles.
 - Measured on two sets written independently by other readers (`scripts/disfluencies/`, 110 cases each, at least a
