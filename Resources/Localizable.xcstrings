@@ -7035,6 +7035,34 @@
         }
       }
     },
+    "Select text in another app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle Text in einer anderen App aus"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sélectionnez du texte dans une autre app"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleziona del testo in un'altra app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selecciona texto en otra app"
+          }
+        }
+      }
+    },
     "Set a shortcut for voice notes in Settings → Dictation. Each note is saved as a file you can open here.": {
       "localizations": {
         "de": {

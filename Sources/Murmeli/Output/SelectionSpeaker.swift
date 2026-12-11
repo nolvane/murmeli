@@ -14,14 +14,27 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private(set) var isReading = false
     /// The utterance being read, so a late callback of a stopped one is ignored.
     private var current: AVSpeechUtterance?
-    /// The languages of the installed voices, read once: the first read is slow.
-    private lazy var voiceLanguages = Array(Set(AVSpeechSynthesisVoice.speechVoices().map(\.language)))
+    /// The languages of the installed voices, read once off the main thread: the first read is slow (D-31).
+    private var voiceLanguages: [String]?
     /// Called when the reading ends by itself or is stopped.
     var onEnd: (() -> Void)?
 
     override init() {
         super.init()
         synthesizer.delegate = self
+    }
+
+    /// The voice's language for `text`, worked out off the main thread (D-31).
+    func voiceLanguage(for text: String) async -> String? {
+        let known = voiceLanguages
+        let region = Locale.current.region?.identifier
+        let (languages, language) = await Task.detached { () -> ([String], String?) in
+            let languages = known ?? Array(Set(AVSpeechSynthesisVoice.speechVoices().map(\.language)))
+            return (languages, ReadAloud.voiceLanguage(for: text, voiceLanguages: languages,
+                                                       preferredRegions: region.map { [$0] } ?? []))
+        }.value
+        voiceLanguages = languages
+        return language
     }
 
     /// The text to read from the front app, or why not.
@@ -43,13 +56,10 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         return checked
     }
 
-    func speak(_ text: String) {
+    /// - Parameter language: from `voiceLanguage(for:)`; nil reads with the system's default voice.
+    func speak(_ text: String, language: String?) {
         let utterance = AVSpeechUtterance(string: text)
-        let region = Locale.current.region?.identifier
-        if let language = ReadAloud.voiceLanguage(for: text, voiceLanguages: voiceLanguages,
-                                                  preferredRegions: region.map { [$0] } ?? []) {
-            utterance.voice = AVSpeechSynthesisVoice(language: language)
-        }
+        if let language { utterance.voice = AVSpeechSynthesisVoice(language: language) }
         #if MURMELI_TEST_HOOKS
         // The end-to-end check reads silently (#132).
         if TestSession.isRunning { utterance.volume = 0 }

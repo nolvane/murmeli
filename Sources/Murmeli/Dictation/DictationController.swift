@@ -189,6 +189,8 @@ final class DictationController: ObservableObject {
     }
 
     private func cancelForScreenLock() {
+        // A lock also ends a reading, and gives Esc back (#132).
+        speaker.stop()
         switch phase {
         case .idle:
             return
@@ -755,15 +757,19 @@ final class DictationController: ObservableObject {
         }
         switch await speaker.selection() {
         case .success(let text):
+            let language = await speaker.voiceLanguage(for: text)
             // A dictation may have started meanwhile: it wins.
             guard phase == .idle else { return }
             hotkeys.setEscapeActive(true)
             overlay.showReading()
-            speaker.speak(text)
+            speaker.speak(text, language: language)
             onStep?("reading aloud \(text.count) characters")
         case .failure(.nothingSelected):
             overlay.showMessage(String(localized: "Select some text first"), symbol: "text.cursor")
             onStep?("read aloud: nothing selected")
+        case .failure(.ownApp):
+            overlay.showMessage(String(localized: "Select text in another app"), symbol: "text.cursor")
+            onStep?("read aloud: own app")
         case .failure(.protected), .failure(.concealed):
             overlay.showMessage(String(localized: "Passwords are never read aloud"), symbol: "lock")
             onStep?("read aloud: protected")
@@ -775,7 +781,8 @@ final class DictationController: ObservableObject {
         // A dictation that started meanwhile owns Esc and the pill.
         guard phase == .idle else { return }
         hotkeys.setEscapeActive(false)
-        overlay.hide()
+        // A message that replaced the reading pill meanwhile (paste last) keeps its own time.
+        if overlay.showsReading { overlay.hide() }
     }
 
     // MARK: - Translation (#65, D-52)

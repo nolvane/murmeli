@@ -22,7 +22,10 @@ struct ReadAloudTests {
             #expect(ReadAloud.check(selection: "secret", bundleID: app, ownBundleID: "me", secureField: false)
                     == .failure(.protected))
         }
+        // Murmeli's own window says so instead of naming passwords; a password field in it stays protected.
         #expect(ReadAloud.check(selection: "text", bundleID: "me", ownBundleID: "me", secureField: false)
+                == .failure(.ownApp))
+        #expect(ReadAloud.check(selection: "text", bundleID: "me", ownBundleID: "me", secureField: true)
                 == .failure(.protected))
     }
 

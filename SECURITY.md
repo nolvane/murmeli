@@ -64,7 +64,8 @@ Do not open a public issue for security problems.
   your Mac; nothing is sent.
 - Read aloud (off until you set its shortcut): the text you select is read through Accessibility, or, in an app
   that exposes no selection, copied with ⌘C, after which the clipboard holds what it held before (a password a
-  password manager copied is never put back or read). The text is spoken with macOS's own voices on your Mac and
+  password manager copied is never put back or read); for that moment, under a second, a clipboard history app
+  you use may keep the copy. The text is spoken with macOS's own voices on your Mac and
   kept in memory only while it is read: never logged, stored, written to disk or sent. Password fields and
   password apps are never read. Logs hold the number of characters only.
 - Export history (only when you choose it): "Export history…" writes every kept dictation, with its date,

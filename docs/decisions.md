@@ -1350,7 +1350,9 @@ keeps it, as Apple's guidelines expect.
   can't start a second copy, and a stopped utterance's late callback never ends the next reading.
 - macOS's own voices (`AVSpeechSynthesizer`, part of macOS, no download, no network): the language is told by the
   Natural Language framework, then a voice of that language, the Mac's region first (de-CH), then the language's
-  home region (fr-FR before fr-CA), else the system's default voice. Voice, rate and pitch follow macOS.
+  home region (fr-FR before fr-CA), else the system's default voice. The voice is chosen by the text's language; the speaking rate is the system's
+  default (the voice and rate picked in Spoken Content apply to macOS's own reading, not to an app's voices).
+  Murmeli's own windows are not read ("Select text in another app").
 - The pill shows "Reading aloud · Esc to stop" with a speaker until the reading ends, as a message that stays
   until then, without a new color. #111 (reading the chat app's answer) counts as covered (owner's
   decision on #132).

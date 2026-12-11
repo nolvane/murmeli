@@ -86,7 +86,7 @@ grep -qi "quarterly" "$session/field.txt" || fail "the dictation was not pasted:
 echo "ok   a dictation stops the reading first and is pasted: $(cat "$session/field.txt")"
 
 step="step log"
-for word in sentence aloud\ for check.; do
+for word in "$sentence" "Murmeli reads" sentence "aloud for" check.; do
   grep -qiF "$word" "$session/steps.log" && fail "the step log holds read text (\"$word\")"
 done
 echo "ok   step log: counts only"

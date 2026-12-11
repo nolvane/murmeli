@@ -12,12 +12,15 @@ public enum ReadAloud {
         case protected
         /// The clipboard fallback found only something a password manager copied.
         case concealed
+        /// Murmeli's own window is in front: its texts are not read (D-27).
+        case ownApp
     }
 
     /// The text to read, or why not. `bundleID` is the front app's; `secureField` whether a password field has the
     /// focus.
     public static func check(selection: String?, bundleID: String?, ownBundleID: String?,
                              secureField: Bool) -> Result<String, Refusal> {
+        if !secureField, let bundleID, bundleID == ownBundleID { return .failure(.ownApp) }
         if secureField || !ScreenTextPolicy.mayRead(bundleID: bundleID, ownBundleID: ownBundleID) {
             return .failure(.protected)
         }
