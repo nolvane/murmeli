@@ -70,6 +70,7 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- While a Murmeli window is open, Murmeli has a Dock icon, ⌘Tab and menus, so copy, paste, undo, ⌘W and ⌘Q work in its windows; closing the last window makes it a menu bar app again (#149).
 - While you dictate, the menu bar icon keeps its waveform and shows a red dot in its corner; the corner
   badges are a little bigger.
 - Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period
