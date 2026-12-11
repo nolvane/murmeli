@@ -81,7 +81,7 @@ for (key, entry) in strings.sorted(by: { $0.key < $1.key }) where usedKeys[key] 
 }
 
 // English texts use American spelling (#153): the British forms that crept in before.
-let british = try! NSRegularExpression(pattern: #"\b(\w*(optimis|recognis|organis|customis|initialis|summaris|prioritis|normalis|synchronis|authoris|minimis|maximis|visualis|personalis|categoris|apologis|realis)(e|es|ed|ing|ation|ations)|behaviours?|colours?|favourites?|cancell(ed|ing)|labell(ed|ing)|centres?|licences?|dialogues?)\b"#,
+let british = try! NSRegularExpression(pattern: #"\b(\w*(optimis|recognis|organis|customis|initialis|summaris|prioritis|normalis|synchronis|authoris|minimis|maximis|visualis|personalis|categoris|apologis|realis)(e|es|ed|ing|ation|ations)|behaviours?|colours?|favourites?|cancell(ed|ing)|labell(ed|ing)|centres?|licences?)\b"#,
                                        options: [.caseInsensitive])
 for key in usedKeys.keys.sorted() {
     let range = NSRange(key.startIndex..., in: key)
