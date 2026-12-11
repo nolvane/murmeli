@@ -10,6 +10,11 @@ Do not open a public issue for security problems.
   It is never written to disk or sent anywhere. Locking the screen or switching to another user
   cancels a dictation. After you let go, the microphone listens for another quarter of a second, so
   the last word is not cut off.
+- Transcribing a file (Transcribe file…, Finder's Transcribe with Murmeli, Open With or a drop on the menu bar
+  icon): Murmeli reads the audio or video file you chose on your Mac, about a minute at a time, and never changes
+  it, writes a copy of its audio or sends it anywhere. The transcript stays in its window until you copy it or save
+  it as Markdown where you choose; it is not added to the history or the statistics, and the step logs hold only
+  the length and the number of pieces, never the file's name or its words.
 - Mute sound while dictating (on by default): Murmeli switches the mute of your Mac's sound output
   on while you dictate and off afterwards. It remembers only which output device it muted (its system
   ID, in Murmeli's settings), so it can unmute it after a quit or crash, and never reads or changes
@@ -68,6 +73,11 @@ Do not open a public issue for security problems.
   syncs to iCloud like any file there, and Time Machine backs it up. A note is never pasted, never goes to
   the history and leaves the clipboard alone, except when it can't be saved: then the text is put on
   the clipboard so it isn't lost. macOS asks once for access to Documents when you turn the shortcut on.
+- Notes in the main window: the list reads only file names. The note you select is read from its file to show it,
+  kept in memory while it is shown, and never logged. Save writes your change to that same file, or a new note as a
+  new file in the notes folder; a file changed elsewhere meanwhile is overwritten only when you choose to. With
+  rewriting on, a new note's text goes to the local rewriting model for its title, as a voice note's does; only
+  whether it gave one is logged.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.
 - Read aloud (off until you set its shortcut): the text you select is read through Accessibility, or, in an app

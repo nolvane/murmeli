@@ -38,6 +38,8 @@ enum DemoCheck {
             await checkMenu(settings: settings, defaults: defaults)
             await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
+            await checkNoteDetail(settings: settings)
+            await checkFileTranscription()
             finish()
         }
     }
@@ -1319,6 +1321,329 @@ enum DemoCheck {
         }
         a.sync.stop()
         b.sync.stop()
+    }
+
+    /// A note shown formatted, edited and written in the main window (#147, D-79), with answers given without a dialog:
+    /// formatted without Markdown signs, a plain note's line breaks, an edit saved to the same file with one line break
+    /// at the end, a change made elsewhere kept or overwritten, a new note saved under its first line and never over
+    /// another, a new note cancelled leaving no file, leaving unsaved changes asked about, a deleted note not made
+    /// again, an unreadable one not editable, and a long note read off the main thread.
+    private static func checkNoteDetail(settings: AppSettings) async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-detail-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (note, notesFolder) = (settings.note, settings.notesFolder)
+        defer { (settings.note, settings.notesFolder) = (note, notesFolder) }
+        settings.note = .defaultNote
+        settings.notesFolder = folder.path
+        let store = NoteStore(settings: settings)
+        let detail = NoteDetailModel(noteStore: store)
+        DemoMode.keepAlive.append(contentsOf: [store, detail] as [AnyObject])
+        func file(_ name: String, _ text: String) -> URL {
+            let url = folder.appendingPathComponent(name)
+            try? Data(text.utf8).write(to: url)
+            return url
+        }
+        func read(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
+        func shown(_ url: URL) async -> NoteDetailModel.Loaded? {
+            detail.show([url])
+            _ = await waitUntil { detail.content != .loading }
+            if case let .shown(loaded) = detail.content { return loaded }
+            return nil
+        }
+
+        // Formatted: no Markdown signs, headings larger, links kept (AC4).
+        let markdown = file("2026-12-07 14.32 Plan.md", "# Plan\n\n- **milk**\n- [shop](https://example.com)\n")
+        guard await shown(markdown) != nil, let formatted = detail.formatted else {
+            return fail("notes", "formatted", "the note was not shown: \(detail.content)")
+        }
+        if formatted.string.contains("#") || formatted.string.contains("**") || formatted.string.contains("](") {
+            fail("notes", "formatted", "Markdown signs left: \(formatted.string.debugDescription)")
+        }
+        let titleSize = (formatted.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.pointSize ?? 0
+        if titleSize <= 13 { fail("notes", "formatted", "the heading is \(titleSize) pt, not larger than the text") }
+        let linkAt = (formatted.string as NSString).range(of: "shop").location
+        if linkAt == NSNotFound || formatted.attribute(.link, at: linkAt, effectiveRange: nil) == nil {
+            fail("notes", "formatted", "the link is not clickable")
+        }
+        // A plain voice note keeps its line breaks (AC5).
+        let plain = file("2026-12-07 14.40 Garage.md", "Call the garage.\nAsk about the tires.\n")
+        _ = await shown(plain)
+        // A line break inside a paragraph is a line separator, so it doesn't get a paragraph's spacing.
+        if detail.formatted?.string != "Call the garage.\u{2028}Ask about the tires." {
+            fail("notes", "plain", "shown as \(detail.formatted?.string.debugDescription ?? "nothing")")
+        }
+        // Several and none (AC6).
+        detail.show([markdown, plain])
+        if detail.content != .several(2) { fail("notes", "several", "\(detail.content)") }
+        detail.show([])
+        if detail.content != .none { fail("notes", "none", "\(detail.content)") }
+
+        // Edit and save to the same file, one line break at the end (AC7, AC8).
+        _ = await shown(plain)
+        detail.edit()
+        detail.draft = "Call the garage.\nAsk about the brakes.\n\n\n"
+        if !detail.save() { fail("notes", "edit", "save failed: \(detail.saveError ?? "")") }
+        if read(plain) != "Call the garage.\nAsk about the brakes.\n" { fail("notes", "edit", "file holds \(read(plain).debugDescription)") }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.sorted() ?? []
+        if names.count != 2 { fail("notes", "edit", "the folder holds \(names), expected the same two files") }
+        _ = await waitUntil { detail.formatted?.string.contains("brakes") == true }
+        if detail.formatted?.string.contains("brakes") != true { fail("notes", "edit", "the formatted view did not show the change") }
+
+        // Changed elsewhere after the editor opened (AC9): Cancel keeps both, Keep the other version drops mine,
+        // Overwrite writes mine.
+        _ = await shown(plain)
+        detail.edit()
+        detail.draft = "Mine"
+        try? await Task.sleep(for: .milliseconds(1100))
+        _ = file(plain.lastPathComponent, "Theirs\n")
+        detail.askAboutConflict = { .cancel }
+        if detail.save() || read(plain) != "Theirs\n" || !detail.editing { fail("notes", "conflict", "Cancel did not keep both") }
+        detail.askAboutConflict = { .overwrite }
+        if !detail.save() || read(plain) != "Mine\n" { fail("notes", "conflict", "Overwrite wrote \(read(plain).debugDescription)") }
+        _ = await shown(plain)
+        detail.edit()
+        detail.draft = "Mine again"
+        try? await Task.sleep(for: .milliseconds(1100))
+        _ = file(plain.lastPathComponent, "Theirs again\n")
+        detail.askAboutConflict = { .keepTheirs }
+        if !detail.save() || read(plain) != "Theirs again\n" { fail("notes", "conflict", "Keep the other version wrote \(read(plain).debugDescription)") }
+        // Changed in the same second, on a disk that keeps whole seconds: the text tells, not the date.
+        let wholeSecond = Date(timeIntervalSince1970: 1_800_000_000)
+        try? FileManager.default.setAttributes([.modificationDate: wholeSecond], ofItemAtPath: plain.path)
+        if let loaded = await shown(plain), loaded.modified == wholeSecond {
+            detail.edit()
+            detail.draft = "Mine, same second"
+            _ = file(plain.lastPathComponent, "Theirs, same second\n")
+            try? FileManager.default.setAttributes([.modificationDate: wholeSecond], ofItemAtPath: plain.path)
+            var asked = false
+            detail.askAboutConflict = { asked = true; return .cancel }
+            if detail.save() || !asked || read(plain) != "Theirs, same second\n" {
+                fail("notes", "conflict", "a change in the same second was overwritten without asking")
+            }
+            detail.cancelEditing()
+        } else {
+            fail("notes", "conflict", "the note's date could not be set to a whole second")
+        }
+        // Edit takes the note as it is on disk now.
+        if await shown(plain) != nil {
+            _ = file(plain.lastPathComponent, "Changed after it was shown\n")
+            detail.edit()
+            if detail.draft != "Changed after it was shown\n" { fail("notes", "edit", "Edit opened older text: \(detail.draft.debugDescription)") }
+            detail.cancelEditing()
+        }
+
+        // Unsaved changes ask before leaving (AC10).
+        _ = await shown(markdown)
+        detail.edit()
+        detail.draft = "# Plan\nchanged"
+        detail.askToLeave = { .cancel }
+        if detail.mayLeave() || !detail.editing { fail("notes", "leave", "Cancel let the note go") }
+        detail.askToLeave = { .discard }
+        if !detail.mayLeave() || detail.editing || read(markdown)?.contains("changed") == true {
+            fail("notes", "leave", "Don't save did not drop the change")
+        }
+        _ = await shown(markdown)
+        detail.edit()
+        detail.draft = "# Plan\nsaved on leaving"
+        detail.askToLeave = { .save }
+        if !detail.mayLeave() || read(markdown)?.contains("saved on leaving") != true { fail("notes", "leave", "Save did not save") }
+
+        // A new note: named after its first line, never over another; cancelled leaves no file (AC1 to AC3).
+        let before = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        detail.newNote()
+        detail.draft = "Some text"
+        detail.cancelEditing()
+        if Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) != before {
+            fail("notes", "new", "cancelling a new note wrote a file")
+        }
+        var saved: [URL] = []
+        detail.onSaved = { saved.append($0) }
+        for _ in 0..<2 {
+            detail.newNote()
+            detail.draft = "# Shopping list\n- milk"
+            if !detail.save() { fail("notes", "new", "save failed: \(detail.saveError ?? "")") }
+        }
+        if saved.count != 2 || Set(saved).count != 2 || !saved.allSatisfy({ $0.lastPathComponent.contains("Shopping list") }) {
+            fail("notes", "new", "saved as \(saved.map(\.lastPathComponent)), expected two files named Shopping list")
+        }
+        if store.lastNote != saved.last { fail("notes", "new", "the list was not told about the new note") }
+
+        // The title (owner's decision on #147): the model's while you write, yours once you type it, the first words
+        // when the model gives none. A stand-in model, so the check needs no model on disk.
+        var modelTitle: String? = "Tires and brakes"
+        var modelCalls = 0
+        detail.titleWriter = .init(isAvailable: { true }, write: { _ in modelCalls += 1; return modelTitle })
+        detail.titlePause = .milliseconds(50)
+        saved = []
+        detail.newNote()
+        detail.draft = "Call the garage about the winter tires and the brakes."
+        _ = await waitUntil { detail.title == "Tires and brakes" }
+        if detail.title != "Tires and brakes" { fail("notes", "title", "the model's title was not shown: \(detail.title.debugDescription)") }
+        detail.typeTitle("Garage")
+        detail.draft += " Today."
+        await pause(0.2)
+        if detail.title != "Garage" { fail("notes", "title", "the model replaced a typed title: \(detail.title.debugDescription)") }
+        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Garage.md") != true {
+            fail("notes", "title", "saved as \(saved.map(\.lastPathComponent)), expected the typed title")
+        }
+        // Save before the pause is over waits for the model's title.
+        detail.titlePause = .seconds(60)
+        detail.newNote()
+        detail.draft = "Ask Anna for the book about the mountains."
+        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Tires and brakes.md") != true {
+            fail("notes", "title", "saved as \(saved.last?.lastPathComponent ?? "nothing"), expected the model's title")
+        }
+        // No title from the model: the first words.
+        modelTitle = nil
+        detail.newNote()
+        detail.draft = "Buy bread, milk and eggs."
+        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Buy bread.md") != true {
+            fail("notes", "title", "saved as \(saved.last?.lastPathComponent ?? "nothing"), expected the first words")
+        }
+        if modelCalls == 0 { fail("notes", "title", "the model was never asked") }
+        // A save waiting for a slow title: Cancel and leaving wait for it, and it writes only the new note.
+        detail.titleWriter = .init(isAvailable: { true }, write: { _ in
+            try? await Task.sleep(for: .milliseconds(400))
+            return "Slow title"
+        })
+        let otherBefore = read(plain)
+        detail.newNote()
+        detail.draft = "A note saved while I click elsewhere."
+        let pending = Task { await detail.saveInBackground() }
+        await pause(0.1)
+        detail.cancelEditing()
+        let left = detail.mayLeave()
+        let savedSlow = await pending.value
+        if left || !savedSlow || saved.last?.lastPathComponent.hasSuffix(" Slow title.md") != true || read(plain) != otherBefore {
+            fail("notes", "title", "a save waiting for the title was cancelled, left or wrote elsewhere: \(saved.last?.lastPathComponent ?? "nothing")")
+        }
+        detail.titleWriter = nil
+
+        // Copied as plain text, a line break inside a paragraph is a line break again.
+        let copyView = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+        copyView.string = "Main street 1\u{2028}8000 Zurich"
+        copyView.selectAll(nil)
+        let board = NSPasteboard(name: NSPasteboard.Name("murmeli-check-\(UUID().uuidString)"))
+        board.clearContents()
+        let wrote = copyView.writeSelection(to: board, types: copyView.writablePasteboardTypes)
+        if board.string(forType: .string) != "Main street 1\n8000 Zurich" {
+            fail("notes", "copy", "copied as \(board.string(forType: .string).debugDescription), written \(wrote), selected \(copyView.selectedRange())")
+        }
+        board.releaseGlobally()
+
+        // Leaving Notes in the sidebar (AC10): asked first, kept on Cancel, and a deselecting click stays.
+        if MainWindowView.sectionChange(from: .notes, to: .history, mayLeave: { false }) != nil
+            || MainWindowView.sectionChange(from: .notes, to: .history, mayLeave: { true }) != .history
+            || MainWindowView.sectionChange(from: .notes, to: nil, mayLeave: { true }) != nil
+            || MainWindowView.sectionChange(from: .history, to: .notes, mayLeave: { false }) != .notes {
+            fail("notes", "leave", "the sidebar left Notes without asking, or emptied the window")
+        }
+
+        // Deleted while edited: Save makes no file and says so (AC12).
+        _ = await shown(markdown)
+        detail.edit()
+        try? FileManager.default.removeItem(at: markdown)
+        detail.draft = "Lost?"
+        if detail.save() || FileManager.default.fileExists(atPath: markdown.path) || detail.saveError == nil {
+            fail("notes", "gone", "Save of a deleted note wrote it or said nothing")
+        }
+        detail.cancelEditing()
+        detail.checkStillThere()
+        if detail.content != .gone { fail("notes", "gone", "\(detail.content), expected gone") }
+
+        // Not text: a message, and no editing (AC13).
+        let binary = folder.appendingPathComponent("2026-12-07 15.00 Binary.md")
+        try? Data([0xFF, 0xFE, 0x00, 0xC3, 0x28]).write(to: binary)
+        detail.show([binary])
+        _ = await waitUntil { detail.content != .loading }
+        if detail.content != .unreadable || detail.canEdit { fail("notes", "unreadable", "\(detail.content), editable \(detail.canEdit)") }
+
+        // A long note is read and formatted off the main thread (AC14).
+        let long = file("2026-12-07 15.10 Long.md", (1...5000).map { "- line \($0) with **bold** text" }.joined(separator: "\n"))
+        let started = CACurrentMediaTime()
+        detail.show([long])
+        let held = CACurrentMediaTime() - started
+        _ = await waitUntil(timeout: 20) { detail.content != .loading }
+        if held > 0.05 { fail("notes", "long", String(format: "showing held the main thread %.0f ms", held * 1000)) }
+        if (detail.formatted?.length ?? 0) < 5000 * 10 { fail("notes", "long", "the long note was not formatted") }
+
+        // The folder gone: no new note is written and no folder is made (AC15).
+        try? FileManager.default.removeItem(at: folder)
+        detail.newNote()
+        detail.draft = "Nowhere"
+        if detail.save() || FileManager.default.fileExists(atPath: folder.path) || detail.saveError == nil {
+            fail("notes", "folder gone", "a new note was written or the folder made again")
+        }
+        detail.cancelEditing()
+    }
+
+    /// Transcribing files (#117, D-78), without the model: only audio and video files are taken; a damaged file says
+    /// why in its own window; a file waits for the speech model, the next one waits for it, and closing a window or
+    /// Cancel stops its file and closes nothing else.
+    private static func checkFileTranscription() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-demo-files-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let text = folder.appendingPathComponent("notes.txt"), broken = folder.appendingPathComponent("broken.wav")
+        let first = folder.appendingPathComponent("first.wav"), second = folder.appendingPathComponent("second.wav")
+        try? Data("not audio".utf8).write(to: text)
+        try? Data("not audio".utf8).write(to: broken)
+        for url in [first, second] { try? silentWAV(seconds: 2).write(to: url) }
+
+        for (url, expected) in [(text, false), (folder, false), (first, true), (broken, true)]
+        where FileTranscriptWindows.accepts(url) != expected {
+            fail("files", url.lastPathComponent, "accepted is \(!expected), expected \(expected)")
+        }
+        let windows = FileTranscriptWindows(engine: TranscriptionEngine()) {
+            .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
+        }
+        let refused = windows.transcribe([text], activating: false)
+        if !refused.isEmpty { fail("files", "refused", "a text file opened a window") }
+
+        guard let damaged = windows.transcribe([broken], activating: false).first else {
+            return fail("files", "damaged", "no window for a damaged .wav")
+        }
+        _ = await waitUntil { damaged.isFinished }
+        if case let .failed(message, _) = damaged.phase, message.contains("Murmeli") {} else {
+            fail("files", "damaged", "phase \(damaged.phase), expected the can't-read message")
+        }
+        let titles = NSApp.windows.filter(\.isVisible).map(\.title)
+        if !titles.contains("broken.wav") { fail("files", "damaged", "no window titled broken.wav in \(titles)") }
+
+        let waiting = windows.transcribe([first, second], activating: false)
+        guard waiting.count == 2 else { return fail("files", "two", "\(waiting.count) windows for two files") }
+        _ = await waitUntil { waiting[0].phase == .waitingForModel }
+        if waiting[0].phase != .waitingForModel { fail("files", "model", "phase \(waiting[0].phase), expected waiting for the model") }
+        if waiting[1].phase != .queued { fail("files", "queue", "second file \(waiting[1].phase), expected waiting for the first") }
+        // Cancel in the first window stops the first; the second then waits for the model in its turn.
+        waiting[0].cancel()
+        _ = await waitUntil { waiting[1].phase == .waitingForModel }
+        if waiting[0].phase != .canceled { fail("files", "cancel", "first file \(waiting[0].phase) after Cancel") }
+        if waiting[1].phase != .waitingForModel { fail("files", "queue", "second file \(waiting[1].phase) after the first was canceled") }
+        // Closing the second's window stops it and leaves the others open.
+        NSApp.windows.first { $0.isVisible && $0.title == "second.wav" }?.close()
+        if waiting[1].phase != .canceled { fail("files", "close", "second file \(waiting[1].phase) after its window closed") }
+        if !NSApp.windows.contains(where: { $0.isVisible && $0.title == "first.wav" }) {
+            fail("files", "close", "closing one file's window closed another")
+        }
+        windows.closeAll()
+        if NSApp.windows.contains(where: { $0.isVisible && $0.title.hasSuffix(".wav") }) {
+            fail("files", "close", "a file window is still open")
+        }
+    }
+
+    /// A 16 kHz mono WAV file of silence.
+    private static func silentWAV(seconds: Double) -> Data {
+        let samples = Int(16_000 * seconds)
+        var data = Data()
+        func append<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+        data.append(contentsOf: Array("RIFF".utf8)); append(UInt32(36 + samples * 2))
+        data.append(contentsOf: Array("WAVEfmt ".utf8)); append(UInt32(16)); append(UInt16(1)); append(UInt16(1))
+        append(UInt32(16_000)); append(UInt32(32_000)); append(UInt16(2)); append(UInt16(16))
+        data.append(contentsOf: Array("data".utf8)); append(UInt32(samples * 2))
+        data.append(Data(count: samples * 2))
+        return data
     }
 
     /// The snippet sheet (#108): a text field for several lines (its Add button has no Return key, so Return starts a

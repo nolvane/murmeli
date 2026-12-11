@@ -2,7 +2,8 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|history|main|menu|check> [seconds]`
+/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|history|main|menu|check> [seconds]`,
+/// `Murmeli demo file <audio file> [seconds]`
 ///
 /// Shows one overlay state or window on screen with sample data for a few seconds, for checking the
 /// design with real Liquid Glass (which offscreen previews cannot draw). Prints the window number for
@@ -30,6 +31,31 @@ enum DemoMode {
 
         if let phase = overlayPhase(target) {
             showOverlay(phase)
+        } else if target == "file", arguments.count >= 3 {
+            // A file's transcript window (#117, D-78), transcribed with the real model; `seconds` is the fourth argument.
+            let engine = TranscriptionEngine()
+            let windows = FileTranscriptWindows(engine: engine) {
+                .init(dictionary: .empty, languages: settings.spokenLanguages, removeDisfluencies: true, usage: LanguageUsage())
+            }
+            let started = windows.transcribe([URL(fileURLWithPath: arguments[2])])
+            keepAlive.append(windows)
+            keepAlive.append(engine)
+            Task { await engine.prepare() }
+            report(NSApp.windows.first { $0.isVisible && $0.title == started.first?.url.lastPathComponent })
+            let stay = arguments.count >= 4 ? Double(arguments[3]) ?? 30 : 30
+            for (name, delay) in [("running", 3.0), ("done", stay - 1)] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    guard let frame = NSApp.windows.first(where: { $0.isVisible })?.contentView?.superview,
+                          let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { return }
+                    frame.cacheDisplay(in: frame.bounds, to: rep)
+                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-demo-file-\(name).png")
+                    try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                    print("file image \(url.path)")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + stay) { exit(0) }
+            app.run()
+            return
         } else if target == "history" {
             let controller = HostingWindowController(
                 title: String(localized: "History"), size: NSSize(width: 520, height: 560),
@@ -323,6 +349,22 @@ enum DemoMode {
         "2026-12-05 12.10 Einkauf für Samstag.md",
         "2026-11-28 21.03 Buchempfehlung von Anna.md",
     ]
+
+    /// A note with Markdown, for the formatted view's previews (#147).
+    nonisolated static let sampleNoteMarkdown = """
+    # Ideen fürs Teamessen
+
+    Wir treffen uns am **Freitag** um 19 Uhr. Reservation bei *Anna* nachfragen.
+
+    - Fondue oder Raclette
+    - Vegetarische Variante
+      1. Käse ohne Lab
+      2. Brot vom Bäcker
+
+    > Bitte bis Mittwoch zusagen.
+
+    Mehr auf [der Website](https://example.com).
+    """
 
     static func writeSampleNotes(to folder: URL, names: [String] = sampleNoteNames) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

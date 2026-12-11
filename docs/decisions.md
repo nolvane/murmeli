@@ -1431,6 +1431,49 @@ through a main menu.
   and `demo check` checks the rule and the menus with a switch that only records, so it never takes the keyboard.
   The real Dock icon and ⌘Tab are tried by hand in the test build.
 
+## D-78: Transcribing files (#117)
+- Audio and video files are transcribed from the menu (Transcribe file…), a drop on the menu bar icon, Finder's
+  Services entry (`NSServices`, "Transcribe with Murmeli", shown under Quick Actions) and Open With
+  (`CFBundleDocumentTypes` for `public.audiovisual-content` with `LSHandlerRank` Alternate, so Murmeli is never the
+  default app). The triage's recommendations, taken under the owner's "build everything" (chat, 2026-12-11): the
+  transcript stays in its window until copied or saved (A), files don't count in the statistics (A), and a file may
+  be four hours long (B).
+- The file is read with AVFoundation (`AVAssetReader`, 16 kHz mono) one piece at a time (`AudioFileReader`), so at
+  most about a minute of audio is in memory and no audio copy is written. `PieceCutter` (MurmeliKit) cuts a piece at
+  the quietest tenth of a second in its last 8 of 60 seconds, so a word is never cut in two; each piece goes through
+  the engine's queue on its own, so a dictation started meanwhile waits for one piece at most (AC7). The pieces' texts
+  are joined and cleaned up once, off the main thread, like a dictation (dictionary, fillers, Swiss spelling).
+- Files go one after another; each has its own window (`FileTranscriptWindows`), and Cancel or closing it stops only
+  that file. A file waits in its window for a speech model that is not ready yet; a model that failed offers Try
+  again. Logs hold seconds and piece counts, never the file's name or its words.
+- `Murmeli transcribe-file` runs the same path for `scripts/test-transcription.sh`: two minutes in 12-second pieces
+  must come out with the same words as in one piece.
+
+## D-79: Notes shown and edited in the main window (#147)
+- The note you select is shown formatted next to the list; Edit shows its Markdown in the same place, and New note
+  writes one. The owner's decisions on the issue (chat, 2026-12-11): notes only while the voice note shortcut is set;
+  the editor opens in place with a pencil Edit button, Save and Cancel; a new note's title is written by the AI from
+  its content and can be changed by hand. The design system holds no notes view of its own, so it follows the app
+  style: system controls, the text view, SF Symbols.
+- A new note's title: a title field above the editor. While you write, once writing pauses for 1.5 s, the rewriting
+  model titles the note with voice notes' prompt, checks and 4-second limit (`NoteTitle`, D-42) and fills the field;
+  whatever you type there is kept and the model stops. Save with an empty field waits for the model's title. With
+  rewriting off, its model not ready or no title from it, the note is named after its first words without Markdown
+  signs. The title is the file name, so it is set before the first save; renaming a saved note stays out of scope.
+  The note's text goes only to the local model, and the log says only whether the model titled it.
+- Markdown is parsed by Foundation (`AttributedString(markdown:)` with full syntax, `NoteMarkdown` in MurmeliKit), so no
+  outside library; a single line break stays one, so plain voice notes read as written. Reading and formatting run off
+  the main thread; the text views are AppKit's, so long notes stay responsive.
+- Saving writes the same file in a coordinated, atomic write (`.forReplacing`), ending with one line break, off the
+  main thread from the toolbar; on leaving, closing or quitting it writes at once, so nothing waits on a dialog later.
+  Edit takes the file as it is on disk at that moment. If its modification date changed since then, or its text did
+  (two writes in one second on a disk that keeps whole seconds), Save asks: keep the other version, overwrite with
+  mine, or cancel. A note deleted
+  meanwhile is not written again. Unsaved changes ask before another note, another section, closing the window or
+  quitting. A new note is written like a voice note (`NoteStore.write`, never over another file) and the chosen folder
+  is never created.
+- The selected note's text is read for the view only and never logged (SECURITY.md).
+
 ## D-80: Settings synced between Macs through the dictionary's folder (#121)
 - Off until turned on in Settings → General → Sync between Macs, and only with a dictionary folder chosen (D-25), so
   any folder a sync tool keeps in step works and Murmeli itself sends nothing. The triage's recommendations, taken

@@ -28,6 +28,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
   without pasting anything.
 - **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, translated on your Mac.
+- **Transcribe files**: an audio or video file from the menu, Finder's Quick Actions, Open With or a drop on the
+  menu bar icon is transcribed on your Mac into a window, to copy or save as Markdown.
 - **Read aloud**: a shortcut reads the text you selected in any app with macOS's own voices, on your Mac.
 - **Words on screen** (beta, off unless you turn it on): names and terms in the windows on your
   screen are recognized the way they are written there. They are read while you speak, never from
@@ -299,7 +301,7 @@ it forward.
 | Section | What it shows |
 | --- | --- |
 | History | Your kept dictations by day, with search, copy, delete, Export history and Clear history. "Show history…" in the menu opens it |
-| Notes | Your voice notes in the notes folder, newest first, with date and title read from the file name (no note's text is read). Double-click opens a note in its default app; the context menu also shows it in Finder |
+| Notes | Your voice notes in the notes folder, newest first, with date and title from the file name. Select one to read it formatted (headings, lists, bold, links); Edit (pencil) shows its Markdown to change and save it to the same file, and New note writes one here, titled from its content by the rewriting model when it is on (you can change the title before saving), else after its first words. If the file changed elsewhere meanwhile, Save asks which version to keep; leaving a note with unsaved changes asks first. Double-click opens a note in its default app; the context menu also has Show in Finder. Needs the voice note shortcut set |
 | Statistics | Which day with Murmeli it is, days in a row, your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, a heatmap of the last 53 weeks, your typing speed (60 words per minute until you set it) and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
 "Settings…" at the bottom of the sidebar opens the settings window. Time saved in the statistics compares speaking
@@ -324,6 +326,23 @@ ordinary files: they sync to iCloud when their folder does (also Documents with 
 Folders on), Time Machine backs them up, and they stay until you delete them. A file is never
 overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and
 the text is on the clipboard. The menu bar menu has Open last note and Show notes folder.
+
+## Transcribing files
+
+Choose Transcribe file… in the menu bar menu, drop audio or video files on the menu bar icon, right-click them in
+Finder and choose Quick Actions → Transcribe with Murmeli (or Services, depending on the macOS version), or use Open
+With → Murmeli. Each file gets its own window with its progress and Cancel; several files are transcribed one after
+another. When it is done, Copy puts the text on the clipboard and Save as Markdown… writes a `.md` file named after
+the audio file. M4A, MP3, WAV, AIFF, CAF and the sound of MOV and MP4 videos open; a file longer than four hours, one
+without sound, a damaged one or one with only silence gets a message saying so.
+
+The transcript gets the same clean-up as a dictation (your dictionary, fillers and self-corrections, Swiss
+spelling) and is cut into pieces of about a minute in quiet moments, so a dictation you start meanwhile is pasted
+right away. The file is only read, never changed, and no copy of its audio is written; the transcript stays in its
+window until you copy or save it, and does not go to the history or the statistics. Murmeli is never made the
+default app for audio or video files. The Finder entry and Open With appear once macOS has seen Murmeli in your
+Applications folder; if the Quick Action is missing, turn it on in System Settings → Keyboard → Keyboard Shortcuts
+→ Services.
 
 ## Translation
 
