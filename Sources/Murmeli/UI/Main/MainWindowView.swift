@@ -67,7 +67,7 @@ struct MainWindowView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(MainSection.allCases, selection: $model.section) { section in
+            List(MainSection.allCases, selection: guardedSection) { section in
                 Label(section.title, systemImage: section.systemImage)
                     .tag(section)
                     .uiProbe("main.section", item: section.rawValue)
@@ -88,6 +88,29 @@ struct MainWindowView: View {
         } detail: {
             detail
         }
+    }
+
+    /// Leaving Notes with an unsaved note asks first (#147, AC10).
+    private var guardedSection: Binding<MainSection?> {
+        Binding(
+            get: { model.section },
+            set: { new in
+                guard let next = Self.sectionChange(from: model.section, to: new, mayLeave: notes.detail.mayLeave) else {
+                    // The sidebar shows the section again; it, and a note being edited, never left it.
+                    model.objectWillChange.send()
+                    return
+                }
+                model.section = next
+            })
+    }
+
+    /// The section a sidebar click leads to, or nil to stay: a click that deselects never empties the window, and
+    /// Notes is left only once an unsaved note was saved or dropped.
+    static func sectionChange(from current: MainSection?, to new: MainSection?,
+                              mayLeave: () -> Bool) -> MainSection? {
+        guard let new, new != current else { return nil }
+        if current == .notes, !mayLeave() { return nil }
+        return new
     }
 
     @ViewBuilder

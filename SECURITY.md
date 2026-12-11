@@ -65,6 +65,11 @@ Do not open a public issue for security problems.
   syncs to iCloud like any file there, and Time Machine backs it up. A note is never pasted, never goes to
   the history and leaves the clipboard alone, except when it can't be saved: then the text is put on
   the clipboard so it isn't lost. macOS asks once for access to Documents when you turn the shortcut on.
+- Notes in the main window: the list reads only file names. The note you select is read from its file to show it,
+  kept in memory while it is shown, and never logged. Save writes your change to that same file, or a new note as a
+  new file in the notes folder; a file changed elsewhere meanwhile is overwritten only when you choose to. With
+  rewriting on, a new note's text goes to the local rewriting model for its title, as a voice note's does; only
+  whether it gave one is logged.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.
 - Read aloud (off until you set its shortcut): the text you select is read through Accessibility, or, in an app
