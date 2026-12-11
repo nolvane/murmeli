@@ -7,6 +7,8 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Vocabulary packs: Settings → Dictionary can add "Developer terms", 144 English names of tools, languages and
+  formats that Murmeli then listens for and spells as written, without putting them in your word list (#110).
 - Clean-up: an English "like" or "you know" between commas, "So," at the start of a sentence ("Also," outside English) and a small word said twice ("the the", "ist ist") are removed (#123).
 - Numbered lists: say "numbered list" on its own, then "first", "second" … before each item, for one line per item; with rewriting on, a rewrite that loses the lines is not used (#120).
 - Spoken punctuation: say "comma", "period", "question mark", "exclamation mark" or "colon" on its own, between pauses, in any of the five languages, for the sign (#120).

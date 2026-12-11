@@ -61,15 +61,18 @@ public struct DictionaryFile: Equatable, Sendable {
         public var duplicates: Int
         /// Entries the file could not hold as written.
         public var invalid: Int
+        /// Vocabulary packs the imported file turns on that were not on here (D-68).
+        public var packs: Int
 
-        public init(added: Int, duplicates: Int, invalid: Int) {
+        public init(added: Int, duplicates: Int, invalid: Int, packs: Int = 0) {
             self.added = added
             self.duplicates = duplicates
             self.invalid = invalid
+            self.packs = packs
         }
 
-        /// The imported text held no word, replacement or snippet.
-        public var isEmpty: Bool { added + duplicates + invalid == 0 }
+        /// The imported text held no word, replacement, snippet or pack.
+        public var isEmpty: Bool { added + duplicates + invalid + packs == 0 }
     }
 
     /// Adds every entry of another dictionary file's text, in its order, as `add` would one by one (#110, D-57).
@@ -82,6 +85,17 @@ public struct DictionaryFile: Equatable, Sendable {
         // A byte order mark, as Windows editors write one, is not part of the first entry.
         let other = other.unicodeScalars.first == "\u{FEFF}" ? String(other.unicodeScalars.dropFirst()) : other
         for line in Self.splitLines(other) {
+            // A pack line is taken over, so importing a file turns on its packs (D-68).
+            if let pack = VocabularyPack.id(fromLine: line.content) {
+                if current.packs.contains(pack) {
+                    result.duplicates += 1
+                } else {
+                    addPack(pack)
+                    current.packs.append(pack)
+                    result.packs += 1
+                }
+                continue
+            }
             guard let entry = UserDictionary.entry(fromLine: line.content) else { continue }
             do {
                 let checked = try validated(entry, replacing: nil, in: current)
@@ -102,11 +116,26 @@ public struct DictionaryFile: Equatable, Sendable {
     }
 
     private mutating func append(_ entry: DictionaryEntry) {
+        appendLine(Self.line(for: entry))
+    }
+
+    private mutating func appendLine(_ content: String) {
         let ending = lines.first { !$0.ending.isEmpty }?.ending ?? "\n"
         if let last = lines.indices.last, lines[last].ending.isEmpty {
             lines[last].ending = ending
         }
-        lines.append(Line(content: Self.line(for: entry), ending: ending))
+        lines.append(Line(content: content, ending: ending))
+    }
+
+    /// Turns a vocabulary pack on with one line, unless it is on already (D-68).
+    public mutating func addPack(_ id: String) {
+        guard !lines.contains(where: { VocabularyPack.id(fromLine: $0.content) == id.lowercased() }) else { return }
+        appendLine(VocabularyPack.line(for: id.lowercased()))
+    }
+
+    /// Turns a vocabulary pack off by removing its lines only; your own words stay, also ones the pack holds (D-68).
+    public mutating func removePack(_ id: String) {
+        lines.removeAll { VocabularyPack.id(fromLine: $0.content) == id.lowercased() }
     }
 
     /// Changes the first line holding `old`. Later spellings of the same word, which the dictionary

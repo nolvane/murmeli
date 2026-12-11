@@ -1273,3 +1273,23 @@ selection or menu, a new list per folder and filling the list in steps all still
 - `scripts/test-ui.sh` fails when a language's `demo check` output contains the warning; `demo check` shows a history
   of 2,000 dictations and a search, cleared search and deleted row in one of 400, besides the 400 notes it had.
 
+## D-68: Vocabulary packs (#110, part 2)
+
+Word lists that come with Murmeli, as the owner decided on #110: one first pack of English developer terms, a
+warning above 2,000 boosted words that still adds the pack, and Murmeli's own text format only.
+
+- A pack is referenced, not copied: the comment line `# Murmeli pack: <id>` in `Dictionary.txt` turns it on. Older
+  versions read it as a comment, it travels with the shared file (D-25), an edit keeps it as any line (D-18), and
+  Remove takes out only that line, so a word you had yourself stays. Importing a file with the line turns the pack on.
+- The packs are compiled into MurmeliKit (`VocabularyPack`), so the test reads the same words the app uses. Pack
+  words are boosted after your own and get their spelling when the model wrote them in another case, but they are
+  not in your word list, have no usage counts (#109) and are never added from corrections (D-41).
+- "Developer terms" (`developer`): 144 names of tools, languages, formats and services, written for Murmeli, not taken
+  from another list. The pack is not named after a company. A test fails when a pack word is under 3 characters, a
+  duplicate, a pack holds more than 1,000 words, or the macOS spell checker accepts a word's lowercase form in
+  English, German, French, Italian or Spanish ("express", "swift", "docker" stay out). All-capital acronyms (JSON,
+  API) are never ordinary words; the spell checker skips them, so they pass.
+- Speed, measured on an M-series Mac with `Murmeli transcribe --runs 10` on a 4.9 s English clip: about 105 ms
+  without the pack and 170 ms with it (the last five of ten runs between 167 and 173 ms), also with screen text. The plan aimed at 50 ms more; it is about
+  65 ms more, well inside the owner's rule that only warns above 2,000 boosted words.
+

@@ -146,6 +146,12 @@ shared dictionary back to this Mac. The ↕ button next to Dictionary file has E
 words, replacements and snippets of such a file that your dictionary doesn't have yet (one already there,
 in any case, keeps your version), after showing you how many are new. The speech models and the history always stay on the Mac.
 
+Vocabulary packs: Settings → Dictionary lists the word packs that come with Murmeli, for now "Developer terms"
+(144 English names of tools, languages and formats, such as GitHub, Kubernetes and GraphQL). Add… shows every word
+first; once added, Murmeli listens for them and spells them as written, without putting them in your word list.
+The pack is one line in the dictionary file (`# Murmeli pack: developer`), so it is on for your other Macs too, and
+Remove takes out only that line. A pack adds about 65 ms to a 5 second dictation on an M-series Mac.
+
 Each word shows how often it came out in a dictation or saved voice note and when last, each
 replacement how often it was applied; click a column title to sort by it. Only these counts and dates
 are kept, in Murmeli's settings on this Mac, also when the dictionary is shared. An entry removed or

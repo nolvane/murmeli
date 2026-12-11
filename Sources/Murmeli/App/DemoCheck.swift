@@ -943,6 +943,57 @@ enum DemoCheck {
         if !tableView.visibleRect.intersects(tableView.rect(ofRow: last)) {
             fail("dictionary", "table", "the selected last entry was not scrolled into view")
         }
+        await checkPacks(store: store, file: url)
+    }
+
+    /// Vocabulary packs (#110, D-68): the pane lists each bundled pack, its sheet shows every word, and adding and
+    /// removing change only the pack's line, so the word list stays the same.
+    private static func checkPacks(store: DictionaryStore, file: URL) async {
+        let pack = VocabularyPack.developer
+        if UIProbe.seen["dictionary.pack"] != ["\(pack.id) off"] {
+            fail("dictionary", "packs", "pack row \(UIProbe.seen["dictionary.pack"]?.sorted() ?? []), expected \(pack.id) off")
+        }
+        var cancelled = false
+        let sheet = HostingWindowController(title: "", size: NSSize(width: 440, height: 380),
+                                            minimumSize: NSSize(width: 440, height: 300)) {
+            PackSheet(pack: pack, title: DictionaryPane.title(of: pack), boostedAfter: PackSheet.warningCount + 1,
+                      add: {}, cancel: { cancelled = true })
+        }
+        DemoMode.keepAlive.append(sheet)
+        UIProbe.reset()
+        sheet.show(activating: false)
+        await pause(0.5)
+        if UIProbe.seen["pack.words"] != ["\(pack.words.count)"] { fail("dictionary", "packs", "the sheet did not list the pack's words") }
+        if UIProbe.count("pack.warning") != 1 { fail("dictionary", "packs", "no warning above \(PackSheet.warningCount) words") }
+        // Escape is Cancel's key, so this presses the sheet's Cancel button.
+        if let window = sheet.window,
+           let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                         windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
+                                         charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53) {
+            _ = window.performKeyEquivalent(with: escape)
+        }
+        if !cancelled { fail("dictionary", "packs", "Escape did not cancel the sheet") }
+        sheet.window?.close()
+
+        let words = store.dictionary.terms
+        UIProbe.reset()
+        do {
+            try store.addPack(pack.id)
+            await pause(0.4)
+            if UIProbe.seen["dictionary.pack"]?.contains("\(pack.id) on") != true {
+                fail("dictionary", "packs", "the row did not show the pack as on")
+            }
+            if store.dictionary.terms != words || !store.dictionary.boostTerms.contains(pack.words[0]) {
+                fail("dictionary", "packs", "adding the pack changed the word list or boosted none of its words")
+            }
+            try store.removePack(pack.id)
+            let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            if text.contains(VocabularyPack.line(for: pack.id)) || store.dictionary.terms != words {
+                fail("dictionary", "packs", "removing the pack left its line or changed the word list")
+            }
+        } catch {
+            fail("dictionary", "packs", "adding or removing failed: \(error)")
+        }
     }
 
     /// The snippet sheet (#108): a text field for several lines (its Add button has no Return key, so Return starts a
