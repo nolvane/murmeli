@@ -67,6 +67,8 @@ struct SpokenPunctuationTests {
         #expect(FormattingCommands.apply("Note this. Colon. Paris and Anna.") == "Note this: Paris and Anna.")
         #expect(FormattingCommands.apply("Vielen Dank. Komma. Sie haben recht.") == "Vielen Dank, Sie haben recht.")
         #expect(FormattingCommands.apply("Thanks. Comma. I agree.") == "Thanks, I agree.")
+        #expect(FormattingCommands.apply("Hallo. Komma. Wie geht es dir?") == "Hallo, wie geht es dir?")
+        #expect(FormattingCommands.apply("Am Montag. Komma. Brot und Milch kaufen.") == "Am Montag, Brot und Milch kaufen.")
     }
 
     @Test("Spanish questions and exclamations get their opening sign")
@@ -107,6 +109,7 @@ struct SpokenPunctuationTests {
             "It affects the intestine, colon, and rectum.",
             "Point, set, match.",
             "Öffne config. Punkt. Yaml.",
+            "Öffne settings. Punkt. Ini.",
         ]
         for text in unchanged {
             #expect(FormattingCommands.apply(text) == text, "\(text)")

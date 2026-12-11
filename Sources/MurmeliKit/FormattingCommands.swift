@@ -40,14 +40,19 @@ public enum FormattingCommands {
     /// ("Hallo? Komma, wie geht es dir? Fragezeichen."). Its sign before the word gives way to the spoken one, so
     /// there is only one; a space the model put before its own sign (French "vas-tu ?") stays before ? ! and :.
     /// The word without punctuation around it ("das Komma im Satz", "um Punkt 8", "utils punto py") stays.
-    static func applySigns(_ text: String) -> String {
+    /// Built once: the model's sign or the start, the sign word, its own sign or the end.
+    private static let signPattern: NSRegularExpression? = {
         let phrases = signs.map { entry in
             entry.phrase.split(separator: " ").map { NSRegularExpression.escapedPattern(for: String($0)) }
                 .joined(separator: "\\s+").replacingOccurrences(of: "'", with: "['’]")
         }
         let pattern = "(?:^|([ \\t\\u00A0\\u202F]?)([.!?,;:]+))[ \\t]*(" + phrases.joined(separator: "|")
             + ")(?![\\p{L}\\p{N}])[ \\t]*(?:[.,;:!?]+[ \\t]*|$)"
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return text }
+        return try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+    }()
+
+    static func applySigns(_ text: String) -> String {
+        guard let regex = signPattern else { return text }
         let matches = regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
         guard !matches.isEmpty else { return text }
         let tagger = NLTagger(tagSchemes: [.lexicalClass, .nameType])
@@ -75,7 +80,7 @@ public enum FormattingCommands {
             if let first = nextWord.firstIndex(where: { $0.isLetter }), nextWord[..<first].allSatisfy({ "¿¡\"«„“‘(".contains($0) }) {
                 if ".?!".contains(sign) {
                     nextWord.replaceSubrange(first...first, with: nextWord[first].uppercased())
-                } else if sign == ",", !german, !keepsCapital(at: range.upperBound, in: text, tagger: tagger) {
+                } else if sign == ",", !keepsCapital(at: range.upperBound, in: text, tagger: tagger, german: german) {
                     nextWord.replaceSubrange(first...first, with: nextWord[first].lowercased())
                 }
             }
@@ -96,15 +101,22 @@ public enum FormattingCommands {
         return result
     }
 
-    /// Whether the word after a spoken comma keeps its capital: a name, "I", "Lei", an acronym. German never gets
-    /// here (nouns, the polite "Sie"), and a colon keeps the case as the model wrote it.
-    private static func keepsCapital(at index: String.Index, in text: String, tagger: NLTagger) -> Bool {
+    /// Whether the word after a spoken comma keeps its capital: a polite form (whatever language was detected), "I",
+    /// an acronym, a name, and in German anything but a pronoun, adverb, verb, conjunction, article or preposition
+    /// (nouns keep theirs). A colon keeps the case as the model wrote it (a full sentence after it starts with a
+    /// capital).
+    private static func keepsCapital(at index: String.Index, in text: String, tagger: NLTagger, german: Bool) -> Bool {
         guard let first = text[index...].firstIndex(where: { $0.isLetter }) else { return true }
         let end = text[first...].firstIndex(where: { !$0.isLetter }) ?? text.endIndex
         let word = text[first..<end]
-        if ["I", "Lei", "Usted", "Ustedes", "Vous"].contains(String(word)) || (word.count > 1 && word.allSatisfy(\.isUppercase)) { return true }
+        if ["I", "Sie", "Ihnen", "Ihr", "Ihre", "Ihrer", "Ihren", "Ihrem", "Ihres", "Lei", "Usted", "Ustedes", "Vous"]
+            .contains(String(word)) || (word.count > 1 && word.allSatisfy(\.isUppercase)) { return true }
         let name = tagger.tag(at: first, unit: .word, scheme: .nameType).0
         if [.personalName, .placeName, .organizationName].contains(name) { return true }
+        let lowered: Set<NLTag> = [.pronoun, .adverb, .verb, .conjunction, .determiner, .preposition]
+        if german, let kind = tagger.tag(at: first, unit: .word, scheme: .lexicalClass).0, !lowered.contains(kind) {
+            return true
+        }
         return false
     }
 
@@ -114,7 +126,8 @@ public enum FormattingCommands {
     static let listWords: Set<String> = ["and", "or", "und", "oder", "et", "ou", "e", "o", "y"]
     static let extensions: Set<String> = [
         "py", "ts", "tsx", "js", "jsx", "json", "yaml", "yml", "md", "txt", "swift", "html", "css", "sh", "toml",
-        "csv", "rb", "go", "rs", "java", "kt", "xml", "pdf", "env", "lock", "sql", "c", "h", "cpp",
+        "csv", "rb", "go", "rs", "java", "kt", "xml", "pdf", "env", "lock", "sql", "c", "h", "cpp", "ini", "log",
+        "png", "jpg", "jpeg", "gif", "svg", "php", "vue", "conf", "cfg", "zip", "dart", "cs",
     ]
 
     /// Whether the word before the anchor is itself a sign word ("Punkt, Punkt, Komma, Strich").

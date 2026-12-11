@@ -1207,7 +1207,9 @@ replaces the model's, so there is only one.
 - Left as words: a sign word next to another sign word or before "and", "und", "et", "e", "y" (an enumeration:
   "Komma, Punkt und Strich", "intestine, colon, and rectum"); "Punkt" before a file extension ("config. Punkt.
   Yaml", for the developer style, D-47); French "point" in English text.
-- Case: after . ? ! the next word starts with a capital; after a spoken comma it is lowercased except in German, a
-  name, "I", a polite form or an acronym; after a colon it stays as the model wrote it.
+- Case: after . ? ! the next word starts with a capital; after a spoken comma it is lowercased except a name, "I",
+  a polite form (Sie, Lei, usted, vous, whatever language is detected), an acronym and, in German, anything but a
+  pronoun, adverb, verb, conjunction, article or preposition (nouns keep their capital); after a colon it stays as
+  the model wrote it, since a full sentence after a colon starts with a capital.
 - Not caught: a sign word the model wrote without a sign before it ("The following colon."), or dropped.
 - Numbered lists (part 2) are not part of this.
