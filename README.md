@@ -102,7 +102,7 @@ On first launch Murmeli:
    Accessibility is needed to paste the text into other apps and to use single modifier keys (such as
    right ⌥) as a shortcut. Every step can be skipped and finished later in Settings.
 2. Downloads the speech model once (about 600 MB) and optimises it for your Mac, starting right away
-   while you go through the assistant. The menu bar icon shows a download arrow until it is ready.
+   while you go through the assistant. The menu bar icon shows a download arrow, then three dots while the model is prepared.
 3. Shows how to dictate. You can see this again with **Show tutorial** in Settings → About.
 
 ## Use

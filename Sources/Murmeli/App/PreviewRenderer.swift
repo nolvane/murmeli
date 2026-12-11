@@ -123,6 +123,13 @@ enum PreviewRenderer {
         let historyView = HistoryView(history: history, settings: appSettings, copy: { _ in }, openSettings: {})
             .background(Color(nsColor: .windowBackgroundColor))
         render(historyView, size: NSSize(width: 520, height: 560), to: folder.appendingPathComponent("history.png"))
+        // The empty history with the marmot's line mark (#130), light and dark.
+        let emptyHistory = HistoryStore(retention: .week, directory: nil)
+        for (name, scheme) in [("history-empty", ColorScheme.light), ("history-empty-dark", .dark)] {
+            render(HistoryView(history: emptyHistory, settings: appSettings, copy: { _ in }, openSettings: {})
+                    .background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme),
+                   size: NSSize(width: 520, height: 400), to: folder.appendingPathComponent("\(name).png"))
+        }
 
         let languageUsage = LanguageUsageStore(defaults: defaults)
         languageUsage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
@@ -301,7 +308,7 @@ enum PreviewRenderer {
     /// template image (#40).
     static func menuBarIcons() -> some View {
         let phases: [StatusIcon.Phase] = [.ready, .downloading, .preparing, .failed, .recording, .transcribing]
-        // A non-template icon (the red recording dot) resolves the waveform's color from the appearance it is
+        // A non-template icon (the red recording dot) resolves the marmot's color from the appearance it is
         // drawn in, as the menu bar draws it in its own; each strip draws it in its appearance.
         func drawn(_ image: NSImage, in appearance: NSAppearance?) -> NSImage {
             guard let appearance else { return image }
