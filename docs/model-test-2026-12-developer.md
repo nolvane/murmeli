@@ -9,6 +9,13 @@ Run it again:
 
     scripts/test-rewriting.sh --style-file scripts/model-test/developer.json
 
+1. [What was tested](#1-what-was-tested)
+2. [Results](#2-results)
+3. [What the model does](#3-what-the-model-does)
+4. [What this means for building the style (#80)](#4-what-this-means-for-building-the-style-80)
+5. [Tuning and the built style (#80, D-47)](#5-tuning-and-the-built-style-80-d-47)
+6. [File names said without dot (#122, D-59)](#6-file-names-said-without-dot-122-d-59)
+
 ## 1. What was tested
 
 - The candidate style (`scripts/model-test/developer.json`): the owner's decisions on #80 (plain text, wording,
@@ -104,3 +111,32 @@ What still goes wrong:
 The owner decided to build it at 91 % as a beta. `scripts/test-rewriting.sh` now also rewrites the 56 developer
 dictations in the built style and fails when fewer keep their expected terms than the 51 of the baseline.
 
+## 6. File names said without dot (#122, D-59)
+
+"open main ts" stayed two words: nothing in the style said that a file name may be said without "dot". One clause was
+added to the style text ("also a file name said with its extension but without dot (main ts becomes main.ts), while
+ordinary words stay words"), and one worked example per language got a no-dot file name (app.tsx, api.ts, settings.py,
+cart.js) instead of a fifth example, since more rules made the model worse in D-47.
+
+New dictations, measured on 2026-12-11: 12 in developer.json (per language two with no-dot file names, one of them
+with two, and one sentence with words that look like an extension, such as "Das geht in Ordnung" or "Let's go live")
+and 8 held-out ones in developer-holdout.json, written before the first run.
+
+| | Before | After |
+|---|---|---|
+| Developer dictations with all expected terms | 51 of 56 | 71 of 76 |
+| Of the 56 earlier ones | 51 | 51 (none lost a term) |
+| New dictations | | 12 of 12 |
+| New held-out dictations | | 8 of 8 |
+| Formal, informal and short | baseline | unchanged counts |
+
+- Every no-dot file name came out joined (main.ts, index.html and styles.css, server.py and requirements.txt, main.go),
+  and every sentence with extension-like words came out as dictated.
+- In Italian the model wrote utils.py and config.json right, but the check sent them back: the name tagger took
+  "Apri utils py" and "routes ts stamattina" for names. In the developer style a name now counts as kept when all its
+  words are in the rewrite (`RewriteCheck`, D-59).
+- The held-out "docker build Bindestrich t web Punkt" still comes out wrong, now as "--target web" instead of "--t web".
+  "--target" picks a build stage, another command than the "-t" (tag) said, and the "." is still lost; it counts as
+  missed both times (5 of the 56 earlier dictations miss a term, as before).
+- "à la ligne vingt" came out as "à la ligne 20", although other numbers stay as dictated; the Italian "alla riga
+  dodici" stayed in words. The number is the same.

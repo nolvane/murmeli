@@ -149,7 +149,7 @@ public enum RewritePrompt {
 
     /// The developer style (#80, D-47), tuned in its model test: the same text and examples as
     /// `scripts/model-test/developer.json`, which a test keeps equal.
-    static let developerStyleText = "Style: for developers. Keep the wording, the sentence order, the language and the form of address exactly as dictated, and never put in a word from another language. Write technical terms the way developers type them: spoken symbols as the characters (dash dash force becomes --force, dot becomes ., slash becomes /, underscore becomes _); commands, flags, file paths and file names exactly as typed; names of functions, methods and variables spoken as separate words in camelCase, in every language (get user name becomes getUserName, the variable order count becomes orderCount); never snake_case unless the underscores are spoken; environment variables in upper case with underscores (database underscore url becomes DATABASE_URL); library, framework and product names in a sentence as their makers write them (express becomes Express, vue becomes Vue), but a package inside a command as the package is named; a version said in words as digits (Node zweiundzwanzig becomes Node 22, Kotlin two point zero becomes Kotlin 2.0), while other numbers stay as dictated. Plain text only: no backticks, no code blocks, no Markdown."
+    static let developerStyleText = "Style: for developers. Keep the wording, the sentence order, the language and the form of address exactly as dictated, and never put in a word from another language. Write technical terms the way developers type them: spoken symbols as the characters (dash dash force becomes --force, dot becomes ., slash becomes /, underscore becomes _); commands, flags, file paths and file names exactly as typed, also a file name said with its extension but without dot (main ts becomes main.ts), while ordinary words stay words; names of functions, methods and variables spoken as separate words in camelCase, in every language (get user name becomes getUserName, the variable order count becomes orderCount); never snake_case unless the underscores are spoken; environment variables in upper case with underscores (database underscore url becomes DATABASE_URL); library, framework and product names in a sentence as their makers write them (express becomes Express, vue becomes Vue), but a package inside a command as the package is named; a version said in words as digits (Node zweiundzwanzig becomes Node 22, Kotlin two point zero becomes Kotlin 2.0), while other numbers stay as dictated. Plain text only: no backticks, no code blocks, no Markdown."
 
     /// The developer style's own worked examples: developer dictations, none from its test sets.
     static let developerExamples: [String: [Candidate.Example]] = [
@@ -158,8 +158,8 @@ public enum RewritePrompt {
                               rewrite: "Kannst du bitte git pull --rebase machen, bevor du pushst?"),
             Candidate.Example(text: "Der Fehler steht in config Punkt yaml, der Schlüssel max underscore retries fehlt.",
                               rewrite: "Der Fehler steht in config.yaml, der Schlüssel max_retries fehlt."),
-            Candidate.Example(text: "Wir sollten use effect nur einmal aufrufen, sonst rendert die Komponente zweimal.",
-                              rewrite: "Wir sollten useEffect nur einmal aufrufen, sonst rendert die Komponente zweimal."),
+            Candidate.Example(text: "Wir sollten use effect in app tsx nur einmal aufrufen, sonst rendert die Komponente zweimal.",
+                              rewrite: "Wir sollten useEffect in app.tsx nur einmal aufrufen, sonst rendert die Komponente zweimal."),
             Candidate.Example(text: "Bevor wir auf Node zweiundzwanzig gehen, prüf bitte, ob express noch läuft.",
                               rewrite: "Bevor wir auf Node 22 gehen, prüf bitte, ob Express noch läuft."),
         ],
@@ -168,16 +168,16 @@ public enum RewritePrompt {
                               rewrite: "Tu peux lancer docker compose up -d sur le serveur de test ?"),
             Candidate.Example(text: "Le fichier se trouve dans app slash models slash user point rb.",
                               rewrite: "Le fichier se trouve dans app/models/user.rb."),
-            Candidate.Example(text: "Il faut appeler la fonction get user by id avant de mettre à jour le cache.",
-                              rewrite: "Il faut appeler la fonction getUserById avant de mettre à jour le cache."),
+            Candidate.Example(text: "Il faut appeler la fonction get user by id dans api ts avant de mettre à jour le cache.",
+                              rewrite: "Il faut appeler la fonction getUserById dans api.ts avant de mettre à jour le cache."),
             Candidate.Example(text: "Avec vue trois, il faut appeler create app au lieu de new vue, et définir la variable app underscore mode.",
                               rewrite: "Avec Vue 3, il faut appeler createApp au lieu de new Vue, et définir la variable APP_MODE."),
         ],
         "it": [
             Candidate.Example(text: "Puoi eseguire pip install trattino r requirements punto txt nel nuovo ambiente?",
                               rewrite: "Puoi eseguire pip install -r requirements.txt nel nuovo ambiente?"),
-            Candidate.Example(text: "La variabile d'ambiente database underscore url non è impostata in produzione.",
-                              rewrite: "La variabile d'ambiente DATABASE_URL non è impostata in produzione."),
+            Candidate.Example(text: "La variabile d'ambiente database underscore url non è impostata nel file settings py in produzione.",
+                              rewrite: "La variabile d'ambiente DATABASE_URL non è impostata nel file settings.py in produzione."),
             Candidate.Example(text: "Ho aggiornato il file package punto json, controlla la versione di react.",
                               rewrite: "Ho aggiornato il file package.json, controlla la versione di React."),
             Candidate.Example(text: "Dopo il passaggio a Kotlin due punto zero la funzione load settings non compila più.",
@@ -188,8 +188,8 @@ public enum RewritePrompt {
                               rewrite: "Can you run npm install and then npm run build --watch in the frontend folder?"),
             Candidate.Example(text: "The bug is in src slash utils slash date dot ts, the function parse date returns null.",
                               rewrite: "The bug is in src/utils/date.ts, the function parseDate returns null."),
-            Candidate.Example(text: "Please rename the variable item count to total items and merge the branch feature dash login after the tests pass.",
-                              rewrite: "Please rename the variable itemCount to totalItems and merge the branch feature-login after the tests pass."),
+            Candidate.Example(text: "Please rename the variable item count to total items in cart js and merge the branch feature dash login after the tests pass.",
+                              rewrite: "Please rename the variable itemCount to totalItems in cart.js and merge the branch feature-login after the tests pass."),
             Candidate.Example(text: "Careful, only bump django to version five if the variable max retries is set in all three configs.",
                               rewrite: "Careful, only bump Django to version 5 if the variable maxRetries is set in all three configs."),
         ],
