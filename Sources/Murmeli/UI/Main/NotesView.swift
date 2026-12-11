@@ -121,6 +121,7 @@ struct NotesView: View {
                     if detail.editing {
                         Button("Cancel") { detail.cancelEditing() }
                             .keyboardShortcut(.cancelAction)
+                            .disabled(detail.saving)
                         Button("Save") { Task { await detail.saveInBackground() } }
                             .keyboardShortcut("s")
                             .disabled(detail.saving)

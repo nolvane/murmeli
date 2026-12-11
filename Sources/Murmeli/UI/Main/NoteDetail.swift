@@ -57,6 +57,8 @@ final class NoteDetailModel: ObservableObject {
     private let noteStore: NoteStore
     private var original = ""
     private var generation = 0
+    /// Each note opened in the editor, so a save that waited (for the title, for its write) never acts on another.
+    private var editSession = 0
     var askToLeave: () -> LeaveAnswer = NoteDetailModel.askToLeaveWithAlert
     var askAboutConflict: () -> ConflictAnswer = NoteDetailModel.askAboutConflictWithAlert
     /// A note saved here, so the list selects it once it lists again.
@@ -86,6 +88,7 @@ final class NoteDetailModel: ObservableObject {
     /// Shows what is selected: one note's content, a count, or nothing. Reads off the main thread (D-31).
     func show(_ urls: [URL]) {
         generation += 1
+        editSession += 1
         editing = false
         isNew = false
         endTitle()
@@ -150,8 +153,17 @@ final class NoteDetailModel: ObservableObject {
         if let fresh = Self.read(loaded.url), fresh != loaded {
             loaded = fresh
             content = .shown(fresh)
-            formatted = NoteRenderer.attributed(fresh.text)
+            // Formatted off the main thread, for when the editor closes again (D-31).
+            let current = generation
+            Task.detached {
+                let formatted = Unchecked(value: NoteRenderer.attributed(fresh.text))
+                await MainActor.run { [weak self] in
+                    guard let self, current == self.generation, self.content == .shown(fresh) else { return }
+                    self.formatted = formatted.value
+                }
+            }
         }
+        editSession += 1
         original = loaded.text
         draft = loaded.text
         saveError = nil
@@ -160,6 +172,7 @@ final class NoteDetailModel: ObservableObject {
 
     func newNote() {
         generation += 1
+        editSession += 1
         content = .none
         formatted = nil
         original = ""
@@ -180,6 +193,7 @@ final class NoteDetailModel: ObservableObject {
     /// The model titles the note once writing pauses, unless you typed a title (owner's decision on #147).
     private func scheduleTitle() {
         titleTask?.cancel()
+        writingTitle = false
         guard isNew, !titleTyped, let writer = titleWriter, writer.isAvailable() else { return }
         let text = NoteMarkdown.plainText(draft)
         guard DictationStats.wordCount(of: text) >= 3 else { writingTitle = false; return }
@@ -205,6 +219,8 @@ final class NoteDetailModel: ObservableObject {
 
     /// Cancel: a new note leaves no file (AC3); an edit goes back to the formatted note.
     func cancelEditing() {
+        guard !saving else { return }
+        editSession += 1
         editing = false
         isNew = false
         endTitle()
@@ -256,10 +272,10 @@ final class NoteDetailModel: ObservableObject {
         return .write { try Self.write(text, to: url); return url }
     }
 
-    private func finish(_ result: Result<URL, Error>) -> Bool {
+    private func finish(_ result: Result<URL, Error>, wasNew: Bool) -> Bool {
         switch result {
         case let .success(url):
-            if isNew { noteStore.saved(url) }
+            if wasNew { noteStore.saved(url) }
             isNew = false
             editing = false
             endTitle()
@@ -279,10 +295,13 @@ final class NoteDetailModel: ObservableObject {
     /// failure keeps the editor open with its text (AC16).
     @discardableResult
     func save() -> Bool {
+        // A save already writing finishes on its own; a second one would make a second file.
+        guard !saving else { return false }
         titleTask?.cancel()
+        let wasNew = isNew
         switch prepareSave() {
         case let .done(saved): return saved
-        case let .write(job): return finish(Result { try job() })
+        case let .write(job): return finish(Result { try job() }, wasNew: wasNew)
         }
     }
 
@@ -290,27 +309,34 @@ final class NoteDetailModel: ObservableObject {
     /// off the main thread (D-31).
     @discardableResult
     func saveInBackground() async -> Bool {
-        guard !saving else { return false }
+        guard !saving, editing else { return false }
         saving = true
         defer { saving = false }
+        let session = editSession
         if isNew, title.trimmingCharacters(in: .whitespaces).isEmpty, let writer = titleWriter, writer.isAvailable(),
            !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             titleTask?.cancel()
             writingTitle = true
             let written = await writer.write(NoteMarkdown.plainText(draft))
             writingTitle = false
+            // Cancel and leaving wait while saving, so this is still the note Save was pressed for.
+            guard session == editSession, editing else { return false }
             if title.trimmingCharacters(in: .whitespaces).isEmpty, let written { title = written }
         }
+        let wasNew = isNew
         switch prepareSave() {
         case let .done(saved): return saved
         case let .write(job):
             let result = await Task.detached { Result { try job() } }.value
-            return finish(result)
+            guard session == editSession else { return false }
+            return finish(result, wasNew: wasNew)
         }
     }
 
     /// Before leaving a note with unsaved changes: save, discard or stay (AC10). True when it may be left.
     func mayLeave() -> Bool {
+        // A save under way: stay until it is written (or failed), never ask or write twice.
+        guard !saving else { return false }
         guard hasUnsavedChanges || (isNew && !draft.isEmpty) else { return true }
         switch askToLeave() {
         case .save: return save()
@@ -438,6 +464,7 @@ struct NoteDetailView: View {
                             TextField("Title", text: Binding(get: { detail.title }, set: { detail.typeTitle($0) }),
                                       prompt: Text(detail.canWriteTitle ? "Title, written from your note" : "Title, from its first words"))
                                 .textFieldStyle(.roundedBorder)
+                                .disabled(detail.saving)
                                 .uiProbe("notes.title")
                             if detail.writingTitle {
                                 ProgressView().controlSize(.small)
@@ -495,6 +522,12 @@ struct NoteTextView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
+        let note = NoteTextViewWithCopy(frame: scroll.contentView.bounds)
+        note.autoresizingMask = [.width]
+        note.isVerticallyResizable = true
+        note.textContainer?.widthTracksTextView = true
+        note.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        scroll.documentView = note
         scroll.drawsBackground = false
         if let view = scroll.documentView as? NSTextView {
             view.drawsBackground = false
@@ -532,5 +565,17 @@ struct NoteTextView: NSViewRepresentable {
             guard let view = notification.object as? NSTextView, view.isEditable else { return }
             text.wrappedValue = view.string
         }
+    }
+}
+
+/// The text view of a note: a line break inside a paragraph is shown as a line separator (U+2028); copied as plain
+/// text it is a line break again, so a copied code block or address pastes as its lines.
+final class NoteTextViewWithCopy: NSTextView {
+    override func writeSelection(to pboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
+        let written = super.writeSelection(to: pboard, types: types)
+        if written, let text = pboard.string(forType: .string), text.contains("\u{2028}") {
+            pboard.setString(text.replacingOccurrences(of: "\u{2028}", with: "\n"), forType: .string)
+        }
+        return written
     }
 }

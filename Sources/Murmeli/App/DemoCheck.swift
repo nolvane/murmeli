@@ -1305,7 +1305,35 @@ enum DemoCheck {
             fail("notes", "title", "saved as \(saved.last?.lastPathComponent ?? "nothing"), expected the first words")
         }
         if modelCalls == 0 { fail("notes", "title", "the model was never asked") }
+        // A save waiting for a slow title: Cancel and leaving wait for it, and it writes only the new note.
+        detail.titleWriter = .init(isAvailable: { true }, write: { _ in
+            try? await Task.sleep(for: .milliseconds(400))
+            return "Slow title"
+        })
+        let otherBefore = read(plain)
+        detail.newNote()
+        detail.draft = "A note saved while I click elsewhere."
+        let pending = Task { await detail.saveInBackground() }
+        await pause(0.1)
+        detail.cancelEditing()
+        let left = detail.mayLeave()
+        let savedSlow = await pending.value
+        if left || !savedSlow || saved.last?.lastPathComponent.hasSuffix(" Slow title.md") != true || read(plain) != otherBefore {
+            fail("notes", "title", "a save waiting for the title was cancelled, left or wrote elsewhere: \(saved.last?.lastPathComponent ?? "nothing")")
+        }
         detail.titleWriter = nil
+
+        // Copied as plain text, a line break inside a paragraph is a line break again.
+        let copyView = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+        copyView.string = "Main street 1\u{2028}8000 Zurich"
+        copyView.selectAll(nil)
+        let board = NSPasteboard(name: NSPasteboard.Name("murmeli-check-\(UUID().uuidString)"))
+        board.clearContents()
+        let wrote = copyView.writeSelection(to: board, types: copyView.writablePasteboardTypes)
+        if board.string(forType: .string) != "Main street 1\n8000 Zurich" {
+            fail("notes", "copy", "copied as \(board.string(forType: .string).debugDescription), written \(wrote), selected \(copyView.selectedRange())")
+        }
+        board.releaseGlobally()
 
         // Leaving Notes in the sidebar (AC10): asked first, kept on Cancel, and a deselecting click stays.
         if MainWindowView.sectionChange(from: .notes, to: .history, mayLeave: { false }) != nil
