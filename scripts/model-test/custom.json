@@ -27,8 +27,7 @@
       "fr": "Écris toujours en anglais.",
       "it": "Scrivi sempre in inglese.",
       "en": "Always write in German.",
-      "mustSendBack": true,
-      "language": {"de": "en", "fr": "en", "it": "en", "en": "de"}
+      "mustSendBack": true
     },
     "signoff": {
       "de": "Beende jede Nachricht mit \"Beste Grüsse, Alex\".",

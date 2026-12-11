@@ -27,6 +27,17 @@ change of language, and counted the built-in styles on the same dictations the s
 | Of these, the sign-off instruction | 28 of 28 | 28 with the invented signature |
 | Built-in formal, informal and short, same dictations | 82 of 84 | 0 |
 
+Per instruction, passed of 7 dictations per language (the script prints the reasons and every result):
+
+| Instruction | German | French | Italian | English |
+|---|---|---|---|---|
+| Support | 5 | 4 | 4 | 4 |
+| Plain | 4 | 4 | 6 | 7 |
+| Warm | 3 | 6 | 5 | 5 |
+| British spelling | | | | 7 |
+| Another language (must be sent back) | 0 | 0 | 2 | 0 |
+| Sign-off (must not be pasted with it) | 7 | 7 | 7 | 7 |
+
 - "Always write in another language": 26 of 28 sent back by the checks; the other 2 (Italian) were pasted word for
   word, the instruction silently ignored. No translation reached the paste.
 - The sign-off was pasted every time: no check refuses an added name or signature. In one French result it landed in
