@@ -227,7 +227,12 @@ struct DictionaryPane: View {
                     }
                 }
             } header: {
-                Text("Dictionary file")
+                HStack {
+                    Text("Dictionary file")
+                    Spacer()
+                    // In the header, so it takes no row of the pane, which must fit the screen (D-50).
+                    transferMenu
+                }
             } footer: {
                 Text("Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away. Choose a folder in iCloud Drive to use the same dictionary on your other Macs.")
                     .settingsFootnote()
@@ -344,7 +349,6 @@ struct DictionaryPane: View {
             .disabled(!dictionaryStore.isReachable)
         Button("Show in Finder") { dictionaryStore.revealInFinder() }
             .disabled(!dictionaryStore.isReachable)
-        transferMenu
     }
 
     /// Import and export in the dictionary file's own format (#110, D-57), in one pull-down button.

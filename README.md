@@ -134,7 +134,7 @@ file, and an edit in Settings leaves your comments and the order of your lines a
 also what you back up or copy to another Mac. To use the same dictionary on several Macs, choose a
 folder in iCloud Drive in Settings → Dictionary (Choose folder…) on each of them: a folder that already
 has a dictionary is used as it is, an empty one gets a copy of yours. Use default folder copies the
-shared dictionary back to this Mac. The ↕ button's Export… saves a copy of the file where you choose; Import… adds the
+shared dictionary back to this Mac. The ↕ button next to Dictionary file has Export…, which saves a copy of the file where you choose; Import… adds the
 words, replacements and snippets of such a file that your dictionary doesn't have yet (one already there,
 in any case, keeps your version), after showing you how many are new. The speech models and the history always stay on the Mac.
 
