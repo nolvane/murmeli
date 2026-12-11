@@ -122,9 +122,11 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 Drawn on the owner's design canvas on 2026-12-11; each needs the owner's decision before it is built.
 9.1. Light and dark app icon through an Icon Composer `.icon` file and `actool` in `scripts/build-app.sh`; untested
 whether that works without an Xcode project. macOS 14 and 15 keep one icon.
-9.2. The marmot inside the pill's status light (3): white profile on the state's color, rising on start, still while
-listening (the halo stays), head tilt of 6 degrees every 2 s while rewriting, ducking away before the check. Reduce
-Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2 and 7.2.
+9.2. The marmot in the pill (3) in place of the round status light: the profile in the figure color stands at the
+pill's left edge and faces the waveform, so the voice reads as its whistle; the pill stays sized to its content and
+the live text stays in its own glass above. It stands up on start, stays still while listening and transcribing,
+tilts its head 7 degrees every 2 s while rewriting, and ducks below the edge before the green check. The red dot
+stays only in the menu bar (2.4). Reduce Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2, 6.3 and 7.2.
 9.3. Settings as a sidebar window instead of the toolbar panes of 4.1: panes with SF Symbols in a sidebar, one page
 per pane with a 22 pt title, rows with the label and a line of help on the left and the control on the right,
 spacing in multiples of 4, the system accent color.
