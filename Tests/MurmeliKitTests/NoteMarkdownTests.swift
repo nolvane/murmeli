@@ -2,7 +2,7 @@ import Foundation
 import MurmeliKit
 import Testing
 
-@Suite("A note shown formatted (#147, D-77)")
+@Suite("A note shown formatted (#147, D-79)")
 struct NoteMarkdownTests {
     private func text(_ block: NoteMarkdown.Block) -> String { block.runs.map(\.text).joined() }
 

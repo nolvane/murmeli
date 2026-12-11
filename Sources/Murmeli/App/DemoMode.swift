@@ -321,6 +321,22 @@ enum DemoMode {
         "2026-11-28 21.03 Buchempfehlung von Anna.md",
     ]
 
+    /// A note with Markdown, for the formatted view's previews (#147).
+    nonisolated static let sampleNoteMarkdown = """
+    # Ideen fürs Teamessen
+
+    Wir treffen uns am **Freitag** um 19 Uhr. Reservation bei *Anna* nachfragen.
+
+    - Fondue oder Raclette
+    - Vegetarische Variante
+      1. Käse ohne Lab
+      2. Brot vom Bäcker
+
+    > Bitte bis Mittwoch zusagen.
+
+    Mehr auf [der Website](https://example.com).
+    """
+
     static func writeSampleNotes(to folder: URL, names: [String] = sampleNoteNames) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for name in names {

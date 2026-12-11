@@ -230,6 +230,30 @@ enum PreviewRenderer {
             controller.close()
         }
 
+        // A note shown formatted and in the editor (#147, D-79).
+        for state in ["note", "editor"] {
+            let sample = DemoMode.sampleMainWindow(settings: appSettings, defaults: defaults, history: history, section: .notes)
+            let url = sample.folder.appendingPathComponent(DemoMode.sampleNoteNames[1])
+            try? Data(DemoMode.sampleNoteMarkdown.utf8).write(to: url)
+            sample.notes.detail.show([url])
+            sample.controller.show(activating: false)
+            sample.controller.window?.alphaValue = 0
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            if state == "editor" { sample.notes.detail.edit() }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            if let frame = sample.controller.window?.contentView?.superview,
+               let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.bounds.width * 2),
+                                          pixelsHigh: Int(frame.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                          hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                          bytesPerRow: 0, bitsPerPixel: 0) {
+                rep.size = frame.bounds.size
+                frame.cacheDisplay(in: frame.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?
+                    .write(to: folder.appendingPathComponent("main-notes-\(state).png"))
+            }
+            sample.controller.close()
+        }
+
         // The dictionary pane empty and with a long dictionary: the empty state, and lists that scroll
         // inside the pane instead of growing it.
         let longDictionary = (1...200).map { "Begriff \($0)" }.joined(separator: "\n") + "\n"

@@ -1430,3 +1430,19 @@ through a main menu.
 - Only the running app turns this on: `demo`, `render-previews` and the command line tools never show a Dock icon,
   and `demo check` checks the rule and the menus with a switch that only records, so it never takes the keyboard.
   The real Dock icon and ⌘Tab are tried by hand in the test build.
+
+## D-79: Notes shown and edited in the main window (#147)
+- The note you select is shown formatted next to the list; Edit shows its Markdown in the same place, and New note
+  writes one. The triage's recommendations, taken under the owner's "build everything" (chat, 2026-12-11): notes only
+  while the voice note shortcut is set (A); a new note is named after its first line without Markdown signs, cut like a
+  voice note's first words (A); the editor opens in place with a pencil Edit button, Save and Cancel (A). The design
+  system holds no notes view of its own, so it follows the app style: system controls, the text view, SF Symbols.
+- Markdown is parsed by Foundation (`AttributedString(markdown:)` with full syntax, `NoteMarkdown` in MurmeliKit), so no
+  outside library; a single line break stays one, so plain voice notes read as written. Reading and formatting run off
+  the main thread; the text views are AppKit's, so long notes stay responsive.
+- Saving writes the same file in a coordinated, atomic write, ending with one line break. If its modification date
+  changed since the editor opened it, Save asks: keep the other version, overwrite with mine, or cancel. A note deleted
+  meanwhile is not written again. Unsaved changes ask before another note, another section, closing the window or
+  quitting. A new note is written like a voice note (`NoteStore.write`, never over another file) and the chosen folder
+  is never created.
+- The selected note's text is read for the view only and never logged (SECURITY.md).
