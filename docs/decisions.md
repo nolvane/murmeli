@@ -214,7 +214,7 @@ the context sentence of D-13). Murmeli reads up to three characters before the c
 Accessibility and capitalizes the first letter at the start of a field, after . ? ! … or a line break,
 and when the app doesn't tell, because a dictation usually starts a sentence (`SentenceStart`). It only
 raises a plain lowercase word, never lowers one, and leaves words like "iPhone" or "www.x.ch" alone;
-it has its own switch next to the spacing. Electron apps (Slack, the Claude app) expose their text only
+it has its own switch next to the spacing. Electron apps (such as Slack) expose their text only
 after `AXManualAccessibility` is set on them, so Murmeli sets it once per app process when the text
 can't be read. Where that doesn't help, the last character of Murmeli's own last paste stands for the
 text before the cursor (`LastInsertion`), only in the same app and only until you type, click or switch
@@ -347,7 +347,7 @@ decision on #104: words are taken from the whole screen).
   ("Friday" → "Fraiday", "table" → "Tablo", "mesa" → "Mesax"), and no similarity floor separates them from
   real corrections ("Quervex" → "Quorvex" is as alike). So a replacement by a screen word is undone when
   every word it replaced is known to the spell checker; misheard names are rarely real words. A misheard
-  name that is a real word in a spoken language (Italian "curiosa" for "Kuriosa") is therefore not
+  name that is a real word in a spoken language (Italian "bella" for a product named "Bella") is therefore not
   corrected; that is the price of never swapping a correct word. Dictionary replacements are untouched.
 - **Cost**, measured on 2026-12-04 on the owner's Mac with `Murmeli transcribe --screen-words` on a
   5.4-second clip (5 runs): without boosting 32 ms after letting go, dictionary boosting 52 ms, with 50
@@ -1250,7 +1250,7 @@ Extends the clean-up as the owner decided on #123, kept conservative:
 - A short function word said twice with nothing between is written once (`Disfluencies.repeatable`). Words that are
   doubled in real sentences ("I told you you were right", "turn it on on Monday", "ob es es schafft", German articles,
   "that that", "nous nous", "che", "que", `doubledInRealSentences`) are collapsed only when said three times or more,
-  as Handy (the most used open-source dictation app) does for every word; content words, numbers, capitalised names
+  as the most used open-source dictation app does for every word; content words, numbers, capitalised names
   and repeats across a comma never are. The owner chose this careful version on 2026-12-11 ("auf der sicheren Seite
   bleiben"), over a first version that cut those real doubles.
 - Measured on two sets written independently by other readers (`scripts/disfluencies/`, 110 cases each, at least a

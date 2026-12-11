@@ -97,12 +97,16 @@ enum DemoCheck {
                 // In the settings window `.global` runs from the window's top edge, title bar and toolbar
                 // included (measured 2026-12-06); if that changes, every click misses and fails as "opened nothing".
                 let point = NSPoint(x: frame.midX, y: window.frame.height - frame.midY)
+                // Waits for the popover rather than a fixed time: under load its first opening took over 0.5 s,
+                // and a fixed pause then put every later click out of step (Local CI, 2026-12-11).
                 click(window, at: point)
-                await pause(0.5)
-                if !popoverShown() { fail("settings", pane.rawValue, "info button \(topic.rawValue) opened nothing") }
+                if !(await waitUntil { popoverShown() }) {
+                    fail("settings", pane.rawValue, "info button \(topic.rawValue) opened nothing")
+                }
                 click(window, at: point)
-                await pause(0.5)
-                if popoverShown() { fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open") }
+                if !(await waitUntil { !popoverShown() }) {
+                    fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open")
+                }
             }
             // Push to talk, hands-free, paste last dictation (#76), voice note (#85) and, from macOS 26, translate (#65).
             let shortcutRows = AppleTranslator.isAvailable ? 5 : 4
@@ -1237,5 +1241,15 @@ enum DemoCheck {
 
     private static func pause(_ seconds: Double) async {
         try? await Task.sleep(for: .seconds(seconds))
+    }
+
+    /// Checks `condition` every 0.1 s until it holds or `timeout` passes; `true` when it held.
+    private static func waitUntil(timeout: Double = 3, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if condition() { return true }
+            await pause(0.1)
+        }
+        return condition()
     }
 }

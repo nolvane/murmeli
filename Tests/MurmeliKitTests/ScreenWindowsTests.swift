@@ -15,7 +15,7 @@ struct ScreenWindowsTests {
 
     @Test("A known word directly followed by a version number is taken, also when it is a German noun")
     func versioned() {
-        #expect(Self.candidates("Claude Haiku 5.5 | Claude Haiku 5.5 is fast.", nouns: ["Haiku"]).contains("Haiku"))
+        #expect(Self.candidates("Lumivar Haiku 5.5 | Lumivar Haiku 5.5 is fast.", nouns: ["Haiku"]).contains("Haiku"))
         #expect(Self.candidates("Upgrade to Windows 11 today").contains("Windows"))
         #expect(Self.candidates("Released with Haiku 5.5.").contains("Haiku"))
     }

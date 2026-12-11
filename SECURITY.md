@@ -51,7 +51,7 @@ Do not open a public issue for security problems.
   windows of Murmeli, Passwords, Keychain Access, 1Password, Bitwarden and KeePassXC never, and nothing
   at all while a password field has the focus or one of those apps is in front. A password another app
   shows as plain text could be read, but strings shaped like keys or tokens are never picked. Apps built
-  on Electron (Slack, the Claude app) are asked to expose their text, which they keep doing until they
+  on Electron (such as Slack) are asked to expose their text, which they keep doing until they
   quit. The dictation itself goes to the history as always.
 - Voice notes (off until you set their shortcut): a note is saved as a plain Markdown file in
   `Documents/Murmeli Notes` or the folder you choose, holding only the note's text (what you said, or its

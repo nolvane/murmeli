@@ -165,7 +165,7 @@ model files change.
 | iCloud Drive across two Macs | the dictionary folder check uses a local folder |
 | The real model download from Hugging Face | the checks download from a local mirror only |
 | The real GitHub feed and a notarized download | `make-release.sh` notarizes and checks the disk image with Gatekeeper; installing it by hand is "What to try" |
-| Real apps like Mail, Messages, Notes, Slack and the Claude app | they use the person's accounts (#84); stand-in windows with a plain and a web field take their place |
+| Real apps like Mail, Messages, Notes and Slack | they use the person's accounts (#84); stand-in windows with a plain and a web field take their place |
 | A real browser's page and address bar | the stand-in browser is a WebKit view; real browsers were probed by hand (D-40) |
 | The setup assistant on a real first launch | it shows once per Mac and asks macOS for the real permissions; test sessions never show it, the UI checks draw it with permissions simulated. Try it on a Mac or user account that never ran Murmeli, and allow both permissions from System Settings to see the window come back |
 | "Download…" for missing languages, and translating with a real microphone | "Download…" shows a system confirmation; the release check translates a spoken clip, not a voice. Try both by hand on macOS 26 or later |

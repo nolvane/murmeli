@@ -32,7 +32,7 @@ public struct DictionarySnippet: Hashable, Sendable {
 ///
 /// File format, one entry per line:
 /// - `Zürichsee` — a word or name the recognizer should prefer and spell exactly like this.
-/// - `chat gpt -> ChatGPT` — a fixed replacement, applied after transcription.
+/// - `mac book -> MacBook` — a fixed replacement, applied after transcription.
 /// - Lines starting with `#` are comments; blank lines are ignored.
 /// - `my email => me@example.com` — a snippet: said on its own, the text is pasted as written (D-56).
 /// - On the right side of `->` and `=>`, `\n` is a line break and `\t` a tab.
@@ -176,7 +176,7 @@ public struct UserDictionary: Equatable, Sendable {
         # Fixed replacements: what the model writes -> what you want.
         # Use \\n for a line break and \\t for a tab:
         #
-        #   chat gpt -> ChatGPT
+        #   mac book -> MacBook
         #   next column -> \\t
         #
         # Snippets: say the phrase on its own and Murmeli pastes the text

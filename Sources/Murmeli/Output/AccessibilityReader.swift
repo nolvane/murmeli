@@ -20,7 +20,7 @@ enum AccessibilityReader {
         return element
     }
 
-    /// Asks an app once to expose its text to Accessibility, as Electron apps (Slack, the Claude app,
+    /// Asks an app once to expose its text to Accessibility, as Electron apps (Slack,
     /// VS Code) only do when asked (`AXManualAccessibility`); other apps ignore it. `true` if it was
     /// asked now and said yes.
     static func requestAccessibilityOnce(of processID: pid_t) -> Bool {

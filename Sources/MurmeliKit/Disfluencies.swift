@@ -204,7 +204,7 @@ public enum Disfluencies {
 
     /// Function words that are doubled in real sentences, so two stay ("I told you you were right", "turn it on on
     /// Monday", "ob es es schafft"); said three times or more ("mit mit mit") they are a stutter and are written once,
-    /// as Handy does for every word (#123, D-66). Content words, numbers and names are never collapsed ("sehr sehr
+    /// as the most used open-source dictation app does for every word (#123, D-66). Content words, numbers and names are never collapsed ("sehr sehr
     /// sehr", "nein nein nein", "4 4 4").
     static let doubledInRealSentences: Set<String> = [
         "you", "was", "in", "on", "mit", "hat", "es", "est", "will", "can", "no", "non", "are", "is", "that", "had",

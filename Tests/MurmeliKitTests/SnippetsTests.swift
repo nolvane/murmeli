@@ -9,7 +9,7 @@ struct SnippetsTests {
     static let sample = """
         # Snippets
         Kubernetes
-        chat gpt -> ChatGPT
+        mac book -> MacBook
         my email => name@example.com
         my signature => Best regards\\nAlex Example\\nExample Ltd.
 
@@ -117,7 +117,7 @@ struct SnippetsTests {
 
     @Test("AC9: a snippet never becomes a boosted word or alias")
     func notBoosted() {
-        let without = UserDictionary.parse("Kubernetes\nchat gpt -> ChatGPT\n")
+        let without = UserDictionary.parse("Kubernetes\nmac book -> MacBook\n")
         #expect(dictionary.boostTerms == without.boostTerms)
         #expect(dictionary.aliasesByTerm == without.aliasesByTerm)
     }

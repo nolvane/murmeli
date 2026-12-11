@@ -11,7 +11,7 @@ struct DictionaryFileTests {
 
         Zürichsee
         # Replacements
-        chat gpt -> ChatGPT
+        mac book -> MacBook
         neue Zeile → \\n
 
         """
@@ -46,12 +46,12 @@ struct DictionaryFileTests {
     @Test("AC3: adding, changing and removing a rule touches exactly that line")
     func editsRule() throws {
         var file = DictionaryFile(text: Self.sample)
-        let rule = DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT")
-        let changed = DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT 5")
+        let rule = DictionaryReplacement(pattern: "mac book", replacement: "MacBook")
+        let changed = DictionaryReplacement(pattern: "mac book", replacement: "MacBook Air")
 
         try file.replace(.replacement(rule), with: .replacement(changed))
         var expected = lines(Self.sample)
-        expected[5] = "chat gpt -> ChatGPT 5"
+        expected[5] = "mac book -> MacBook Air"
         #expect(lines(file.text) == expected)
 
         try file.remove(.replacement(changed))
@@ -72,7 +72,7 @@ struct DictionaryFileTests {
             K8s
 
             # Replacements
-            chat gpt -> ChatGPT
+            mac book -> MacBook
             neue Zeile → \\n
 
             """)
@@ -80,15 +80,15 @@ struct DictionaryFileTests {
 
     @Test("AC4: a file with Windows or old Mac line endings keeps them")
     func keepsLineEndings() throws {
-        let text = "# words\r\nKubernetes\r\nZürichsee\rchat gpt -> ChatGPT\r\n"
+        let text = "# words\r\nKubernetes\r\nZürichsee\rmac book -> MacBook\r\n"
         var file = DictionaryFile(text: text)
         #expect(file.dictionary == UserDictionary.parse(text))
         #expect(file.dictionary.terms == ["Kubernetes", "Zürichsee"])
 
         try file.remove(.term("Zürichsee"))
-        #expect(file.text == "# words\r\nKubernetes\r\nchat gpt -> ChatGPT\r\n")
+        #expect(file.text == "# words\r\nKubernetes\r\nmac book -> MacBook\r\n")
         try file.add(.term("Brönnimann"))
-        #expect(file.text == "# words\r\nKubernetes\r\nchat gpt -> ChatGPT\r\nBrönnimann\r\n")
+        #expect(file.text == "# words\r\nKubernetes\r\nmac book -> MacBook\r\nBrönnimann\r\n")
     }
 
     @Test("AC4: removing a word also removes its duplicates, which would show up otherwise")
@@ -125,7 +125,7 @@ struct DictionaryFileTests {
             (.replacement(DictionaryReplacement(pattern: " ", replacement: "x")), .empty),
             (.replacement(DictionaryReplacement(pattern: "#x", replacement: "x")), .invalidCharacters),
             (.replacement(DictionaryReplacement(pattern: "a -> b", replacement: "x")), .invalidCharacters),
-            (.replacement(DictionaryReplacement(pattern: "Chat GPT", replacement: "x")), .duplicateRule),
+            (.replacement(DictionaryReplacement(pattern: "Mac Book", replacement: "x")), .duplicateRule),
         ]
         for (entry, error) in invalid {
             var file = DictionaryFile(text: Self.sample)
@@ -138,18 +138,18 @@ struct DictionaryFileTests {
     func allowsEditingItself() throws {
         var file = DictionaryFile(text: Self.sample)
         try file.replace(.term("Kubernetes"), with: .term("kubernetes"))
-        try file.replace(.replacement(DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT")),
-                         with: .replacement(DictionaryReplacement(pattern: "Chat GPT", replacement: "ChatGPT")))
+        try file.replace(.replacement(DictionaryReplacement(pattern: "mac book", replacement: "MacBook")),
+                         with: .replacement(DictionaryReplacement(pattern: "Mac Book", replacement: "MacBook")))
         #expect(file.dictionary.terms.first == "kubernetes")
-        #expect(file.dictionary.replacements.first?.pattern == "Chat GPT")
+        #expect(file.dictionary.replacements.first?.pattern == "Mac Book")
     }
 
     @Test("AC6: spaces around words and rules are trimmed, as the parser trims them")
     func trimsSpaces() throws {
         var file = DictionaryFile(text: "")
         try file.add(.term("  Zürichsee "))
-        try file.add(.replacement(DictionaryReplacement(pattern: " chat gpt ", replacement: " ChatGPT ")))
-        #expect(file.text == "Zürichsee\nchat gpt -> ChatGPT\n")
+        try file.add(.replacement(DictionaryReplacement(pattern: " mac book ", replacement: " MacBook ")))
+        #expect(file.text == "Zürichsee\nmac book -> MacBook\n")
     }
 
     @Test("AC7: an edit keeps a line written meanwhile in a text editor")

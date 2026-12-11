@@ -157,7 +157,7 @@ Kubernetes
 Zürichsee
 
 # Fixed replacements: what the model writes -> what you want.
-chat gpt -> ChatGPT
+mac book -> MacBook
 next column -> \t
 
 # Snippets: say the phrase on its own -> Murmeli pastes the text exactly as written.
@@ -184,7 +184,7 @@ my signature => Best regards\nAlex Example
 - **Snippets** (`phrase => text`), see [Snippets](#snippets).
 - Lines starting with `#` are comments.
 
-<p align="center"><img src="docs/settings-dictionary.png" width="540" alt="Settings, Dictionary: words and names, replacements such as chat gpt to ChatGPT, and snippets such as my email"></p>
+<p align="center"><img src="docs/settings-dictionary.png" width="540" alt="Settings, Dictionary: words and names, replacements such as mac book to MacBook, and snippets such as my email"></p>
 
 ### Snippets
 
@@ -226,7 +226,7 @@ Turn on Add words from my corrections in Settings → Dictionary (off by default
 is pasted, Murmeli watches the field until you leave it, leave the app or start the next dictation, at
 most a minute. It reads up to 1,500 characters on each side of the cursor before the paste and the same
 stretch at the end, through Accessibility. When you replaced one word or a short name of up to three
-words inside the dictation with a similar spelling ("Cloud" to "Claude"), and the word you replaced is
+words inside the dictation with a similar spelling ("Cloud" to "Kloud"), and the word you replaced is
 one you said (not one only rewriting wrote), it notes the pair. Common words (known to the spell
 checker in your languages), changed endings and plurals, several changes and bigger rewrites never
 count. The second time the same correction is seen, the right spelling goes into your dictionary file:

@@ -53,7 +53,7 @@ enum PreviewRenderer {
             .appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(
             at: dictionaryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\nnext column -> \\t\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n"
+        try? "Kubernetes\nZürichsee\nBrönnimann\nmac book -> MacBook\nnext column -> \\t\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n"
             .write(to: dictionaryURL, atomically: true, encoding: .utf8)
 
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.preview")

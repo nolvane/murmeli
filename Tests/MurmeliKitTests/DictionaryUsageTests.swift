@@ -8,7 +8,7 @@ struct DictionaryUsageTests {
     static let dictionary = UserDictionary.parse("""
         GitHub
         Zürichsee
-        chat gpt -> ChatGPT
+        mac book -> MacBook
         new line please -> \\n
         """)
 
@@ -18,9 +18,9 @@ struct DictionaryUsageTests {
 
     @Test("A word counts each time it comes out as a whole word; a replacement each time it is applied")
     func counts() {
-        let hits = Self.hits("I pushed it to github and asked chat gpt about the Zürichsee.")
+        let hits = Self.hits("I pushed it to github and asked mac book about the Zürichsee.")
         #expect(hits.terms == ["github": 1, "zürichsee": 1])
-        let rule = DictionaryUsage.replacementKey(DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT"))
+        let rule = DictionaryUsage.replacementKey(DictionaryReplacement(pattern: "mac book", replacement: "MacBook"))
         #expect(hits.replacements == [rule: 1])
     }
 
@@ -32,9 +32,9 @@ struct DictionaryUsageTests {
 
     @Test("A word a replacement writes counts in both lists")
     func replacementOutputCountsAsWord() {
-        let dictionary = UserDictionary.parse("ChatGPT\nchat gpt -> ChatGPT")
-        let hits = Self.hits("ask chat gpt", dictionary: dictionary)
-        #expect(hits.terms == ["chatgpt": 1])
+        let dictionary = UserDictionary.parse("MacBook\nmac book -> MacBook")
+        let hits = Self.hits("ask mac book", dictionary: dictionary)
+        #expect(hits.terms == ["macbook": 1])
         #expect(hits.replacements.values.reduce(0, +) == 1)
     }
 
@@ -50,7 +50,7 @@ struct DictionaryUsageTests {
     @Test("Nothing used gives no hits, and counting never changes the text")
     func sameText() {
         #expect(Self.hits("nothing from the dictionary here").isEmpty)
-        for text in ["I pushed it to github", "ask chat gpt new line please now", "", "  zürichsee  "] {
+        for text in ["I pushed it to github", "ask mac book new line please now", "", "  zürichsee  "] {
             #expect(TextPostProcessor.processCounting(text, dictionary: Self.dictionary).text
                     == TextPostProcessor.process(text, dictionary: Self.dictionary))
         }
@@ -72,7 +72,7 @@ struct DictionaryUsageTests {
     @Test("A removed entry loses its counter, and added again it starts at 0")
     func prune() {
         var usage = DictionaryUsage()
-        usage.record(Self.hits("github and chat gpt"), at: Date(timeIntervalSince1970: 1_000))
+        usage.record(Self.hits("github and mac book"), at: Date(timeIntervalSince1970: 1_000))
         usage.prune(keeping: UserDictionary.parse("Zürichsee"))
         #expect(usage.isEmpty)
         usage.prune(keeping: Self.dictionary)
@@ -82,24 +82,24 @@ struct DictionaryUsageTests {
     @Test("Pruning keeps the entries still in the dictionary, whatever their case")
     func pruneKeeps() {
         var usage = DictionaryUsage()
-        usage.record(Self.hits("github and chat gpt"), at: Date(timeIntervalSince1970: 1_000))
-        usage.prune(keeping: UserDictionary.parse("GITHUB\nChat GPT -> ChatGPT"))
+        usage.record(Self.hits("github and mac book"), at: Date(timeIntervalSince1970: 1_000))
+        usage.prune(keeping: UserDictionary.parse("GITHUB\nMac Book -> MacBook"))
         #expect(usage.entry(forTerm: "github")?.count == 1)
-        #expect(usage.entry(for: DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT"))?.count == 1)
+        #expect(usage.entry(for: DictionaryReplacement(pattern: "mac book", replacement: "MacBook"))?.count == 1)
     }
 
     @Test("A replacement whose written side changed is a new entry that starts at 0")
     func changedReplacement() {
         var usage = DictionaryUsage()
-        usage.record(Self.hits("chat gpt"), at: Date(timeIntervalSince1970: 1_000))
-        #expect(usage.entry(for: DictionaryReplacement(pattern: "chat gpt", replacement: "ChatGPT"))?.count == 1)
-        #expect(usage.entry(for: DictionaryReplacement(pattern: "chat gpt", replacement: "Chat GPT")) == nil)
+        usage.record(Self.hits("mac book"), at: Date(timeIntervalSince1970: 1_000))
+        #expect(usage.entry(for: DictionaryReplacement(pattern: "mac book", replacement: "MacBook"))?.count == 1)
+        #expect(usage.entry(for: DictionaryReplacement(pattern: "mac book", replacement: "Mac Book")) == nil)
     }
 
     @Test("Survives being stored")
     func codable() throws {
         var usage = DictionaryUsage()
-        usage.record(Self.hits("github and chat gpt"), at: Date(timeIntervalSince1970: 1_000))
+        usage.record(Self.hits("github and mac book"), at: Date(timeIntervalSince1970: 1_000))
         let data = try JSONEncoder().encode(usage)
         #expect(try JSONDecoder().decode(DictionaryUsage.self, from: data) == usage)
     }
