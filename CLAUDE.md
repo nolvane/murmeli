@@ -58,6 +58,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   Add `-AppleLanguages "(de)"` to render another language.
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it
   must leave alone.
+  `scripts/test-disfluencies.sh` scores the tuning and held-out sets (`scripts/disfluencies/`) against their
+  baseline (#123, D-66); `--record` only when nothing got worse, and the held-out set is never tuned on.
 - Statistics store counts only, never dictated text.
 - Rewriting prompts (#57, D-32): a change to the style texts, the rules or the worked examples
   (`RewritePrompt`, `NoteTitle`, `scripts/model-test/examples.json`, kept equal to `run.py`; the developer style

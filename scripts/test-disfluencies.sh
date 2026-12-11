@@ -7,5 +7,5 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 if [ "${1:-}" = "--record" ]; then export MURMELI_RECORD_DISFLUENCIES=1; fi
-swift test --filter DisfluencySetsTests 2>&1 | grep -E "^(tuning|heldout|changed|Baseline)|✘|✔ Test run|error:"
+swift test --filter DisfluencySetsTests 2>&1 | grep -E "^(tuning|heldout|changed|miss|Baseline)|✘|✔ Test run|error:"
 exit "${PIPESTATUS[0]}"

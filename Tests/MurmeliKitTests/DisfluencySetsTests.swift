@@ -42,7 +42,12 @@ struct DisfluencySetsTests {
             for item in cases {
                 let output = Disfluencies.clean(item.text)
                 results[item.id] = output
-                if output == item.expected { scores[set, default: [:]][item.language, default: 0] += 1 }
+                if output == item.expected {
+                    scores[set, default: [:]][item.language, default: 0] += 1
+                } else if set == "tuning" {
+                    // Only the tuning set's misses are shown; the held-out set's stay unseen while rules are tuned.
+                    print("miss \(item.id): \(output)  |  expected: \(item.expected)")
+                }
                 if item.text == item.expected, output != item.text { keepBroken.append("\(item.id): \(output)") }
             }
         }

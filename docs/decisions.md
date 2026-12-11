@@ -1239,3 +1239,19 @@ instruction plus 300 characters, a question is no added question). Report: `docs
   traps 4 of 4 and long messages 4 of 4 right; P90 1053 ms.
 - Before part 2: a check that a reply doesn't take the sender's role and is in the instruction's language, and a
   larger set. Not in Local CI; nothing in the app changes.
+
+## D-66: More fillers and repeated words (#123)
+
+Extends the clean-up as the owner decided on #123, kept conservative:
+
+- English "like" and "you know" go only between commas ("It was, like, really slow, you know, so I restarted it."
+  becomes "It was really slow, so I restarted it."); the comma before them stays when a clause follows.
+- "So," at a sentence start goes in every language, "Also," only outside English; "Also gut" and a lone "So." stay.
+- A short function word said twice with nothing between is written once (`Disfluencies.repeatable`); real doubles are
+  left out of the list (German articles and relative pronouns, "that that", "had had", "is is", "nous nous", "vous
+  vous", "che", "que", Italian "se se"), as are content words, numbers, capitalised names and repeats across a comma.
+- Measured on two sets written independently by other readers (`scripts/disfluencies/`, 110 cases each, at least a
+  third must-keep); the held-out set was committed with today's scores before any rule change and its misses are never
+  printed. Held-out: 54 of 110 right before, 107 after, no must-keep case changed. `scripts/test-disfluencies.sh` (and
+  `swift test`) fails when a must-keep case changes or a set and language scores below the baseline.
+- French, Italian and Spanish fillers are not part of this, as decided.
