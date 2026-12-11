@@ -122,3 +122,44 @@ struct SpokenPunctuationTests {
                                           dictionary: .empty) == "Hallo, wie geht es dir?\n\nTschüss.")
     }
 }
+
+@Suite("Numbered lists (#120)", .timeLimit(.minutes(1)))
+struct NumberedListTests {
+
+    @Test("The start phrase, then ordinals, as the model wrote them in the measurement")
+    func measured() {
+        let cases = [
+            ("Nummerierte Liste: 1. Brot, zweitens Milch, drittens Käse.", "1. Brot\n2. Milch\n3. Käse"),
+            ("Numbered list. First bread. Second milk. Third cheese.", "1. Bread\n2. Milk\n3. Cheese"),
+            ("Liste numérotée, premièrement le pain, deuxièmement du lait.", "1. Le pain\n2. Du lait"),
+            ("Elenco numerato. Primo pane, secondo latte.", "1. Pane\n2. Latte"),
+            ("Lista numerada. Primero pan. Segundo leche.", "1. Pan\n2. Leche"),
+        ]
+        for (model, expected) in cases {
+            #expect(FormattingCommands.apply(model) == expected, "\(model)")
+        }
+    }
+
+    @Test("Text before the list stays, a paragraph break ends it, ten items and one item")
+    func around() {
+        #expect(FormattingCommands.apply("Bitte kaufen. Nummerierte Liste. Erstens Brot. Zweitens Milch. Neuer Absatz. Danke.")
+                == "Bitte kaufen.\n1. Brot\n2. Milch\n\nDanke.")
+        #expect(FormattingCommands.apply("Numbered list. First bread.") == "1. Bread")
+        let ten = "Numbered list. First a. Second b. Third c. Fourth d. Fifth e. Sixth f. Seventh g. Eighth h. Ninth i. Tenth j."
+        #expect(FormattingCommands.apply(ten).split(separator: "\n").last == "10. J")
+    }
+
+    @Test("Ordinals without the start phrase, or the phrase in a sentence, stay a sentence")
+    func mustKeep() {
+        let unchanged = [
+            "Erstens habe ich keine Zeit, zweitens keine Lust.",
+            "First, we eat. Second, we sleep.",
+            "Die nummerierte Liste ist zu lang.",
+            "Secondo me, è giusto.",
+            "Nummerierte Liste. Das war alles.",
+        ]
+        for text in unchanged {
+            #expect(FormattingCommands.apply(text) == text, "\(text)")
+        }
+    }
+}

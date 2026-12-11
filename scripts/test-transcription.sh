@@ -105,6 +105,13 @@ punctuation_case "spoken signs en" "$DANIEL" \
   "That is great [[slnc 600]] exclamation mark [[slnc 600]] See you tomorrow [[slnc 600]] full stop" \
   "That is great! See you tomorrow."
 punctuation_case "spoken sign word kept" "$ANNA" "Das Komma im Satz ist falsch." "Das Komma im Satz ist falsch."
+# Numbered lists (#120 part 2, D-64): the start phrase, then ordinals, one line per item.
+punctuation_case "numbered list de" "$ANNA" \
+  "Nummerierte Liste [[slnc 600]] erstens Brot [[slnc 600]] zweitens Milch [[slnc 600]] drittens Käse" \
+  $'1. Brot\n2. Milch\n3. Käse'
+punctuation_case "numbered list en" "$DANIEL" \
+  "Numbered list [[slnc 600]] first bread [[slnc 600]] second milk [[slnc 600]] third cheese" \
+  $'1. Bread\n2. Milk\n3. Cheese'
 
 # Word boosting: names the model nearly gets right are corrected, but a dictionary word never
 # replaces a different word that was said clearly ("geeignet" once became "gemerged").

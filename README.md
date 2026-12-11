@@ -18,6 +18,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Spoken punctuation**: say "comma", "period", "question mark", "exclamation mark" or "colon" ("Komma",
   "Fragezeichen", "virgule", "punto interrogativo", "signo de interrogación") on its own, between pauses, for the
   sign. The same word inside a sentence ("the comma in this sentence", "um Punkt 8") stays a word.
+- **Numbered lists**: say "numbered list" ("nummerierte Liste", "liste numérotée", "elenco numerato", "lista
+  numerada") on its own, then "first", "second" … ("erstens", "zweitens") before each item: one line per item,
+  "1.", "2.", until a "new paragraph" or the end. Ordinals without the start phrase stay a sentence.
 - **Your dictionary**: a plain text file with names and words to get right, replacement rules, and
   snippets: say "my email" on its own and Murmeli pastes your stored address, signature or other text.
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
