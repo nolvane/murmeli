@@ -38,6 +38,18 @@ struct UICheckTests {
         #expect(failures(page: 602) == ["page 602 pt tall, 600 pt shown, and it does not scroll"])
         #expect(failures(page: 601).isEmpty)
         #expect(failures(atTop: false) == ["the page does not start at its top"])
+        // A short page centered in a taller window puts its title far below the top.
+        let centered = UICheck.pageFailures(title: "Dictation", expectedTitle: "Dictation", sidebar: Self.sidebar,
+                                            expectedSidebar: Self.sidebar, selected: "Dictation", shownHeight: 600,
+                                            pageHeight: 420, scrolls: false, atTop: true,
+                                            window: CGRect(x: 100, y: 100, width: 796, height: 640), screen: Self.screen,
+                                            titleTop: 126, expectedTitleTop: 36)
+        #expect(centered == ["page title 126 pt from the page's top, expected 36"])
+        #expect(UICheck.pageFailures(title: "Dictation", expectedTitle: "Dictation", sidebar: Self.sidebar,
+                                     expectedSidebar: Self.sidebar, selected: "Dictation", shownHeight: 600,
+                                     pageHeight: 420, scrolls: false, atTop: true,
+                                     window: CGRect(x: 100, y: 100, width: 796, height: 640), screen: Self.screen,
+                                     titleTop: 38, expectedTitleTop: 36).isEmpty)
         #expect(failures(window: CGRect(x: 100, y: -20, width: 796, height: 640)).count == 1)
     }
 

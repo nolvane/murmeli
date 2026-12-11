@@ -211,6 +211,7 @@ struct SettingsPage<Content: View>: View {
                 .padding(.horizontal, DesignScale.pageSide)
                 .padding(.top, DesignScale.pageTop)
                 .uiProbe("settings.title", item: title)
+                .uiProbeFrame("settings.titleFrame", item: title)
             content
                 .padding(.horizontal, DesignScale.pageSide - SettingsPageWidth.formInset)
                 .padding(.bottom, DesignScale.xl)
@@ -220,7 +221,10 @@ struct SettingsPage<Content: View>: View {
                 .onAppear { onHeight(proxy.size.height) }
                 .onChange(of: proxy.size.height) { _, height in onHeight(height) }
         })
+        // A page shorter than the window sits at its top, never centered; the height reported above stays the
+        // page's own.
         .frame(width: SettingsPageWidth.value, alignment: .topLeading)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 

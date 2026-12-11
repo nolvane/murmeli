@@ -155,7 +155,8 @@ enum DemoCheck {
                 expectedSidebar: SettingsWindowController.Pane.allCases.map(\.title),
                 selected: controller.selectedPane?.title, shownHeight: shown.frame.height,
                 pageHeight: shown.pane.fittingSize.height.rounded(.up), scrolls: shown.scrolls, atTop: shown.isAtTop,
-                window: window.frame, screen: screen.visibleFrame)
+                window: window.frame, screen: screen.visibleFrame,
+                titleTop: UIProbe.frames["settings.titleFrame"]?[pane.title]?.minY, expectedTitleTop: DesignScale.pageTop)
             problems.forEach { fail("settings", pane.rawValue, $0) }
             // The sidebar's list on screen shows a row per pane.
             let rows = descendants(of: content).compactMap { $0 as? NSTableView }

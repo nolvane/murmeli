@@ -9,9 +9,14 @@ public enum UICheck {
     /// page either shown whole or scrolling, starting at its top, and the window inside the screen's visible area.
     public static func pageFailures(title: String?, expectedTitle: String, sidebar: [String], expectedSidebar: [String],
                                     selected: String?, shownHeight: CGFloat, pageHeight: CGFloat, scrolls: Bool,
-                                    atTop: Bool, window: CGRect, screen: CGRect) -> [String] {
+                                    atTop: Bool, window: CGRect, screen: CGRect, titleTop: CGFloat? = nil,
+                                    expectedTitleTop: CGFloat = 0) -> [String] {
         var failures: [String] = []
         if title != expectedTitle { failures.append("page title \"\(title ?? "none")\", expected \"\(expectedTitle)\"") }
+        // A page shorter than the window sits at the top, its title where the scale puts it, never centered.
+        if let titleTop, abs(titleTop - expectedTitleTop) > 8 {
+            failures.append(String(format: "page title %.0f pt from the page's top, expected %.0f", titleTop, expectedTitleTop))
+        }
         if sidebar != expectedSidebar {
             failures.append("sidebar lists \(sidebar), expected \(expectedSidebar)")
         }

@@ -105,9 +105,13 @@ xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "
 xcrun xcstringstool compile Resources/InfoPlist.xcstrings --output-directory "$APP/Contents/Resources"
 # The accent color, Murmeli indigo (#157, D-70): Info.plist names it (NSAccentColorName), so macOS shows it while
 # the person keeps the default accent, and their own color when they picked one in System Settings.
+ASSETS_TMP="$(mktemp -d)"
 xcrun actool Resources/Assets.xcassets --compile "$APP/Contents/Resources" --platform macosx \
   --minimum-deployment-target 14.0 --output-format human-readable-text --notices --warnings --errors \
-  --output-partial-info-plist "$(mktemp -d)/assets.plist" >/dev/null
+  --output-partial-info-plist "$ASSETS_TMP/assets.plist" >"$ASSETS_TMP/actool.log" \
+  || { cat "$ASSETS_TMP/actool.log" >&2; exit 1; }
+grep -q ": error: " "$ASSETS_TMP/actool.log" && { cat "$ASSETS_TMP/actool.log" >&2; exit 1; }
+rm -rf "$ASSETS_TMP"
 [ -f "$APP/Contents/Resources/Assets.car" ] || { echo "actool made no Assets.car" >&2; exit 1; }
 
 # Sparkle, with its symlinks intact. Its XPC services are only for sandboxed apps, and Murmeli is not one.
