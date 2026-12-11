@@ -71,9 +71,8 @@ All notable changes to Murmeli are listed here. The format follows
 
 ### Changed
 - Murmeli's marmot: the app icon, the last step of the setup assistant and the empty history show it (#130).
-- The menu bar icon is Murmeli's marmot; downloading, preparing, dictating, transcribing and a model that can't be used show as a small badge (#156).
-- While you dictate, the menu bar icon keeps its look and shows a red dot in its corner; the corner
-  badges are a little bigger.
+- The menu bar icon is Murmeli's marmot; downloading, preparing, dictating (a red dot), transcribing and a model that
+  can't be used show as a small badge in its corner, a little bigger than before (#156).
 - Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period
   before lowercase text and no doubled punctuation, from up to three characters after the cursor (#75).
 - Murmeli looks for updates once a day by default instead of asking on the second launch; turn it off

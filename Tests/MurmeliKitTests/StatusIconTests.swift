@@ -55,6 +55,11 @@ struct StatusIconTests {
 
     @Test("The filled figure and the line mark share the profile; the eyes sit in the head (#130)")
     func figures() {
+        // The ear overlaps the head; filled with the nonzero rule it must not punch a hole where they meet.
+        let overlap = CGPoint(x: 88, y: 44)
+        #expect(Marmot.figure().contains(overlap))
+        #expect(Marmot.menuBarFigure().contains(overlap))
+        #expect(Marmot.menuBarFigure(oneX: true).contains(overlap))
         let figure = Marmot.figure()
         #expect(figure.contains(CGPoint(x: Marmot.figureEye.midX, y: Marmot.figureEye.midY)))
         #expect(Marmot.figureViewBox.contains(Marmot.figureWhistle().boundingBox))
