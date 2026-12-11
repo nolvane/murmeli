@@ -3328,30 +3328,30 @@
         }
       }
     },
-    "Filler words are sounds like “ähm” or “uh”. When you correct yourself (“at 3, no, at 4”), only the correction is written. Say “new paragraph” or “new line” on its own for a break, and “comma”, “period”, “question mark”, “exclamation mark” or “colon” on its own for the sign. For a list, say “numbered list”, then “first”, “second” and so on before each item.": {
+    "Filler words are sounds like “ähm” or “uh”, an English “like” or “you know” between commas, a “So,” at the start of a sentence and a small word said twice (“the the”). When you correct yourself (“at 3, no, at 4”), only the correction is written. Say “new paragraph” or “new line” on its own for a break, and “comma”, “period”, “question mark”, “exclamation mark” or “colon” on its own for the sign. For a list, say “numbered list”, then “first”, “second” and so on before each item.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füllwörter sind Laute wie „ähm“ oder „äh“. Wenn du dich korrigierst („um 3, nein, um 4“), wird nur die Korrektur geschrieben. Sag „neuer Absatz“ oder „neue Zeile“ als eigenen Satz für einen Umbruch, und „Komma“, „Punkt“, „Fragezeichen“, „Ausrufezeichen“ oder „Doppelpunkt“ als eigenen Satz für das Zeichen. Für eine Liste sag „nummerierte Liste“, dann „erstens“, „zweitens“ und so weiter vor jedem Punkt."
+            "value": "Füllwörter sind Laute wie „ähm“ oder „äh“, ein „Also,“ oder „So,“ am Satzanfang und ein kleines Wort, das du zweimal sagst („ist ist“). Wenn du dich korrigierst („um 3, nein, um 4“), wird nur die Korrektur geschrieben. Sag „neuer Absatz“ oder „neue Zeile“ als eigenen Satz für einen Umbruch, und „Komma“, „Punkt“, „Fragezeichen“, „Ausrufezeichen“ oder „Doppelpunkt“ als eigenen Satz für das Zeichen. Für eine Liste sag „nummerierte Liste“, dann „erstens“, „zweitens“ und so weiter vor jedem Punkt."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les mots de remplissage sont des sons comme « euh » ou « hum ». Quand vous vous corrigez (« à 3 h, non, à 4 h »), seule la correction est écrite. Dites « nouveau paragraphe » ou « à la ligne » seul pour un saut, et « virgule », « point », « point d'interrogation », « point d'exclamation » ou « deux-points » seul pour le signe. Pour une liste, dites « liste numérotée », puis « premièrement », « deuxièmement » et ainsi de suite avant chaque élément."
+            "value": "Les mots de remplissage sont des sons comme « euh » ou « hum » et un petit mot dit deux fois (« je je »). Quand vous vous corrigez (« à 3 h, non, à 4 h »), seule la correction est écrite. Dites « nouveau paragraphe » ou « à la ligne » seul pour un saut, et « virgule », « point », « point d'interrogation », « point d'exclamation » ou « deux-points » seul pour le signe. Pour une liste, dites « liste numérotée », puis « premièrement », « deuxièmement » et ainsi de suite avant chaque élément."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gli intercalari sono suoni come «ehm» o «mmm». Quando ti correggi («alle 3, no, alle 4»), viene scritta solo la correzione. Pronuncia «nuovo paragrafo» o «a capo» da soli per andare a capo, e «virgola», «punto», «punto interrogativo», «punto esclamativo» o «due punti» da soli per il segno. Per un elenco, pronuncia «elenco numerato», poi «primo», «secondo» e così via prima di ogni voce."
+            "value": "Gli intercalari sono suoni come «ehm» o «mmm» e una parolina detta due volte («il il»). Quando ti correggi («alle 3, no, alle 4»), viene scritta solo la correzione. Pronuncia «nuovo paragrafo» o «a capo» da soli per andare a capo, e «virgola», «punto», «punto interrogativo», «punto esclamativo» o «due punti» da soli per il segno. Per un elenco, pronuncia «elenco numerato», poi «primo», «secondo» e così via prima di ogni voce."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las muletillas son sonidos como «ehm» o «mmm». Cuando te corriges («a las 3, no, a las 4»), solo se escribe la corrección. Di «nuevo párrafo» o «nueva línea» por separado para un salto, y «coma», «punto», «signo de interrogación», «signo de exclamación» o «dos puntos» por separado para el signo. Para una lista, di «lista numerada» y luego «primero», «segundo», etc. antes de cada elemento."
+            "value": "Las muletillas son sonidos como «ehm» o «mmm» y una palabra corta dicha dos veces («el el»). Cuando te corriges («a las 3, no, a las 4»), solo se escribe la corrección. Di «nuevo párrafo» o «nueva línea» por separado para un salto, y «coma», «punto», «signo de interrogación», «signo de exclamación» o «dos puntos» por separado para el signo. Para una lista, di «lista numerada» y luego «primero», «segundo», etc. antes de cada elemento."
           }
         }
       }

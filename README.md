@@ -11,7 +11,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Push to talk**: hold a shortcut (default: right ⌥) while you speak.
 - **Hands-free**: press a second shortcut (default: ⌥⇧Space) to start and again to stop.
 - **Live text**: see what you say while you say it, then it is pasted when you finish.
-- **Clean text**: filler sounds ("ähm", "uh", a hummed "M") are dropped, and when you correct
+- **Clean text**: filler sounds ("ähm", "uh", a hummed "M"), an English "like" or "you know" between commas,
+  a "So," at the start of a sentence (and "Also," outside English) and a small word said twice ("the the") are
+  dropped, and when you correct
   yourself ("at 3, no, at 4") only the correction is written.
 - **Line and paragraph breaks**: say "new paragraph" or "new line" ("neuer Absatz", "neue Zeile",
   "nouveau paragraphe", "a capo", "nuevo párrafo") on its own, between pauses.

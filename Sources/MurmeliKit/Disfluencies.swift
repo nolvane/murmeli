@@ -20,7 +20,8 @@ public enum Disfluencies {
         guard !tokens.isEmpty else { return line }
         let english = isEnglish(line)
         let withoutFillers = removeFillers(tokens, english: english)
-        let withoutCorrections = removeCorrections(withoutFillers)
+        let withoutRepeats = removeRepeats(withoutFillers)
+        let withoutCorrections = removeCorrections(withoutRepeats)
         return withoutCorrections.map(\.text).joined(separator: " ")
     }
 
@@ -95,6 +96,10 @@ public enum Disfluencies {
             return english || token.hasComma || isOnlyToken || (atSentenceStart && token.endsSentence)
         case "er":
             return english
+        case "so", "also":
+            // "So, can you send it?" and, not in English, "Also, kannst du …" (#123, D-66); "Also gut" and a lone
+            // "So." stay.
+            return atSentenceStart && token.trailing == "," && !isOnlyToken && (word == "so" || !english)
         default:
             if sentenceStartFillers.contains(word) {
                 return isOnlyToken || (atSentenceStart && !token.trailing.isEmpty)
@@ -103,15 +108,41 @@ public enum Disfluencies {
         }
     }
 
+    /// English "like" and "you know" said as fillers, which the model writes between commas ("It was, like, really
+    /// slow, you know, so I restarted it."), #123. Without a comma on both sides they are words ("I like it", "Do you
+    /// know the way?", "fruits like apples"); other languages keep them.
+    static func discourseFillers(_ tokens: [Token], english: Bool) -> Set<Int> {
+        guard english else { return [] }
+        var found: Set<Int> = []
+        for index in tokens.indices where index > 0 && tokens[index - 1].hasComma && !tokens[index - 1].endsSentence {
+            let token = tokens[index]
+            guard token.leading.isEmpty else { continue }
+            if token.lower == "like", token.trailing == "," {
+                found.insert(index)
+            } else if token.lower == "you", token.trailing.isEmpty, index + 1 < tokens.count,
+                      tokens[index + 1].lower == "know", tokens[index + 1].trailing == "," {
+                found.formUnion([index, index + 1])
+            }
+        }
+        return found
+    }
+
+    /// English words that start a clause, so the comma before a removed "like" or "you know" stays ("slow, you
+    /// know, so I restarted it").
+    private static let englishClauseStarters: Set<String> = [
+        "so", "and", "because", "which", "that", "if", "when", "while", "although", "then",
+    ]
+
     static func removeFillers(_ tokens: [Token], english: Bool) -> [Token] {
         var output: [Token] = []
         var capitalizeNext = false
+        let discourse = discourseFillers(tokens, english: english)
 
         for index in tokens.indices {
             var token = tokens[index]
             let atSentenceStart = output.isEmpty || output[output.count - 1].endsSentence
-            let filler = isFiller(token, atSentenceStart: atSentenceStart,
-                                  isOnlyToken: tokens.count == 1, english: english)
+            let filler = discourse.contains(index) || isFiller(token, atSentenceStart: atSentenceStart,
+                                                               isOnlyToken: tokens.count == 1, english: english)
             guard filler else {
                 if capitalizeNext {
                     token.word = token.word.prefix(1).uppercased() + token.word.dropFirst()
@@ -141,11 +172,71 @@ public enum Disfluencies {
             // before it only where one belongs: after an opening word ("Ja, äh, das") or before a
             // subordinate clause ("fragen, äh, ob du").
             let previousIsSentenceStart = previousIndex == 0 || output[previousIndex - 1].endsSentence
-            let nextWord = tokens[(index + 1)...].first?.lower ?? ""
+            let nextWord = tokens.indices.dropFirst(index + 1).first { !discourse.contains($0) }.map { tokens[$0].lower } ?? ""
             let keepComma = previousIsSentenceStart || clauseStarters.contains(nextWord)
+                || (english && englishClauseStarters.contains(nextWord))
             if !keepComma, output[previousIndex].hasComma {
                 output[previousIndex].trailing = output[previousIndex].trailing.filter { !",;".contains($0) }
             }
+        }
+        return output
+    }
+
+    // MARK: - Repeated words
+
+    /// Short function words a speaker repeats by accident ("on the the new page", "Das ist ist"), #123, D-66. Left
+    /// out because the double is real: German articles and relative pronouns ("die die Rechnung", "dass das das"),
+    /// "that that", "had had", "is is", "nous nous", "vous vous", "che che", "que que", and words that are doubled in
+    /// real sentences ("I told you you were right", "what it was was odd", "log in in the app", "turn it on on Monday",
+    /// "ob es es schafft", "wer das sagt, hat hat", "ce qui est est", "Will will", "no no"); content words are never
+    /// here ("very very", "sehr sehr").
+    static let repeatable: Set<String> = [
+        "the", "a", "an", "to", "of", "at", "for", "with", "and", "or", "but", "we", "he", "she",
+        "it", "they", "my", "our", "your", "be", "would", "this",
+        "ist", "ich", "du", "er", "wir", "ihr", "und", "oder", "aber", "ein", "eine", "einen", "einem", "einer",
+        "zu", "im", "an", "am", "auf", "von", "vom", "für", "bei", "nicht", "wird", "habe", "bin", "sind",
+        "war", "auch",
+        "le", "la", "les", "un", "une", "de", "du", "des", "et", "je", "il", "elle", "à", "en", "au", "pour",
+        "pas", "ce", "ça", "c'est", "j'ai", "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa", "ses", "notre", "votre",
+        "lo", "i", "gli", "uno", "di", "da", "e", "è", "per", "con", "mi", "ho",
+        "el", "los", "las", "del", "y", "por", "para", "me",
+    ]
+
+    /// Function words that are doubled in real sentences, so two stay ("I told you you were right", "turn it on on
+    /// Monday", "ob es es schafft"); said three times or more ("mit mit mit") they are a stutter and are written once,
+    /// as Handy does for every word (#123, D-66). Content words, numbers and names are never collapsed ("sehr sehr
+    /// sehr", "nein nein nein", "4 4 4").
+    static let doubledInRealSentences: Set<String> = [
+        "you", "was", "in", "on", "mit", "hat", "es", "est", "will", "can", "no", "non", "are", "is", "that", "had",
+        "der", "die", "das", "den", "dem", "des", "nous", "vous", "che", "que", "se",
+    ]
+
+    /// Writes a repeated function word once: the same word with nothing between (no comma), the repeats in small
+    /// letters (a name such as "Bora Bora" stays). Twice is enough for `repeatable`, three times for
+    /// `doubledInRealSentences`.
+    static func removeRepeats(_ tokens: [Token]) -> [Token] {
+        var output: [Token] = []
+        var index = 0
+        while index < tokens.count {
+            let first = tokens[index]
+            var end = index + 1
+            while end < tokens.count, tokens[end - 1].trailing.isEmpty, tokens[end].leading.isEmpty,
+                  tokens[end].lower == first.lower, !tokens[end].isCapitalized, !tokens[end].isNumeric {
+                end += 1
+            }
+            let count = end - index
+            let startsSentence = output.isEmpty || output[output.count - 1].endsSentence
+            let collapse = !first.isNumeric && (!first.isCapitalized || startsSentence)
+                && ((count >= 2 && repeatable.contains(first.lower))
+                    || (count >= 3 && doubledInRealSentences.contains(first.lower)))
+            if collapse {
+                var kept = first
+                kept.trailing = tokens[end - 1].trailing
+                output.append(kept)
+            } else {
+                output.append(contentsOf: tokens[index..<end])
+            }
+            index = end
         }
         return output
     }

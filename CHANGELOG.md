@@ -7,6 +7,7 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Clean-up: an English "like" or "you know" between commas, "So," at the start of a sentence ("Also," outside English) and a small word said twice ("the the", "ist ist") are removed (#123).
 - Numbered lists: say "numbered list" on its own, then "first", "second" … before each item, for one line per item; with rewriting on, a rewrite that loses the lines is not used (#120).
 - Spoken punctuation: say "comma", "period", "question mark", "exclamation mark" or "colon" on its own, between pauses, in any of the five languages, for the sign (#120).
 - Rewriting: a precise style that writes complete, unambiguous full sentences in your form of address; it is no legal review (#116).

@@ -159,4 +159,56 @@ struct DisfluenciesTests {
         #expect(TextPostProcessor.process("Ähm, danke.", dictionary: dictionary, removeDisfluencies: false)
                 == "Ähm, danke.")
     }
+
+    // MARK: - More fillers and repeated words (#123)
+
+    @Test("English like and you know between commas go; elsewhere and in other languages they stay")
+    func likeAndYouKnow() {
+        #expect(clean("It was, like, really slow, you know, so I restarted it.") == "It was really slow, so I restarted it.")
+        for text in ["I like the new design, and I know you like it too.", "Do you know the way?",
+                     "Fruits like apples are healthy.", "Like.", "Das war, like, echt langsam."] {
+            #expect(clean(text) == text, "\(text)")
+        }
+    }
+
+    @Test("A repeated function word is written once; real doubles, numbers, names and repeats across a comma stay")
+    func repeatedWords() {
+        #expect(clean("We are still waiting on the the new terms page.") == "We are still waiting on the new terms page.")
+        #expect(clean("Das ist ist wirklich ein Problem.") == "Das ist wirklich ein Problem.")
+        for text in ["Die Leute, die die Rechnung bezahlt haben, bekommen eine Bestätigung.",
+                     "Ich weiss, dass das das beste Angebot ist.", "He said that that was the plan, and it had had no effect.",
+                     "Nous nous voyons demain.", "Vous vous trompez.", "It was very very good.", "Zimmer 4 4 ist frei.",
+                     "Wir fliegen nach Bora Bora.", "Nein, nein, das passt.", "I told you you were right.",
+                     "What it was was odd.", "Log in in the app.", "Turn it on on Monday.", "Ich weiss nicht, ob es es schafft.",
+                     "Ce qui est est.", "Will will come later.", "No no quiero eso."] {
+            #expect(clean(text) == text, "\(text)")
+        }
+    }
+
+    @Test("A function word said three times is a stutter, even one that is doubled in real sentences; content words, numbers and names stay")
+    func tripleRepeats() {
+        #expect(clean("Wir müssen mit mit mit dem Kunden reden.") == "Wir müssen mit dem Kunden reden.")
+        #expect(clean("I think you you you should call her.") == "I think you should call her.")
+        #expect(clean("Das ist ist ist gut.") == "Das ist gut.")
+        for text in ["Das war sehr sehr sehr gut.", "Nein nein nein, so nicht.", "Der Code ist 4 4 4 4.",
+                     "Wir fahren nach Bora Bora Bora.", "Ich weiss, dass das das beste Angebot ist."] {
+            #expect(clean(text) == text, "\(text)")
+        }
+    }
+
+    @Test("So, and (not in English) Also, at a sentence start go; Also gut and a lone So. stay")
+    func sentenceStarters() {
+        #expect(clean("Also, ähm, kannst du dem Team sagen, dass sich der Launch verschiebt?")
+                == "Kannst du dem Team sagen, dass sich der Launch verschiebt?")
+        #expect(clean("Also gut, dann machen wir es so.") == "Also gut, dann machen wir es so.")
+        #expect(clean("So, can you send it?") == "Can you send it?")
+        #expect(clean("Also, bring the keys tomorrow.") == "Also, bring the keys tomorrow.")
+        #expect(clean("So.") == "So.")
+    }
+
+    @Test("With the clean-up off, none of the new rules runs")
+    func offLeavesAll() {
+        let text = "So, it was, like, the the best."
+        #expect(TextPostProcessor.process(text, dictionary: .empty, removeDisfluencies: false) == text)
+    }
 }
