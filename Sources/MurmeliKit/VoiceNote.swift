@@ -73,8 +73,11 @@ public enum VoiceNote {
     }
 
     /// What the file holds: the text, ending with one line break.
+    /// The file's text: the note ending with exactly one line break (#147, AC8).
     public static func content(_ text: String) -> String {
-        text.hasSuffix("\n") ? text : text + "\n"
+        var text = text
+        while text.hasSuffix("\n") { text.removeLast() }
+        return text + "\n"
     }
 
     /// Without the characters file names can't hold or hide (`/ : \ * ? " < > |`, line breaks, leading dots),
