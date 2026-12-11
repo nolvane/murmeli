@@ -7,6 +7,7 @@ extension RewriteStyle {
         case .formal: return String(localized: "Formal")
         case .informal: return String(localized: "Informal")
         case .short: return String(localized: "Short")
+        case .precise: return String(localized: "Precise")
         case .developer: return String(localized: "Developer")
         }
     }

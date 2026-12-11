@@ -289,8 +289,9 @@ struct RewriteTests {
             }.joined()
         }
         #expect(try literals(after: "SYSTEM_GUIDED = (", until: "\n)\n") == RewritePrompt.system)
-        // The developer style is not in run.py: it is kept equal to developer.json (`developerMatchesModelTest`).
-        for style in RewriteStyle.allCases where style != .developer {
+        // The developer and precise styles are not in run.py: they are kept equal to developer.json and precise.json
+        // (`developerMatchesModelTest`, `preciseMatchesModelTest`).
+        for style in RewriteStyle.allCases where style != .developer && style != .precise {
             #expect(try literals(after: "\"\(style.rawValue)\": ", until: ",\n") == RewritePrompt.styleText(style))
         }
     }
@@ -306,6 +307,27 @@ struct RewriteTests {
         for examples in RewritePrompt.developerExamples.values {
             #expect(examples.allSatisfy { !($0.text + $0.rewrite).contains("ß") })
         }
+    }
+
+    @Test("The precise style is the one its model test measured (#116)")
+    func preciseMatchesModelTest() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("scripts/model-test/precise.json")
+        let tested = try JSONDecoder().decode(RewritePrompt.Candidate.self, from: Data(contentsOf: file))
+        #expect(tested.style == RewritePrompt.styleText(.precise))
+        #expect(tested.examples == RewritePrompt.preciseExamples)
+        for language in ["de", "fr", "it", "en"] {
+            #expect(RewritePrompt.messages(for: "Test.", language: language, style: .precise) != nil)
+        }
+        #expect(RewritePrompt.messages(for: "Prueba.", language: "es", style: .precise) == nil)
+    }
+
+    @Test("Rules saved before the precise style keep their styles (#116)")
+    func savedRulesKeepStyles() throws {
+        let saved = Data(#"[{"bundleID":"com.apple.mail","appName":"Mail","style":"formal"},{"bundleID":"com.example.editor","appName":"Editor","style":"developer"}]"#.utf8)
+        #expect(AppTemplates.decode(saved).map(\.style) == [.formal, .developer])
+        let precise = try JSONEncoder().encode([AppTemplate(bundleID: "com.apple.Notes", appName: "Notes", style: .precise)])
+        #expect(AppTemplates.decode(precise).map(\.style) == [.precise])
     }
 
     @Test("A file name said without dot and written with it keeps its name (#122)")

@@ -79,7 +79,7 @@ struct RewritingPane: View {
             } header: {
                 SectionHeader(title: "Apps", count: settings.appTemplates.count)
             } footer: {
-                Text("Formal uses the polite form of address, informal the familiar one, short keeps only the facts, developer writes terms and commands the way you type them. Password apps can't be added.")
+                Text("Formal uses the polite form of address, informal the familiar one, short keeps only the facts, precise writes complete, unambiguous sentences (no legal review), developer writes terms and commands the way you type them. Password apps can't be added.")
                     .settingsFootnote()
             }
 
