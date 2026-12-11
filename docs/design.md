@@ -81,7 +81,7 @@ with every word of the pack, Cancel (Escape) and Add (Return); turning it off re
 
 4.5. File transcripts (#117, D-78): a standard window per file, titled with the file's name; while it runs a
 headline, a linear progress bar with the percentage in secondary text and Cancel (Esc); when done the transcript in a
-bordered, selectable text view with Copy and Save as Markdown… (the default button, ⌘S) at the bottom right;
+bordered, selectable text view with Copy and Save as Markdown… (⌘S) at the bottom right;
 a failure as a warning symbol with the reason, and Try again where trying again can help. No color of its own.
 
 ## 5. Text

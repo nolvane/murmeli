@@ -45,9 +45,12 @@ final class FileAudioSource: @unchecked Sendable {
             throw FileAudioError.unreadable
         }
         guard !tracks.isEmpty else { throw FileAudioError.noAudio }
-        guard FileTranscription.fits(seconds: duration.seconds) else { throw FileAudioError.tooLong }
+        // A file that doesn't say how long it is (a stream) shows no percentage instead of being refused.
+        let seconds = duration.seconds.isFinite ? duration.seconds : 0
+        guard FileTranscription.fits(seconds: seconds) else { throw FileAudioError.tooLong }
         guard let reader = try? AVAssetReader(asset: asset) else { throw FileAudioError.unreadable }
-        let output = AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: [
+        // The first audio track only: a second language or a commentary track is not mixed in.
+        let output = AVAssetReaderAudioMixOutput(audioTracks: [tracks[0]], audioSettings: [
             AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1,
             AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true, AVLinearPCMIsBigEndianKey: false,
             AVLinearPCMIsNonInterleaved: false,
@@ -56,7 +59,7 @@ final class FileAudioSource: @unchecked Sendable {
         guard reader.canAdd(output) else { throw FileAudioError.unreadable }
         reader.add(output)
         guard reader.startReading() else { throw FileAudioError.unreadable }
-        return FileAudioSource(duration: duration.seconds, reader: reader, output: output,
+        return FileAudioSource(duration: seconds, reader: reader, output: output,
                                cutter: PieceCutter(pieceSeconds: pieceSeconds))
     }
 
@@ -118,6 +121,8 @@ final class FileTranscriber: ObservableObject {
     private let cleanup: () -> Cleanup
     private let pieceSeconds: Double
     private var task: Task<Void, Never>?
+    /// The run that may still change `phase`: a canceled run's last piece finishes in the background and is dropped.
+    private var generation = 0
 
     init(url: URL, engine: TranscriptionEngine, pieceSeconds: Double = FileTranscription.pieceSeconds,
          cleanup: @escaping () -> Cleanup) {
@@ -137,10 +142,15 @@ final class FileTranscriber: ObservableObject {
     /// Starts once `previous` has ended, so several files go one after another (AC13).
     @discardableResult
     func start(after previous: Task<Void, Never>? = nil) -> Task<Void, Never> {
+        generation += 1
+        let current = generation
         phase = .queued
+        // A run canceled before waits for its last piece too, so two runs of one file never overlap.
+        let earlier = task
         let task = Task { [weak self] in
             await previous?.value
-            await self?.run()
+            await earlier?.value
+            await self?.run(current)
         }
         self.task = task
         return task
@@ -149,12 +159,29 @@ final class FileTranscriber: ObservableObject {
     /// Stops at once; a piece already with the model finishes in the background and is dropped.
     func cancel() {
         task?.cancel()
+        generation += 1
         if !isFinished { phase = .canceled }
     }
 
-    private func run() async {
-        guard !Task.isCancelled else { return }
-        phase = .reading
+    /// Sets the phase only for the run that is current.
+    private func set(_ phase: Phase, _ run: Int) {
+        if run == generation { self.phase = phase }
+    }
+
+    /// Waits until the speech model is ready; a model that failed ends the file with Try again.
+    private func waitForModel(_ run: Int) async throws {
+        guard !engine.isReady else { return }
+        set(.waitingForModel, run)
+        for await state in engine.$state.values {
+            if state == .ready { break }
+            if case .failed = state { throw ModelUnavailable() }
+        }
+        try Task.checkCancellation()
+    }
+
+    private func run(_ run: Int) async {
+        guard !Task.isCancelled, run == generation else { return }
+        set(.reading, run)
         let started = Date()
         var source: FileAudioSource?
         defer { source?.close() }
@@ -162,47 +189,47 @@ final class FileTranscriber: ObservableObject {
             let opened = try await FileAudioSource.open(url, pieceSeconds: pieceSeconds)
             source = opened
             try Task.checkCancellation()
-            if !engine.isReady {
-                phase = .waitingForModel
-                for await state in engine.$state.values {
-                    if state == .ready { break }
-                    if case .failed = state { throw ModelUnavailable() }
-                }
-            }
-            try Task.checkCancellation()
+            try await waitForModel(run)
             let setup = cleanup()
             let boost = !setup.dictionary.boostTerms.isEmpty
             let script = SpeechLanguages.commonScript(of: setup.languages)
             var raws: [String] = []
             var seconds = 0.0
-            phase = .transcribing(0)
+            set(.transcribing(0), run)
             while let piece = try await Self.next(opened) {
                 try Task.checkCancellation()
-                raws.append(try await engine.transcribe(piece, boost: boost, script: script))
+                // The model reloads when the languages change: the piece waits for it and goes again.
+                while true {
+                    do {
+                        raws.append(try await engine.transcribe(FileTranscription.padded(piece), boost: boost, script: script))
+                        break
+                    } catch {
+                        guard !engine.isReady, !Task.isCancelled else { throw error }
+                        try await waitForModel(run)
+                        set(.transcribing(FileTranscription.progress(done: seconds, of: opened.duration)), run)
+                    }
+                }
                 try Task.checkCancellation()
                 seconds += Double(piece.count) / 16_000
-                phase = .transcribing(FileTranscription.progress(done: seconds, of: opened.duration))
+                set(.transcribing(FileTranscription.progress(done: seconds, of: opened.duration)), run)
             }
             let raw = FileTranscription.join(raws)
             let text = await Task.detached { Self.clean(raw, setup) }.value
             try Task.checkCancellation()
             // Counts and seconds only, never the file's name or its words.
             Log.app.info("File transcribed: \(Int(seconds), privacy: .public) s of audio in \(raws.count, privacy: .public) pieces, \(Int(Date().timeIntervalSince(started)), privacy: .public) s")
-            phase = text.isEmpty
-                ? .failed(String(localized: "No speech was found in this file."), canRetry: false) : .done(text)
+            set(text.isEmpty
+                ? .failed(String(localized: "No speech was found in this file."), canRetry: false) : .done(text), run)
         } catch is CancellationError {
-            phase = .canceled
+            set(.canceled, run)
         } catch let error as FileAudioError {
-            guard !Task.isCancelled else { return }
-            phase = .failed(error.localizedDescription, canRetry: false)
+            set(.failed(error.localizedDescription, canRetry: false), run)
         } catch is ModelUnavailable {
-            guard !Task.isCancelled else { return }
-            phase = .failed(String(localized: "The speech model can't be used right now. Check Settings → Languages, then try again."),
-                            canRetry: true)
+            set(.failed(String(localized: "The speech model can't be used right now. Check Settings → Languages, then try again."),
+                        canRetry: true), run)
         } catch {
-            guard !Task.isCancelled else { return }
             Log.app.error("File transcription failed: \(error.localizedDescription, privacy: .public)")
-            phase = .failed(String(localized: "Transcribing this file failed."), canRetry: true)
+            set(.failed(String(localized: "Transcribing this file failed."), canRetry: true), run)
         }
     }
 

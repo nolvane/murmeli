@@ -129,6 +129,11 @@ elif [ "$TEST_HOOKS" = 1 ]; then
   /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$APP/Contents/Info.plist" 2>/dev/null || true
   /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Murmeli Test" "$APP/Contents/Info.plist"
 fi
+if [ "$UPDATE_TEST" = 1 ] || [ "$TEST_HOOKS" = 1 ]; then
+  # Test builds offer no Finder entry and no Open With, so Finder never hands them a file (#117, D-78).
+  /usr/libexec/PlistBuddy -c "Delete :NSServices" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Delete :CFBundleDocumentTypes" "$APP/Contents/Info.plist"
+fi
 if [ -n "${VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 fi

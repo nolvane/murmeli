@@ -75,6 +75,8 @@
 			</dict>
 			<key>NSMessage</key>
 			<string>transcribeFiles</string>
+			<key>NSPortName</key>
+			<string>Murmeli</string>
 			<key>NSRequiredContext</key>
 			<dict/>
 			<key>NSSendFileTypes</key>

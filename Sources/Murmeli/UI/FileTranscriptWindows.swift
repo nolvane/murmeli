@@ -147,7 +147,6 @@ struct FileTranscriptView: View {
                     }
                     Button("Save as Markdown…") { save(text) }
                         .keyboardShortcut("s")
-                        .keyboardShortcut(.defaultAction)
                 }
             case let .failed(message, canRetry):
                 Spacer()

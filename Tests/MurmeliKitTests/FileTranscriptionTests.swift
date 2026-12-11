@@ -86,6 +86,12 @@ struct FileTranscriptionTests {
         #expect(!FileTranscription.fits(seconds: .nan))
     }
 
+    @Test("A short last piece gets silence up to one second, a longer one stays as it is")
+    func padding() {
+        #expect(FileTranscription.padded([0.5, 0.5], sampleRate: 10) == [0.5, 0.5] + [Float](repeating: 0, count: 8))
+        #expect(FileTranscription.padded([Float](repeating: 1, count: 12), sampleRate: 10).count == 12)
+    }
+
     @Test("Progress is the share of the file done, never above one")
     func progress() {
         #expect(FileTranscription.progress(done: 30, of: 120) == 0.25)

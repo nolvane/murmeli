@@ -255,8 +255,13 @@ python3 -I - "$work/silent.wav" <<'PY'
 import sys, wave
 w = wave.open(sys.argv[1], 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(bytes(16000 * 2 * 5)); w.close()
 PY
+# A file of a fifth of a second: the model refuses audio that short, so the piece gets silence after it (D-78).
+python3 -I - "$work/tiny.wav" <<'PY'
+import sys, wave
+w = wave.open(sys.argv[1], 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(bytes(3200 * 2)); w.close()
+PY
 printf 'not audio at all' >"$work/broken.wav"
-for case in "silent.wav|No speech" "broken.wav|can't read"; do
+for case in "silent.wav|No speech" "tiny.wav|No speech" "broken.wav|can't read"; do
   IFS='|' read -r name expected <<<"$case"
   if message="$("$BIN" transcribe-file "$work/$name" 2>&1 >/dev/null)"; then
     echo "FAIL file $name: transcribed, expected '$expected'"

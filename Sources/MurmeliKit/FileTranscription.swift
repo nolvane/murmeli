@@ -14,6 +14,13 @@ public enum FileTranscription {
         seconds.isFinite && seconds <= maximumSeconds
     }
 
+    /// A piece shorter than a second gets silence after it, since the model refuses very short audio; a file's
+    /// short last piece would otherwise lose the whole file.
+    public static func padded(_ samples: [Float], sampleRate: Double = 16_000) -> [Float] {
+        let minimum = Int(sampleRate)
+        return samples.count >= minimum ? samples : samples + [Float](repeating: 0, count: minimum - samples.count)
+    }
+
     public static func progress(done: Double, of total: Double) -> Double {
         guard total > 0 else { return 0 }
         return min(1, max(0, done / total))

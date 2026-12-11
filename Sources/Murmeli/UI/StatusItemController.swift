@@ -57,10 +57,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         statusItem.button?.imageScaling = .scaleProportionallyDown
         // An audio or video file dropped on the icon is transcribed (#117, D-78); the status bar window forwards
         // the drop to its delegate.
-        if let window = statusItem.button?.window {
-            window.registerForDraggedTypes([.fileURL])
-            window.delegate = self
-        }
+        registerForDrops()
+        // macOS may make the status bar's window anew when displays change; register with the new one.
+        NotificationCenter.default.addObserver(self, selector: #selector(registerForDrops),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         dictation.$phase.combineLatest(engine.$state)
             .receive(on: RunLoop.main)
@@ -411,6 +411,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func openLastNote() { notes?.openLast() }
     @objc private func showNotesFolder() { notes?.showFolder() }
     @objc private func chooseFilesToTranscribe() { chooseFiles() }
+
+    @objc private func registerForDrops() {
+        guard let window = statusItem.button?.window else { return }
+        window.registerForDraggedTypes([.fileURL])
+        if window.delegate == nil || window.delegate === self { window.delegate = self }
+    }
     @objc private func openHowItWorks() { NSWorkspace.shared.open(AppInfo.howItWorksURL) }
     @objc private func showSettings() { openSettings() }
     @objc private func checkForUpdates() { updater.checkForUpdates() }
