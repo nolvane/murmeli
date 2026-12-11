@@ -206,7 +206,7 @@ struct SettingsPage<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: title)
-                .font(.system(size: DesignScale.pageTitle, weight: .bold))
+                .font(.system(size: DesignScale.pageTitle, weight: .semibold))
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, DesignScale.pageSide)
                 .padding(.top, DesignScale.pageTop)

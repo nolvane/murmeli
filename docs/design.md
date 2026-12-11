@@ -51,7 +51,7 @@ waveform (`model.reduceMotion`).
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
 4.1. Settings is one window with a standard sidebar (`List` in the sidebar style, as in the main window) of General,
 Dictation, Languages, Dictionary, Rewriting, History and About, each with its SF Symbol, and one page per pane
-(#157, D-70): the pane's name as a 22 pt bold title, 36 pt from the top and 48 pt from the sides, then its grouped
+(#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its grouped
 form (`Form` with sections: the name and a line of help on the left, the control on the right, a thin line between
 rows, a small gray section title), a footnote under a section for explanations, and the system's buttons, toggles and
 pickers. The window keeps one size while you switch; every page scrolls from its top (D-50).
@@ -97,7 +97,7 @@ then try again"). No possessive brand names ("Apple's"), no emoji in the interfa
 ## 6. Accessibility
 HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), read on
 2026-12-09.
-6.1. Text sizes: macOS's default is 13 pt and its minimum 10 pt; Murmeli uses 12 to 14 pt, 22 pt bold for a settings
+6.1. Text sizes: macOS's default is 13 pt and its minimum 10 pt; Murmeli uses 12 to 14 pt, 22 pt semibold for a settings
 page's title and 30 pt bold for the setup assistant's step title (the step symbol is 30 pt too).
 6.2. Contrast at least 4.5:1 for text up to 17 pt and 3:1 from 18 pt or bold, in light and dark mode; system colors
 are preferred, since they adapt to Increase Contrast.
