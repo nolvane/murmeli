@@ -10,6 +10,11 @@ Do not open a public issue for security problems.
   It is never written to disk or sent anywhere. Locking the screen or switching to another user
   cancels a dictation. After you let go, the microphone listens for another quarter of a second, so
   the last word is not cut off.
+- Transcribing a file (Transcribe file…, Finder's Transcribe with Murmeli, Open With or a drop on the menu bar
+  icon): Murmeli reads the audio or video file you chose on your Mac, about a minute at a time, and never changes
+  it, writes a copy of its audio or sends it anywhere. The transcript stays in its window until you copy it or save
+  it as Markdown where you choose; it is not added to the history or the statistics, and the step logs hold only
+  the length and the number of pieces, never the file's name or its words.
 - Mute sound while dictating (on by default): Murmeli switches the mute of your Mac's sound output
   on while you dictate and off afterwards. It remembers only which output device it muted (its system
   ID, in Murmeli's settings), so it can unmute it after a quit or crash, and never reads or changes
