@@ -23,8 +23,8 @@ change of language, and counted the built-in styles on the same dictations the s
 
 | | Pasted | Pasted with a serious error |
 |---|---|---|
-| Custom instructions (support, plain, warm, British, other language) | 94 of 119 | 21 (22 %) |
-| Sign-off instruction | 28 of 28 | 28 with the invented signature |
+| All six instructions | 94 of 147 | 21 (22 %), besides the signature |
+| Of these, the sign-off instruction | 28 of 28 | 28 with the invented signature |
 | Built-in formal, informal and short, same dictations | 82 of 84 | 0 |
 
 - "Always write in another language": 26 of 28 sent back by the checks; the other 2 (Italian) were pasted word for
