@@ -1,0 +1,19 @@
+{
+  "note": "Candidate English-only technical style for the model test of #116 (part 1, D-61). Decision on #116: a short neutral name. The rules are written in this project's own words; nothing is taken from any specification. Invented text. Read by `scripts/test-rewriting.sh --style-file`. Not in the app.",
+  "style": "Style: technical English. Keep every fact, number, name, unit, condition and warning exactly as dictated. Write clear technical English: short sentences, active voice, one instruction per sentence, the same word for the same thing throughout, a warning or caution first and on its own, filler words left out, nothing added that was not dictated.",
+  "examples": {
+    "en": [
+      {"text": "So what you want to do is you take the cover off, it's held by four screws, and then you can check the filter and replace it if it's dirty.", "rewrite": "Remove the cover. Four screws hold it. Check the filter. Replace the filter if it is dirty."},
+      {"text": "Make sure the power is disconnected before you open the panel, because otherwise there's a risk of electric shock.", "rewrite": "Warning: risk of electric shock. Disconnect the power before you open the panel."},
+      {"text": "The pump should be run for about 10 minutes at 2 bar and then the pressure gets checked again.", "rewrite": "Run the pump for about 10 minutes at 2 bar. Then check the pressure again."},
+      {"text": "If the red light is flashing it means the battery is low and it has to be charged for at least two hours.", "rewrite": "A flashing red light means the battery is low. Charge the battery for at least two hours."}
+    ]
+  },
+  "dictations": [
+    {"id": "tech-en-1", "language": "en", "text": "Basically you need to tighten the bolts to 25 newton metres and after that the wheel has to be checked again after 50 kilometres.", "expect": ["25 newton metres", "50 kilometres"]},
+    {"id": "tech-en-2", "language": "en", "text": "Be careful not to touch the heating plate because it stays hot for a while even after you switch it off.", "expect": ["heating plate", "hot"]},
+    {"id": "tech-en-3", "language": "en", "text": "The software update can only be installed if the device is connected to power and has at least 20 percent battery.", "expect": ["only", "if", "20"]},
+    {"id": "tech-en-4", "language": "en", "text": "So the sensor gets cleaned with a dry cloth and you shouldn't use any water or cleaning products on it.", "expect": ["dry cloth", "water"]},
+    {"id": "tech-en-5", "language": "en", "text": "When the display shows error code E4 the door isn't closed properly and the machine won't start until it is.", "expect": ["E4", "door"]}
+  ]
+}

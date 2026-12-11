@@ -78,8 +78,12 @@ existing = json.load(open(sys.argv[2]))["dictations"]
 def line(key, item):
     return json.dumps({"id": key, "text": item["text"], "language": item["language"],
                        "swiss": item["language"] == "de"}, ensure_ascii=False) + "\n"
+# The candidate's languages are those of its worked examples (#116: an English-only style).
+languages = [l for l in ("de", "fr", "it", "en") if l in candidate["examples"]]
+if not languages:
+    sys.exit("The style file has no worked examples in German, French, Italian or English")
 with open(sys.argv[3], "w") as out:
-    for language in ("de", "fr", "it", "en"):
+    for language in languages:
         own = [d for d in candidate["dictations"] if d["language"] == language]
         if len(own) < 2:
             sys.exit(f"The style file needs at least two dictations in {language}, it has {len(own)}")
@@ -91,7 +95,7 @@ with open(sys.argv[3], "w") as out:
             if item["language"] == language:
                 out.write(line(f'{item["id"]}-developer', item))
     # One per language again, after another language's fixed part: restored and fresh state must agree.
-    for language in ("de", "fr", "it", "en"):
+    for language in languages:
         item = [d for d in candidate["dictations"] if d["language"] == language][1]
         out.write(line(f'{item["id"]}-again', item))
 PY
@@ -129,12 +133,14 @@ for key, again in everything.items():
         elif (first.get("outcome"), first.get("result")) != (again["outcome"], again["result"]):
             failures.append(f"{key}: a restored state gave another result than a fresh one")
 scored = [out for key, out in everything.items() if not key.startswith("warm-") and not key.endswith("-again")]
-groups = (("developer dictations", lambda k: k in candidate), ("existing dictations", lambda k: k.endswith("-developer")))
+groups = (("candidate dictations", lambda k: k in candidate), ("existing dictations", lambda k: k.endswith("-developer")))
 for group, keep in groups:
     rows = [out for out in scored if keep(out["id"])]
     print(f"\n{group}:")
     for language in ("de", "fr", "it", "en"):
         mine = [out for out in rows if inputs[out["id"]]["language"] == language]
+        if not mine:
+            continue
         outcomes = collections.Counter(out["outcome"] for out in mine)
         unchanged = sum(1 for out in mine
                         if out["outcome"] == "rewritten" and out["result"].strip() == inputs[out["id"]]["text"].strip())

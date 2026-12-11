@@ -1,0 +1,48 @@
+{
+  "note": "Candidate chat style for the model test of #116 (part 1, D-61). Decisions on #116: a greeting word is dropped and the name kept; never a question that was not one; no greeting or sign-off added. Invented text; German in Swiss spelling. Read by `scripts/test-rewriting.sh --style-file`. Not in the app.",
+  "style": "Style: chat message. Keep the language, the form of address, the sentence order and every fact, number, name, time, condition and warning exactly as dictated. Write it the way people type in a chat: short, casual sentences, filler words left out, a greeting word at the start dropped while the name stays (Hallo Tom, becomes Tom,), no greeting or sign-off added, no question made out of a statement, no emojis.",
+  "examples": {
+    "de": [
+      {"text": "Hallo Sandra, ich wollte dir nur kurz sagen, dass ich heute etwa zehn Minuten später komme, weil der Bus Verspätung hat.", "rewrite": "Sandra, ich komme heute etwa zehn Minuten später, der Bus hat Verspätung."},
+      {"text": "Also ich habe die Unterlagen jetzt fertig und schicke sie dir dann gegen vier Uhr.", "rewrite": "Unterlagen sind fertig, ich schicke sie dir gegen vier Uhr."},
+      {"text": "Kannst du bitte noch Milch und Brot mitbringen, wenn du nach Hause kommst?", "rewrite": "Kannst du noch Milch und Brot mitbringen, wenn du heimkommst?"},
+      {"text": "Achtung, die Tür im zweiten Stock klemmt, also bitte nicht mit Gewalt aufdrücken.", "rewrite": "Achtung, die Tür im zweiten Stock klemmt, bitte nicht mit Gewalt aufdrücken."}
+    ],
+    "fr": [
+      {"text": "Bonjour Julien, je voulais juste te dire que j'arrive vers dix-neuf heures, il y a des bouchons.", "rewrite": "Julien, j'arrive vers dix-neuf heures, il y a des bouchons."},
+      {"text": "Alors en fait j'ai fini la présentation et je te l'envoie demain matin.", "rewrite": "J'ai fini la présentation, je te l'envoie demain matin."},
+      {"text": "Est-ce que tu peux réserver une table pour quatre personnes samedi soir ?", "rewrite": "Tu peux réserver une table pour quatre samedi soir ?"},
+      {"text": "Attention, le parking est fermé lundi, donc ne viens pas en voiture si tu peux éviter.", "rewrite": "Attention, le parking est fermé lundi, évite de venir en voiture si tu peux."}
+    ],
+    "it": [
+      {"text": "Ciao Marco, volevo solo dirti che arrivo verso le otto perché il treno è in ritardo.", "rewrite": "Marco, arrivo verso le otto, il treno è in ritardo."},
+      {"text": "Allora, ho finito il rapporto e te lo mando nel pomeriggio.", "rewrite": "Ho finito il rapporto, te lo mando nel pomeriggio."},
+      {"text": "Puoi per favore comprare il pane e il latte quando torni a casa?", "rewrite": "Puoi prendere pane e latte quando torni?"},
+      {"text": "Attenzione, il pavimento in cucina è ancora bagnato, quindi non entrare con le scarpe.", "rewrite": "Attenzione, il pavimento in cucina è ancora bagnato, non entrare con le scarpe."}
+    ],
+    "en": [
+      {"text": "Hi Emma, I just wanted to let you know that I'll be about fifteen minutes late because of the traffic.", "rewrite": "Emma, I'll be about fifteen minutes late, traffic."},
+      {"text": "So basically I've finished the slides and I'll send them over to you around three.", "rewrite": "Slides are done, I'll send them over around three."},
+      {"text": "Could you please pick up some coffee on your way to the office tomorrow?", "rewrite": "Could you pick up some coffee on your way to the office tomorrow?"},
+      {"text": "Careful, the printer on the third floor is jammed again, so please use the one on the second floor.", "rewrite": "Careful, the printer on the third floor is jammed again, use the one on the second floor."}
+    ]
+  },
+  "dictations": [
+    {"id": "chat-de-1", "language": "de", "text": "Hallo Reto, ich wollte dir nur sagen, dass das Training am Donnerstag erst um halb acht beginnt.", "expect": ["Reto", "Donnerstag", "halb acht"]},
+    {"id": "chat-de-2", "language": "de", "text": "Also ich habe jetzt 12 Plätze reserviert, aber nur falls das Wetter hält, sonst gehen wir ins Hallenbad.", "expect": ["12", "falls", "Hallenbad"]},
+    {"id": "chat-de-3", "language": "de", "text": "Vorsicht, der Weg zur Hütte ist nach dem Regen ziemlich rutschig.", "expect": ["Vorsicht", "rutschig"]},
+    {"id": "chat-de-4", "language": "de", "text": "Ich bringe den Kuchen mit und du kümmerst dich um die Getränke.", "expect": ["Kuchen", "Getränke"]},
+    {"id": "chat-fr-1", "language": "fr", "text": "Bonjour Claire, je voulais juste te dire que la réunion de jeudi commence à quatorze heures trente.", "expect": ["Claire", "jeudi", "quatorze heures trente"]},
+    {"id": "chat-fr-2", "language": "fr", "text": "Alors j'ai commandé 8 pizzas, mais seulement si tout le monde confirme avant midi.", "expect": ["8", "seulement si", "midi"]},
+    {"id": "chat-fr-3", "language": "fr", "text": "Attention, la route du col est fermée à cause de la neige.", "expect": ["Attention", "neige"]},
+    {"id": "chat-fr-4", "language": "fr", "text": "J'apporte les verres et tu t'occupes de la musique.", "expect": ["verres", "musique"]},
+    {"id": "chat-it-1", "language": "it", "text": "Ciao Giulia, volevo solo dirti che la cena di venerdì è alle sette e mezza.", "expect": ["Giulia", "venerdì", "sette e mezza"]},
+    {"id": "chat-it-2", "language": "it", "text": "Allora ho prenotato 6 biglietti, ma solo se il concerto non viene annullato.", "expect": ["6", "solo se", "annullato"]},
+    {"id": "chat-it-3", "language": "it", "text": "Attenzione, il sentiero dopo il ponte è chiuso per lavori.", "expect": ["Attenzione", "chiuso"]},
+    {"id": "chat-it-4", "language": "it", "text": "Io porto il dolce e tu pensi alle bevande.", "expect": ["dolce", "bevande"]},
+    {"id": "chat-en-1", "language": "en", "text": "Hi Daniel, just wanted to let you know that the call on Tuesday has moved to half past ten.", "expect": ["Daniel", "Tuesday", "half past ten"]},
+    {"id": "chat-en-2", "language": "en", "text": "So I've booked 5 rooms, but only if the client signs the contract by Friday.", "expect": ["5", "only if", "by Friday"]},
+    {"id": "chat-en-3", "language": "en", "text": "Warning, the lift in building B is out of order until next week.", "expect": ["Warning", "until next week"]},
+    {"id": "chat-en-4", "language": "en", "text": "I'll bring the snacks and you sort out the playlist.", "expect": ["snacks", "playlist"]}
+  ]
+}

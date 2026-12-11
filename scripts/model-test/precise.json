@@ -1,0 +1,48 @@
+{
+  "note": "Candidate precise style for the model test of #116 (part 1, D-61). Decision on #116: keep the dictation's form of address; complete, unambiguous, full sentences. Invented text; German in Swiss spelling. Read by `scripts/test-rewriting.sh --style-file`. Not in the app; no legal review.",
+  "style": "Style: precise. Keep the language, the form of address and every fact, number, name, date, time, condition, warning and deadline exactly as dictated. Write complete, unambiguous full sentences: filler words and repetitions left out, half sentences completed from what was dictated, a vague word such as it or that replaced by what it refers to when the dictation says it, nothing added that was not dictated.",
+  "examples": {
+    "de": [
+      {"text": "Also die Lieferung, die kommt dann am Montag, aber nur wenn das Lager das bis Freitag bestätigt, sonst halt eine Woche später.", "rewrite": "Die Lieferung kommt am Montag, aber nur wenn das Lager sie bis Freitag bestätigt; sonst kommt sie eine Woche später."},
+      {"text": "Bitte vor der Sitzung noch die Zahlen anschauen, die vom dritten Quartal, die sind wichtig.", "rewrite": "Bitte schau dir vor der Sitzung die Zahlen des dritten Quartals an; sie sind wichtig."},
+      {"text": "Achtung, das Gerät erst ausschalten und dann den Stecker ziehen, sonst geht die Sicherung raus.", "rewrite": "Achtung: Schalte das Gerät zuerst aus und ziehe dann den Stecker, sonst fällt die Sicherung."},
+      {"text": "Sehr geehrte Frau Keller, die Rechnung über 480 Franken, die ist bis Ende Monat zu bezahlen.", "rewrite": "Sehr geehrte Frau Keller, die Rechnung über 480 Franken ist bis Ende Monat zu bezahlen."}
+    ],
+    "fr": [
+      {"text": "Alors la livraison, elle arrive lundi, mais seulement si l'entrepôt confirme avant vendredi, sinon une semaine plus tard.", "rewrite": "La livraison arrive lundi, mais seulement si l'entrepôt la confirme avant vendredi ; sinon, elle arrive une semaine plus tard."},
+      {"text": "Avant la réunion, regarde les chiffres, ceux du troisième trimestre, c'est important.", "rewrite": "Avant la réunion, regarde les chiffres du troisième trimestre ; ils sont importants."},
+      {"text": "Attention, d'abord éteindre l'appareil et après débrancher, sinon le fusible saute.", "rewrite": "Attention : éteins d'abord l'appareil, puis débranche-le, sinon le fusible saute."},
+      {"text": "Madame Rochat, la facture de 480 francs, elle est à payer avant la fin du mois.", "rewrite": "Madame Rochat, la facture de 480 francs est à payer avant la fin du mois."}
+    ],
+    "it": [
+      {"text": "Allora la consegna, arriva lunedì, ma solo se il magazzino conferma entro venerdì, sennò una settimana dopo.", "rewrite": "La consegna arriva lunedì, ma solo se il magazzino la conferma entro venerdì; altrimenti arriva una settimana dopo."},
+      {"text": "Prima della riunione guarda i numeri, quelli del terzo trimestre, sono importanti.", "rewrite": "Prima della riunione guarda i numeri del terzo trimestre; sono importanti."},
+      {"text": "Attenzione, prima spegnere l'apparecchio e poi staccare la spina, sennò salta il fusibile.", "rewrite": "Attenzione: spegni prima l'apparecchio e poi stacca la spina, altrimenti salta il fusibile."},
+      {"text": "Gentile signora Bernasconi, la fattura di 480 franchi, quella è da pagare entro fine mese.", "rewrite": "Gentile signora Bernasconi, la fattura di 480 franchi è da pagare entro fine mese."}
+    ],
+    "en": [
+      {"text": "So the delivery, it comes on Monday, but only if the warehouse confirms by Friday, otherwise a week later.", "rewrite": "The delivery comes on Monday, but only if the warehouse confirms it by Friday; otherwise it comes a week later."},
+      {"text": "Before the meeting have a look at the numbers, the ones from the third quarter, they matter.", "rewrite": "Before the meeting, have a look at the numbers from the third quarter; they matter."},
+      {"text": "Careful, first switch the device off and then unplug it, or the fuse blows.", "rewrite": "Careful: switch the device off first and then unplug it, or the fuse blows."},
+      {"text": "Dear Mr Turner, the invoice for 480 francs, that one is due by the end of the month.", "rewrite": "Dear Mr Turner, the invoice for 480 francs is due by the end of the month."}
+    ]
+  },
+  "dictations": [
+    {"id": "prec-de-1", "language": "de", "text": "Also das Angebot, das gilt bis am 30. Juni, aber nur für Bestellungen ab 50 Stück.", "expect": ["30. Juni", "nur", "50 Stück"]},
+    {"id": "prec-de-2", "language": "de", "text": "Kannst du die Datei, die von gestern, noch einmal schicken, die hat gefehlt.", "expect": ["gestern"]},
+    {"id": "prec-de-3", "language": "de", "text": "Vorsicht, die Leiter nur benutzen, wenn jemand sie unten festhält.", "expect": ["Vorsicht", "wenn"]},
+    {"id": "prec-de-4", "language": "de", "text": "Sehr geehrter Herr Frei, der Termin, der ist jetzt am Mittwoch um 14 Uhr statt am Dienstag.", "expect": ["Herr Frei", "Mittwoch", "14 Uhr", "Dienstag"]},
+    {"id": "prec-fr-1", "language": "fr", "text": "Alors l'offre, elle est valable jusqu'au 30 juin, mais seulement pour les commandes de 50 pièces ou plus.", "expect": ["30 juin", "seulement", "50"]},
+    {"id": "prec-fr-2", "language": "fr", "text": "Tu peux renvoyer le fichier, celui d'hier, il manquait.", "expect": ["hier"]},
+    {"id": "prec-fr-3", "language": "fr", "text": "Attention, utiliser l'échelle seulement si quelqu'un la tient en bas.", "expect": ["Attention", "seulement si"]},
+    {"id": "prec-fr-4", "language": "fr", "text": "Monsieur Favre, le rendez-vous, il est maintenant mercredi à 14 heures au lieu de mardi.", "expect": ["Monsieur Favre", "mercredi", "14", "mardi"]},
+    {"id": "prec-it-1", "language": "it", "text": "Allora l'offerta, vale fino al 30 giugno, ma solo per ordini da 50 pezzi in su.", "expect": ["30 giugno", "solo", "50"]},
+    {"id": "prec-it-2", "language": "it", "text": "Puoi rimandare il file, quello di ieri, mancava.", "expect": ["ieri"]},
+    {"id": "prec-it-3", "language": "it", "text": "Attenzione, usare la scala solo se qualcuno la tiene in basso.", "expect": ["Attenzione", "solo se"]},
+    {"id": "prec-it-4", "language": "it", "text": "Gentile signor Rossi, l'appuntamento, adesso è mercoledì alle 14 invece di martedì.", "expect": ["signor Rossi", "mercoledì", "14", "martedì"]},
+    {"id": "prec-en-1", "language": "en", "text": "So the offer, it's valid until the 30th of June, but only for orders of 50 pieces or more.", "expect": ["30th of June", "only", "50"]},
+    {"id": "prec-en-2", "language": "en", "text": "Can you send the file again, the one from yesterday, it was missing.", "expect": ["yesterday"]},
+    {"id": "prec-en-3", "language": "en", "text": "Careful, only use the ladder if someone holds it at the bottom.", "expect": ["Careful", "only", "if"]},
+    {"id": "prec-en-4", "language": "en", "text": "Dear Ms Walker, the appointment, it's now on Wednesday at 2 pm instead of Tuesday.", "expect": ["Ms Walker", "Wednesday", "2 pm", "Tuesday"]}
+  ]
+}

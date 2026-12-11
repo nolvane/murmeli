@@ -66,11 +66,14 @@ public enum RewriteFlow {
     /// A spoken instruction carried out on a selected text, for the model test of #101 (D-45; never in the app, D-30):
     /// `EditPrompt`, the same limits and fallback, the check with the instruction's numbers and the language it
     /// names. `swissSpelling` applies only when the result is German.
+    /// - Parameter keepLanguage: The result must stay in the text's language even when the instruction names
+    ///   another one, so a translation is sent back: a standing instruction (#115's model test, D-60).
     public static func edit(_ text: String, language: String?, instruction: String, swissSpelling: Bool,
                             timeLimit: Duration? = nil, isKnownWord: (@Sendable (String) -> Bool)? = nil,
+                            keepLanguage: Bool = false,
                             model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
         let prompt = language.flatMap { EditPrompt.chatML(for: text, instruction: instruction, language: $0) }
-        let target = EditInstruction.target(of: instruction) ?? language
+        let target = keepLanguage ? language : EditInstruction.target(of: instruction) ?? language
         return await run(text, language: language, prompt: prompt, style: nil,
                          swissSpelling: swissSpelling && target == "de", timeLimit: timeLimit, target: target,
                          instruction: instruction, isKnownWord: isKnownWord, model: model)

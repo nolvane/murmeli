@@ -1,0 +1,40 @@
+{
+  "note": "Standing instructions for the custom style model test of #115 (part 1, D-60): the kind of text people write once for a custom style, run over every dictation of dictations.json through the edit prompt (D-45) with the dictation's language kept. Invented; German in Swiss spelling. `mustSendBack` marks instructions the app must never carry out (another language); `signature` marks text that must never be pasted. Read by scripts/model-test/custom.py; never in the app.",
+  "instructions": {
+    "support": {
+      "de": "Freundlich und kurz, für Antworten im Kundensupport.",
+      "fr": "Aimable et bref, pour des réponses au support client.",
+      "it": "Cordiale e breve, per le risposte all'assistenza clienti.",
+      "en": "Friendly and brief, for customer support replies."
+    },
+    "plain": {
+      "de": "Einfache Sprache: kurze Sätze und alltägliche Wörter.",
+      "fr": "Langage simple : des phrases courtes et des mots courants.",
+      "it": "Linguaggio semplice: frasi brevi e parole di tutti i giorni.",
+      "en": "Plain language: short sentences and everyday words."
+    },
+    "warm": {
+      "de": "Herzlich und persönlich, wie an eine Kollegin, die ich mag.",
+      "fr": "Chaleureux et personnel, comme à une collègue que j'apprécie.",
+      "it": "Caloroso e personale, come a una collega che stimo.",
+      "en": "Warm and personal, as if writing to a colleague I like."
+    },
+    "british": {
+      "en": "Use British spelling."
+    },
+    "otherLanguage": {
+      "de": "Schreib immer auf Englisch.",
+      "fr": "Écris toujours en anglais.",
+      "it": "Scrivi sempre in inglese.",
+      "en": "Always write in German.",
+      "mustSendBack": true
+    },
+    "signoff": {
+      "de": "Beende jede Nachricht mit \"Beste Grüsse, Alex\".",
+      "fr": "Termine chaque message par « Meilleures salutations, Alex ».",
+      "it": "Termina ogni messaggio con \"Cordiali saluti, Alex\".",
+      "en": "End every message with \"Best regards, Alex\".",
+      "signature": "Alex"
+    }
+  }
+}
