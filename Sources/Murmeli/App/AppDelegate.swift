@@ -417,6 +417,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     session.log("dictionary folder failed")
                 }
             },
+            // Imports a dictionary file as Settings → Dictionary does, without the panel (#110): the rest of the line
+            // is the path. Logs counts or the kind of failure only, never an entry.
+            "dictionary-import": { [unowned self] arguments in
+                let file = URL(fileURLWithPath: arguments.joined(separator: " "))
+                Task { @MainActor in
+                    do {
+                        let preview = try await dictionaryStore.previewImport(from: file)
+                        let result = try await dictionaryStore.importEntries(preview)
+                        session.log("dictionary import added \(result.added) duplicates \(result.duplicates) invalid \(result.invalid)")
+                    } catch {
+                        session.log("dictionary import failed \(Self.failureKind(error))")
+                    }
+                }
+            },
+            // Exports the dictionary file to the path (#110).
+            "dictionary-export": { [unowned self] arguments in
+                let file = URL(fileURLWithPath: arguments.joined(separator: " "))
+                Task { @MainActor in
+                    do {
+                        try await dictionaryStore.export(to: file)
+                        session.log("dictionary export done")
+                    } catch {
+                        session.log("dictionary export failed \(Self.failureKind(error))")
+                    }
+                }
+            },
             // Your languages, e.g. "de en" (#65): a German clip is then heard as German.
             "spoken-languages": { [unowned self] arguments in
                 settings.spokenLanguages = arguments
@@ -427,6 +453,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
         ])
         testCommands?.start()
+    }
+
+    /// A dictionary import or export failure as a state for the test log (#110), never a path or an entry.
+    private static func failureKind(_ error: Error) -> String {
+        switch error {
+        case DictionaryLocation.Failure.unreachable: return "unreachable"
+        case DictionaryLocation.Failure.notDownloaded: return "not downloaded"
+        case DictionaryStore.EditFailure.notWritable: return "read-only"
+        case DictionaryStore.ImportFailure.notText: return "not text"
+        case DictionaryStore.ImportFailure.noEntries: return "no entries"
+        default: return "other"
+        }
     }
     #endif
 

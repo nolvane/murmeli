@@ -1074,3 +1074,26 @@ their own.
   In the sheet Return starts a new line, so Add has no Return key there.
 - Known limits: a line with `=>` and no `->`, a word before, is now read as a snippet; an older Murmeli sharing the
   folder reads a snippet line as a word (and boosts it). Snippets have no usage counters yet.
+
+## D-57: Import and export in the dictionary file's own format (#110)
+The owner decided on 2026-12-10 (taking the triage's recommendations): no CSV, the dictionary file's format (D-3) is
+the one format for words, replacements and snippets. This is part 1 of #110; vocabulary packs come in a pull request
+of their own.
+
+- Export writes the file in use as it is, comments and order included, to a file you choose ("Murmeli
+  dictionary.txt"). Rebuilding a file from the parsed entries would lose your comments.
+- Import (`DictionaryFile.add(contentsOf:)`, MurmeliKit) adds every entry of the other file in its order, as one edit
+  of the file (D-18): comments and blank lines of that file are not taken over, an entry already there (a word, a
+  rule's left side or a snippet's phrase, ignoring case, also earlier in the same file) is skipped and yours stays.
+  The file is parsed once per import, not once per entry, so 1,000 entries take well under a second.
+- You confirm before anything is written: the import is first worked out on a copy (`previewImport`), and Settings
+  asks "Add the new entries to your dictionary?" with how many are new and how many already there, so a wrong
+  file never fills the dictionary with its lines. Nothing new: it says so and asks nothing.
+- In Settings both sit in one icon pull-down button at the right of the Dictionary file header: as buttons in the
+  button rows they took another row in French, and the pane no longer fit the screen (D-50).
+- The store reads, merges and writes off the main thread (D-31) through the same checks as any edit: a folder that
+  can't be reached, a file still in iCloud or a read-only file adds nothing and says why. Nothing added, nothing
+  written. A file is read as UTF-8, else in the encoding it names (UTF-16 with its mark), and a byte order mark
+  is dropped; a file that is not text, or holds no entry, adds nothing and says so.
+- The release check `scripts/test-dictionary-folder.sh` drives both through the test commands `dictionary-import`
+  and `dictionary-export`, whose step lines hold counts and states only.

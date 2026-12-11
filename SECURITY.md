@@ -35,6 +35,9 @@ Do not open a public issue for security problems.
   choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere. Its snippets can
   hold texts such as your email address, a postal address or a signature, stored there as you write them,
   pasted only when you say their phrase, and never logged (step logs count them only).
+- Import and export in Settings → Dictionary: Murmeli reads another dictionary file only when you pick it to
+  import, adds the entries yours doesn't have to your dictionary file, and keeps nothing else of it; export
+  writes a copy of your dictionary file where you choose, which Murmeli never touches again.
 - How often and when last each dictionary entry was used: a count and a date per entry, filed under
   the entry's own text, kept in Murmeli's settings on this Mac only (also when the dictionary is in a
   shared folder), never any dictated text. Removing an entry removes its count; "Reset statistics"

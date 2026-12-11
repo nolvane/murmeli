@@ -51,7 +51,57 @@ public struct DictionaryFile: Equatable, Sendable {
     }
 
     public mutating func add(_ entry: DictionaryEntry) throws {
-        let entry = try validated(entry, replacing: nil)
+        append(try validated(entry, replacing: nil, in: dictionary))
+    }
+
+    /// What importing another dictionary file did (#110, D-57).
+    public struct ImportResult: Equatable, Sendable {
+        public var added: Int
+        /// Already in the dictionary (ignoring case), or earlier in the imported file.
+        public var duplicates: Int
+        /// Entries the file could not hold as written.
+        public var invalid: Int
+
+        public init(added: Int, duplicates: Int, invalid: Int) {
+            self.added = added
+            self.duplicates = duplicates
+            self.invalid = invalid
+        }
+
+        /// The imported text held no word, replacement or snippet.
+        public var isEmpty: Bool { added + duplicates + invalid == 0 }
+    }
+
+    /// Adds every entry of another dictionary file's text, in its order, as `add` would one by one (#110, D-57).
+    /// Comments and blank lines of that text are not taken over; an entry already here is skipped and the
+    /// one here stays.
+    public mutating func add(contentsOf other: String) -> ImportResult {
+        var result = ImportResult(added: 0, duplicates: 0, invalid: 0)
+        // Parsed once and kept up to date, so a large import doesn't parse the file once per entry.
+        var current = dictionary
+        // A byte order mark, as Windows editors write one, is not part of the first entry.
+        let other = other.unicodeScalars.first == "\u{FEFF}" ? String(other.unicodeScalars.dropFirst()) : other
+        for line in Self.splitLines(other) {
+            guard let entry = UserDictionary.entry(fromLine: line.content) else { continue }
+            do {
+                let checked = try validated(entry, replacing: nil, in: current)
+                append(checked)
+                switch checked {
+                case .term(let term): current.terms.append(term)
+                case .replacement(let rule): current.replacements.append(rule)
+                case .snippet(let snippet): current.snippets.append(snippet)
+                }
+                result.added += 1
+            } catch EditError.duplicateTerm, EditError.duplicateRule, EditError.duplicateSnippet {
+                result.duplicates += 1
+            } catch {
+                result.invalid += 1
+            }
+        }
+        return result
+    }
+
+    private mutating func append(_ entry: DictionaryEntry) {
         let ending = lines.first { !$0.ending.isEmpty }?.ending ?? "\n"
         if let last = lines.indices.last, lines[last].ending.isEmpty {
             lines[last].ending = ending
@@ -64,7 +114,7 @@ public struct DictionaryFile: Equatable, Sendable {
     public mutating func replace(_ old: DictionaryEntry, with new: DictionaryEntry) throws {
         let found = indices(of: old)
         guard let first = found.first else { throw EditError.notFound }
-        let new = try validated(new, replacing: old)
+        let new = try validated(new, replacing: old, in: dictionary)
         lines[first].content = Self.line(for: new)
         for index in found.dropFirst().reversed() { lines.remove(at: index) }
     }
@@ -136,8 +186,8 @@ public struct DictionaryFile: Equatable, Sendable {
     // MARK: - Validation
 
     /// The entry as the file will hold it (trimmed like the parser trims), or why it can't be.
-    private func validated(_ entry: DictionaryEntry, replacing old: DictionaryEntry?) throws -> DictionaryEntry {
-        let current = dictionary
+    private func validated(_ entry: DictionaryEntry, replacing old: DictionaryEntry?,
+                           in current: UserDictionary) throws -> DictionaryEntry {
         switch entry {
         case .term(let raw):
             let term = raw.trimmingCharacters(in: .whitespaces)

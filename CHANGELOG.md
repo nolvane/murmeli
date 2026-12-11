@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Dictionary import and export: "Export…" in Settings → Dictionary saves your words, replacements and snippets as
+  one text file in the dictionary's format, "Import…" adds the entries of such a file that your dictionary doesn't
+  have yet, after showing how many are new and how many already there (#110).
 - Snippets: store a text such as your email address or signature with a phrase in Settings → Dictionary, and say
   the phrase on its own to paste the text exactly as written, with its line breaks; `{date}` and `{time}` are filled
   in. Inside a sentence the phrase stays as you said it (#108).

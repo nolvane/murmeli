@@ -117,12 +117,94 @@ final class DictionaryStore: ObservableObject {
     }
 
     private func edit(_ change: (inout DictionaryFile) throws -> Void) throws {
-        guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
-        if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
         createIfMissing()
         defer { reloadNow() }
+        try Self.apply(to: fileURL) { file -> Bool in
+            try change(&file)
+            return true
+        }
+    }
+
+    enum ImportFailure: Error {
+        /// The chosen file can't be read as text.
+        case notText
+        /// The chosen file holds no word, replacement or snippet.
+        case noEntries
+    }
+
+    /// What an import would add, worked out on a copy without writing (#110, D-57), so you confirm it first.
+    struct ImportPreview: Sendable {
+        let text: String
+        let result: DictionaryFile.ImportResult
+    }
+
+    /// Reads the chosen file and merges it into a copy of the dictionary, off the main thread (D-31).
+    func previewImport(from source: URL) async throws -> ImportPreview {
+        createIfMissing()
+        let fileURL = fileURL
+        return try await Task.detached {
+            let text = try Self.importText(from: source)
+            guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
+            if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
+            var file = DictionaryFile(text: try DictionaryLocation.read(fileURL))
+            let result = file.add(contentsOf: text)
+            if result.isEmpty { throw ImportFailure.noEntries }
+            return ImportPreview(text: text, result: result)
+        }.value
+    }
+
+    /// Adds the previewed entries in one edit, off the main thread (D-31): the file is read again right before, with
+    /// the same checks and one write as any edit (D-18), and nothing is written when nothing is added.
+    func importEntries(_ preview: ImportPreview) async throws -> DictionaryFile.ImportResult {
+        createIfMissing()
+        defer { reloadNow() }
+        let fileURL = fileURL
+        let text = preview.text
+        return try await Task.detached {
+            var result = DictionaryFile.ImportResult(added: 0, duplicates: 0, invalid: 0)
+            try Self.apply(to: fileURL) { file -> Bool in
+                result = file.add(contentsOf: text)
+                return result.added > 0
+            }
+            return result
+        }.value
+    }
+
+    /// The text of a file picked for import: UTF-8, else an encoding the file names (UTF-16 with its mark).
+    nonisolated private static func importText(from source: URL) throws -> String {
+        let text: String
+        if let utf8 = try? String(contentsOf: source, encoding: .utf8) {
+            text = utf8
+        } else {
+            var encoding = String.Encoding.utf8
+            guard let detected = try? String(contentsOf: source, usedEncoding: &encoding) else {
+                throw ImportFailure.notText
+            }
+            text = detected
+        }
+        guard !text.contains("\0") else { throw ImportFailure.notText }
+        return text
+    }
+
+    /// Writes the file in use as it is, comments and order included, to `destination` (#110, D-57).
+    func export(to destination: URL) async throws {
+        createIfMissing()
+        let fileURL = fileURL
+        try await Task.detached {
+            guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
+            if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
+            let text = try DictionaryLocation.read(fileURL)
+            try text.write(to: destination, atomically: true, encoding: .utf8)
+        }.value
+    }
+
+    /// Reads the file, changes it, and writes it back when `change` says it changed something. The file is read
+    /// right before, so changes made meanwhile in a text editor stay.
+    nonisolated private static func apply(to fileURL: URL, _ change: (inout DictionaryFile) throws -> Bool) throws {
+        guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
+        if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
         var file = DictionaryFile(text: try DictionaryLocation.read(fileURL))
-        try change(&file)
+        guard try change(&file) else { return }
         // An atomic write would replace a read-only file, so ask first.
         guard FileManager.default.isWritableFile(atPath: fileURL.resolvingSymlinksInPath().path) else {
             throw EditFailure.notWritable
