@@ -1,16 +1,20 @@
-/// What the menu bar icon shows in each state (#40).
+/// What the menu bar icon shows in each state (#40, #156).
 ///
-/// While the speech model is not ready, the icon keeps Murmeli's waveform and carries a small badge in its
-/// bottom corner, so it stays recognisable and tells downloading from preparing (D-22).
+/// The icon is always the marmot (D-73); a state shows as a small badge in its bottom corner, so the icon stays
+/// recognisable and tells downloading, preparing, transcribing and a failed model apart (D-22).
 public enum StatusIcon {
     public enum Phase: Hashable, Sendable {
         case recording, transcribing, downloading, preparing, ready, failed
     }
 
-    public enum Badge: Equatable, Sendable {
+    public enum Badge: Equatable, Sendable, CaseIterable {
         case download, preparing
         /// A red dot while recording: the icon itself stays the same (owner's decision, 2026-12-09, D-22).
         case recording
+        /// Transcribing: the waveform in a circle, as the icon was before the marmot (#156, D-73).
+        case transcribing
+        /// The model can't be used.
+        case failed
 
         /// A filled SF Symbol, drawn small into the badge circle. Three dots for preparing (owner's decision on #40).
         public var symbol: String {
@@ -18,19 +22,19 @@ public enum StatusIcon {
             case .download: return "arrow.down.circle.fill"
             case .preparing: return "ellipsis.circle.fill"
             case .recording: return "circle.fill"
+            case .transcribing: return "waveform.circle.fill"
+            case .failed: return "exclamationmark.circle.fill"
             }
         }
     }
 
     public struct Look: Equatable, Sendable {
-        public let symbol: String
         public let badge: Badge?
-        /// The red recording dot: the waveform is then drawn in the menu bar's text color, since an image with a red
+        /// The red recording dot: the marmot is then drawn in the menu bar's text color, since an image with a red
         /// part can't be a template image; every other state is a template image the menu bar tints.
         public let tintRed: Bool
 
-        public init(symbol: String, badge: Badge?, tintRed: Bool) {
-            self.symbol = symbol
+        public init(badge: Badge?, tintRed: Bool) {
             self.badge = badge
             self.tintRed = tintRed
         }
@@ -38,12 +42,12 @@ public enum StatusIcon {
 
     public static func look(for phase: Phase) -> Look {
         switch phase {
-        case .recording: return Look(symbol: "waveform", badge: .recording, tintRed: true)
-        case .transcribing: return Look(symbol: "waveform.circle", badge: nil, tintRed: false)
-        case .downloading: return Look(symbol: "waveform", badge: .download, tintRed: false)
-        case .preparing: return Look(symbol: "waveform", badge: .preparing, tintRed: false)
-        case .ready: return Look(symbol: "waveform", badge: nil, tintRed: false)
-        case .failed: return Look(symbol: "exclamationmark.triangle", badge: nil, tintRed: false)
+        case .recording: return Look(badge: .recording, tintRed: true)
+        case .transcribing: return Look(badge: .transcribing, tintRed: false)
+        case .downloading: return Look(badge: .download, tintRed: false)
+        case .preparing: return Look(badge: .preparing, tintRed: false)
+        case .ready: return Look(badge: nil, tintRed: false)
+        case .failed: return Look(badge: .failed, tintRed: false)
         }
     }
 }

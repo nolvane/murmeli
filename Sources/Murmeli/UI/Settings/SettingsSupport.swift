@@ -1,7 +1,12 @@
 import MurmeliKit
 import SwiftUI
 
-/// A settings pane: a grouped form as tall as its content, so the window fits each pane.
+/// The form's width in a settings page.
+enum SettingsPaneWidth {
+    static let value: CGFloat = 540
+}
+
+/// A settings pane: a grouped form as tall as its content, shown in its page (`SettingsPage`).
 struct SettingsPane<Content: View>: View {
     /// A pane with lists that scroll inside it keeps scrolling on: a pane that turns it off turns it
     /// off for every scroll view it contains (`scrollDisabled`).
@@ -10,7 +15,7 @@ struct SettingsPane<Content: View>: View {
     var fillsWindow = false
     @ViewBuilder let content: Content
 
-    static var width: CGFloat { 540 }
+    static var width: CGFloat { SettingsPaneWidth.value }
 
     var body: some View {
         if fillsWindow {
@@ -53,7 +58,7 @@ struct DetailLabel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
+            HStack(spacing: DesignScale.s) {
                 Text(title)
                 // Marked for `demo check` by its info button's topic, so it can tell which settings show the tag.
                 if beta { BetaTag().uiProbe("beta.tag", item: help?.rawValue ?? "") }
@@ -70,9 +75,9 @@ struct BetaTag: View {
         Text("Beta")
             .font(.caption)
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 5)
+            .padding(.horizontal, DesignScale.xs)
             .padding(.vertical, 1)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: DesignScale.controlRadius))
     }
 }
 
@@ -115,12 +120,12 @@ struct HelpPopover: View {
     static let width: CGFloat = 320
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DesignScale.m) {
             Text(Self.text(of: topic))
                 .fixedSize(horizontal: false, vertical: true)
             Link("Learn more", destination: topic.url)
         }
-        .padding(14)
+        .padding(DesignScale.l)
         .frame(width: Self.width, alignment: .leading)
     }
 

@@ -58,7 +58,7 @@ struct DictionaryPane: View {
     var body: some View {
         SettingsPane(innerScrolling: true) {
             Section {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignScale.s) {
                     Group {
                         Table(termRows, selection: $selectedTerm, sortOrder: $termOrder) {
                             TableColumn("Word or name", value: \.text) { row in
@@ -102,7 +102,7 @@ struct DictionaryPane: View {
             }
 
             Section {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignScale.s) {
                     Group {
                         Table(ruleRows, selection: $selectedRule, sortOrder: $ruleOrder) {
                             TableColumn("Replacement", value: \.text) { row in
@@ -149,7 +149,7 @@ struct DictionaryPane: View {
 
             // Snippets (#108, D-56). Stays after the words, whose table the UI check finds first.
             Section {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignScale.s) {
                     Group {
                         Table(snippetRows, selection: $selectedSnippet) {
                             TableColumn("When you say") { row in
@@ -224,7 +224,7 @@ struct DictionaryPane: View {
                         Spacer(minLength: 12)
                         folderButtons
                     }
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: DesignScale.m) {
                         HStack { fileButtons; Spacer() }
                         HStack { folderButtons; Spacer() }
                     }
@@ -615,7 +615,7 @@ private struct AddedMark: View {
     let remove: () -> Void
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DesignScale.xs) {
             Image(systemName: "sparkles")
                 .foregroundStyle(.secondary)
                 .help(Text("Added from your corrections"))
@@ -635,7 +635,7 @@ private struct ReplacementRow: View {
     let rule: DictionaryReplacement
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: DesignScale.s) {
             Text(rule.pattern)
             Image(systemName: "arrow.right")
                 .imageScale(.small)
@@ -673,7 +673,7 @@ struct AddRemoveButtons: View {
     let remove: () -> Void
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DesignScale.xs) {
             Button(action: add) { Image(systemName: "plus").frame(width: 16, height: 16) }
                 .accessibilityLabel(Text("Add"))
             Button(action: remove) { Image(systemName: "minus").frame(width: 16, height: 16) }
@@ -832,7 +832,7 @@ struct DictionaryEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: DesignScale.l) {
             Text(title).font(.headline)
             Form {
                 if target.isSnippet {
@@ -842,9 +842,9 @@ struct DictionaryEditor: View {
                             .font(.body)
                             .frame(height: 96)
                             .scrollContentBackground(.hidden)
-                            .padding(4)
+                            .padding(DesignScale.xs)
                             .background(Color(nsColor: .textBackgroundColor))
-                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.35)))
+                            .overlay(RoundedRectangle(cornerRadius: DesignScale.controlRadius).stroke(Color.secondary.opacity(0.35)))
                             .uiProbe("dictionary.snippetText")
                     }
                 } else if target.isRule {
@@ -884,7 +884,7 @@ struct DictionaryEditor: View {
                               || (target.isSnippet && right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
             }
         }
-        .padding(20)
+        .padding(DesignScale.xl)
         .frame(width: 380)
         .onAppear {
             switch target {
@@ -959,7 +959,7 @@ struct PackSheet: View {
     static let warningCount = 2_000
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignScale.m) {
             Text(title).font(.headline)
             Text("Murmeli listens for these \(pack.words.count) words and spells them as written. They are not added to your word list, and turning the pack off takes them all out again.")
                 .fixedSize(horizontal: false, vertical: true)
@@ -967,11 +967,11 @@ struct PackSheet: View {
                 Text(verbatim: pack.words.joined(separator: ", "))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
+                    .padding(DesignScale.s)
                     .uiProbe("pack.words", item: "\(pack.words.count)")
             }
             .frame(height: 180)
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: DesignScale.controlRadius))
             if boostedAfter > Self.warningCount {
                 Label("Murmeli will boost \(boostedAfter) words. Dictation may take a little longer to finish.",
                       systemImage: "exclamationmark.triangle")
@@ -987,7 +987,7 @@ struct PackSheet: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(20)
+        .padding(DesignScale.xl)
         .frame(width: 440)
     }
 }

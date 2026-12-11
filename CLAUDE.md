@@ -41,7 +41,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   Transcripts are stored as before.
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
 - The look follows Apple's Human Interface Guidelines and `docs/design.md` (standard controls, the menu bar icon,
-  the pill's colors and motion, departures); a change to the look updates that page in the same pull request.
+  the pill's colors and motion, departures); a change to the look updates that page in the same pull request. It
+  starts from the owner's design system, whose version in the code `docs/design.md` is (D-74).
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
 - `Murmeli rewrite --input <file.jsonl>` runs rewriting with the real model (`scripts/test-rewriting.sh`).
   `--style-file <file.json>` tries a candidate style that is not in the app (#100, D-44); report only, no baseline.
@@ -86,8 +87,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     picked by name and locale so any system language works, and the model (downloaded on first run).
     Then `scripts/test-rewriting.sh` (the model test's dictations rewritten in every style and titled as voice
     notes with the real model, 2.7 GB downloaded on the first run, against the recorded baseline), `scripts/test-translation.sh`
-    (every language pair translated with Apple's framework, against its baseline, #65) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
-    between them, the style pickers of Settings → Rewriting, the permissions section and the Accessibility grant, the setup assistant, the main window, the history view, the dictionary table and the menu)
+    (every language pair translated with Apple's framework, against its baseline, #65) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings page in the sidebar and
+    switching between them, the style pickers of Settings → Rewriting, the permissions section and the Accessibility grant, the setup assistant, the main window, the history view, the dictionary table and the menu)
     in five languages, with throwaway settings, without taking the keyboard except for one moment per
     language when it simulates the Accessibility grant (the real `show()` activates the app).
     Then compiles the test build of the end-to-end dictation test (`.build/test-hooks`, not run).

@@ -16,7 +16,7 @@ struct GeneralPane: View {
 
             Section {
                 Toggle(isOn: $settings.removeDisfluencies) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignScale.s) {
                         Text("Remove filler words and self-corrections")
                         HelpButton(topic: .fillers)
                     }

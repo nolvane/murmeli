@@ -62,7 +62,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
   German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
 - **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,
-  transcribing, rewriting and done, and settings in toolbar panes like other Mac apps.
+  transcribing, rewriting and done, and settings with a sidebar like other Mac apps.
 - **In your language**: the app is translated into English, German, French, Italian and Spanish.
 
 ## Requirements
@@ -104,7 +104,7 @@ On first launch Murmeli:
    Accessibility is needed to paste the text into other apps and to use single modifier keys (such as
    right ⌥) as a shortcut. Every step can be skipped and finished later in Settings.
 2. Downloads the speech model once (about 600 MB) and optimises it for your Mac, starting right away
-   while you go through the assistant. The menu bar icon shows a download arrow until it is ready.
+   while you go through the assistant. The menu bar icon shows a download arrow, then three dots while the model is prepared.
 3. Shows how to dictate. You can see this again with **Show tutorial** in Settings → About.
 
 ## Use

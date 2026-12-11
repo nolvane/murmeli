@@ -71,8 +71,10 @@ All notable changes to Murmeli are listed here. The format follows
 
 ### Changed
 - While a Murmeli window is open, Murmeli has a Dock icon, ⌘Tab and menus, so copy, paste, undo, ⌘W and ⌘Q work in its windows; closing the last window makes it a menu bar app again (#149).
-- While you dictate, the menu bar icon keeps its waveform and shows a red dot in its corner; the corner
-  badges are a little bigger.
+- Settings: one window with a sidebar of panes, a title on each page and calmer spacing; Murmeli indigo is the accent color while you keep macOS's default accent; the setup assistant's titles are larger (#157).
+- Murmeli's marmot: the app icon, the last step of the setup assistant and the empty history show it (#130).
+- The menu bar icon is Murmeli's marmot; downloading, preparing, dictating (a red dot), transcribing and a model that
+  can't be used show as a small badge in its corner, a little bigger than before (#156).
 - Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period
   before lowercase text and no doubled punctuation, from up to three characters after the cursor (#75).
 - Murmeli looks for updates once a day by default instead of asking on the second launch; turn it off

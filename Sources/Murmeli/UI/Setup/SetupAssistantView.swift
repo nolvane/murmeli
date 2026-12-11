@@ -31,7 +31,8 @@ struct SetupAssistantView: View {
     @ObservedObject var permissions: Permissions
     @ObservedObject var engine: TranscriptionEngine
 
-    static let size = NSSize(width: 540, height: 470)
+    /// 500 pt tall since the 30 pt step titles (#157), so the longest step still fits in every language.
+    static let size = NSSize(width: 540, height: 500)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,15 +41,15 @@ struct SetupAssistantView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .uiProbeFrame("setup.content", item: assistant.flow.current.rawValue)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.horizontal, 36)
-                .padding(.top, 28)
+                .padding(.horizontal, DesignScale.xxl)
+                .padding(.top, DesignScale.xl)
                 .id(assistant.flow.current)
                 .transition(.opacity)
             Divider()
             buttons
                 .uiProbeFrame("setup.buttons", item: "")
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
+                .padding(.horizontal, DesignScale.xl)
+                .padding(.vertical, DesignScale.m)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .animation(.easeInOut(duration: 0.2), value: assistant.flow.current)
@@ -81,7 +82,7 @@ struct SetupAssistantView: View {
         case .howToDictate:
             howToDictate.uiProbe("setup.step", item: "howToDictate")
         case .done:
-            StepPage(symbol: "menubar.arrow.up.rectangle", title: "You're all set",
+            StepPage(symbol: nil, marmot: true, title: "You're all set",
                      text: "Settings, the history and help are in the Murmeli icon in the menu bar. You can see this tutorial again in Settings → About.") {
                 Link("Learn more", destination: AppInfo.howItWorksURL)
                     .uiProbe("setup.learnMore")
@@ -92,7 +93,7 @@ struct SetupAssistantView: View {
 
     private var howToDictate: some View {
         StepPage(symbol: nil, title: "How to dictate", text: nil) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DesignScale.l) {
                 PillPicture()
                     .frame(maxWidth: .infinity)
                 if let pushToTalk = settings.pushToTalk {
@@ -157,18 +158,24 @@ struct SetupAssistantView: View {
 /// One screen: a symbol, a title, one or two lines why, and the step's own content.
 private struct StepPage<Content: View>: View {
     let symbol: String?
+    /// The filled marmot in place of a symbol (the done step, #130, D-69).
+    var marmot = false
     let title: LocalizedStringKey
     let text: LocalizedStringKey?
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let symbol {
+        VStack(alignment: .leading, spacing: DesignScale.m) {
+            if marmot {
+                MarmotFigure().frame(height: 64, alignment: .leading)
+            } else if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: 30, weight: .regular))
                     .foregroundStyle(.tint)
             }
-            Text(title).font(.title2.weight(.semibold))
+            // The app style's setup title (#157, D-70).
+            Text(title).font(.system(size: DesignScale.setupTitle, weight: .bold))
+                .fixedSize(horizontal: false, vertical: true)
             if let text {
                 Text(text)
                     .foregroundStyle(.secondary)
@@ -185,12 +192,12 @@ private struct Card<Content: View>: View {
 
     var body: some View {
         content
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, DesignScale.l)
+            .padding(.vertical, DesignScale.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.2)))
-            .padding(.top, 6)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: DesignScale.groupRadius))
+            .overlay(RoundedRectangle(cornerRadius: DesignScale.groupRadius).strokeBorder(Color.secondary.opacity(0.2)))
+            .padding(.top, DesignScale.xs)
     }
 }
 
@@ -210,7 +217,7 @@ private struct PillPicture: View {
             .background(LinearGradient(colors: [Color(red: 0.55, green: 0.62, blue: 0.75),
                                                 Color(red: 0.82, green: 0.78, blue: 0.86)],
                                        startPoint: .top, endPoint: .bottom),
-                        in: RoundedRectangle(cornerRadius: 10))
+                        in: RoundedRectangle(cornerRadius: DesignScale.groupRadius))
             .allowsHitTesting(false)
             .accessibilityLabel(Text("The Murmeli pill while you dictate"))
             .uiProbe("setup.pill")
@@ -222,7 +229,7 @@ private struct StepDots: View {
     let current: Int
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: DesignScale.s) {
             ForEach(0..<count, id: \.self) { index in
                 Circle()
                     .fill(index == current ? Color.accentColor : Color.secondary.opacity(0.35))

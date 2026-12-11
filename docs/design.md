@@ -5,6 +5,10 @@ https://developer.apple.com/design/human-interface-guidelines/): it is built fro
 page only records what is Murmeli's own and where it departs from the guidelines on purpose. A change to the look
 checks this page and the HIG pages it links, and updates this page in the same pull request.
 
+Murmeli also has a design system, kept privately by the owner: the look, the voice and the open proposals in one
+place (D-74). A change to the look starts there; this page is its version in the code and wins where the two differ
+in what ships.
+
 Contents
 1. [Principles](#1-principles)
 2. [Menu bar icon](#2-menu-bar-icon)
@@ -27,14 +31,15 @@ menu bar icon changes as little as possible, and nothing animates without a reas
 ## 2. Menu bar icon
 HIG: [The menu bar, menu bar extras](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar),
 read on 2026-12-09.
-2.1. An SF Symbol (`waveform`) at 13 pt in a canvas no taller than 16 pt; the menu bar is 24 pt high (D-22, #15).
+2.1. The marmot of 8.5, drawn in code (`Marmot.menuBarFigure`, D-73) at 14 pt in a canvas no taller than 16 pt;
+the menu bar is 24 pt high (D-22, #15).
 2.2. A template image (black and clear), so the system tints it for light and dark menu bars and when it is
 selected. The one exception is recording, see 2.4 and 7.1.
 2.3. A click opens a menu, not a popover, as the HIG asks.
-2.4. States show as a 9 pt badge in the bottom trailing corner with a clear gap around it, and the waveform itself
-stays (D-22): a download arrow while the model downloads, three dots while it is prepared, a red dot while you
-dictate (owner's decision, 2026-12-09). While transcribing the icon is `waveform.circle`; a failed model shows a
-warning triangle.
+2.4. States show as a 9 pt badge in the bottom trailing corner with a clear gap around it, and the marmot itself
+stays (D-22, D-73): a download arrow while the model downloads, three dots while it is prepared, a red dot while you
+dictate (owner's decision, 2026-12-09), the waveform in a circle while transcribing, and an exclamation mark when the
+model can't be used. The badge's gap may trim the feet of the whistle bars; the bars stay two.
 
 ## 3. Dictation pill
 3.1. Liquid Glass on macOS 26 and later (`glassEffect`), a regular material with a thin border and a soft shadow
@@ -51,11 +56,24 @@ until the reading ends; no new color.
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
-4.1. Settings is a standard macOS settings window: panes switched from the toolbar, the window sized to each pane
-and titled after it, grouped forms (`Form` with sections), a
-footnote under a section for explanations, and the system's buttons, toggles and pickers.
+4.1. Settings is one window with a standard sidebar (`List` in the sidebar style, as in the main window) of General,
+Dictation, Languages, Dictionary, Rewriting, History and About, each with its SF Symbol, and one page per pane
+(#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its grouped
+form (`Form` with sections: the name and a line of help on the left, the control on the right, a thin line between
+rows, a small gray section title), a footnote under a section for explanations, and the system's buttons, toggles and
+pickers. The window keeps one size while you switch; every page scrolls from its top (D-50).
+4.1.1. Spacing comes from 4, 8, 12, 16, 24 and 36 pt, corners are 7 pt for controls and rows and 12 pt for windows and
+grouped content (`DesignScale` in MurmeliKit); the pill keeps its own values (3). Gaps of 1 to 2 pt between the lines
+of one label, and the statistics heatmap's cells, are type and chart measures, not spacing.
+4.1.2. Departure, kept: the rows are the grouped form's own, so their height and the section's corners are the
+system's (about 10 pt above and below, not the design system's 14 pt). Drawing every row ourselves would give up what
+the grouped form does for free (light and dark, Increase Contrast, VoiceOver, keyboard) for 4 pt; recorded in D-70.
+4.1.3. The accent color is Murmeli indigo (#5B4FE0 light, #786BFF dark, #4A3FC8 and #8A7FFF with Increase Contrast),
+the app's accent color in `Resources/Assets.xcassets` named in Info.plist (`NSAccentColorName`): toggles, the selected
+sidebar row, default buttons and focus rings show it while the person keeps the default accent, and their own color
+when they picked one in System Settings.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
-otherwise only its menu bar icon. The setup assistant and the main window use the same controls. The setup assistant's background gradient
+otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes and Statistics
 with SF Symbols, "Settings…" as a borderless button at the sidebar's bottom, the content reaching under a unified
 toolbar that stays in every section, and `ContentUnavailableView` for empty states. The History section's toolbar has
@@ -87,8 +105,8 @@ then try again"). No possessive brand names ("Apple's"), no emoji in the interfa
 ## 6. Accessibility
 HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), read on
 2026-12-09.
-6.1. Text sizes: macOS's default is 13 pt and its minimum 10 pt; Murmeli uses 12 to 14 pt, and 30 pt for the setup
-assistant's title.
+6.1. Text sizes: macOS's default is 13 pt and its minimum 10 pt; Murmeli uses 12 to 14 pt, 22 pt semibold for a settings
+page's title and 30 pt bold for the setup assistant's step title (the step symbol is 30 pt too).
 6.2. Contrast at least 4.5:1 for text up to 17 pt and 3:1 from 18 pt or bold, in light and dark mode; system colors
 are preferred, since they adapt to Increase Contrast.
 6.3. Never color alone: every state of the pill also has a symbol or words (a microphone, a checkmark, a message).
@@ -96,18 +114,19 @@ are preferred, since they adapt to Increase Contrast.
 and labels in five languages.
 
 ## 7. Known departures and open points
-7.1. The recording dot in the menu bar is red, so that icon is not a template image while you dictate; its waveform
+7.1. The recording dot in the menu bar is red, so that icon is not a template image while you dictate; the marmot
 is drawn in the menu bar's text color instead (D-22). A deliberate departure from 2.2, chosen by the owner.
 7.2. `OverlayPalette` uses fixed colors, not system colors, so they don't adapt to Increase Contrast. Kept on
 purpose (owner's decision, 2026-12-09): the pill is Murmeli's own look and gives the app its character. A change to
 these colors keeps text contrast at the levels of 6.2, since the text itself stays `.primary`.
-7.3. On a second display the system draws a copy of the menu bar icon; while recording, the waveform there may keep
+7.3. On a second display the system draws a copy of the menu bar icon; while recording, the marmot there may keep
 the main display's text color when the two menu bars differ (light and dark). Not tested.
 
 ## 8. The marmot
 Decided by the owner on 2026-12-11 (#130, D-69): variant "A4", a calm side profile of an upright marmot that whistles,
-the whistle drawn as three waveform bars. The SVGs in `docs/design/` are the reference; code that draws the marmot
-(`scripts/make-icon.swift`, the setup assistant, the empty history) uses the same path.
+the whistle drawn as three waveform bars. The SVGs in `docs/design/` are the reference: `scripts/make-icon.sh`
+renders the icon from them, and the code that draws the marmot in the app (`Marmot` in MurmeliKit: the menu bar, the
+setup assistant, the empty history) uses the same profile (D-75).
 8.1. Rules: no face, expression or cartoon, the eye is one dot; the figure is one flat color and only the whistle
 carries the gradient; drawn in code in this repository, no outside or AI-generated artwork.
 8.2. App icon (`icon-light.svg`, `icon-dark.svg`): head and shoulders inside the rounded tile, the body runs off its
@@ -123,12 +142,13 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 | Figure | `#2E2A5C` | `#D9D4FF` | The marmot |
 | Whistle | `#2BA6DE` `#6253E6` `#E2478F` | `#4DC7FF` `#786BFF` `#FF5C9E` | The three bars; dark equals `OverlayPalette` |
 
-8.4. Where it appears: the app icon, the setup assistant's welcome and done steps (filled figure), and the history's
+8.4. Where it appears: the app icon, the setup assistant's last step (filled figure; it has no welcome step, D-75), and the history's
 "No dictations yet" (`marmot-line.svg`, one color, the system's secondary label color, at the size of a
 `ContentUnavailableView` symbol). Never in settings panes, menus or alerts.
-8.5. The menu bar icon becomes the marmot (decided by the owner on 2026-12-11, built in #156; until then 2 stays): the
+8.5. The menu bar icon is the marmot (decided by the owner on 2026-12-11, built in #156, D-73): the
 profile with two whistle bars, one color, as a template image (`docs/design/marmot-menubar.svg`, the eye a cut-out
-in the real icon), the badges of 2.4 in the same corner, no animation. Two bars read better than one at 16 pt.
+in the real icon, left out without Retina as 8.2 says for small sizes, where the outer bar also moves out a pixel
+so the two stay apart), the badges of 2.4 in the same corner, no animation. Two bars read better than one at 16 pt.
 
 ## 9. Proposals
 Drawn on the owner's design canvas on 2026-12-11; each needs the owner's decision before it is built, unless it says
@@ -140,13 +160,7 @@ pill's left edge and faces the waveform, so the voice reads as its whistle; the 
 the live text stays in its own glass above. It stands up on start, stays still while listening and transcribing,
 tilts its head 7 degrees every 2 s while rewriting, and ducks below the edge before the green check. The red dot
 stays only in the menu bar (2.4). Reduce Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2, 6.3 and 7.2.
-9.3. Settings as a sidebar window instead of the toolbar panes of 4.1: panes with SF Symbols in a sidebar, one page
-per pane with a 22 pt title, rows with the label and a line of help on the left and the control on the right,
-spacing in multiples of 4, Murmeli indigo as the accent color. Decided by the owner on 2026-12-11 as the app style (D-70), built in
-#157: spacing 4, 8, 12, 16, 24 and 36 pt, pages inset 36 pt at the top and 48 pt at the sides, rows 14 pt above and
-below, 7 pt corners for controls and rows, 12 pt for windows, the setup title 30 pt bold. The accent is #5B4FE0 in
-light and #786BFF in dark mode (#4A3FC8 and #8A7FFF with Increase Contrast), set as the app's accent color: macOS
-shows it while the person keeps the default accent and their own color when they picked one.
+9.3. Settings as a sidebar window: built in #157 (D-70), now 4.1 to 4.1.3.
 9.4. Meeting transcription (#112): a floating, draggable bar in Liquid Glass with the status light, a timer, the
 waveform, pause, resume and stop, and the live transcript with speaker names unfolding below it; a reminder that
 others may have to agree to being recorded before Start; the summary after Stop with the rewriting shimmer.

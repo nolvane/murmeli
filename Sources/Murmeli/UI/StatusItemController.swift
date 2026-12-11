@@ -94,24 +94,45 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     /// The icon for a look, drawn into the fixed canvas. Also used by `render-previews`.
     static func iconImage(for look: StatusIcon.Look) -> NSImage? {
-        // 13 pt keeps every state at 16 pt or less, like the system's own menu bar icons (#15).
-        var configuration = NSImage.SymbolConfiguration(pointSize: iconPointSize, weight: .medium)
-        if look.tintRed {
-            // Not a template image (the dot is red): the waveform takes the menu bar's opaque text color, resolved when
-            // the image is drawn, so it follows a light or dark menu bar.
-            configuration = configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.textColor]))
-        }
-        guard let symbolImage = NSImage(systemSymbolName: look.symbol, accessibilityDescription: AppInfo.name)?
-            .withSymbolConfiguration(configuration) else { return nil }
         let badge = look.badge.flatMap {
             NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: iconPointSize, weight: .bold)
                     .applying(look.tintRed ? NSImage.SymbolConfiguration(paletteColors: [.systemRed]) : .init()))
         }
-        return canvasImage(for: symbolImage, badge: badge, template: !look.tintRed)
+        return canvasImage(for: marmotImage(tinted: look.tintRed), badge: badge, template: !look.tintRed)
     }
 
-    /// The symbol drawn into a fixed canvas, centered on the pixel grid of whatever it is drawn in, so the
+    /// The marmot's height and width in the menu bar: 14 pt keeps the canvas at 16 pt, like the system's icons (#15).
+    static let marmotPointSize: CGFloat = 14
+
+    /// The marmot of D-69 at menu bar size (#156, D-73): one color, the eye cut out. Black for a template image,
+    /// or the menu bar's opaque text color, resolved when the image is drawn, next to the red recording dot.
+    static func marmotImage(tinted: Bool) -> NSImage {
+        let size = NSSize(width: marmotPointSize, height: marmotPointSize)
+        let image = NSImage(size: size, flipped: true) { _ in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            let box = Marmot.menuBarViewBox
+            // Device pixels per point: a display without Retina gets bars a pixel apart and no eye (D-73).
+            let oneX = abs(context.userSpaceToDeviceSpaceTransform.d) < 1.5
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
+            context.clip(to: CGRect(origin: .zero, size: size))
+            context.scaleBy(x: size.width / box.width, y: size.height / box.height)
+            context.translateBy(x: -box.minX, y: -box.minY)
+            context.addPath(Marmot.menuBarFigure(oneX: oneX))
+            context.setFillColor((tinted ? NSColor.textColor : NSColor.black).cgColor)
+            context.fillPath()
+            if !oneX {
+                context.setBlendMode(.clear)
+                context.fillEllipse(in: Marmot.menuBarEye)
+            }
+            context.endTransparencyLayer()
+            return true
+        }
+        image.accessibilityDescription = AppInfo.name
+        return image
+    }
+
+    /// The icon (the marmot) drawn into a fixed canvas, centered on the pixel grid of whatever it is drawn in, so the
     /// status item redraws it for each display instead of keeping a layout from another one (#20, D-22).
     /// A badge is drawn small into the bottom trailing corner, with a clear gap cut around it; the canvas
     /// comes from the symbol alone, so the badge never makes the icon bigger (#40, D-22).

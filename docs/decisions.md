@@ -103,7 +103,7 @@ toolbar style, but its transition cut the top of a pane off by 39 pt after some 
 to 63 pt on a second click and took up to 0.6 s to settle. Murmeli now shows the panes itself: each
 keeps its own height pinned to the top, the window grows or shrinks in one movement paced by the
 display (with a timer when the display sleeps), and the panes crossfade on the same clock, so a second
-click takes over from where it is. `Murmeli demo settings-switch` measures this. The history window
+click takes over from where it is. (Replaced by the sidebar window of D-70, #157.) The history window
 puts search and the clear button in a real toolbar. `Murmeli demo <state>` shows a state on screen,
 because offscreen previews cannot draw glass.
 
@@ -917,9 +917,11 @@ at is the most any pane is shown at, until you drag it back to full height, and 
 The crossfade and the one-movement resize of the switch stay as they were. `demo check` simulates a screen
 600 points tall (`heightLimitForChecks`) and fails when a pane does not fit or does not scroll from its top;
 `Murmeli demo settings-small` saves that view as an image.
+→ D-70 (#157): the sidebar window keeps one size while you switch; the window still fits the screen and every page
+scrolls from its top, and dragging it shorter or taller is its normal resizing.
 
 ## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125)
-On the first launch Murmeli opens a small assistant (540 × 470 points, not resizable, so it fits any screen) in
+On the first launch Murmeli opens a small assistant (540 × 470 points, 500 since #157; not resizable, so it fits any screen) in
 place of the settings window: Microphone, Accessibility, the speech model, how to dictate, done. Each step has
 Continue and none blocks: a permission not given or a model still downloading is named on "How to dictate" and
 can be finished later in Settings → General. "Show tutorial" while the assistant is still open keeps its place. The model download starts at launch as before, so it runs while you
@@ -1319,6 +1321,17 @@ Murmeli is recognizable in its windows too. It is set as the app's accent color 
 and 4.2:1 against the window), not forced with a tint, so a person who picked their own accent in System Settings
 keeps it, as Apple's guidelines expect.
 
+Built in #157 (2026-12-11):
+- The settings window is one `NSSplitViewController`: a standard sidebar list of the panes and the page shown, each in
+  its own scroll view (D-50). It keeps one size while you switch (a sidebar window does not resize per pane), so D-12's
+  crossfade and one-movement resize, and the switch measurement that checked them, are gone; `demo check` now checks
+  each page's title, the sidebar's rows and selection, a page shown whole or scrolling from its top, and that a switch
+  keeps the window's frame.
+- The measures are `DesignScale` in MurmeliKit. The rows stay the grouped form's own (about 10 pt above and below, the
+  system's section corners) instead of the drawn 14 pt rows: drawing seven panes' rows ourselves would give up what
+  the form does for light and dark, Increase Contrast, VoiceOver and the keyboard, for 4 pt (`docs/design.md` 4.1.2).
+- The accent is an asset catalog color compiled by `scripts/build-app.sh` (`actool`) and named in Info.plist; the
+  release checks look for it. A debug build run with `swift run` has no bundle, so it shows the system accent.
 ## D-71: File references in AI editors (#140)
 - In the developer style, a rewrite into a listed AI editor gets a sign before every file name and path outside a
   command: `@` in Cursor, Windsurf and Zed, `#` in VS Code, whose chat attaches files with it (owner's decision on
@@ -1358,6 +1371,43 @@ keeps it, as Apple's guidelines expect.
   until then, without a new color. #111 (reading the chat app's answer) counts as covered (owner's
   decision on #132).
 - Privacy: the text is in memory only while it is read; logs hold its length only. SECURITY.md and the README say so.
+
+## D-73: The marmot in the menu bar (#156)
+- The menu bar icon is the marmot of D-69 (8.5 in `docs/design.md`): the side profile with two whistle bars, one color,
+  the eye cut out, drawn in code from `docs/design/marmot-menubar.svg` (`Marmot.menuBarFigure` in MurmeliKit), 14 pt
+  in the 16 pt canvas of D-22. Owner's decision on 2026-12-11; two bars read better than one at 16 pt.
+- Every state keeps the marmot and shows as a badge, D-22's canvas, gap and red dot unchanged. Transcribing gets the
+  waveform in a circle (`waveform.circle.fill`), the icon of that state before; a model that can't be used gets an
+  exclamation mark (`exclamationmark.circle.fill`) instead of the warning triangle. Transcribing as a badge was the
+  triage's recommendation, taken under the owner's "build everything".
+- Measured at 14 pt: the two bars are 0.65 pt apart, fine on Retina (rendered previews). Without Retina the outer
+  bar moves out 4.5 units, so they stand one pixel apart, and the eye is left out (a blurred pixel there, and
+  `docs/design.md` 8.2 drops it at small sizes). The 9 pt badge with its gap trims the feet of the bars by less than half their
+  height, never more (unit test).
+- Nothing moves; VoiceOver still reads "Murmeli".
+
+## D-74: The design system (#154)
+- Murmeli's look, voice and open proposals live in a design system the owner keeps privately; `docs/design.md` is
+  its version in the code and wins where the two differ in what ships. The repository holds no link to it.
+- The brief: calm, precise, warm, never childish; Murmeli is a calm helper; the form of address is du, vous, tu and
+  tú; English texts in American English.
+- It covers the menu bar icon, the dictation pill, the windows and settings, the setup assistant, the app icon and
+  the texts.
+- It uses only the system font, SF Symbols and artwork drawn in this repository (D-69), so no outside font or image
+  license applies.
+
+## D-75: The marmot in the app (#130)
+- The app icon is the light icon of D-69 (`docs/design/icon-light.svg`, the small version at 16 and 32 px), rendered
+  from the SVGs by `scripts/make-icon.sh` into one `.icns`. One icon for every appearance until a light and a dark icon
+  can be built (`docs/design.md` 9.1, not decided); light because it is the design system's first and macOS's
+  default appearance. The README header and `docs/icon.png` follow.
+- The setup assistant's last step ("You're all set") shows the filled marmot in place of its symbol. The assistant has
+  no welcome step (it starts with the microphone), so `docs/design.md` 8.4's "welcome and done" is the done step only;
+  the permission and model steps keep their symbols.
+- The history's "No dictations yet" shows the line mark in the secondary label color; the history that is off and a
+  search without results keep the system's look.
+- Drawn in code from the reference geometry (`Marmot` in MurmeliKit), decorative and hidden from VoiceOver; the eye
+  is cut out, so the background shows through in light and dark.
 
 ## D-76: A Dock icon and menus while a window is open (#149)
 
