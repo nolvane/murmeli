@@ -54,6 +54,19 @@ final class OverlayController {
         show(.message(text, symbol: symbol), hideAfter: duration)
     }
 
+    /// Reading the selection aloud (#132): a speaker and "Esc to stop" until the reading ends.
+    func showReading() {
+        model.previewText = ""
+        show(Self.readingPhase)
+    }
+
+    /// Whether the pill still shows the reading, not a message that replaced it meanwhile.
+    var showsReading: Bool { model.phase == Self.readingPhase }
+
+    private static var readingPhase: OverlayModel.Phase {
+        .message(String(localized: "Reading aloud · Esc to stop"), symbol: "speaker.wave.2")
+    }
+
     func hide() {
         hideTask?.cancel()
         model.phase = .hidden

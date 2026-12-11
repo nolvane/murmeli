@@ -10,6 +10,7 @@ final class AppSettings: ObservableObject {
         static let pasteLast = "shortcut.pasteLast"
         static let note = "shortcut.note"
         static let translate = "shortcut.translate"
+        static let readAloud = "shortcut.readAloud"
         static let translationTarget = "translationTarget"
         static let notesFolder = "notesFolder"
         static let playSounds = "playSounds"
@@ -59,6 +60,8 @@ final class AppSettings: ObservableObject {
     @Published var note: Shortcut? { didSet { store(note, forKey: Key.note) } }
     /// Starts a dictation that is translated into `translationTarget` before it is pasted (#65, D-52).
     @Published var translate: Shortcut? { didSet { store(translate, forKey: Key.translate) } }
+    /// Reads the selected text aloud; off until you turn it on (#132, D-72).
+    @Published var readAloud: Shortcut? { didSet { store(readAloud, forKey: Key.readAloud) } }
     /// The language the translate shortcut writes in; only languages in `TranslateFlow.targets` take effect.
     @Published var translationTarget: String { didSet { defaults.set(translationTarget, forKey: Key.translationTarget) } }
     /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
@@ -147,6 +150,7 @@ final class AppSettings: ObservableObject {
         pasteLast = Self.loadShortcut(defaults, Key.pasteLast, fallback: nil)
         note = Self.loadShortcut(defaults, Key.note, fallback: nil)
         translate = Self.loadShortcut(defaults, Key.translate, fallback: nil)
+        readAloud = Self.loadShortcut(defaults, Key.readAloud, fallback: nil)
         translationTarget = defaults.string(forKey: Key.translationTarget)
             .flatMap { TranslateFlow.targets.contains($0) ? $0 : nil } ?? TranslateFlow.targets[0]
         notesFolder = defaults.string(forKey: Key.notesFolder)

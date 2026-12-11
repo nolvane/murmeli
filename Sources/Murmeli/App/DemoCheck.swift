@@ -108,8 +108,9 @@ enum DemoCheck {
                     fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open")
                 }
             }
-            // Push to talk, hands-free, paste last dictation (#76), voice note (#85) and, from macOS 26, translate (#65).
-            let shortcutRows = AppleTranslator.isAvailable ? 5 : 4
+            // Push to talk, hands-free, paste last dictation (#76), voice note (#85), read aloud (#132) and, from macOS 26,
+            // translate (#65).
+            let shortcutRows = AppleTranslator.isAvailable ? 6 : 5
             if pane == .dictation, UIProbe.count("shortcut.row") != shortcutRows {
                 fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected \(shortcutRows)")
             }

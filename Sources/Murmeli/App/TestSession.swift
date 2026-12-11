@@ -21,6 +21,8 @@ struct TestSession {
     static let note = Shortcut.combo(keyCode: 79, modifiers: [.control, .option, .shift])
     /// ⌃⌥⇧F17, the translate shortcut (#65).
     static let translate = Shortcut.combo(keyCode: 64, modifiers: [.control, .option, .shift])
+    /// ⌃⌥⇧F16, read aloud (#132).
+    static let readAloud = Shortcut.combo(keyCode: 106, modifiers: [.control, .option, .shift])
 
     /// The stand-ins of the rewriting check (#95, D-43): no rule, an app rule, and a "browser" with a website rule.
     static let ruleAppBundleID = "io.github.nolvane.murmeli.test.rule"
@@ -30,6 +32,8 @@ struct TestSession {
     static let rewriting = CommandLine.arguments.contains("--test-rewriting-by-app")
     /// `--test-no-microphone`: the microphone check runs (D-26) and finds no device (#98).
     static let noMicrophone = CommandLine.arguments.contains("--test-no-microphone")
+    /// Whether this run is a test session (`--test-session`).
+    static let isRunning = CommandLine.arguments.contains("--test-session")
 
     /// Whether the front app's focused web page is `expected`, read the way a website rule reads it (D-40), up to
     /// 5 s while WebKit builds its page for Accessibility (#95). Yes/no only, never the host.

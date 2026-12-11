@@ -1336,6 +1336,28 @@ keeps it, as Apple's guidelines expect.
 - Bundle IDs: VS Code read from the app's bundle; Cursor's from its maker's forum (stable across releases), Windsurf's and Zed's from software catalogs that read the signed bundles (checked 2026-12-11). A renamed app that keeps its bundle ID keeps working.
 - The log holds the count of added signs only.
 
+## D-72: Read aloud (#132)
+- A shortcut of its own, off until set, ⌥⇧S suggested (a combination never fires while typing capitals; right ⌥ and
+  right ⌘ are taken). A key combination or a tap of a modifier key, as the other optional shortcuts (D-52). A press
+  while reading stops; Esc stops, and is claimed only while reading. A dictation stops the reading before the
+  microphone starts, so the microphone never hears the voice. Nothing is read during a dictation.
+- The selection comes from Accessibility (`AXSelectedText`). An app that exposes none (Electron) gets ⌘C, up to
+  0.4 s, and the clipboard gets back what it held; anything a password manager marked as concealed is neither read
+  nor put back (as ClipboardRestore does). Password fields, password apps (D-27's list) and Murmeli itself are never
+  read; the check comes before anything is copied.
+- Only an app that returns no selection at all gets ⌘C: an empty selection means nothing selected, since some
+  editors copy the whole line on ⌘C then. A clipboard holding a file promise is not copied over. A quick second press
+  can't start a second copy, and a stopped utterance's late callback never ends the next reading.
+- macOS's own voices (`AVSpeechSynthesizer`, part of macOS, no download, no network): the language is told by the
+  Natural Language framework, then a voice of that language, the Mac's region first (de-CH), then the language's
+  home region (fr-FR before fr-CA), else the system's default voice. The voice is chosen by the text's language; the speaking rate is the system's
+  default (the voice and rate picked in Spoken Content apply to macOS's own reading, not to an app's voices).
+  Murmeli's own windows are not read ("Select text in another app").
+- The pill shows "Reading aloud · Esc to stop" with a speaker until the reading ends, as a message that stays
+  until then, without a new color. #111 (reading the chat app's answer) counts as covered (owner's
+  decision on #132).
+- Privacy: the text is in memory only while it is read; logs hold its length only. SECURITY.md and the README say so.
+
 ## D-73: The marmot in the menu bar (#156)
 - The menu bar icon is the marmot of D-69 (8.5 in `docs/design.md`): the side profile with two whistle bars, one color,
   the eye cut out, drawn in code from `docs/design/marmot-menubar.svg` (`Marmot.menuBarFigure` in MurmeliKit), 14 pt

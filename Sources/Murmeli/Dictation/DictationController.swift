@@ -103,6 +103,10 @@ final class DictationController: ObservableObject {
     private var cancelRewrite: (() -> Void)?
     /// Mutes the sound output while recording (#74), `nil` in a test session.
     private let muter: OutputMuter?
+    /// Reads the selected text aloud (#132, D-72).
+    private let speaker = SelectionSpeaker()
+    /// A press of the read-aloud shortcut still reading the selection, so a second press can't start another.
+    private var readingStarts = false
     /// The release while the microphone still listens for the tail (#74): the phase is already
     /// `.transcribing`, but Esc still cancels.
     private var tail: (session: Int, duration: TimeInterval, releasedSamples: Int)?
@@ -155,6 +159,7 @@ final class DictationController: ObservableObject {
             MainActor.assumeIsolated { self?.finish(tail: false) }
         }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
+        speaker.onEnd = { [weak self] in self?.readingEnded() }
         history.onRemove = { [weak self] removed in
             guard let self, LastDictation.forgets(memoryEntry: lastTranscriptEntry, removed: removed) else { return }
             lastTranscript = nil
@@ -184,6 +189,8 @@ final class DictationController: ObservableObject {
     }
 
     private func cancelForScreenLock() {
+        // A lock also ends a reading, and gives Esc back (#132).
+        speaker.stop()
         switch phase {
         case .idle:
             return
@@ -224,7 +231,23 @@ final class DictationController: ObservableObject {
         case .toggle:
             toggle()
         case .cancel:
-            if isListening { cancel(silently: false) }
+            if isListening {
+                cancel(silently: false)
+            } else if speaker.isReading {
+                speaker.stop()
+            }
+        case .readAloud:
+            // Reads the selection, or stops reading; never during a dictation.
+            if speaker.isReading {
+                speaker.stop()
+            } else if phase == .idle, !readingStarts {
+                // Set before the task, so a quick second press can't start a second copy of the selection.
+                readingStarts = true
+                Task {
+                    await readAloud()
+                    readingStarts = false
+                }
+            }
         case .pasteLast:
             // Never during a dictation, so it can't end or disturb one.
             if phase == .idle { Task { await pasteLast() } }
@@ -256,6 +279,8 @@ final class DictationController: ObservableObject {
     // MARK: - Flow
 
     private func start(_ mode: Mode) {
+        // A dictation stops the reading first, so the microphone never hears the voice (#132).
+        if speaker.isReading { speaker.stop() }
         guard engine.isReady else {
             showModelNotReady()
             return
@@ -716,6 +741,48 @@ final class DictationController: ObservableObject {
             return referenced
         }
         return outcome.text(original: cleaned.text)
+    }
+
+    // MARK: - Reading aloud (#132, D-72)
+
+    /// Reads the front app's selection aloud with a voice of its language. Nothing selected, a password field or app,
+    /// or no Accessibility access says so in the pill. Only counts are logged.
+    private func readAloud() async {
+        guard AXIsProcessTrusted() else {
+            overlay.showMessage(String(localized: "Allow Accessibility access to read selected text aloud"),
+                                symbol: "hand.raised")
+            permissions.openAccessibilitySettings()
+            onStep?("read aloud: no accessibility")
+            return
+        }
+        switch await speaker.selection() {
+        case .success(let text):
+            let language = await speaker.voiceLanguage(for: text)
+            // A dictation may have started meanwhile: it wins.
+            guard phase == .idle else { return }
+            hotkeys.setEscapeActive(true)
+            overlay.showReading()
+            speaker.speak(text, language: language)
+            onStep?("reading aloud \(text.count) characters")
+        case .failure(.nothingSelected):
+            overlay.showMessage(String(localized: "Select some text first"), symbol: "text.cursor")
+            onStep?("read aloud: nothing selected")
+        case .failure(.ownApp):
+            overlay.showMessage(String(localized: "Select text in another app"), symbol: "text.cursor")
+            onStep?("read aloud: own app")
+        case .failure(.protected), .failure(.concealed):
+            overlay.showMessage(String(localized: "Passwords are never read aloud"), symbol: "lock")
+            onStep?("read aloud: protected")
+        }
+    }
+
+    private func readingEnded() {
+        onStep?("reading ended")
+        // A dictation that started meanwhile owns Esc and the pill.
+        guard phase == .idle else { return }
+        hotkeys.setEscapeActive(false)
+        // A message that replaced the reading pill meanwhile (paste last) keeps its own time.
+        if overlay.showsReading { overlay.hide() }
     }
 
     // MARK: - Translation (#65, D-52)
