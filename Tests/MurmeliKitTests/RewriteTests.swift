@@ -308,6 +308,21 @@ struct RewriteTests {
         }
     }
 
+    @Test("A file name said without dot and written with it keeps its name (#122)")
+    func fileNameJoined() {
+        // The name tagger takes "utils py" for a name; written as utils.py it is the same name.
+        #expect(RewriteCheck.failure(original: "Apri utils py e controlla la funzione in alto.",
+                                     rewritten: "Apri utils.py e controlla la funzione in alto.",
+                                     language: "it", style: .developer) == nil)
+        #expect(RewriteCheck.failure(original: "Ho cambiato config json e routes ts stamattina.",
+                                     rewritten: "Ho cambiato config.json e routes.ts stamattina.",
+                                     language: "it", style: .developer) == nil)
+        // A name that is gone is still caught.
+        #expect(RewriteCheck.failure(original: "Apri utils py e controlla la funzione in alto.",
+                                     rewritten: "Apri il file e controlla la funzione in alto.",
+                                     language: "it", style: .developer) == .nameMissing)
+    }
+
     @Test("The developer style takes a version said in words as digits; the other styles don't")
     func developerNumbers() {
         let original = "Läuft das schon mit Swift sechs?"

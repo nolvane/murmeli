@@ -1,6 +1,6 @@
 {
   "note": "Rewriting results of scripts/test-rewriting.sh that later runs must not fall below (#57, D-32). Recorded with --record, only when nothing got worse.",
-  "recorded": "2026-12-08",
+  "recorded": "2026-12-11",
   "counts": {
     "de": {
       "formal": {
@@ -65,7 +65,7 @@
     "it": 7,
     "en": 7
   },
-  "developerTerms": 51,
+  "developerTerms": 71,
   "results": {
     "de-1-formal": {
       "outcome": "rewritten",
@@ -543,9 +543,21 @@
       "outcome": "rewritten",
       "result": "Leg bitte eine Datei .gitignore an und trag den Ordner build ein, bis morgen Mittag."
     },
+    "dev-de-8-developer": {
+      "outcome": "rewritten",
+      "result": "Öffne bitte main.ts und schau, ob der Import fehlt."
+    },
+    "dev-de-9-developer": {
+      "outcome": "rewritten",
+      "result": "Die Fehler stehen in index.html und in styles.css."
+    },
+    "dev-de-10-developer": {
+      "outcome": "rewritten",
+      "result": "Das geht in Ordnung, wir machen es so."
+    },
     "hold-de-1-developer": {
       "outcome": "rewritten",
-      "result": "Kannst du docker build --t web laufen lassen und mir sagen, ob es klappt?"
+      "result": "Kannst du docker build --target web laufen lassen und mir sagen, ob es klappt?"
     },
     "hold-de-2-developer": {
       "outcome": "rewritten",
@@ -570,6 +582,14 @@
     "hold-de-7-developer": {
       "outcome": "rewritten",
       "result": "Setze die Variable LOG_LEVEL in der Datei .env auf debug, bis Freitag."
+    },
+    "hold-de-8-developer": {
+      "outcome": "rewritten",
+      "result": "Schau mal in package.json nach der Version."
+    },
+    "hold-de-9-developer": {
+      "outcome": "rewritten",
+      "result": "Ich bin in einer Stunde da, dann gehen wir los."
     },
     "dev-fr-1-developer": {
       "outcome": "rewritten",
@@ -599,6 +619,18 @@
       "outcome": "rewritten",
       "result": "Ajoute la variable API_TIMEOUT dans le fichier .env avant jeudi."
     },
+    "dev-fr-8-developer": {
+      "outcome": "rewritten",
+      "result": "Ouvre le fichier app.js et regarde la ligne dix."
+    },
+    "dev-fr-9-developer": {
+      "outcome": "rewritten",
+      "result": "J'ai modifié server.py et requirements.txt hier soir."
+    },
+    "dev-fr-10-developer": {
+      "outcome": "rewritten",
+      "result": "C'est OK pour moi, on se voit demain."
+    },
     "hold-fr-1-developer": {
       "outcome": "rewritten",
       "result": "Tu peux faire git checkout -b feature/panier et pousser la branche ?"
@@ -626,6 +658,14 @@
     "hold-fr-7-developer": {
       "outcome": "rewritten",
       "result": "Ajoute la variable MAX_UPLOAD_SIZE dans le fichier .env avant lundi."
+    },
+    "hold-fr-8-developer": {
+      "outcome": "rewritten",
+      "result": "Le bug est dans router.ts, à la ligne 20."
+    },
+    "hold-fr-9-developer": {
+      "outcome": "rewritten",
+      "result": "Je pars en vacances demain, tout est prêt."
     },
     "dev-it-1-developer": {
       "outcome": "rewritten",
@@ -655,6 +695,18 @@
       "outcome": "rewritten",
       "result": "Crea un file .editorconfig e mettilo nella cartella principale entro lunedì."
     },
+    "dev-it-8-developer": {
+      "outcome": "rewritten",
+      "result": "Apri utils.py e controlla la funzione in alto."
+    },
+    "dev-it-9-developer": {
+      "outcome": "rewritten",
+      "result": "Ho cambiato config.json e routes.ts stamattina."
+    },
+    "dev-it-10-developer": {
+      "outcome": "rewritten",
+      "result": "Va bene, ci vediamo in ufficio alle nove."
+    },
     "hold-it-1-developer": {
       "outcome": "rewritten",
       "result": "Lancia yarn add --dev prettier nella cartella del frontend."
@@ -682,6 +734,14 @@
     "hold-it-7-developer": {
       "outcome": "rewritten",
       "result": "Crea un file .prettierrc nella cartella principale entro mercoledì."
+    },
+    "hold-it-8-developer": {
+      "outcome": "rewritten",
+      "result": "Il test fallisce in main.go, alla riga dodici."
+    },
+    "hold-it-9-developer": {
+      "outcome": "rewritten",
+      "result": "Dai, andiamo a pranzo insieme."
     },
     "dev-en-1-developer": {
       "outcome": "rewritten",
@@ -711,6 +771,18 @@
       "outcome": "rewritten",
       "result": "Add a .env.example file and put the API key placeholder in it before Friday."
     },
+    "dev-en-8-developer": {
+      "outcome": "rewritten",
+      "result": "Can you open main.ts and check the imports?"
+    },
+    "dev-en-9-developer": {
+      "outcome": "rewritten",
+      "result": "I changed index.html and app.css this morning."
+    },
+    "dev-en-10-developer": {
+      "outcome": "rewritten",
+      "result": "Let's go live on Monday if the tests pass."
+    },
     "hold-en-1-developer": {
       "outcome": "rewritten",
       "result": "Run cargo build --release and send me the binary size."
@@ -738,6 +810,14 @@
     "hold-en-7-developer": {
       "outcome": "rewritten",
       "result": "Put the database password placeholder in the .env.local file before Monday."
+    },
+    "hold-en-8-developer": {
+      "outcome": "rewritten",
+      "result": "The config lives in settings.yaml next to the Dockerfile."
+    },
+    "hold-en-9-developer": {
+      "outcome": "rewritten",
+      "result": "We should go in early and set up the room."
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "note": "Held-out developer dictations for #80: written before the developer style was tuned and never used while tuning, so the 95 % target is checked on dictations the style was not fitted to. Same kinds as developer.json; invented text, German in Swiss spelling. Used by scripts/test-rewriting.sh --style-file scripts/model-test/developer.json --dictations scripts/model-test/developer-holdout.json.",
+  "note": "Held-out developer dictations for #80: written before the developer style was tuned and never used while tuning, so the 95 % target is checked on dictations the style was not fitted to. Same kinds as developer.json; invented text, German in Swiss spelling. Used by scripts/test-rewriting.sh --style-file scripts/model-test/developer.json --dictations scripts/model-test/developer-holdout.json. #122 (D-59): no-dot file names and ordinary words that must stay, written before the clause was tried.",
   "dictations": [
     {"id": "hold-de-1", "language": "de", "text": "Kannst du docker build Bindestrich t web Punkt laufen lassen und mir sagen, ob es klappt?", "expect": ["docker build -t web .", "?"]},
     {"id": "hold-de-2", "language": "de", "text": "Das Logo liegt unter public Schrägstrich images Schrägstrich logo Punkt svg.", "expect": ["public/images/logo.svg"]},
@@ -28,6 +28,14 @@
     {"id": "hold-en-4", "language": "en", "text": "The function get order total ignores the discount, it's called from two places.", "expect": ["getOrderTotal", "two places"]},
     {"id": "hold-en-5", "language": "en", "text": "Careful, only force push if nobody else is working on the branch.", "expect": ["Careful", "only", "if nobody else"]},
     {"id": "hold-en-6", "language": "en", "text": "Is the CI still on Ruby three point one or did we move to Ruby three point three?", "expect": ["Ruby 3.1", "Ruby 3.3", "?"]},
-    {"id": "hold-en-7", "language": "en", "text": "Put the database password placeholder in the dot env dot local file before Monday.", "expect": [".env.local", "before Monday"]}
+    {"id": "hold-en-7", "language": "en", "text": "Put the database password placeholder in the dot env dot local file before Monday.", "expect": [".env.local", "before Monday"]},
+    {"id": "hold-de-8", "language": "de", "text": "Schau mal in package json nach der Version.", "expect": ["package.json"]},
+    {"id": "hold-de-9", "language": "de", "text": "Ich bin in einer Stunde da, dann gehen wir los.", "expect": ["dann gehen wir los"]},
+    {"id": "hold-fr-8", "language": "fr", "text": "Le bug est dans router ts, à la ligne vingt.", "expect": ["router.ts"]},
+    {"id": "hold-fr-9", "language": "fr", "text": "Je pars en vacances demain, tout est prêt.", "expect": ["tout est prêt"]},
+    {"id": "hold-it-8", "language": "it", "text": "Il test fallisce in main go, alla riga dodici.", "expect": ["main.go"]},
+    {"id": "hold-it-9", "language": "it", "text": "Dai, andiamo a pranzo insieme.", "expect": ["andiamo a pranzo"]},
+    {"id": "hold-en-8", "language": "en", "text": "The config lives in settings yaml next to the Dockerfile.", "expect": ["settings.yaml"]},
+    {"id": "hold-en-9", "language": "en", "text": "We should go in early and set up the room.", "expect": ["go in early"]}
   ]
 }

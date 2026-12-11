@@ -98,7 +98,7 @@ public enum RewriteCheck {
             return .deadlineLost
         }
         if missesName(of: original, in: result, isKnownWord: isKnownWord, translating: translating,
-                      nearMatch: instruction != nil) {
+                      nearMatch: instruction != nil, joinedWords: style == .developer) {
             return .nameMissing
         }
         if changesLanguage(result, from: into) { return .languageChanged }
@@ -297,7 +297,7 @@ public enum RewriteCheck {
     ///   the text, one letter away (two from eight letters on) that the spell checker knows. "Huber" never
     ///   becomes the "über" already in the text.
     static func missesName(of original: String, in result: String, isKnownWord: ((String) -> Bool)?,
-                           translating: Bool = false, nearMatch: Bool = false) -> Bool {
+                           translating: Bool = false, nearMatch: Bool = false, joinedWords: Bool = false) -> Bool {
         let wordsOf = { (text: String) in text.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init) }
         let originalWords = Set(wordsOf(original))
         let resultWords = nearMatch ? Set(wordsOf(result)) : []
@@ -314,8 +314,12 @@ public enum RewriteCheck {
             }
         }
         guard translating else {
+            // In the developer style a file name said without dot ("utils py") is written utils.py, and the tagger
+            // may take it with its neighbours for one name ("Apri utils py"): every word of it is there (#122, D-59).
+            let writtenWords = Set(wordsOf(result))
             return names(in: original, isKnownWord: isKnownWord).contains {
                 result.range(of: $0, options: [.caseInsensitive]) == nil && !(nearMatch && nearlyIn($0))
+                    && !(joinedWords && wordsOf($0).allSatisfy(writtenWords.contains))
             }
         }
         let words = names(in: original, isKnownWord: isKnownWord).flatMap { name in

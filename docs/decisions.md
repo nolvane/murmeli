@@ -1136,3 +1136,17 @@ counts below are corrected for that, and the set now expects the joined spelling
 sentence of that language, as the app does for your main language (the command line has no usage history to pick it),
 and `--sound-aliases <file>` gives the keyword model spoken aliases without a replacement rule's text substitution.
 What part 2 builds is the owner's choice on #114.
+
+## D-59: File names said without "dot" in the developer style (#122, part 1)
+
+A file name said with its extension but without "dot" ("open main ts") stayed two words. The developer style text got
+one clause for it and one worked example per language a no-dot file name (in place of a fifth example: more rules made
+the 4B model worse, D-47), kept equal in `scripts/model-test/developer.json`. Measured: all 12 new dictations and 8
+new held-out ones came out right, none of the 51 earlier dictations with all their terms lost one, and formal, informal
+and short kept their counts (`docs/model-test-2026-12-developer.md`, section 6).
+
+- `RewriteCheck`: in the developer style a name counts as kept when every word of it is in the rewrite, because the
+  name tagger takes "Apri utils py" for one name and sent back a right "utils.py". Other styles check names as before.
+- `scripts/test-rewriting.sh` also prints how many developer dictations of the baseline still have all their terms, so
+  new dictations raising the total can't hide a lost one.
+- @-references in AI editors (part 2) are #140.

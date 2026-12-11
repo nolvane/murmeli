@@ -344,6 +344,22 @@ else:
             worse.append(f'developer style: expected terms in {developer_terms} dictations, baseline {baseline["developerTerms"]}')
     elif not record:
         worse.append("no developer terms in the baseline: record them with --record")
+    # Per dictation the baseline has (#122): new dictations raise the total, so a lost term is named here.
+    kept, before = 0, 0
+    for out in developer_outputs:
+        old = baseline["results"].get(out["id"])
+        if old is None:
+            continue
+        item = inputs[out["id"]]
+        then = old["result"] if old["outcome"] == "rewritten" else item["text"]
+        now = out["result"] if out["outcome"] == "rewritten" else item["text"]
+        if all(term in then for term in expected[out["id"]]):
+            before += 1
+            if all(term in now for term in expected[out["id"]]):
+                kept += 1
+            else:
+                print(f'Developer dictation lost a term: {out["id"]}')
+    print(f"Developer dictations of the baseline with all terms: {kept} of {before} still have them")
     changed = 0
     for key in sorted(results):
         old = baseline["results"].get(key)
