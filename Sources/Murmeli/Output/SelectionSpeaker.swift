@@ -12,6 +12,10 @@ import MurmeliKit
 final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
     private(set) var isReading = false
+    /// The utterance being read, so a late callback of a stopped one is ignored.
+    private var current: AVSpeechUtterance?
+    /// The languages of the installed voices, read once: the first read is slow.
+    private lazy var voiceLanguages = Array(Set(AVSpeechSynthesisVoice.speechVoices().map(\.language)))
     /// Called when the reading ends by itself or is stopped.
     var onEnd: (() -> Void)?
 
@@ -31,8 +35,9 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
             return (AccessibilityReader.secureFieldHasFocus(), Self.selectedText())
         }.value
         let checked = ReadAloud.check(selection: selected, bundleID: bundleID, ownBundleID: own, secureField: secure)
-        if case .failure(.nothingSelected) = checked {
-            // An app that exposes no selection: copy it, and put the clipboard back (AC4, AC5).
+        // Only an app that exposes no selection at all gets ⌘C (AC4, AC5); one that says "nothing selected" doesn't,
+        // since some editors copy the whole line then.
+        if selected == nil, case .failure(.nothingSelected) = checked {
             return await copiedSelection(bundleID: bundleID, ownBundleID: own)
         }
         return checked
@@ -40,13 +45,17 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
 
     func speak(_ text: String) {
         let utterance = AVSpeechUtterance(string: text)
-        let installed = Array(Set(AVSpeechSynthesisVoice.speechVoices().map(\.language)))
         let region = Locale.current.region?.identifier
-        if let language = ReadAloud.voiceLanguage(for: text, voiceLanguages: installed,
+        if let language = ReadAloud.voiceLanguage(for: text, voiceLanguages: voiceLanguages,
                                                   preferredRegions: region.map { [$0] } ?? []) {
             utterance.voice = AVSpeechSynthesisVoice(language: language)
         }
+        #if MURMELI_TEST_HOOKS
+        // The end-to-end check reads silently (#132).
+        if TestSession.isRunning { utterance.volume = 0 }
+        #endif
         isReading = true
+        current = utterance
         synthesizer.speak(utterance)
         Log.app.info("Reading aloud: \(text.count) characters")
     }
@@ -54,21 +63,26 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     func stop() {
         guard isReading else { return }
         isReading = false
+        current = nil
         synthesizer.stopSpeaking(at: .immediate)
         onEnd?()
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.ended() }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in self.ended(id) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.ended() }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in self.ended(id) }
     }
 
-    private func ended() {
-        guard isReading, !synthesizer.isSpeaking else { return }
+    /// The end of the utterance being read; a stopped earlier one's late callback changes nothing.
+    private func ended(_ utterance: ObjectIdentifier) {
+        guard isReading, let current, ObjectIdentifier(current) == utterance else { return }
         isReading = false
+        self.current = nil
         onEnd?()
     }
 
@@ -91,6 +105,10 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         let before = pasteboard.changeCount
         let original = pasteboard.pasteboardItems ?? []
         let originalTypes = original.map { $0.types.map(\.rawValue) }
+        // A clipboard holding a file promise would have to fetch the file to be put back: no copy then.
+        if originalTypes.joined().contains(where: { $0.localizedCaseInsensitiveContains("promise") }) {
+            return .failure(.nothingSelected)
+        }
         let saved: [NSPasteboardItem] = original.map { item in
             let copy = NSPasteboardItem()
             for type in item.types {
@@ -104,6 +122,10 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
             try? await Task.sleep(for: .milliseconds(20))
         }
         guard pasteboard.changeCount != before else { return .failure(.nothingSelected) }
+        // The app may clear the clipboard first and fill it a moment later.
+        for _ in 0..<5 where pasteboard.string(forType: .string) == nil {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
         let copiedTypes = (pasteboard.pasteboardItems ?? []).map { $0.types.map(\.rawValue) }
         let copied = ReadAloud.mayUseCopy(itemTypes: copiedTypes) ? pasteboard.string(forType: .string) : nil
         // Put back what was there, never a concealed item (ClipboardRestore).

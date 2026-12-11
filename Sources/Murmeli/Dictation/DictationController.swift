@@ -232,7 +232,12 @@ final class DictationController: ObservableObject {
             if speaker.isReading {
                 speaker.stop()
             } else if phase == .idle, !readingStarts {
-                Task { await readAloud() }
+                // Set before the task, so a quick second press can't start a second copy of the selection.
+                readingStarts = true
+                Task {
+                    await readAloud()
+                    readingStarts = false
+                }
             }
         case .pasteLast:
             // Never during a dictation, so it can't end or disturb one.
@@ -732,8 +737,6 @@ final class DictationController: ObservableObject {
             onStep?("read aloud: no accessibility")
             return
         }
-        readingStarts = true
-        defer { readingStarts = false }
         switch await speaker.selection() {
         case .success(let text):
             // A dictation may have started meanwhile: it wins.

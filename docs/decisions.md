@@ -1327,6 +1327,9 @@ keeps it, as Apple's guidelines expect.
   0.4 s, and the clipboard gets back what it held; anything a password manager marked as concealed is neither read
   nor put back (as ClipboardRestore does). Password fields, password apps (D-27's list) and Murmeli itself are never
   read; the check comes before anything is copied.
+- Only an app that returns no selection at all gets ⌘C: an empty selection means nothing selected, since some
+  editors copy the whole line on ⌘C then. A clipboard holding a file promise is not copied over. A quick second press
+  can't start a second copy, and a stopped utterance's late callback never ends the next reading.
 - macOS's own voices (`AVSpeechSynthesizer`, part of macOS, no download, no network): the language is told by the
   Natural Language framework, then a voice of that language, the Mac's region first (de-CH), then the language's
   home region (fr-FR before fr-CA), else the system's default voice. Voice, rate and pitch follow macOS.

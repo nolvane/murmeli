@@ -242,6 +242,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.notesFolder = nil
         // Translation (#65) into English.
         settings.translate = TestSession.translate
+        // Read aloud (#132), silent: the check follows the steps, not the speakers.
+        settings.readAloud = TestSession.readAloud
         settings.translationTarget = "en"
         dictionaryStore = DictionaryStore(fileURL: session.dictionaryURL)
         corrections = CorrectionStore(dictionaryStore: dictionaryStore,
