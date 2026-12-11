@@ -33,6 +33,8 @@ public enum RewritePrompt {
             return "Style: relaxed and informal, with the familiar form of address (du, tu). A request stays a request: never add a question mark to it."
         case .developer:
             return developerStyleText
+        case .precise:
+            return preciseStyleText
         case .short:
             return "Style: shorter than the dictation: drop filler words, repetitions and sign-offs, and keep the greeting with the name of the person you write to, every fact (also small words like about, also and already), every warning, condition and deadline and the form of address of the dictation. A question stays a question; never turn it into an instruction."
         }
@@ -77,6 +79,7 @@ public enum RewritePrompt {
     /// The worked examples of a style: the shared dictations rewritten in it, or the developer style's own.
     static func workedExamples(language: String, style: RewriteStyle) -> [Candidate.Example]? {
         if style == .developer { return developerExamples[language] }
+        if style == .precise { return preciseExamples[language] }
         return examples[language]?.compactMap { example in
             example.rewrite(style).map { Candidate.Example(text: example.text, rewrite: $0) }
         }
@@ -142,10 +145,58 @@ public enum RewritePrompt {
             case .formal: return formal
             case .informal: return informal
             case .short: return short
-            case .developer: return nil
+            case .developer, .precise: return nil
             }
         }
     }
+
+    /// The precise style (#116, D-62), measured in its model test (D-61): the same text and examples as
+    /// `scripts/model-test/precise.json`, which a test keeps equal.
+    static let preciseStyleText = "Style: precise. Keep the language, the form of address and every fact, number, name, date, time, condition, warning and deadline exactly as dictated. Write complete, unambiguous full sentences: filler words and repetitions left out, half sentences completed from what was dictated, a vague word such as it or that replaced by what it refers to when the dictation says it, nothing added that was not dictated."
+
+    /// The precise style's own worked examples, none from its test sets.
+    static let preciseExamples: [String: [Candidate.Example]] = [
+        "de": [
+            Candidate.Example(text: "Also die Lieferung, die kommt dann am Montag, aber nur wenn das Lager das bis Freitag bestätigt, sonst halt eine Woche später.",
+                              rewrite: "Die Lieferung kommt am Montag, aber nur wenn das Lager sie bis Freitag bestätigt; sonst kommt sie eine Woche später."),
+            Candidate.Example(text: "Bitte vor der Sitzung noch die Zahlen anschauen, die vom dritten Quartal, die sind wichtig.",
+                              rewrite: "Bitte schau dir vor der Sitzung die Zahlen des dritten Quartals an; sie sind wichtig."),
+            Candidate.Example(text: "Achtung, das Gerät erst ausschalten und dann den Stecker ziehen, sonst geht die Sicherung raus.",
+                              rewrite: "Achtung: Schalte das Gerät zuerst aus und ziehe dann den Stecker, sonst fällt die Sicherung."),
+            Candidate.Example(text: "Sehr geehrte Frau Keller, die Rechnung über 480 Franken, die ist bis Ende Monat zu bezahlen.",
+                              rewrite: "Sehr geehrte Frau Keller, die Rechnung über 480 Franken ist bis Ende Monat zu bezahlen."),
+        ],
+        "fr": [
+            Candidate.Example(text: "Alors la livraison, elle arrive lundi, mais seulement si l'entrepôt confirme avant vendredi, sinon une semaine plus tard.",
+                              rewrite: "La livraison arrive lundi, mais seulement si l'entrepôt la confirme avant vendredi ; sinon, elle arrive une semaine plus tard."),
+            Candidate.Example(text: "Avant la réunion, regarde les chiffres, ceux du troisième trimestre, c'est important.",
+                              rewrite: "Avant la réunion, regarde les chiffres du troisième trimestre ; ils sont importants."),
+            Candidate.Example(text: "Attention, d'abord éteindre l'appareil et après débrancher, sinon le fusible saute.",
+                              rewrite: "Attention : éteins d'abord l'appareil, puis débranche-le, sinon le fusible saute."),
+            Candidate.Example(text: "Madame Rochat, la facture de 480 francs, elle est à payer avant la fin du mois.",
+                              rewrite: "Madame Rochat, la facture de 480 francs est à payer avant la fin du mois."),
+        ],
+        "it": [
+            Candidate.Example(text: "Allora la consegna, arriva lunedì, ma solo se il magazzino conferma entro venerdì, sennò una settimana dopo.",
+                              rewrite: "La consegna arriva lunedì, ma solo se il magazzino la conferma entro venerdì; altrimenti arriva una settimana dopo."),
+            Candidate.Example(text: "Prima della riunione guarda i numeri, quelli del terzo trimestre, sono importanti.",
+                              rewrite: "Prima della riunione guarda i numeri del terzo trimestre; sono importanti."),
+            Candidate.Example(text: "Attenzione, prima spegnere l'apparecchio e poi staccare la spina, sennò salta il fusibile.",
+                              rewrite: "Attenzione: spegni prima l'apparecchio e poi stacca la spina, altrimenti salta il fusibile."),
+            Candidate.Example(text: "Gentile signora Bernasconi, la fattura di 480 franchi, quella è da pagare entro fine mese.",
+                              rewrite: "Gentile signora Bernasconi, la fattura di 480 franchi è da pagare entro fine mese."),
+        ],
+        "en": [
+            Candidate.Example(text: "So the delivery, it comes on Monday, but only if the warehouse confirms by Friday, otherwise a week later.",
+                              rewrite: "The delivery comes on Monday, but only if the warehouse confirms it by Friday; otherwise it comes a week later."),
+            Candidate.Example(text: "Before the meeting have a look at the numbers, the ones from the third quarter, they matter.",
+                              rewrite: "Before the meeting, have a look at the numbers from the third quarter; they matter."),
+            Candidate.Example(text: "Careful, first switch the device off and then unplug it, or the fuse blows.",
+                              rewrite: "Careful: switch the device off first and then unplug it, or the fuse blows."),
+            Candidate.Example(text: "Dear Mr Turner, the invoice for 480 francs, that one is due by the end of the month.",
+                              rewrite: "Dear Mr Turner, the invoice for 480 francs is due by the end of the month."),
+        ],
+    ]
 
     /// The developer style (#80, D-47), tuned in its model test: the same text and examples as
     /// `scripts/model-test/developer.json`, which a test keeps equal.

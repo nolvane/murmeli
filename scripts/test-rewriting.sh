@@ -193,12 +193,12 @@ with open(sys.argv[2], "w") as out:
     # Grouped by language and style, as in use: within a group the model's saved state after the fixed part
     # of the prompt is restored instead of computed (D-30).
     for language in ("de", "fr", "it", "en"):
-        for style in ("formal", "informal", "short"):
+        for style in ("formal", "informal", "short", "precise"):
             for item in dictations:
                 if item["language"] == language:
                     out.write(line(item, style))
     # Then four of them again, each after another fixed part, so computed afresh: the result must match.
-    for language, style in (("de", "formal"), ("fr", "informal"), ("it", "short"), ("en", "formal")):
+    for language, style in (("de", "formal"), ("fr", "informal"), ("it", "short"), ("en", "formal"), ("fr", "precise")):
         item = [d for d in dictations if d["language"] == language][1]
         out.write(line(item, style, "-again"))
     # The developer style (#80) on its own dictations, grouped by language.
@@ -277,7 +277,7 @@ for out in developer_outputs:
 if len(developer_outputs) != len(expected):
     failures.append(f"{len(developer_outputs)} developer results for {len(expected)} lines")
 
-STYLES = ("formal", "informal", "short")
+STYLES = ("formal", "informal", "short", "precise")
 LANGUAGES = ("de", "fr", "it", "en")
 counts = {language: {style: {"rewritten": 0, "sentBack": 0, "timedOut": 0} for style in STYLES}
           for language in LANGUAGES}
@@ -333,7 +333,9 @@ else:
         for style in STYLES:
             now, then = counts[language][style], baseline["counts"].get(language, {}).get(style)
             if then is None:
-                worse.append(f"{language} {style}: not in the baseline")
+                # A new style (precise, #116) gets its first counts with --record, like the first baseline.
+                if not record:
+                    worse.append(f"{language} {style}: not in the baseline, record it with --record")
                 continue
             if now["rewritten"] < then["rewritten"]:
                 worse.append(f'{language} {style}: {now["rewritten"]} rewritten, baseline {then["rewritten"]}')

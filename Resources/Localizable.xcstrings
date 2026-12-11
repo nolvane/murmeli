@@ -3412,30 +3412,30 @@
         }
       }
     },
-    "Formal uses the polite form of address, informal the familiar one, short keeps only the facts, developer writes terms and commands the way you type them. Password apps can't be added.": {
+    "Formal uses the polite form of address, informal the familiar one, short keeps only the facts, precise writes complete, unambiguous sentences (no legal review), developer writes terms and commands the way you type them. Password apps can't be added.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formell schreibt mit «Sie», locker mit «du», kurz behält nur die Fakten, Entwickler schreibt Begriffe und Befehle, wie du sie tippst. Passwort-Apps lassen sich nicht hinzufügen."
+            "value": "Formell schreibt mit «Sie», locker mit «du», kurz behält nur die Fakten, präzise schreibt vollständige, eindeutige Sätze (keine rechtliche Prüfung), Entwickler schreibt Begriffe und Befehle, wie du sie tippst. Passwort-Apps lassen sich nicht hinzufügen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formel vouvoie, informel tutoie, court ne garde que les faits, développeur écrit les termes et les commandes tels que vous les tapez. Les apps de mots de passe ne peuvent pas être ajoutées."
+            "value": "Formel vouvoie, informel tutoie, court ne garde que les faits, précis écrit des phrases complètes et sans ambiguïté (pas une relecture juridique), développeur écrit les termes et les commandes tels que vous les tapez. Les apps de mots de passe ne peuvent pas être ajoutées."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formale usa il «Lei», informale il «tu», breve tiene solo i fatti, sviluppatore scrive termini e comandi come li digiti. Le app per le password non si possono aggiungere."
+            "value": "Formale usa il «Lei», informale il «tu», breve tiene solo i fatti, preciso scrive frasi complete e univoche (non è una verifica legale), sviluppatore scrive termini e comandi come li digiti. Le app per le password non si possono aggiungere."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formal trata de usted, informal de tú, breve deja solo los hechos y desarrollador escribe términos y comandos como los tecleas. Las apps de contraseñas no se pueden añadir."
+            "value": "Formal trata de usted, informal de tú, breve deja solo los hechos, preciso escribe frases completas e inequívocas (no es una revisión legal) y desarrollador escribe términos y comandos como los tecleas. Las apps de contraseñas no se pueden añadir."
           }
         }
       }
@@ -5743,6 +5743,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reproducir sonidos"
+          }
+        }
+      }
+    },
+    "Precise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Präzise"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Précis"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preciso"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preciso"
           }
         }
       }

@@ -260,7 +260,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | Off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
-| Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short or for developers (see [Rewriting](#rewriting)) |
+| Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | Show history, Export history, Clear history | Opens the history in the main window, saves every kept dictation as one Markdown file where you choose (a copy the history's retention never deletes), or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
@@ -314,7 +314,7 @@ still changed a fact the check can't see, so read it before you send it.
 
 Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps and websites you list, in the style
 you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (only
-the facts) or **developer** (your wording, with terms, commands, paths and spoken symbols as developers
+the facts), **precise** (complete, unambiguous full sentences in your form of address; no legal review) or **developer** (your wording, with terms, commands, paths and spoken symbols as developers
 type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6", "main ts" becomes `main.ts`). It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its

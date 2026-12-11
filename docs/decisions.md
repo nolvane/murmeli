@@ -1181,3 +1181,15 @@ from its worked examples, so an English-only style runs (`docs/model-test-2026-1
   greeting word as the style asks, and one serious error (the Italian polite form lost). Not built now.
 - Technical (English only): 5 of 7, three serious errors (statements turned into instructions, a number given a
   unit). Not built now; its rules are this project's own words, and the licence question of #116 stays open.
+
+## D-62: The precise style (#116, part 2b)
+
+Precise measured 7 of 7 shared dictations in every language and no serious error (D-61), which meets the owner's rule
+on #116, so it is built: `RewriteStyle.precise`, after short in the pickers, with its own style text and worked
+examples in `RewritePrompt`, kept equal to `scripts/model-test/precise.json` by a test, as for the developer style
+(D-47). It goes through the same checks as formal. Settings → Rewriting says it is no legal review.
+
+- `scripts/test-rewriting.sh` rewrites the 28 shared dictations in precise too, with its own counts per language in
+  `baseline.json`; a new style gets its first counts with `--record`, and the other styles must stay as they were.
+- It is offered for app rules, website rules and voice notes alike; the measurement covered dictations, not notes.
+- A warning dictated without a form of address gets one the model chooses (D-61); kept as measured.
