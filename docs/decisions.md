@@ -1341,3 +1341,16 @@ keeps it, as Apple's guidelines expect.
   the texts.
 - It uses only the system font, SF Symbols and artwork drawn in this repository (D-69), so no outside font or image
   license applies.
+
+## D-75: The marmot in the app (#130)
+- The app icon is the light icon of D-69 (`docs/design/icon-light.svg`, the small version at 16 and 32 px), rendered
+  from the SVGs by `scripts/make-icon.sh` into one `.icns`. One icon for every appearance until a light and a dark icon
+  can be built (`docs/design.md` 9.1, not decided); light because it is the design system's first and macOS's
+  default appearance. The README header and `docs/icon.png` follow.
+- The setup assistant's last step ("You're all set") shows the filled marmot in place of its symbol. The assistant has
+  no welcome step (it starts with the microphone), so `docs/design.md` 8.4's "welcome and done" is the done step only;
+  the permission and model steps keep their symbols.
+- The history's "No dictations yet" shows the line mark in the secondary label color; the history that is off and a
+  search without results keep the system's look.
+- Drawn in code from the reference geometry (`Marmot` in MurmeliKit), decorative and hidden from VoiceOver; the eye
+  is cut out, so the background shows through in light and dark.

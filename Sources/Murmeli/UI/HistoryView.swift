@@ -98,9 +98,16 @@ struct HistoryView: View {
                 .frame(maxHeight: .infinity)
                 .uiProbe(Self.offIdentifier)
             } else {
-                ContentUnavailableView(
-                    "No dictations yet", systemImage: "clock",
-                    description: Text("What you dictate appears here, so you can copy it again."))
+                // The marmot's line mark in place of a symbol (#130, D-69, `docs/design.md` 8.4).
+                ContentUnavailableView {
+                    Label {
+                        Text("No dictations yet")
+                    } icon: {
+                        MarmotLineMark().frame(width: 52, height: 56)
+                    }
+                } description: {
+                    Text("What you dictate appears here, so you can copy it again.")
+                }
                     .frame(maxHeight: .infinity)
                     .uiProbe(Self.emptyIdentifier)
             }

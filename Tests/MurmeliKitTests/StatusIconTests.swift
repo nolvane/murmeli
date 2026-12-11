@@ -53,6 +53,18 @@ struct StatusIconTests {
         #expect(figure.boundingBox.maxY > box.maxY)
     }
 
+    @Test("The filled figure and the line mark share the profile; the eyes sit in the head (#130)")
+    func figures() {
+        let figure = Marmot.figure()
+        #expect(figure.contains(CGPoint(x: Marmot.figureEye.midX, y: Marmot.figureEye.midY)))
+        #expect(Marmot.figureViewBox.contains(Marmot.figureWhistle().boundingBox))
+        // Three bars, apart from the head.
+        #expect(Marmot.figureWhistle().boundingBox.minX > 150)
+        #expect(Marmot.profile().contains(CGPoint(x: Marmot.lineEye.midX, y: Marmot.lineEye.midY)))
+        // The line mark stays inside its square, stroke included (width 7).
+        #expect(Marmot.lineViewBox.insetBy(dx: -3.5, dy: -3.5).contains(Marmot.lineMark().boundingBoxOfPath))
+    }
+
     @Test("At 14 pt the two bars stay apart, and the badge with its gap only trims their feet")
     func marmotAtMenuBarSize() {
         let size = CGSize(width: 14, height: 14)

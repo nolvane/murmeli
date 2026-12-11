@@ -108,8 +108,9 @@ the main display's text color when the two menu bars differ (light and dark). No
 
 ## 8. The marmot
 Decided by the owner on 2026-12-11 (#130, D-69): variant "A4", a calm side profile of an upright marmot that whistles,
-the whistle drawn as three waveform bars. The SVGs in `docs/design/` are the reference; code that draws the marmot
-(`scripts/make-icon.swift`, the setup assistant, the empty history) uses the same path.
+the whistle drawn as three waveform bars. The SVGs in `docs/design/` are the reference: `scripts/make-icon.sh`
+renders the icon from them, and the code that draws the marmot in the app (`Marmot` in MurmeliKit: the menu bar, the
+setup assistant, the empty history) uses the same profile (D-75).
 8.1. Rules: no face, expression or cartoon, the eye is one dot; the figure is one flat color and only the whistle
 carries the gradient; drawn in code in this repository, no outside or AI-generated artwork.
 8.2. App icon (`icon-light.svg`, `icon-dark.svg`): head and shoulders inside the rounded tile, the body runs off its

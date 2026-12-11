@@ -13,9 +13,25 @@ public enum Marmot {
     ///   stays clear between the bars.
     public static func menuBarFigure(oneX: Bool = false) -> CGPath {
         let path = CGMutablePath()
-        path.move(to: CGPoint(x: 58, y: 234))
+        path.addPath(profile())
+        // The ear.
+        path.addEllipse(in: circle(x: 86, y: 42, radius: 12))
+        for bar in oneX ? menuBarWhistleOneX : menuBarWhistle {
+            path.addRoundedRect(in: bar, cornerWidth: bar.width / 2, cornerHeight: bar.width / 2)
+        }
+        return path
+    }
+
+    /// The side profile every marmot shares (`docs/design/*.svg`), closed along the bottom at y 234.
+    public static func profile(closed: Bool = true) -> CGPath {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 58, y: closed ? 234 : 222))
+        if closed {
+            path.addCurve(to: CGPoint(x: 52, y: 118), control1: CGPoint(x: 44, y: 200), control2: CGPoint(x: 42, y: 150))
+        } else {
+            path.addCurve(to: CGPoint(x: 52, y: 118), control1: CGPoint(x: 44, y: 194), control2: CGPoint(x: 42, y: 150))
+        }
         let curves: [(CGPoint, CGPoint, CGPoint)] = [
-            (CGPoint(x: 44, y: 200), CGPoint(x: 42, y: 150), CGPoint(x: 52, y: 118)),
             (CGPoint(x: 58, y: 98), CGPoint(x: 66, y: 88), CGPoint(x: 70, y: 78)),
             (CGPoint(x: 66, y: 58), CGPoint(x: 78, y: 40), CGPoint(x: 96, y: 36)),
             (CGPoint(x: 112, y: 32), CGPoint(x: 130, y: 40), CGPoint(x: 140, y: 54)),
@@ -28,17 +44,71 @@ public enum Marmot {
             (CGPoint(x: 123, y: 96), CGPoint(x: 128, y: 104), CGPoint(x: 134, y: 110)),
             (CGPoint(x: 142, y: 116), CGPoint(x: 142, y: 124), CGPoint(x: 136, y: 128)),
             (CGPoint(x: 142, y: 150), CGPoint(x: 148, y: 190), CGPoint(x: 142, y: 222)),
-            (CGPoint(x: 150, y: 224), CGPoint(x: 154, y: 228), CGPoint(x: 152, y: 234)),
         ]
         for (c1, c2, end) in rest { path.addCurve(to: end, control1: c1, control2: c2) }
-        path.closeSubpath()
-        // The ear.
-        path.addEllipse(in: CGRect(x: 86 - 12, y: 42 - 12, width: 24, height: 24))
-        for bar in oneX ? menuBarWhistleOneX : menuBarWhistle {
-            path.addRoundedRect(in: bar, cornerWidth: bar.width / 2, cornerHeight: bar.width / 2)
+        if closed {
+            path.addCurve(to: CGPoint(x: 152, y: 234), control1: CGPoint(x: 150, y: 224), control2: CGPoint(x: 154, y: 228))
+            path.closeSubpath()
         }
         return path
     }
+
+    static func circle(x: CGFloat, y: CGFloat, radius: CGFloat) -> CGRect {
+        CGRect(x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius)
+    }
+
+    // MARK: - The filled figure (`docs/design/marmot.svg`): setup assistant (#130)
+
+    /// The figure's square, in the SVG's units.
+    public static let figureViewBox = CGRect(x: 0, y: 0, width: 220, height: 240)
+
+    /// Profile and ear, one flat color.
+    public static func figure() -> CGPath {
+        let path = CGMutablePath()
+        path.addPath(profile())
+        path.addEllipse(in: circle(x: 86, y: 42, radius: 9))
+        return path
+    }
+
+    /// The three whistle bars, which carry the gradient.
+    public static func figureWhistle() -> CGPath {
+        let path = CGMutablePath()
+        for bar in [CGRect(x: 156, y: 57, width: 8, height: 18), CGRect(x: 170, y: 49, width: 8, height: 34),
+                    CGRect(x: 184, y: 55, width: 8, height: 22)] {
+            path.addRoundedRect(in: bar, cornerWidth: 4, cornerHeight: 4)
+        }
+        return path
+    }
+
+    /// The eye, cut out of the figure.
+    public static let figureEye = circle(x: 120, y: 52, radius: 3.5)
+
+    // MARK: - The line mark (`docs/design/marmot-line.svg`): empty history (#130)
+
+    /// The line mark's square, in the SVG's units.
+    public static let lineViewBox = CGRect(x: 20, y: 20, width: 190, height: 210)
+
+    /// Stroked at width 7 with round caps and joins: the open profile, the ground, the ear's arc and three bars.
+    public static func lineMark() -> CGPath {
+        let path = CGMutablePath()
+        path.addPath(profile(closed: false))
+        path.move(to: CGPoint(x: 30, y: 222))
+        path.addLine(to: CGPoint(x: 170, y: 222))
+        // The ear: the arc from (79, 47) the long way round to (92, 36), radius 9.
+        let center = CGPoint(x: 83.6, y: 39.3)
+        let start = atan2(47 - center.y, 79 - center.x)
+        let end = atan2(36 - center.y, 92 - center.x)
+        path.move(to: CGPoint(x: 79, y: 47))
+        path.addArc(center: center, radius: 9, startAngle: start, endAngle: end, clockwise: false)
+        for (x, top, bottom) in [(160.0, 60.0, 72.0), (174.0, 52.0, 80.0), (188.0, 58.0, 74.0)] {
+            path.move(to: CGPoint(x: x, y: top))
+            path.addLine(to: CGPoint(x: x, y: bottom))
+        }
+        return path
+    }
+
+    /// The line mark's eye, filled.
+    public static let lineEye = circle(x: 120, y: 53, radius: 5)
 
     /// The two whistle bars, in the SVG's units.
     public static let menuBarWhistle = [
@@ -54,7 +124,7 @@ public enum Marmot {
     ]
 
     /// The eye, cut out of the figure on Retina displays; below that it would be a blurred pixel (`docs/design.md` 8.2).
-    public static let menuBarEye = CGRect(x: 120 - 6, y: 54 - 6, width: 12, height: 12)
+    public static let menuBarEye = circle(x: 120, y: 54, radius: 6)
 
     /// A rectangle in the SVG's units as it lands in an image of `size` points drawn from `menuBarViewBox`, with
     /// y pointing up as in AppKit.
