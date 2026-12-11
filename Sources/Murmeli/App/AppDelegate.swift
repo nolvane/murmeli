@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     private var setupWindow: HostingWindowController<SetupAssistantView>!
     private let setupAssistant = SetupAssistant()
     private var cancellables: Set<AnyCancellable> = []
+    private var notesList: NotesList?
     /// Transcribed files' windows (#117, D-78); files opened before launch finished wait in `pendingFiles`.
     private var fileWindows: FileTranscriptWindows?
     private var pendingFiles: [URL] = []
@@ -126,6 +127,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         // The main window with history, notes and statistics (#118, D-54); it replaces the history window.
         mainModel = MainWindowModel()
         let notesList = NotesList(settings: settings, noteStore: notes)
+        self.notesList = notesList
+        // A new note's title is written by the rewriting model when it is on and ready (#147), with the checks and
+        // time limit of voice notes' titles (D-42); the note's text goes only to the local model.
+        notesList.detail.titleWriter = .init(
+            isAvailable: { [unowned self] in settings.rewriteByApp && rewriteModel.isReady },
+            write: { [unowned self] text in
+                let language = LanguageGuess.detect(text, among: settings.spokenLanguages,
+                                                    usage: languageUsage.usage).language
+                let swiss = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)
+                let rewriter = rewriter!
+                let outcome = await NoteTitle.run(text, language: language) { prompt in
+                    try await rewriter.rewrite(prompt, maxTokens: NoteTitle.maxTokens)
+                }
+                Log.engine.info("New note title \(outcome.title == nil ? String(describing: outcome) : "by the model", privacy: .public)")
+                return outcome.title.map { swiss ? SwissSpelling.apply($0) : $0 }
+            })
         mainWindow = HostingWindowController(
             title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
             followsActiveSpace: true, fullSizeContent: true
@@ -134,6 +151,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
                            copy: { [unowned self] text in dictation.copy(text, confirm: false) },
                            openSettings: { [unowned self] pane in settingsWindow.show(pane) })
         }
+        // An unsaved note asks before the window closes (#147, AC10).
+        mainWindow.shouldClose = { notesList.detail.mayLeave() }
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
             stats: stats, history: history, updater: updater,
@@ -524,6 +543,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     /// Open With → Murmeli on an audio or video file (#117, D-78); Murmeli is never the default app for one.
     func application(_ application: NSApplication, open urls: [URL]) {
         if let fileWindows { fileWindows.transcribe(urls) } else { pendingFiles += urls }
+    }
+
+    /// Quitting with an unsaved note asks first (#147).
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        notesList?.detail.mayLeave() == false ? .terminateCancel : .terminateNow
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

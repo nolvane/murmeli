@@ -45,6 +45,11 @@ final class NoteStore: ObservableObject {
         return url
     }
 
+    /// A note written in the main window was saved (#147), so the list shows it.
+    func saved(_ url: URL) {
+        lastNote = url
+    }
+
     /// The default folder is made when the note shortcut is turned on, so macOS asks for access to Documents
     /// then, in Settings, and not in the middle of a note.
     func prepareFolder() {
