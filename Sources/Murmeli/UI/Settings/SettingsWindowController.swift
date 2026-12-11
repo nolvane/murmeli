@@ -1,20 +1,20 @@
 import AppKit
+import MurmeliKit
 import SwiftUI
 
-/// The settings window: panes switched from the toolbar, the window sized to each pane, titled after
-/// the pane shown, and opening again on the pane you used last.
+/// The settings window (#157, D-70): a sidebar of panes and one page per pane, each with its title. It opens
+/// again on the pane you used last.
 ///
-/// D-50: the window is never taller than the screen it is on. A pane that does not fit scrolls, and you can
-/// drag the window shorter; that height then is the most any pane is shown at, until you drag it back up.
-///
-/// Switching crossfades the two panes while the window grows or shrinks in one movement. Each pane keeps
-/// its own height and stays pinned to the top of the window, so nothing is laid out again or slides while
-/// the window moves, and a second click during the animation takes over from where it is.
+/// D-50: the window is never taller than the screen it is on, and every page scrolls in its own scroll view,
+/// starting at its top. The window keeps one size while you switch (a sidebar window doesn't change height per
+/// pane, as D-12's toolbar window did); you can drag it taller or shorter.
 @MainActor
-final class SettingsWindowController: NSObject, NSToolbarDelegate {
+final class SettingsWindowController: NSObject {
 
-    enum Pane: String, CaseIterable {
+    enum Pane: String, CaseIterable, Identifiable {
         case general, dictation, languages, dictionary, rewriting, history, about
+
+        var id: String { rawValue }
 
         var title: String {
             switch self {
@@ -39,14 +39,15 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
             case .about: return "info.circle"
             }
         }
-
-        var toolbarIdentifier: NSToolbarItem.Identifier { NSToolbarItem.Identifier(rawValue) }
     }
 
     private(set) var window: NSWindow?
-    private var container: PaneContainer?
+    private var pages: PageContainer?
+    private let sidebar = SettingsSidebarModel()
     /// A smaller screen for `demo check` (D-50): the most the window's content may be, in points.
     static var heightLimitForChecks: CGFloat?
+    /// The window's content height when the screen has room for it.
+    static let preferredHeight: CGFloat = 640
     private let defaults: UserDefaults
     private let makePane: (Pane) -> AnyView
     private static let lastPaneKey = "settings.lastPane"
@@ -54,6 +55,8 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
     init(defaults: UserDefaults = .standard, makePane: @escaping (Pane) -> AnyView) {
         self.defaults = defaults
         self.makePane = makePane
+        super.init()
+        sidebar.onSelect = { [weak self] pane in self?.select(pane) }
     }
 
     func show(_ pane: Pane? = nil) {
@@ -65,9 +68,13 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
         let opening = window == nil
         if opening { build() }
         if let pane { select(pane) }
+        if let window {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            AppPresence.shared?.shown(window)
+        }
         // macOS may decline to activate a background app; the window should still come to the front.
         if let window { WindowFront.bring(window, activating: activating) }
-        container?.refit()
+        pages?.fitToScreen()
         if opening { window?.center() }
     }
 
@@ -76,6 +83,13 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
     func accessibilityWasGranted() {
         if window?.isVisible == true { show() }
     }
+
+    /// The page shown, for `demo check`.
+    var shownPage: PaneScrollView? { pages?.shown }
+    /// The panes the sidebar lists, in order, for `demo check`.
+    var sidebarPanes: [Pane] { sidebar.panes }
+    /// The pane selected in the sidebar, for `demo check`.
+    var selectedPane: Pane? { sidebar.selection }
 
     /// The order before the statistics pane, when the last pane was stored as its index. A stored "statistics"
     /// (the pane moved to the main window, #118, D-54) opens General.
@@ -93,337 +107,259 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
     }
 
     private func build() {
-        let container = PaneContainer(panes: Pane.allCases.map { pane in
-            let hosting = NSHostingController(rootView: makePane(pane))
-            hosting.sizingOptions = [.preferredContentSize]
-            hosting.title = pane.title
+        let heights = PageHeights()
+        let pages = PageContainer(heights: heights, pages: Pane.allCases.enumerated().map { index, pane in
+            let hosting = NSHostingController(rootView: AnyView(
+                SettingsPage(title: pane.title, onHeight: { heights.report(index, $0) }) { makePane(pane) }))
+            hosting.sizingOptions = []
             return hosting
         })
+        let sidebarController = NSHostingController(rootView: SettingsSidebar(model: sidebar))
+        sidebarController.sizingOptions = []
+        let split = NSSplitViewController()
+        let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebarController)
+        sidebarItem.canCollapse = false
+        sidebarItem.minimumThickness = DesignScale.sidebarWidth
+        sidebarItem.maximumThickness = DesignScale.sidebarWidth
+        let pageItem = NSSplitViewItem(viewController: pages)
+        split.addSplitViewItem(sidebarItem)
+        split.addSplitViewItem(pageItem)
+
+        let width = DesignScale.sidebarWidth + split.splitView.dividerThickness + SettingsPageWidth.value
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 540, height: 400),
-            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        window.contentView = container.view
-        window.delegate = container
+            contentRect: NSRect(x: 0, y: 0, width: width, height: Self.preferredHeight),
+            styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.contentViewController = split
+        window.setContentSize(NSSize(width: width, height: Self.preferredHeight))
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.title = String(localized: "Settings")
+        window.contentMinSize = NSSize(width: width, height: 240)
+        window.contentMaxSize = NSSize(width: width, height: .greatestFiniteMagnitude)
+        window.delegate = pages
         window.collectionBehavior.insert(.fullScreenNone)
         window.isReleasedWhenClosed = false
         // D-19: showing the window brings it to the desktop you are on instead of switching to its old one.
         window.collectionBehavior.insert(.moveToActiveSpace)
 
-        let toolbar = NSToolbar(identifier: "MurmeliSettings")
-        toolbar.delegate = self
-        toolbar.displayMode = .iconAndLabel
-        toolbar.allowsUserCustomization = false
-        window.toolbar = toolbar
-        window.toolbarStyle = .preference
-
-        self.container = container
+        self.pages = pages
         self.window = window
         select(lastPane)
         window.center()
     }
 
     private func select(_ pane: Pane) {
-        guard let window, let container, let index = Pane.allCases.firstIndex(of: pane) else { return }
-        window.toolbar?.selectedItemIdentifier = pane.toolbarIdentifier
-        window.title = pane.title
+        guard let pages, let index = Pane.allCases.firstIndex(of: pane) else { return }
+        if sidebar.selection != pane { sidebar.selection = pane }
         defaults.set(pane.rawValue, forKey: Self.lastPaneKey)
-        container.show(index, animated: window.isVisible)
-    }
-
-    @objc private func selectFromToolbar(_ sender: NSToolbarItem) {
-        guard let pane = Pane(rawValue: sender.itemIdentifier.rawValue) else { return }
-        select(pane)
-    }
-
-    // MARK: - NSToolbarDelegate
-
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace] + Pane.allCases.map(\.toolbarIdentifier) + [.flexibleSpace]
-    }
-
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar)
-    }
-
-    func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        Pane.allCases.map(\.toolbarIdentifier)
-    }
-
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
-                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-        guard let pane = Pane(rawValue: itemIdentifier.rawValue) else { return nil }
-        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-        item.label = pane.title
-        item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.title)
-        item.target = self
-        item.action = #selector(selectFromToolbar(_:))
-        return item
+        pages.show(index)
     }
 }
 
-/// Holds the panes, shows one at a time pinned to the top, and keeps the window as tall as that pane.
-///
-/// The window is resized frame by frame, paced by the display (`setFrame(_:display:animate:)` blocks until
-/// it is done, so a second click would wait). A sleeping display gives no frames, so a timer takes over
-/// when they stop and a switch always finishes. The crossfade runs on the same clock, so the panes and the
-/// window always move together.
+/// The sidebar's state: the panes and the one selected.
 @MainActor
-private final class PaneContainer: NSViewController, NSWindowDelegate {
-    private let panes: [NSViewController]
-    /// Each pane sits in its own scroll view, made when the pane is first shown (D-50).
+final class SettingsSidebarModel: ObservableObject {
+    let panes = SettingsWindowController.Pane.allCases
+    var onSelect: (SettingsWindowController.Pane) -> Void = { _ in }
+
+    @Published var selection: SettingsWindowController.Pane? {
+        didSet {
+            // A click on empty sidebar space keeps the pane shown and highlighted, as in the main window.
+            guard let selection else {
+                DispatchQueue.main.async { [weak self] in
+                    if let self, self.selection == nil { self.selection = oldValue }
+                }
+                return
+            }
+            if selection != oldValue { onSelect(selection) }
+        }
+    }
+}
+
+/// The panes with their symbols, a standard sidebar list like the main window's (#157 AC5).
+struct SettingsSidebar: View {
+    @ObservedObject var model: SettingsSidebarModel
+
+    var body: some View {
+        List(selection: $model.selection) {
+            ForEach(model.panes) { pane in
+                Label(pane.title, systemImage: pane.symbol)
+                    .tag(pane)
+                    .uiProbe("settings.sidebar", item: pane.rawValue)
+            }
+        }
+        .listStyle(.sidebar)
+    }
+}
+
+/// The page's width: the form at its width, with the page's 48 pt sides around its sections.
+enum SettingsPageWidth {
+    /// A grouped form draws its sections this far in from its own edge.
+    static let formInset: CGFloat = 20
+    static var value: CGFloat { SettingsPaneWidth.value + 2 * (DesignScale.pageSide - formInset) }
+}
+
+/// One settings page: its title at 22 pt, then the pane, 36 pt from the top and 48 pt from the sides (D-70).
+struct SettingsPage<Content: View>: View {
+    let title: String
+    /// The page's own height, each time it changes: a page that grows by itself (Languages when you add one) gets
+    /// its whole scroll area.
+    var onHeight: (CGFloat) -> Void = { _ in }
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: title)
+                .font(.system(size: DesignScale.pageTitle, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, DesignScale.pageSide)
+                .padding(.top, DesignScale.pageTop)
+                .uiProbe("settings.title", item: title)
+                .uiProbeFrame("settings.titleFrame", item: title)
+            content
+                .padding(.horizontal, DesignScale.pageSide - SettingsPageWidth.formInset)
+                .padding(.bottom, DesignScale.xl)
+        }
+        .background(GeometryReader { proxy in
+            Color.clear
+                .onAppear { onHeight(proxy.size.height) }
+                .onChange(of: proxy.size.height) { _, height in onHeight(height) }
+        })
+        // A page shorter than the window sits at its top, never centered; the height reported above stays the
+        // page's own.
+        .frame(width: SettingsPageWidth.value, alignment: .topLeading)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// The pages' own heights as SwiftUI reports them, passed on to the container.
+@MainActor
+final class PageHeights {
+    private(set) var values: [Int: CGFloat] = [:]
+    var onChange: (Int) -> Void = { _ in }
+
+    func report(_ index: Int, _ height: CGFloat) {
+        let height = height.rounded(.up)
+        guard values[index] != height else { return }
+        values[index] = height
+        onChange(index)
+    }
+}
+
+/// Holds the pages, shows one at a time from its top, and keeps the window inside its screen (D-50).
+@MainActor
+private final class PageContainer: NSViewController, NSWindowDelegate {
+    private let pages: [NSViewController]
+    private let heights: PageHeights
+    /// Each page sits in its own scroll view, made when the page is first shown.
     private var scrollers: [PaneScrollView?]
     private var currentIndex: Int?
-    /// The height you dragged the window to, the most any pane is shown at; `nil` is as tall as it needs (D-50).
-    private var chosenHeight: CGFloat?
-    /// The shortest you can drag the window, unless the pane itself is shorter.
-    private static let minimumHeight: CGFloat = 240
 
-    private static let switchDuration = 0.25
-    private static let resizeDuration = 0.2
-
-    private struct Fade {
-        var incoming: NSView
-        var incomingFrom: CGFloat
-        var outgoing: NSView?
-        var outgoingFrom: CGFloat
-    }
-
-    private var link: CADisplayLink?
-    private var fallback: Timer?
-    private var lastFrame: CFTimeInterval = 0
-    private var started: CFTimeInterval = 0
-    private var duration = 0.0
-    private var fromFrame = NSRect.zero
-    private var toFrame = NSRect.zero
-    private var fade: Fade?
-
-    init(panes: [NSViewController]) {
-        self.panes = panes
-        self.scrollers = Array(repeating: nil, count: panes.count)
+    init(heights: PageHeights, pages: [NSViewController]) {
+        self.pages = pages
+        self.heights = heights
+        self.scrollers = Array(repeating: nil, count: pages.count)
         super.init(nibName: nil, bundle: nil)
-        panes.forEach(addChild)
+        pages.forEach(addChild)
+        heights.onChange = { [weak self] index in
+            guard let self, index == self.currentIndex else { return }
+            self.layoutPage()
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func loadView() {
-        view = TopDownView(frame: NSRect(x: 0, y: 0, width: 540, height: 400))
+        view = TopDownView(frame: NSRect(x: 0, y: 0, width: SettingsPageWidth.value, height: 400))
     }
 
-    private var animates: Bool {
-        view.window?.isVisible == true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    }
+    var shown: PaneScrollView? { currentIndex.map(scroller) }
 
-    func show(_ index: Int, animated: Bool) {
-        guard index != currentIndex, let window = view.window else { return }
-        let previous = currentIndex.map(scroller)
+    func show(_ index: Int) {
+        guard index != currentIndex else { return }
+        // A field still being edited in the page you leave keeps its value and gives up the keyboard.
+        view.window?.makeFirstResponder(nil)
+        currentIndex.map(scroller)?.removeFromSuperview()
         currentIndex = index
         let incoming = scroller(index)
-        // A field still being edited in the pane you leave keeps its value and gives up the keyboard.
-        window.makeFirstResponder(nil)
-
-        // A pane still fading out from an earlier click goes now; only the two of this switch stay.
-        for case let other? in scrollers where other !== incoming && other !== previous && other.superview != nil {
-            other.removeFromSuperview()
-            other.alphaValue = 1
-        }
-        let wasShown = incoming.superview === view
-        if !wasShown { view.addSubview(incoming) }
-        let size = place(index, in: window)
-        if !wasShown { incoming.scrollToTop() }
-        let frame = Self.windowFrame(window, fitting: size)
-
-        guard animated, animates else {
-            stopAnimation()
-            previous?.removeFromSuperview()
-            previous?.alphaValue = 1
-            incoming.alphaValue = 1
-            window.setFrame(frame, display: true)
-            return
-        }
-        fade = Fade(incoming: incoming, incomingFrom: wasShown ? incoming.alphaValue : 0,
-                    outgoing: previous, outgoingFrom: previous?.alphaValue ?? 0)
-        incoming.alphaValue = fade?.incomingFrom ?? 0
-        animate(window, to: frame, duration: Self.switchDuration)
+        view.addSubview(incoming)
+        layoutPage()
+        incoming.scrollToTop()
     }
 
-    /// The pane's scroll view, made the first time the pane is shown.
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        layoutPage()
+    }
+
+
+    /// The page below the title bar, as wide as the content and as tall as the window leaves; the page itself
+    /// as tall as it needs, at least as tall as what is shown.
+    private func layoutPage() {
+        guard let index = currentIndex else { return }
+        let scroller = scroller(index)
+        let top = titleBarHeight
+        let frame = NSRect(x: 0, y: top, width: view.bounds.width, height: max(0, view.bounds.height - top))
+        if scroller.frame != frame { scroller.frame = frame }
+        let needed = heights.values[index] ?? Self.height(of: pages[index], width: frame.width)
+        let size = NSSize(width: frame.width, height: max(needed, frame.height))
+        if scroller.documentView?.frame.size != size { scroller.documentView?.frame.size = size }
+    }
+
+    /// The window's transparent title bar, which the page leaves free.
+    private var titleBarHeight: CGFloat {
+        guard let window = view.window, let content = window.contentView else { return 0 }
+        return max(0, content.bounds.height - window.contentLayoutRect.height)
+    }
+
+    /// The page's scroll view, made the first time the page is shown.
     private func scroller(_ index: Int) -> PaneScrollView {
         if let scroller = scrollers[index] { return scroller }
-        let scroller = PaneScrollView(pane: panes[index].view)
+        let scroller = PaneScrollView(pane: pages[index].view)
         scrollers[index] = scroller
         return scroller
     }
 
-    /// Gives the pane its own size inside its scroll view, and the scroll view what fits: at most the
-    /// height you chose and the screen allows. Returns the size the window's content gets.
-    @discardableResult
-    private func place(_ index: Int, in window: NSWindow) -> NSSize {
-        let size = Self.size(of: panes[index])
-        let shown = NSSize(width: size.width,
-                           height: min(size.height, chosenHeight ?? size.height, Self.availableHeight(window)).rounded(.down))
-        let scroller = scroller(index)
-        scroller.documentView?.frame.size = size
-        scroller.frame = NSRect(origin: .zero, size: shown)
-        window.contentMinSize = NSSize(width: size.width, height: min(size.height, Self.minimumHeight))
-        window.contentMaxSize = size
-        return shown
-    }
-
-    /// Measures the pane shown again once the window is on screen: before that, SwiftUI gives a form some
-    /// extra room at the top, so the first pane would sit too low in a window that is too tall.
-    /// Also brings back a window that reaches past the bottom of its screen (D-50).
-    func refit() {
-        guard let index = currentIndex, let window = view.window, link == nil else { return }
-        view.layoutSubtreeIfNeeded()
-        let frame = Self.windowFrame(window, fitting: place(index, in: window))
-        guard Self.differs(frame, window.frame) else { return }
-        window.setFrame(frame, display: true)
-    }
-
-    /// A pane that grows or shrinks by itself, such as Languages when you add one.
-    override func preferredContentSizeDidChange(for viewController: NSViewController) {
-        super.preferredContentSizeDidChange(for: viewController)
-        guard let index = currentIndex, viewController === panes[index], let window = view.window else { return }
-        let frame = Self.windowFrame(window, fitting: place(index, in: window))
-        guard Self.differs(frame, window.frame) else { return }
-        guard animates else {
-            window.setFrame(frame, display: true)
-            return
+    /// Keeps the window inside the screen it is on, no taller than the screen allows (D-50).
+    func fitToScreen() {
+        guard let window = view.window else { return }
+        let limit = SettingsWindowController.heightLimitForChecks ?? .greatestFiniteMagnitude
+        var frame = window.frame
+        var most = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 1, height: limit)).height
+        if let visible = (window.screen ?? NSScreen.main)?.visibleFrame { most = min(most, visible.height) }
+        if frame.height > most {
+            frame.origin.y += frame.height - most
+            frame.size.height = most
         }
-        // During a switch the switch goes on, now towards the new height.
-        animate(window, to: frame, duration: link == nil ? Self.resizeDuration : Self.switchDuration)
-    }
-
-    // MARK: - NSWindowDelegate
-
-    /// Dragging the window: the pane follows, and the height you leave it at is kept for the other panes.
-    func windowDidResize(_ notification: Notification) {
-        guard let window = view.window, window.inLiveResize, let index = currentIndex else { return }
-        stopAnimation()
-        let height = view.bounds.height
-        let scroller = scroller(index)
-        scroller.frame.size.height = height
-        // Dragged back to the pane's full height: no limit any more.
-        chosenHeight = height >= (scroller.documentView?.frame.height ?? 0) - 1 ? nil : height
-    }
-
-    /// Moved to another display, perhaps a smaller one.
-    func windowDidChangeScreen(_ notification: Notification) {
-        refit()
-    }
-
-    // MARK: - Animation
-
-    /// Starts (or takes over) the animation from where everything is right now.
-    private func animate(_ window: NSWindow, to frame: NSRect, duration: Double) {
-        fromFrame = window.frame
-        toFrame = frame
-        started = CACurrentMediaTime()
-        self.duration = duration
-        if var fade {
-            fade.incomingFrom = fade.incoming.alphaValue
-            fade.outgoingFrom = fade.outgoing?.alphaValue ?? 0
-            self.fade = fade
-        }
-        if link == nil {
-            let link = view.displayLink(target: self, selector: #selector(displayFrame(_:)))
-            link.add(to: .main, forMode: .common)
-            self.link = link
-            lastFrame = CACurrentMediaTime()
-            let fallback = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self, CACurrentMediaTime() - self.lastFrame > 0.05 else { return }
-                    self.step()
-                }
-            }
-            RunLoop.main.add(fallback, forMode: .common)
-            self.fallback = fallback
-        }
-    }
-
-    @objc private func displayFrame(_ link: CADisplayLink) {
-        lastFrame = CACurrentMediaTime()
-        step()
-    }
-
-    private func step() {
-        guard let window = view.window else {
-            finishAnimation()
-            return
-        }
-        let progress = min(1, (CACurrentMediaTime() - started) / max(duration, 0.01))
-        let eased = CGFloat(progress * progress * (3 - 2 * progress))
-        let height = (fromFrame.height + (toFrame.height - fromFrame.height) * eased).rounded()
-        let width = (fromFrame.width + (toFrame.width - fromFrame.width) * eased).rounded()
-        window.setFrame(NSRect(x: toFrame.minX, y: toFrame.maxY - height, width: width, height: height), display: true)
-        if let fade {
-            fade.incoming.alphaValue = fade.incomingFrom + (1 - fade.incomingFrom) * eased
-            fade.outgoing?.alphaValue = fade.outgoingFrom * (1 - eased)
-        }
-        if progress >= 1 { finishAnimation() }
-    }
-
-    private func finishAnimation() {
-        stopAnimation()
-        guard let fade else { return }
-        self.fade = nil
-        fade.incoming.alphaValue = 1
-        if let outgoing = fade.outgoing, outgoing !== currentIndex.map(scroller) {
-            outgoing.removeFromSuperview()
-            outgoing.alphaValue = 1
-        }
-    }
-
-    private func stopAnimation() {
-        link?.invalidate()
-        link = nil
-        fallback?.invalidate()
-        fallback = nil
-    }
-
-    /// The pane's own size, measured by SwiftUI (also for a pane that has not been shown yet).
-    private static func size(of pane: NSViewController) -> NSSize {
-        let unlimited = CGFloat.greatestFiniteMagnitude
-        if let hosting = pane as? NSHostingController<AnyView> {
-            let size = hosting.sizeThatFits(in: NSSize(width: unlimited, height: unlimited))
-            if size.height >= 1, size.width >= 1 {
-                return NSSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
-            }
-        }
-        return pane.view.fittingSize
-    }
-
-    /// The window frame for content of this size, keeping the top edge where it is, unless that would
-    /// put the window past the bottom or top of its screen (D-50).
-    private static func windowFrame(_ window: NSWindow, fitting size: NSSize) -> NSRect {
-        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
-        frame.origin.x = window.frame.minX
-        frame.origin.y = window.frame.maxY - frame.height
         if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
             if frame.minY < visible.minY { frame.origin.y = visible.minY }
             if frame.maxY > visible.maxY { frame.origin.y = visible.maxY - frame.height }
         }
-        return frame
+        if frame != window.frame { window.setFrame(frame, display: true) }
+        view.layoutSubtreeIfNeeded()
+        layoutPage()
     }
 
-    /// The tallest the window's content can be on the screen it is on.
-    private static func availableHeight(_ window: NSWindow) -> CGFloat {
-        let limit = SettingsWindowController.heightLimitForChecks ?? .greatestFiniteMagnitude
-        guard let visible = (window.screen ?? NSScreen.main)?.visibleFrame else { return limit }
-        return min(window.contentRect(forFrameRect: visible).height, limit)
+    /// Moved to another display, perhaps a smaller one.
+    func windowDidChangeScreen(_ notification: Notification) {
+        fitToScreen()
     }
 
-    private static func differs(_ a: NSRect, _ b: NSRect) -> Bool {
-        abs(a.height - b.height) >= 1 || abs(a.minY - b.minY) >= 1 || abs(a.width - b.width) >= 1
+    /// The page's height at this width, measured by SwiftUI (also for a page not shown yet).
+    private static func height(of page: NSViewController, width: CGFloat) -> CGFloat {
+        if let hosting = page as? NSHostingController<AnyView> {
+            let size = hosting.sizeThatFits(in: NSSize(width: width, height: .greatestFiniteMagnitude))
+            if size.height >= 1 { return size.height.rounded(.up) }
+        }
+        return page.view.fittingSize.height
     }
 }
 
-/// Holds one pane at its own size and scrolls it when the window is shorter (D-50). The pane is pinned to
-/// the top, so it starts at its top and stays there while the window changes height.
+/// Holds one page and scrolls it when the window is shorter (D-50). The page is pinned to the top, so it
+/// starts at its top and stays there while the window changes height.
 final class PaneScrollView: NSScrollView {
-    /// The pane at its own size.
+    /// The page.
     let pane: NSView
 
     init(pane: NSView) {
@@ -432,6 +368,7 @@ final class PaneScrollView: NSScrollView {
         let document = TopDownView(frame: pane.frame)
         pane.frame = document.bounds
         pane.autoresizingMask = [.width, .height]
+        automaticallyAdjustsContentInsets = false
         document.addSubview(pane)
         documentView = document
         drawsBackground = false

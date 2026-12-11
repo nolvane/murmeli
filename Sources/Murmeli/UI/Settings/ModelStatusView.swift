@@ -1,3 +1,4 @@
+import MurmeliKit
 import SwiftUI
 
 /// Where the speech model stands: loading, downloading with its progress, optimising, ready, or failed with
@@ -8,16 +9,16 @@ struct ModelStatusView: View {
     var body: some View {
         switch engine.state {
         case .idle, .loading:
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Loading") }
+            HStack(spacing: DesignScale.s) { ProgressView().controlSize(.small); Text("Loading") }
                 .uiProbe("model.status", item: "loading")
         case .downloading(let fraction):
-            HStack(spacing: 8) {
+            HStack(spacing: DesignScale.s) {
                 ProgressView(value: fraction).frame(width: 120)
                 Text(verbatim: fraction.formatted(.percent.precision(.fractionLength(0)))).monospacedDigit()
             }
             .uiProbe("model.status", item: "downloading")
         case .compiling:
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Optimizing for this Mac") }
+            HStack(spacing: DesignScale.s) { ProgressView().controlSize(.small); Text("Optimizing for this Mac") }
                 .uiProbe("model.status", item: "compiling")
         case .ready where !engine.modelOnDisk:
             // Still loaded, so dictation works until Murmeli quits; the next start downloads it again (#83).
@@ -28,7 +29,7 @@ struct ModelStatusView: View {
             Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 .uiProbe("model.status", item: "ready")
         case .failed(let message):
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: DesignScale.xs) {
                 Text(message).font(.callout).foregroundStyle(.red).multilineTextAlignment(.trailing)
                 Button("Retry") { Task { await engine.prepare() } }
             }
