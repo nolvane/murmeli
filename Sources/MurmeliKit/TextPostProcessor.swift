@@ -47,7 +47,8 @@ public enum TextPostProcessor {
         // Pack words get their spelling too, but no counts: they are not your own words (D-68). Only words the text
         // holds at all are matched, so a pack costs a substring search per word.
         let lowered = result.lowercased()
-        let own = Set(dictionary.terms.map { $0.lowercased() })
+        let own = Set((dictionary.terms + dictionary.replacements.filter { !$0.isCommand }.map(\.replacement))
+            .map { $0.lowercased() })
         for word in dictionary.packWords.sorted(by: { $0.count > $1.count })
         where !own.contains(word.lowercased()) && lowered.contains(word.lowercased()) {
             result = replaceCountingWholeWords(word, with: word, in: result).text

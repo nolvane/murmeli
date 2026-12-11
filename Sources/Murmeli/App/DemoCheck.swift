@@ -988,8 +988,9 @@ enum DemoCheck {
             }
             try store.removePack(pack.id)
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-            if text.contains(VocabularyPack.line(for: pack.id)) || store.dictionary.terms != words {
-                fail("dictionary", "packs", "removing the pack left its line or changed the word list")
+            if text.contains(VocabularyPack.line(for: pack.id)) || store.dictionary.terms != words
+                || store.dictionary.boostTerms.contains(pack.words[0]) {
+                fail("dictionary", "packs", "removing the pack left its line, its boosted words or changed the word list")
             }
         } catch {
             fail("dictionary", "packs", "adding or removing failed: \(error)")

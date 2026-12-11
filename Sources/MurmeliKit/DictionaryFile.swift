@@ -90,9 +90,10 @@ public struct DictionaryFile: Equatable, Sendable {
                 if current.packs.contains(pack) {
                     result.duplicates += 1
                 } else {
+                    // An id this version doesn't know is kept for a later one, but not counted as turned on.
                     addPack(pack)
                     current.packs.append(pack)
-                    result.packs += 1
+                    if VocabularyPack.bundled(id: pack) != nil { result.packs += 1 }
                 }
                 continue
             }

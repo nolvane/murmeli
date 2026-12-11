@@ -1284,12 +1284,14 @@ warning above 2,000 boosted words that still adds the pack, and Murmeli's own te
 - The packs are compiled into MurmeliKit (`VocabularyPack`), so the test reads the same words the app uses. Pack
   words are boosted after your own and get their spelling when the model wrote them in another case, but they are
   not in your word list, have no usage counts (#109) and are never added from corrections (D-41).
-- "Developer terms" (`developer`): 144 names of tools, languages, formats and services, written for Murmeli, not taken
+- "Developer terms" (`developer`): 126 names of tools, languages, formats and services, written for Murmeli, not taken
   from another list. The pack is not named after a company. A test fails when a pack word is under 3 characters, a
   duplicate, a pack holds more than 1,000 words, or the macOS spell checker accepts a word's lowercase form in
-  English, German, French, Italian or Spanish ("express", "swift", "docker" stay out). All-capital acronyms (JSON,
-  API) are never ordinary words; the spell checker skips them, so they pass.
-- Speed, measured on an M-series Mac with `Murmeli transcribe --runs 10` on a 4.9 s English clip: about 105 ms
-  without the pack and 170 ms with it (the last five of ten runs between 167 and 173 ms), also with screen text. The plan aimed at 50 ms more; it is about
+  English, German, French, Italian or Spanish ("express", "swift", "docker", and acronyms such as REST or the Italian
+  "api" stay out), because the pack's spelling is applied whatever the case.
+- A pack line is read with or without a space after `#`, and its id ends at a space or `#`. An id this version
+  doesn't know stays in the file for a later version and does nothing.
+- Speed, measured on an M-series Mac with `Murmeli transcribe --runs 10` on a 4.9 s English clip with the first
+  version of the pack (144 words): about 105 ms without the pack and 170 ms with it (the last five of ten runs between 167 and 173 ms), also with screen text; the final 126 words cost the same (tenth run 109 ms without, 167 ms with). The plan aimed at 50 ms more; it is about
   65 ms more, well inside the owner's rule that only warns above 2,000 boosted words.
 
