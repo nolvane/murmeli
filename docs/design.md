@@ -126,7 +126,7 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 | Figure | `#2E2A5C` | `#D9D4FF` | The marmot |
 | Whistle | `#2BA6DE` `#6253E6` `#E2478F` | `#4DC7FF` `#786BFF` `#FF5C9E` | The three bars; dark equals `OverlayPalette` |
 
-8.4. Where it appears: the app icon, the setup assistant's welcome and done steps (filled figure), and the history's
+8.4. Where it appears: the app icon, the setup assistant's last step (filled figure; it has no welcome step, D-75), and the history's
 "No dictations yet" (`marmot-line.svg`, one color, the system's secondary label color, at the size of a
 `ContentUnavailableView` symbol). Never in settings panes, menus or alerts.
 8.5. The menu bar icon is the marmot (decided by the owner on 2026-12-11, built in #156, D-73): the

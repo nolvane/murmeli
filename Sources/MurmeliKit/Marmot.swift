@@ -70,13 +70,16 @@ public enum Marmot {
         return path
     }
 
-    /// The three whistle bars, which carry the gradient.
+    /// The three whistle bars; each carries the whole gradient across its own box, as in the SVG.
+    public static let figureWhistleBars = [
+        CGRect(x: 156, y: 57, width: 8, height: 18), CGRect(x: 170, y: 49, width: 8, height: 34),
+        CGRect(x: 184, y: 55, width: 8, height: 22),
+    ]
+
+    /// The three whistle bars as one path.
     public static func figureWhistle() -> CGPath {
         let path = CGMutablePath()
-        for bar in [CGRect(x: 156, y: 57, width: 8, height: 18), CGRect(x: 170, y: 49, width: 8, height: 34),
-                    CGRect(x: 184, y: 55, width: 8, height: 22)] {
-            path.addRoundedRect(in: bar, cornerWidth: 4, cornerHeight: 4)
-        }
+        for bar in figureWhistleBars { path.addRoundedRect(in: bar, cornerWidth: 4, cornerHeight: 4) }
         return path
     }
 

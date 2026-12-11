@@ -30,12 +30,14 @@ struct MarmotFigure: View {
             context.translateBy(x: -box.minX, y: -box.minY)
             let dark = colorScheme == .dark
             context.drawLayer { layer in
-                // The body runs off the square's bottom, as in the reference.
-                layer.clip(to: Path(box))
                 layer.fill(Path(Marmot.figure()), with: .color(MarmotColors.figure(dark: dark)))
-                layer.fill(Path(Marmot.figureWhistle()),
-                           with: .linearGradient(Gradient(colors: MarmotColors.whistle(dark: dark)),
-                                                 startPoint: CGPoint(x: 156, y: 49), endPoint: CGPoint(x: 192, y: 83)))
+                // Each bar runs the gradient corner to corner on its own (the SVG's objectBoundingBox).
+                for bar in Marmot.figureWhistleBars {
+                    layer.fill(Path(roundedRect: bar, cornerRadius: bar.width / 2),
+                               with: .linearGradient(Gradient(colors: MarmotColors.whistle(dark: dark)),
+                                                     startPoint: CGPoint(x: bar.minX, y: bar.minY),
+                                                     endPoint: CGPoint(x: bar.maxX, y: bar.maxY)))
+                }
                 layer.blendMode = .clear
                 layer.fill(Path(ellipseIn: Marmot.figureEye), with: .color(.black))
             }
