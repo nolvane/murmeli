@@ -116,6 +116,21 @@ struct EditTests {
         #expect(german == .rewritten("Bitte schick es, es ist grossartig."))
     }
 
+    @Test("A standing instruction keeps the text's language: a translation it asks for is sent back (#115)")
+    func flowKeepsLanguage() async {
+        let kept = await RewriteFlow.edit("Kannst du mir bitte die Unterlagen für das Treffen schicken?", language: "de",
+                                          instruction: "übersetz das ins Englische", swissSpelling: true,
+                                          keepLanguage: true) { _ in
+            "Could you please send me the documents for the meeting?"
+        }
+        #expect(kept == .original(.check(.languageChanged)))
+        let asked = await RewriteFlow.edit("Kannst du mir bitte die Unterlagen für das Treffen schicken?", language: "de",
+                                           instruction: "übersetz das ins Englische", swissSpelling: true) { _ in
+            "Could you please send me the documents for the meeting?"
+        }
+        #expect(asked == .rewritten("Could you please send me the documents for the meeting?"))
+    }
+
     @Test("A result in another language than asked is sent back; a text too long for the context says so")
     func flowFailures() async {
         let left = await RewriteFlow.edit("Kannst du mir bitte die Unterlagen für das Treffen schicken?", language: "de",

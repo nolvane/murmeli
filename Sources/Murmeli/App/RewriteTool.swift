@@ -12,7 +12,8 @@ import MurmeliKit
 /// `--style-file` (#100) reads a candidate style of the model test (`style` text and `examples` per language);
 /// lines without a `style` are rewritten in it, with the same prompt rules, limit and check. Never in Settings.
 /// A line with an `"instruction"` (#101) carries out that spoken instruction on the text instead (`EditPrompt`);
-/// `swiss` then means Swiss spelling for a German result. A text too long for the model's context is `contextFull`.
+/// `swiss` then means Swiss spelling for a German result; `"keepLanguage": true` sends back a result in another
+/// language than the text, whatever the instruction asks (#115). A text too long for the model's context is `contextFull`.
 @MainActor
 enum RewriteTool {
 
@@ -25,6 +26,8 @@ enum RewriteTool {
         var task: String?
         /// A spoken edit instruction for the text (#101, model test only).
         var instruction: String?
+        /// Keep the text's language whatever the instruction says, as a standing instruction would (#115, D-60).
+        var keepLanguage: Bool?
     }
 
     struct Line: Codable {
@@ -115,7 +118,8 @@ enum RewriteTool {
             let outcome: RewriteFlow.Outcome
             if let instruction = item.instruction {
                 outcome = await RewriteFlow.edit(item.text, language: item.language, instruction: instruction,
-                                                 swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord, model: modelCall)
+                                                 swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord,
+                                                 keepLanguage: item.keepLanguage ?? false, model: modelCall)
             } else if let style = item.style {
                 outcome = await RewriteFlow.run(item.text, language: item.language, style: style,
                                                 swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord, model: modelCall)
