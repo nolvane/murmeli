@@ -96,7 +96,7 @@ struct LanguagesPane: View {
             } header: {
                 Text("Speech model")
             } footer: {
-                Text("Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognises the language you speak by itself.")
+                Text("Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognizes the language you speak by itself.")
                     .settingsFootnote()
             }
         }

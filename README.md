@@ -103,7 +103,7 @@ On first launch Murmeli:
 1. Opens a short setup assistant that asks for **Microphone** and **Accessibility** access.
    Accessibility is needed to paste the text into other apps and to use single modifier keys (such as
    right ⌥) as a shortcut. Every step can be skipped and finished later in Settings.
-2. Downloads the speech model once (about 600 MB) and optimises it for your Mac, starting right away
+2. Downloads the speech model once (about 600 MB) and optimizes it for your Mac, starting right away
    while you go through the assistant. The menu bar icon shows a download arrow, then three dots while the model is prepared.
 3. Shows how to dictate. You can see this again with **Show tutorial** in Settings → About.
 
@@ -365,7 +365,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
 
 ## Languages
 
-The speech model recognises the language by itself and cannot be told to use only one. What the
+The speech model recognizes the language by itself and cannot be told to use only one. What the
 language list does:
 
 - If all your languages use the same alphabet, the model is held to it, so a short word never comes
@@ -390,7 +390,7 @@ The clean-up runs on the text, with rules that work the same in all five languag
 - Filler sounds are removed wherever they are: "ähm", "äh", "öhm", "ehm", "uh", "uhm", "euh",
   "hm", "mm". English "um" and "er" are removed in English text only, because they are real words
   in German. A lone "M" counts only at the start of a sentence ("Grösse M" stays).
-- A correction is recognised when the speaker says a word like "nein", "no", "non", "sorry",
+- A correction is recognized when the speaker says a word like "nein", "no", "non", "sorry",
   "I mean", "ich meine", "cioè", "anzi" or "perdón" between pauses, and then repeats the word the
   mistake started with ("um 3, nein, um 4 Uhr" becomes "um 4 Uhr"), or replaces one number or one
   name with another ("am Montag, nein, Dienstag" becomes "am Dienstag").

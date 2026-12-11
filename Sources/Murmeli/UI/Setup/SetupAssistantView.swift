@@ -74,7 +74,7 @@ struct SetupAssistantView: View {
             .uiProbe("setup.step", item: "accessibility")
         case .model:
             StepPage(symbol: "waveform", title: "The speech model",
-                     text: "Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognises the language you speak by itself.") {
+                     text: "Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognizes the language you speak by itself.") {
                 Card { LabeledContent("Status") { ModelStatusView(engine: engine) } }
                 Text("You can go on: the download keeps running.").settingsFootnote()
             }
