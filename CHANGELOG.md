@@ -14,6 +14,8 @@ All notable changes to Murmeli are listed here. The format follows
 - Spoken punctuation: say "comma", "period", "question mark", "exclamation mark" or "colon" on its own, between pauses, in any of the five languages, for the sign (#120).
 - Rewriting: a precise style that writes complete, unambiguous full sentences in your form of address; it is no legal review (#116).
 - Rewriting, developer style: a file name said without "dot" ("open main ts") is written as the file name (#122).
+- Rewriting, developer style in AI editors: file names and paths come out as file references ("check @main.ts";
+  "#main.ts" in VS Code), except inside a spoken command (#140).
 - Dictionary import and export: "Export…" in Settings → Dictionary saves your words, replacements and snippets as
   one text file in the dictionary's format, "Import…" adds the entries of such a file that your dictionary doesn't
   have yet, after showing how many are new and how many already there (#110).

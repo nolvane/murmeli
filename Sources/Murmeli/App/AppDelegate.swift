@@ -447,6 +447,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "spoken-languages": { [unowned self] arguments in
                 settings.spokenLanguages = arguments
             },
+            // The style of the rule stand-in's app rule: a style's raw value (#140).
+            "rule-style": { [unowned self] arguments in
+                guard let style = arguments.first.flatMap(RewriteStyle.init(rawValue:)) else { return }
+                settings.appTemplates = [AppTemplate(bundleID: TestSession.ruleAppBundleID, appName: "Rule Target", style: style)]
+            },
             // The notes style: a style's raw value or "none" (#95).
             "note-style": { [unowned self] arguments in
                 settings.noteStyle = arguments.first.flatMap(RewriteStyle.init(rawValue:))
