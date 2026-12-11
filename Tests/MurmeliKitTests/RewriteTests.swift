@@ -140,6 +140,14 @@ struct RewriteTests {
         RewriteCheck.failure(original: original, rewritten: rewritten, language: language)
     }
 
+    @Test("A rewrite that loses the lines of a dictated list is sent back (#120)")
+    func listKept() {
+        let list = "Bitte kaufen:\n1. Brot\n2. Milch\n3. Käse"
+        #expect(check(list, "Bitte kaufen Sie:\n1. Brot\n2. Milch\n3. Käse", "de") == nil)
+        #expect(check(list, "Bitte kaufen Sie Brot, Milch und Käse.", "de") == .listLost)
+        #expect(check(list, "Bitte kaufen Sie:\n1. Brot\n2. Milch und Käse", "de") == .listLost)
+    }
+
     @Test("A rewrite that keeps every condition and warning passes, in all four languages")
     func warningsAndConditionsKept() {
         #expect(check("Achtung, die Türe klemmt. Komm nur rein, wenn das Licht grün ist.",

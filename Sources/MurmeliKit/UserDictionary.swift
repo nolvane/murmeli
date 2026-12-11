@@ -194,6 +194,8 @@ public struct UserDictionary: Equatable, Sendable {
         # Spoken signs need no entry either: say "comma", "period",
         # "question mark", "exclamation mark" or "colon" on its own
         # ("Komma", "Fragezeichen", "virgule", "virgola", "coma").
+        # For a numbered list, say "numbered list" on its own, then
+        # "first", "second" … before each item.
 
         """
 }

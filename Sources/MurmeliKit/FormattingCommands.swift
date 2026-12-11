@@ -33,7 +33,75 @@ public enum FormattingCommands {
         // Paragraphs first, so "neuer Absatz" is never half-matched by something shorter.
         for phrase in paragraphBreak { result = replace(phrase, with: "\n\n", in: result) }
         for phrase in lineBreak { result = replace(phrase, with: "\n", in: result) }
-        return result
+        return applyLists(result)
+    }
+
+    /// Numbered lists (#120, D-64): said on their own, between pauses, longest first.
+    static let listStarts = [
+        "nummerierte Liste", "numbered list", "liste numérotée", "liste numéroté", "elenco numerato", "lista numerada",
+    ]
+    /// Ordinals 1 to 10 per language; the model writes some as "1." itself.
+    static let ordinals: [[String]] = [
+        ["erstens", "zweitens", "drittens", "viertens", "fünftens", "sechstens", "siebtens", "achtens", "neuntens",
+         "zehntens"],
+        ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"],
+        ["premièrement", "deuxièmement", "troisièmement", "quatrièmement", "cinquièmement", "sixièmement",
+         "septièmement", "huitièmement", "neuvièmement", "dixièmement"],
+        ["primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo", "nono", "decimo"],
+        ["primero", "segundo", "tercero", "cuarto", "quinto", "sexto", "séptimo", "octavo", "noveno", "décimo"],
+    ]
+
+    /// A start phrase said on its own, then ordinals at the start of each part ("Nummerierte Liste: 1. Brot,
+    /// zweitens Milch"), become one line per item, "1. ", "2. ", until a paragraph break or the end. Without the
+    /// start phrase ordinals stay a sentence (D-14), and so does a start phrase not followed by an ordinal.
+    static func applyLists(_ text: String) -> String {
+        let starts = listStarts.map { NSRegularExpression.escapedPattern(for: $0).replacingOccurrences(of: " ", with: "\\s+") }
+        let pattern = "(?:^|(?<=[.!?:\\n]))[ \\t]*(?:" + starts.joined(separator: "|") + ")[ \\t]*[.,:;]+[ \\t]*"
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range, in: text) else { return text }
+        let end = text[range.upperBound...].range(of: "\n\n")?.lowerBound ?? text.endIndex
+        let body = String(text[range.upperBound..<end])
+        guard let items = listItems(body) else { return text }
+        var before = String(text[..<range.lowerBound])
+        while before.last?.isWhitespace == true { before.removeLast() }
+        let list = items.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
+        let rest = applyLists(String(text[end...]))
+        return (before.isEmpty ? "" : before + "\n") + list + rest
+    }
+
+    /// The items of a list body, split at ordinals that start a part; nil when it doesn't start with one.
+    private static func listItems(_ body: String) -> [String]? {
+        let words = ordinals.flatMap { $0 }.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:))
+        let marker = "(?:^|(?<=[.,;:])[ \\t]+)(?:" + words.joined(separator: "|") + "|\\d{1,2}\\.)(?![\\p{L}\\p{N}])[ \\t]*[,:]?[ \\t]*"
+        guard let regex = try? NSRegularExpression(pattern: marker, options: [.caseInsensitive]) else { return nil }
+        let ns = body as NSString
+        let matches = regex.matches(in: body, range: NSRange(location: 0, length: ns.length))
+        guard let first = matches.first, first.range.location == 0 else { return nil }
+        // A number the model wrote ("1.") marks an item only as the next one in order, so a date stays ("bis
+        // Freitag, 12. Juni").
+        var markers: [NSTextCheckingResult] = []
+        for match in matches {
+            let marker = ns.substring(with: match.range).trimmingCharacters(in: .whitespaces)
+            if let digits = Int(marker.prefix { $0.isNumber }), marker.first?.isNumber == true,
+               digits != markers.count + 1 { continue }
+            markers.append(match)
+        }
+        var items: [String] = []
+        for (index, match) in markers.enumerated() {
+            let start = match.range.location + match.range.length
+            let stop = index + 1 < markers.count ? markers[index + 1].range.location : ns.length
+            var item = ns.substring(with: NSRange(location: start, length: max(0, stop - start)))
+                .trimmingCharacters(in: .whitespaces)
+            while let last = item.last, ".,;:".contains(last) { item.removeLast() }
+            guard let letter = item.first else { continue }
+            // "iPhone" keeps its small i.
+            if !item.dropFirst().prefix(1).contains(where: \.isUppercase) {
+                item.replaceSubrange(item.startIndex...item.startIndex, with: String(letter).uppercased())
+            }
+            items.append(item)
+        }
+        return items.isEmpty ? nil : items
     }
 
     /// A sign said on its own, between pauses: the model wrote the word with its own punctuation around it

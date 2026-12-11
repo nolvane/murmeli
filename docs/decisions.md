@@ -1213,3 +1213,16 @@ replaces the model's, so there is only one.
   the model wrote it, since a full sentence after a colon starts with a capital.
 - Not caught: a sign word the model wrote without a sign before it ("The following colon."), or dropped.
 - Numbered lists (part 2) are not part of this.
+
+## D-64: Numbered lists (#120, part 2)
+
+Extends D-14 as the owner decided on #120: a list starts only with a start phrase said on its own ("nummerierte
+Liste", "numbered list", "liste numérotée", "elenco numerato", "lista numerada"), then ordinals (erstens …
+zehntens, first … tenth, premièrement …, primo …, primero …, or the "1." the model writes itself) at the start of a
+part become the items, one line each, "1. " to "10. ", until a paragraph break or the end. A start phrase not followed
+by an ordinal, and ordinals without it ("Erstens habe ich keine Zeit, zweitens keine Lust."), stay as said.
+
+- Measured with macOS voices: the model writes the items with commas ("Nummerierte Liste: 1. Brot, zweitens Milch")
+  or as sentences ("Numbered list. First bread."); both split. Italian "elenco numerato" was misheard once.
+- `RewriteCheck.listLost`: a rewrite with another number of list lines than the dictation is sent back, so the
+  dictation is pasted as it was (D-30). Voice notes keep the lines, which Markdown reads as a numbered list.

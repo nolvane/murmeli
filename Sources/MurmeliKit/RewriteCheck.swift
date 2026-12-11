@@ -36,6 +36,8 @@ public enum RewriteCheck {
         case timeChanged
         /// An edit asked to be more formal still addresses the reader familiarly ("Weisst du"), #78.
         case informalAddress
+        /// A dictated numbered list lost lines ("1. Brot" … became one sentence), #120.
+        case listLost
     }
 
     /// Below this many words the language of the result is not judged.
@@ -59,6 +61,7 @@ public enum RewriteCheck {
         if result.isEmpty { return .empty }
         if isWrapped(result) { return .wrapped }
         if refuses(result, original: original, translating: translating) { return .refusal }
+        if listLines(original) > 0, listLines(result) != listLines(original) { return .listLost }
         // An edit's times of day in digits are compared by the time check below, not as numbers (#78).
         let numbersOriginal = instruction == nil ? original : EditChecks.withoutDigitTimes(original)
         let numbersResult = instruction == nil ? result : EditChecks.withoutDigitTimes(result)
@@ -144,6 +147,14 @@ public enum RewriteCheck {
     ]
 
     // MARK: - Rules
+
+    /// Lines that start with a number and a period, as a dictated list writes them (#120).
+    static func listLines(_ text: String) -> Int {
+        text.split(separator: "\n").filter { line in
+            let digits = line.prefix { $0.isNumber }
+            return !digits.isEmpty && line.dropFirst(digits.count).hasPrefix(". ")
+        }.count
+    }
 
     static func isWrapped(_ text: String) -> Bool {
         let lower = text.lowercased()
