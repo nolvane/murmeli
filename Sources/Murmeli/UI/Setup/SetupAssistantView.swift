@@ -82,7 +82,7 @@ struct SetupAssistantView: View {
         case .howToDictate:
             howToDictate.uiProbe("setup.step", item: "howToDictate")
         case .done:
-            StepPage(symbol: "menubar.arrow.up.rectangle", title: "You're all set",
+            StepPage(symbol: nil, marmot: true, title: "You're all set",
                      text: "Settings, the history and help are in the Murmeli icon in the menu bar. You can see this tutorial again in Settings → About.") {
                 Link("Learn more", destination: AppInfo.howItWorksURL)
                     .uiProbe("setup.learnMore")
@@ -158,13 +158,17 @@ struct SetupAssistantView: View {
 /// One screen: a symbol, a title, one or two lines why, and the step's own content.
 private struct StepPage<Content: View>: View {
     let symbol: String?
+    /// The filled marmot in place of a symbol (the done step, #130, D-69).
+    var marmot = false
     let title: LocalizedStringKey
     let text: LocalizedStringKey?
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignScale.m) {
-            if let symbol {
+            if marmot {
+                MarmotFigure().frame(height: 64, alignment: .leading)
+            } else if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: 30, weight: .regular))
                     .foregroundStyle(.tint)

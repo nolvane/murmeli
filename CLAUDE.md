@@ -41,7 +41,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   Transcripts are stored as before.
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
 - The look follows Apple's Human Interface Guidelines and `docs/design.md` (standard controls, the menu bar icon,
-  the pill's colors and motion, departures); a change to the look updates that page in the same pull request.
+  the pill's colors and motion, departures); a change to the look updates that page in the same pull request. It
+  starts from the owner's design system, whose version in the code `docs/design.md` is (D-74).
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
 - `Murmeli rewrite --input <file.jsonl>` runs rewriting with the real model (`scripts/test-rewriting.sh`).
   `--style-file <file.json>` tries a candidate style that is not in the app (#100, D-44); report only, no baseline.
@@ -107,7 +108,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     the models deleted while the test build runs and after a restart (#83). Then
     `scripts/test-dictionary-folder.sh` (#96, D-43): the dictionary in a chosen folder, adopted, edited and
     reloaded, and a folder that is gone. Then `scripts/test-lock-wake-mic.sh` (#98, D-43): a screen lock during a
-    hold, a wake after a lost release, and no microphone. Then `scripts/test-update.sh` (#97, D-43): "Murmeli
+    hold, a wake after a lost release, and no microphone. Then `scripts/test-read-aloud.sh` (#132, D-72): selected
+    text read silently, stopped by a second press and Esc, nothing selected, and a dictation while reading. Then `scripts/test-update.sh` (#97, D-43): "Murmeli
     Update Test" 0.0.1 updates to 0.0.2 through Sparkle from a feed on 127.0.0.1 signed with a key made for the
     run, and refuses a feed signed with another key. The checks share
     `scripts/test-session.sh`, the rewriting ones also `scripts/test-stand-ins.sh`.

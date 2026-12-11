@@ -1348,3 +1348,62 @@ Built in #157 (2026-12-11):
   not start a command.
 - Bundle IDs: VS Code read from the app's bundle; Cursor's from its maker's forum (stable across releases), Windsurf's and Zed's from software catalogs that read the signed bundles (checked 2026-12-11). A renamed app that keeps its bundle ID keeps working.
 - The log holds the count of added signs only.
+
+## D-72: Read aloud (#132)
+- A shortcut of its own, off until set, ⌥⇧S suggested (a combination never fires while typing capitals; right ⌥ and
+  right ⌘ are taken). A key combination or a tap of a modifier key, as the other optional shortcuts (D-52). A press
+  while reading stops; Esc stops, and is claimed only while reading. A dictation stops the reading before the
+  microphone starts, so the microphone never hears the voice. Nothing is read during a dictation.
+- The selection comes from Accessibility (`AXSelectedText`). An app that exposes none (Electron) gets ⌘C, up to
+  0.4 s, and the clipboard gets back what it held; anything a password manager marked as concealed is neither read
+  nor put back (as ClipboardRestore does). Password fields, password apps (D-27's list) and Murmeli itself are never
+  read; the check comes before anything is copied.
+- Only an app that returns no selection at all gets ⌘C: an empty selection means nothing selected, since some
+  editors copy the whole line on ⌘C then. A clipboard holding a file promise is not copied over. A quick second press
+  can't start a second copy, and a stopped utterance's late callback never ends the next reading.
+- macOS's own voices (`AVSpeechSynthesizer`, part of macOS, no download, no network): the language is told by the
+  Natural Language framework, then a voice of that language, the Mac's region first (de-CH), then the language's
+  home region (fr-FR before fr-CA), else the system's default voice. The voice is chosen by the text's language; the speaking rate is the system's
+  default (the voice and rate picked in Spoken Content apply to macOS's own reading, not to an app's voices).
+  Murmeli's own windows are not read ("Select text in another app").
+- The pill shows "Reading aloud · Esc to stop" with a speaker until the reading ends, as a message that stays
+  until then, without a new color. #111 (reading the chat app's answer) counts as covered (owner's
+  decision on #132).
+- Privacy: the text is in memory only while it is read; logs hold its length only. SECURITY.md and the README say so.
+
+## D-73: The marmot in the menu bar (#156)
+- The menu bar icon is the marmot of D-69 (8.5 in `docs/design.md`): the side profile with two whistle bars, one color,
+  the eye cut out, drawn in code from `docs/design/marmot-menubar.svg` (`Marmot.menuBarFigure` in MurmeliKit), 14 pt
+  in the 16 pt canvas of D-22. Owner's decision on 2026-12-11; two bars read better than one at 16 pt.
+- Every state keeps the marmot and shows as a badge, D-22's canvas, gap and red dot unchanged. Transcribing gets the
+  waveform in a circle (`waveform.circle.fill`), the icon of that state before; a model that can't be used gets an
+  exclamation mark (`exclamationmark.circle.fill`) instead of the warning triangle. Transcribing as a badge was the
+  triage's recommendation, taken under the owner's "build everything".
+- Measured at 14 pt: the two bars are 0.65 pt apart, fine on Retina (rendered previews). Without Retina the outer
+  bar moves out 4.5 units, so they stand one pixel apart, and the eye is left out (a blurred pixel there, and
+  `docs/design.md` 8.2 drops it at small sizes). The 9 pt badge with its gap trims the feet of the bars by less than half their
+  height, never more (unit test).
+- Nothing moves; VoiceOver still reads "Murmeli".
+
+## D-74: The design system (#154)
+- Murmeli's look, voice and open proposals live in a design system the owner keeps privately; `docs/design.md` is
+  its version in the code and wins where the two differ in what ships. The repository holds no link to it.
+- The brief: calm, precise, warm, never childish; Murmeli is a calm helper; the form of address is du, vous, tu and
+  tú; English texts in American English.
+- It covers the menu bar icon, the dictation pill, the windows and settings, the setup assistant, the app icon and
+  the texts.
+- It uses only the system font, SF Symbols and artwork drawn in this repository (D-69), so no outside font or image
+  license applies.
+
+## D-75: The marmot in the app (#130)
+- The app icon is the light icon of D-69 (`docs/design/icon-light.svg`, the small version at 16 and 32 px), rendered
+  from the SVGs by `scripts/make-icon.sh` into one `.icns`. One icon for every appearance until a light and a dark icon
+  can be built (`docs/design.md` 9.1, not decided); light because it is the design system's first and macOS's
+  default appearance. The README header and `docs/icon.png` follow.
+- The setup assistant's last step ("You're all set") shows the filled marmot in place of its symbol. The assistant has
+  no welcome step (it starts with the microphone), so `docs/design.md` 8.4's "welcome and done" is the done step only;
+  the permission and model steps keep their symbols.
+- The history's "No dictations yet" shows the line mark in the secondary label color; the history that is off and a
+  search without results keep the system's look.
+- Drawn in code from the reference geometry (`Marmot` in MurmeliKit), decorative and hidden from VoiceOver; the eye
+  is cut out, so the background shows through in light and dark.

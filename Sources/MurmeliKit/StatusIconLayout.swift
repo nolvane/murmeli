@@ -28,7 +28,7 @@ public enum StatusIconLayout {
     /// Diameter of the badge circle in the bottom trailing corner while the model is not ready (#40).
     public static let badgeDiameter: CGFloat = 9
 
-    /// Clear space cut around the badge, so it reads apart from the waveform.
+    /// Clear space cut around the badge, so it reads apart from the marmot.
     public static let badgeGap: CGFloat = 1.5
 
     /// The badge circle in the bottom trailing corner of the canvas, inside it and on the pixel grid of

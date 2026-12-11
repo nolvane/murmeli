@@ -7,6 +7,8 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Read aloud: a shortcut (off until you set it, ⌥⇧S suggested) reads the text you selected in any app with macOS's
+  own voices, in the text's language; press it again or Esc to stop. Password fields and apps are never read (#132).
 - Vocabulary packs: the box button next to Words and names in Settings → Dictionary adds "Developer terms", 126 English names of tools, languages and
   formats that Murmeli then listens for and spells as written, without putting them in your word list (#110).
 - Clean-up: an English "like" or "you know" between commas, "So," at the start of a sentence ("Also," outside English) and a small word said twice ("the the", "ist ist") are removed (#123).
@@ -69,8 +71,9 @@ All notable changes to Murmeli are listed here. The format follows
 
 ### Changed
 - Settings: one window with a sidebar of panes, a title on each page and calmer spacing; Murmeli indigo is the accent color while you keep macOS's default accent; the setup assistant's titles are larger (#157).
-- While you dictate, the menu bar icon keeps its waveform and shows a red dot in its corner; the corner
-  badges are a little bigger.
+- Murmeli's marmot: the app icon, the last step of the setup assistant and the empty history show it (#130).
+- The menu bar icon is Murmeli's marmot; downloading, preparing, dictating (a red dot), transcribing and a model that
+  can't be used show as a small badge in its corner, a little bigger than before (#156).
 - Dictating into the middle of a sentence fits in: a space after the text when a word follows, no period
   before lowercase text and no doubled punctuation, from up to three characters after the cursor (#75).
 - Murmeli looks for updates once a day by default instead of asking on the second launch; turn it off
