@@ -18,7 +18,7 @@ struct ModelStatusView: View {
             }
             .uiProbe("model.status", item: "downloading")
         case .compiling:
-            HStack(spacing: DesignScale.s) { ProgressView().controlSize(.small); Text("Optimising for this Mac") }
+            HStack(spacing: DesignScale.s) { ProgressView().controlSize(.small); Text("Optimizing for this Mac") }
                 .uiProbe("model.status", item: "compiling")
         case .ready where !engine.modelOnDisk:
             // Still loaded, so dictation works until Murmeli quits; the next start downloads it again (#83).

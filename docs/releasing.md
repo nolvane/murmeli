@@ -123,7 +123,7 @@ to every user.
 |---|---|---|
 | Secret scan | gitleaks over the repository | no keys or tokens in the code or history |
 | Build with warnings as errors | `swift build` | the app compiles without warnings; the localizable strings are emitted |
-| Translations | `scripts/check-translations.swift` | every string is translated into German, French, Italian and Spanish |
+| Translations | `scripts/check-translations.swift` | every string is translated into German, French, Italian and Spanish, and no English text uses a British spelling (#153) |
 | Unit tests | `swift test` | MurmeliKit's pure logic: dictionary, clean-up, shortcuts, statistics, history, rewriting prompts and checks; the clean-up's tuning and held-out sets against their baseline (#123, `scripts/test-disfluencies.sh`); every vocabulary pack word checked against the spell checker in five languages (#110); file references for AI editors: which apps get `@` or `#`, file names and paths with the sign, none inside a command or on library names (#140); read aloud: what is read, password fields and apps refused, a concealed copy never used, the voice language per text (#132) |
 | Notarization check | `scripts/test-notary.sh` against a fake `notarytool` | the release script stops with the reason when notarization fails |
 | App bundle | `scripts/build-app.sh` | `build/Murmeli.app` assembles and signs |

@@ -2292,7 +2292,7 @@
         }
       }
     },
-    "Behaviour": {
+    "Behavior": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -2376,7 +2376,7 @@
         }
       }
     },
-    "Cancelled": {
+    "Canceled": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -5691,7 +5691,7 @@
         }
       }
     },
-    "Optimising for this Mac": {
+    "Optimizing for this Mac": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -5719,7 +5719,7 @@
         }
       }
     },
-    "Optimising model for this Mac…": {
+    "Optimizing model for this Mac…": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -6867,7 +6867,7 @@
         }
       }
     },
-    "Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognises the language you speak by itself.": {
+    "Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognizes the language you speak by itself.": {
       "localizations": {
         "de": {
           "stringUnit": {
