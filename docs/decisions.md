@@ -1097,3 +1097,42 @@ of their own.
   is dropped; a file that is not text, or holds no entry, adds nothing and says so.
 - The release check `scripts/test-dictionary-folder.sh` drives both through the test commands `dictionary-import`
   and `dictionary-export`, whose step lines hold counts and states only.
+
+## D-58: English words in German sentences, measured before anything is built (#114, part 1)
+
+"History als File" came out as "History als Pfeil". Before changing the app, `scripts/test-mixed-language.sh` measures
+how the speech pipeline writes English terms in German sentences: 32 German sentences with 63 English terms (12 of them
+in clips under 3 s) and 12 German sentences whose real words sound like English ones (13 words that must stay, such as
+"Pfeil", "Bild", "Kraft", "Kohl"), spoken by the macOS voice Anna, `--languages de-CH,en`, each variant as the app works
+once German is your main language. The owner decided on #114: a German word said on purpose must never turn into an
+English one (precision first, as D-3 and D-27); German with English only.
+
+Measured on 2026-12-11 (the run counted "zurücklaufen" for "zurück laufen" as a changed word in every variant; the
+counts below are corrected for that, and the set now expects the joined spelling):
+
+| Variant | English terms right | Under 3 s | German words changed | Sentences fully right |
+|---|---|---|---|---|
+| Today (short clips get the German context sentence, D-13) | 47 of 63 | 7 of 12 | 1 of 13 | 28 of 44 |
+| Without the context sentence | 49 of 63 | 9 of 12 | 1 of 13 | 30 of 44 |
+| The English terms as dictionary words | 55 of 63 | 9 of 12 | 4 of 13 | 32 of 44 |
+| The terms plus their German look-alikes as acoustic aliases | 59 of 63 | 11 of 12 | 9 of 13 | 31 of 44 |
+
+- The one German word changed today ("Feile" as "Pfeile") is the speech model's own error, in every variant.
+- The context sentence costs English words in short clips: without it the issue's own example came out right
+  ("History als File" instead of "History als Pfeil") and "Ling" became "Link", with no German word changed. It was
+  added for "Ja" and "Nein" (D-13), which this set does not test.
+- Dictionary words catch more English terms but already change German words: "Bild" became "Build" twice and "Kraft"
+  became "Draft". Acoustic aliases ("Pfeil" for "File") catch the most but change 9 of 13 German words, because the
+  keyword model cannot tell "Pfeil" from "File" by sound: the look-alikes are the same sounds. Both break the owner's
+  rule.
+- In longer sentences "File" came out as "Pfeil" in every variant without aliases, and "Update" became "Apunkt" in
+  every variant: no variant fixes those without swapping German words.
+- Times: each variant adds well under 0.1 s per clip (P90 between +24 and +48 ms over today, second run of each clip);
+  the differences between variants are of the size of the noise between runs.
+- Not measured: the owner's own voice. The script takes recordings named by the set's ids (`MIXED_CLIPS=<folder>`);
+  they stay outside the repository.
+
+`Murmeli transcribe` has two measurement flags for this: `--context <language>` gives a short clip the context
+sentence of that language, as the app does for your main language (the command line has no usage history to pick it),
+and `--sound-aliases <file>` gives the keyword model spoken aliases without a replacement rule's text substitution.
+What part 2 builds is the owner's choice on #114.

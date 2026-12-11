@@ -2,19 +2,23 @@ import FluidAudio
 import Foundation
 import MurmeliKit
 
-/// `Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--other-screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>]`
+/// `Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--other-screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>] [--context <language>] [--sound-aliases <file>]`
 ///
 /// Runs the same pipeline as the app on a file and prints the text and timings.
 /// Used for testing and benchmarking without a microphone. `--screen-text` boosts the special words of a
 /// text the way a dictation does with the focused window (#37), `--other-screen-text` adds the text of the other
 /// windows on screen, ranked after it (#104); `--screen-words` boosts the words of a
 /// file as they are, one per line, to measure what more words cost.
+/// Two measurement flags for the mixed-language test (#114, D-58): `--context de` gives a short clip the context
+/// sentence of that language (D-13), as the app does once it is your main language, which the CLI's empty usage
+/// never makes it; `--sound-aliases` reads lines `Pfeil -> File` and gives the keyword model the left
+/// side as a spoken alias of the right one, without the rule's text substitution.
 @MainActor
 enum CommandLineTool {
 
     static func run(_ arguments: [String]) async -> Int32 {
         guard arguments.count >= 2, arguments[0] == "transcribe" else {
-            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--other-screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>]")
+            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--other-screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>] [--context <language>] [--sound-aliases <file>]")
             return 2
         }
         let audioURL = URL(fileURLWithPath: arguments[1])
@@ -22,6 +26,8 @@ enum CommandLineTool {
         let screenTextPath = value(after: "--screen-text", in: arguments)
         let screenWordsPath = value(after: "--screen-words", in: arguments)
         let otherScreenTextPath = value(after: "--other-screen-text", in: arguments)
+        let soundAliasesPath = value(after: "--sound-aliases", in: arguments)
+        let contextLanguage = value(after: "--context", in: arguments)
         let runs = max(1, Int(value(after: "--runs", in: arguments) ?? "1") ?? 1)
         let languages = (value(after: "--languages", in: arguments) ?? "")
             .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -37,10 +43,12 @@ enum CommandLineTool {
         printError(String(format: "model ready in %.1f s", Date().timeIntervalSince(loadStart)))
 
         var dictionary = UserDictionary.empty
-        if let dictionaryPath {
-            let text = (try? String(contentsOfFile: dictionaryPath, encoding: .utf8)) ?? ""
+        if dictionaryPath != nil || soundAliasesPath != nil {
+            let text = dictionaryPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
             dictionary = UserDictionary.parse(text)
-            engine.updateVocabulary(dictionary)
+            // Sound aliases reach the keyword model only; the pasted text never gets their substitution (D-58).
+            let aliases = soundAliasesPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
+            engine.updateVocabulary(aliases.isEmpty ? dictionary : UserDictionary.parse(text + "\n" + aliases))
             while engine.vocabularyState == .loading {
                 try? await Task.sleep(for: .milliseconds(50))
             }
@@ -85,9 +93,9 @@ enum CommandLineTool {
             let started = Date()
             do {
                 let raw = try await engine.transcribe(
-                    samples, boost: !dictionary.boostTerms.isEmpty || screenBooster != nil,
+                    samples, boost: !dictionary.boostTerms.isEmpty || soundAliasesPath != nil || screenBooster != nil,
                     script: SpeechLanguages.commonScript(of: languages),
-                    context: SpeechContext.language(among: languages, usage: LanguageUsage()), screen: screenBooster)
+                    context: contextLanguage ?? SpeechContext.language(among: languages, usage: LanguageUsage()), screen: screenBooster)
                 let elapsed = Date().timeIntervalSince(started)
                 let language = LanguageGuess.detect(raw, among: languages, usage: LanguageUsage()).language
                 let swiss = language == "de" && languages.contains(SpeechLanguages.swissGerman)
