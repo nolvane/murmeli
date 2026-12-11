@@ -15,6 +15,11 @@ final class HostingWindowController<Content: View> {
     private let followsActiveSpace: Bool
     /// The content reaches under the toolbar, as a sidebar needs (the main window, #118, D-54).
     private let fullSizeContent: Bool
+    /// Asked before the window closes; false keeps it open (an unsaved note, #147).
+    var shouldClose: () -> Bool = { true } {
+        didSet { closeGuard.shouldClose = shouldClose }
+    }
+    private let closeGuard = CloseGuard()
 
     init(title: String, size: NSSize, minimumSize: NSSize, resizable: Bool = true, followsActiveSpace: Bool = false,
          fullSizeContent: Bool = false, makeView: @escaping () -> Content) {
@@ -60,6 +65,7 @@ final class HostingWindowController<Content: View> {
             if followsActiveSpace { window.collectionBehavior.insert(.moveToActiveSpace) }
             window.toolbarStyle = .unified
             window.isReleasedWhenClosed = false
+            window.delegate = closeGuard
             window.setContentSize(size)
             window.contentMinSize = minimumSize
             window.center()
@@ -102,4 +108,11 @@ enum WindowFront {
         }
         if !activating || !NSApp.isActive { window.orderFrontRegardless() }
     }
+}
+
+/// The window's delegate, only to ask before it closes.
+private final class CloseGuard: NSObject, NSWindowDelegate {
+    var shouldClose: () -> Bool = { true }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool { shouldClose() }
 }

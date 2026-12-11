@@ -67,7 +67,7 @@ struct MainWindowView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(MainSection.allCases, selection: $model.section) { section in
+            List(MainSection.allCases, selection: guardedSection) { section in
                 Label(section.title, systemImage: section.systemImage)
                     .tag(section)
                     .uiProbe("main.section", item: section.rawValue)
@@ -88,6 +88,21 @@ struct MainWindowView: View {
         } detail: {
             detail
         }
+    }
+
+    /// Leaving Notes with an unsaved note asks first (#147, AC10).
+    private var guardedSection: Binding<MainSection?> {
+        Binding(
+            get: { model.section },
+            set: { new in
+                if model.section == .notes, new != .notes, new != nil, !notes.detail.mayLeave() {
+                    let current = model.section
+                    model.section = nil
+                    DispatchQueue.main.async { model.section = current }
+                    return
+                }
+                model.section = new
+            })
     }
 
     @ViewBuilder

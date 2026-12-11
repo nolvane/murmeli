@@ -36,6 +36,7 @@ enum DemoCheck {
             await checkMenu(settings: settings, defaults: defaults)
             await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
+            await checkNoteDetail(settings: settings)
             finish()
         }
     }
@@ -1047,6 +1048,165 @@ enum DemoCheck {
         } catch {
             fail("dictionary", "packs", "adding or removing failed: \(error)")
         }
+    }
+
+    /// A note shown formatted, edited and written in the main window (#147, D-79), with answers given without a dialog:
+    /// formatted without Markdown signs, a plain note's line breaks, an edit saved to the same file with one line break
+    /// at the end, a change made elsewhere kept or overwritten, a new note saved under its first line and never over
+    /// another, a new note cancelled leaving no file, leaving unsaved changes asked about, a deleted note not made
+    /// again, an unreadable one not editable, and a long note read off the main thread.
+    private static func checkNoteDetail(settings: AppSettings) async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-detail-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (note, notesFolder) = (settings.note, settings.notesFolder)
+        defer { (settings.note, settings.notesFolder) = (note, notesFolder) }
+        settings.note = .defaultNote
+        settings.notesFolder = folder.path
+        let store = NoteStore(settings: settings)
+        let detail = NoteDetailModel(noteStore: store)
+        DemoMode.keepAlive.append(contentsOf: [store, detail] as [AnyObject])
+        func file(_ name: String, _ text: String) -> URL {
+            let url = folder.appendingPathComponent(name)
+            try? Data(text.utf8).write(to: url)
+            return url
+        }
+        func read(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
+        func shown(_ url: URL) async -> NoteDetailModel.Loaded? {
+            detail.show([url])
+            _ = await waitUntil { detail.content != .loading }
+            if case let .shown(loaded) = detail.content { return loaded }
+            return nil
+        }
+
+        // Formatted: no Markdown signs, headings larger, links kept (AC4).
+        let markdown = file("2026-12-07 14.32 Plan.md", "# Plan\n\n- **milk**\n- [shop](https://example.com)\n")
+        guard await shown(markdown) != nil, let formatted = detail.formatted else {
+            return fail("notes", "formatted", "the note was not shown: \(detail.content)")
+        }
+        if formatted.string.contains("#") || formatted.string.contains("**") || formatted.string.contains("](") {
+            fail("notes", "formatted", "Markdown signs left: \(formatted.string.debugDescription)")
+        }
+        let titleSize = (formatted.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.pointSize ?? 0
+        if titleSize <= 13 { fail("notes", "formatted", "the heading is \(titleSize) pt, not larger than the text") }
+        let linkAt = (formatted.string as NSString).range(of: "shop").location
+        if linkAt == NSNotFound || formatted.attribute(.link, at: linkAt, effectiveRange: nil) == nil {
+            fail("notes", "formatted", "the link is not clickable")
+        }
+        // A plain voice note keeps its line breaks (AC5).
+        let plain = file("2026-12-07 14.40 Garage.md", "Call the garage.\nAsk about the tires.\n")
+        _ = await shown(plain)
+        if detail.formatted?.string != "Call the garage.\nAsk about the tires." {
+            fail("notes", "plain", "shown as \(detail.formatted?.string.debugDescription ?? "nothing")")
+        }
+        // Several and none (AC6).
+        detail.show([markdown, plain])
+        if detail.content != .several(2) { fail("notes", "several", "\(detail.content)") }
+        detail.show([])
+        if detail.content != .none { fail("notes", "none", "\(detail.content)") }
+
+        // Edit and save to the same file, one line break at the end (AC7, AC8).
+        _ = await shown(plain)
+        detail.edit()
+        detail.draft = "Call the garage.\nAsk about the brakes.\n\n\n"
+        if !detail.save() { fail("notes", "edit", "save failed: \(detail.saveError ?? "")") }
+        if read(plain) != "Call the garage.\nAsk about the brakes.\n" { fail("notes", "edit", "file holds \(read(plain).debugDescription)") }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.sorted() ?? []
+        if names.count != 2 { fail("notes", "edit", "the folder holds \(names), expected the same two files") }
+        _ = await waitUntil { detail.formatted?.string.contains("brakes") == true }
+        if detail.formatted?.string.contains("brakes") != true { fail("notes", "edit", "the formatted view did not show the change") }
+
+        // Changed elsewhere after the editor opened (AC9): Cancel keeps both, Keep the other version drops mine,
+        // Overwrite writes mine.
+        _ = await shown(plain)
+        detail.edit()
+        detail.draft = "Mine"
+        try? await Task.sleep(for: .milliseconds(1100))
+        _ = file(plain.lastPathComponent, "Theirs\n")
+        detail.askAboutConflict = { .cancel }
+        if detail.save() || read(plain) != "Theirs\n" || !detail.editing { fail("notes", "conflict", "Cancel did not keep both") }
+        detail.askAboutConflict = { .overwrite }
+        if !detail.save() || read(plain) != "Mine\n" { fail("notes", "conflict", "Overwrite wrote \(read(plain).debugDescription)") }
+        _ = await shown(plain)
+        detail.edit()
+        detail.draft = "Mine again"
+        try? await Task.sleep(for: .milliseconds(1100))
+        _ = file(plain.lastPathComponent, "Theirs again\n")
+        detail.askAboutConflict = { .keepTheirs }
+        if !detail.save() || read(plain) != "Theirs again\n" { fail("notes", "conflict", "Keep the other version wrote \(read(plain).debugDescription)") }
+
+        // Unsaved changes ask before leaving (AC10).
+        _ = await shown(markdown)
+        detail.edit()
+        detail.draft = "# Plan\nchanged"
+        detail.askToLeave = { .cancel }
+        if detail.mayLeave() || !detail.editing { fail("notes", "leave", "Cancel let the note go") }
+        detail.askToLeave = { .discard }
+        if !detail.mayLeave() || detail.editing || read(markdown)?.contains("changed") == true {
+            fail("notes", "leave", "Don't save did not drop the change")
+        }
+        _ = await shown(markdown)
+        detail.edit()
+        detail.draft = "# Plan\nsaved on leaving"
+        detail.askToLeave = { .save }
+        if !detail.mayLeave() || read(markdown)?.contains("saved on leaving") != true { fail("notes", "leave", "Save did not save") }
+
+        // A new note: named after its first line, never over another; cancelled leaves no file (AC1 to AC3).
+        let before = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        detail.newNote()
+        detail.draft = "Some text"
+        detail.cancelEditing()
+        if Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) != before {
+            fail("notes", "new", "cancelling a new note wrote a file")
+        }
+        var saved: [URL] = []
+        detail.onSaved = { saved.append($0) }
+        for _ in 0..<2 {
+            detail.newNote()
+            detail.draft = "# Shopping list\n- milk"
+            if !detail.save() { fail("notes", "new", "save failed: \(detail.saveError ?? "")") }
+        }
+        if saved.count != 2 || Set(saved).count != 2 || !saved.allSatisfy({ $0.lastPathComponent.contains("Shopping list") }) {
+            fail("notes", "new", "saved as \(saved.map(\.lastPathComponent)), expected two files named Shopping list")
+        }
+        if store.lastNote != saved.last { fail("notes", "new", "the list was not told about the new note") }
+
+        // Deleted while edited: Save makes no file and says so (AC12).
+        _ = await shown(markdown)
+        detail.edit()
+        try? FileManager.default.removeItem(at: markdown)
+        detail.draft = "Lost?"
+        if detail.save() || FileManager.default.fileExists(atPath: markdown.path) || detail.saveError == nil {
+            fail("notes", "gone", "Save of a deleted note wrote it or said nothing")
+        }
+        detail.cancelEditing()
+        detail.checkStillThere()
+        if detail.content != .gone { fail("notes", "gone", "\(detail.content), expected gone") }
+
+        // Not text: a message, and no editing (AC13).
+        let binary = folder.appendingPathComponent("2026-12-07 15.00 Binary.md")
+        try? Data([0xFF, 0xFE, 0x00, 0xC3, 0x28]).write(to: binary)
+        detail.show([binary])
+        _ = await waitUntil { detail.content != .loading }
+        if detail.content != .unreadable || detail.canEdit { fail("notes", "unreadable", "\(detail.content), editable \(detail.canEdit)") }
+
+        // A long note is read and formatted off the main thread (AC14).
+        let long = file("2026-12-07 15.10 Long.md", (1...5000).map { "- line \($0) with **bold** text" }.joined(separator: "\n"))
+        let started = CACurrentMediaTime()
+        detail.show([long])
+        let held = CACurrentMediaTime() - started
+        _ = await waitUntil(timeout: 20) { detail.content != .loading }
+        if held > 0.05 { fail("notes", "long", String(format: "showing held the main thread %.0f ms", held * 1000)) }
+        if (detail.formatted?.length ?? 0) < 5000 * 10 { fail("notes", "long", "the long note was not formatted") }
+
+        // The folder gone: no new note is written and no folder is made (AC15).
+        try? FileManager.default.removeItem(at: folder)
+        detail.newNote()
+        detail.draft = "Nowhere"
+        if detail.save() || FileManager.default.fileExists(atPath: folder.path) || detail.saveError == nil {
+            fail("notes", "folder gone", "a new note was written or the folder made again")
+        }
+        detail.cancelEditing()
     }
 
     /// The snippet sheet (#108): a text field for several lines (its Add button has no Return key, so Return starts a

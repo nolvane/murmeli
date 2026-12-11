@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var setupWindow: HostingWindowController<SetupAssistantView>!
     private let setupAssistant = SetupAssistant()
     private var cancellables: Set<AnyCancellable> = []
+    private var notesList: NotesList?
     #if MURMELI_TEST_HOOKS
     private let testSession = TestSession.from(CommandLine.arguments)
     private var testCommands: TestCommands?
@@ -117,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The main window with history, notes and statistics (#118, D-54); it replaces the history window.
         mainModel = MainWindowModel()
         let notesList = NotesList(settings: settings, noteStore: notes)
+        self.notesList = notesList
         mainWindow = HostingWindowController(
             title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
             followsActiveSpace: true, fullSizeContent: true
@@ -125,6 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            copy: { [unowned self] text in dictation.copy(text, confirm: false) },
                            openSettings: { [unowned self] pane in settingsWindow.show(pane) })
         }
+        // An unsaved note asks before the window closes (#147, AC10).
+        mainWindow.shouldClose = { notesList.detail.mayLeave() }
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
             stats: stats, history: history, updater: updater,
@@ -485,6 +489,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Window state AppKit saves for Murmeli is only read back with secure coding.
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         true
+    }
+
+    /// Quitting with an unsaved note asks first (#147).
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        notesList?.detail.mayLeave() == false ? .terminateCancel : .terminateNow
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
