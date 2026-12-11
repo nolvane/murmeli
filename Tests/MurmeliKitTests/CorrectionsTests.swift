@@ -15,8 +15,8 @@ struct CorrectionDetectorTests {
     }
 
     @Test func findsAMisheardNameCorrectedByHand() {
-        let pair = detect(pasted: "Ich frage Cloud nach dem Text.", after: "Hallo Team. Ich frage Claude nach dem Text.")
-        #expect(pair == CorrectionPair(wrong: "Cloud", right: "Claude"))
+        let pair = detect(pasted: "Ich frage Cloud nach dem Text.", after: "Hallo Team. Ich frage Kloud nach dem Text.")
+        #expect(pair == CorrectionPair(wrong: "Cloud", right: "Kloud"))
     }
 
     @Test func findsAShortNameOfSeveralWords() {
@@ -25,13 +25,13 @@ struct CorrectionDetectorTests {
     }
 
     @Test func typingOnAfterTheDictationStillFindsTheCorrection() {
-        let pair = detect(pasted: "Ich frage Cloud dazu.", after: "Hallo Team. Ich frage Claude dazu. Und dann gehe ich heim.")
-        #expect(pair == CorrectionPair(wrong: "Cloud", right: "Claude"))
+        let pair = detect(pasted: "Ich frage Cloud dazu.", after: "Hallo Team. Ich frage Kloud dazu. Und dann gehe ich heim.")
+        #expect(pair == CorrectionPair(wrong: "Cloud", right: "Kloud"))
     }
 
     @Test func anEditBeforeTheDictationDoesNotHideIt() {
-        let pair = detect(pasted: "Ich frage Cloud dazu.", after: "Hallo liebes Team. Ich frage Claude dazu.")
-        #expect(pair == CorrectionPair(wrong: "Cloud", right: "Claude"))
+        let pair = detect(pasted: "Ich frage Cloud dazu.", after: "Hallo liebes Team. Ich frage Kloud dazu.")
+        #expect(pair == CorrectionPair(wrong: "Cloud", right: "Kloud"))
     }
 
     @Test func leavesEndingsPluralsAndCaseAlone() {
@@ -43,12 +43,12 @@ struct CorrectionDetectorTests {
 
     @Test func leavesBiggerRewritesAlone() {
         // Several separate changes.
-        #expect(detect(pasted: "Ich frage Cloud nach dem Tekst.", after: "Hallo Team. Ich frage Claude nach dem Text.") == nil)
+        #expect(detect(pasted: "Ich frage Cloud nach dem Tekst.", after: "Hallo Team. Ich frage Kloud nach dem Text.") == nil)
         // More than three words replaced.
         #expect(detect(pasted: "Das ist ein sehr langer Satz hier.",
                        after: "Hallo Team. Das ist komplett anders formuliert worden hier.") == nil)
         // A word that is not alike.
-        #expect(detect(pasted: "Ich frage Peter dazu.", after: "Hallo Team. Ich frage Claude dazu.") == nil)
+        #expect(detect(pasted: "Ich frage Peter dazu.", after: "Hallo Team. Ich frage Kloud dazu.") == nil)
     }
 
     @Test func leavesDeletionsInsertionsAndEditsOutsideAlone() {
@@ -61,16 +61,16 @@ struct CorrectionDetectorTests {
 
     @Test func aOneWordDictationNeverCounts() {
         // A chat field emptied on send gets the next message typed in: no context to tell a correction.
-        #expect(detect(before: "", pasted: "Cloud", after: "Claude") == nil)
+        #expect(detect(before: "", pasted: "Cloud", after: "Kloud") == nil)
     }
 
     @Test func aWordOnlyTheRewritingChangedIsNoMishearing() {
-        let pair = detect(pasted: "Ich frage Cloud dazu.", after: "Hallo Team. Ich frage Claude dazu.",
-                          dictated: "ich frag claude dazu")
+        let pair = detect(pasted: "Ich frage Cloud dazu.", after: "Hallo Team. Ich frage Kloud dazu.",
+                          dictated: "ich frag kloud dazu")
         #expect(pair == nil)
         // Case and accents don't matter for the transcript.
-        let capital = detect(pasted: "Cloud macht das.", after: "Hallo Team. Claude macht das.", dictated: "cloud macht das")
-        #expect(capital == CorrectionPair(wrong: "Cloud", right: "Claude"))
+        let capital = detect(pasted: "Cloud macht das.", after: "Hallo Team. Kloud macht das.", dictated: "cloud macht das")
+        #expect(capital == CorrectionPair(wrong: "Cloud", right: "Kloud"))
     }
 
     @Test func secretsNeverCount() {
@@ -79,7 +79,7 @@ struct CorrectionDetectorTests {
 }
 
 struct CorrectionLearningTests {
-    private let pair = CorrectionPair(wrong: "Cloud", right: "Claude")
+    private let pair = CorrectionPair(wrong: "Cloud", right: "Kloud")
     private let day: TimeInterval = 86_400
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
     private let known: @Sendable (String) -> Bool = { ["cloud", "haus", "the", "rest"].contains($0.lowercased()) }
@@ -94,9 +94,9 @@ struct CorrectionLearningTests {
         #expect(record(&learning, pair, at: start) == nil)
         let entry = record(&learning, pair, at: start.addingTimeInterval(day))
         // The wrong side is an ordinary word: never a replacement (AC7).
-        #expect(entry == .term("Claude"))
+        #expect(entry == .term("Kloud"))
         learning.markAdded(entry!, pair: pair)
-        #expect(learning.isAdded(.term("claude")))
+        #expect(learning.isAdded(.term("kloud")))
         #expect(learning.unseen == 1)
         #expect(learning.pending.isEmpty)
         learning.markSeen()
@@ -119,10 +119,10 @@ struct CorrectionLearningTests {
         let toCommon = CorrectionPair(wrong: "Hause", right: "Haus")
         _ = record(&learning, toCommon, at: start)
         #expect(record(&learning, toCommon, at: start) == nil)
-        let dictionary = UserDictionary(terms: ["claude"])
+        let dictionary = UserDictionary(terms: ["kloud"])
         _ = record(&learning, pair, at: start, dictionary: dictionary)
         #expect(record(&learning, pair, at: start, dictionary: dictionary) == nil)
-        let rules = UserDictionary(replacements: [DictionaryReplacement(pattern: "cloud", replacement: "Claude AI")])
+        let rules = UserDictionary(replacements: [DictionaryReplacement(pattern: "cloud", replacement: "Kloud AI")])
         _ = record(&learning, pair, at: start, dictionary: rules)
         #expect(record(&learning, pair, at: start, dictionary: rules) == nil)
     }
@@ -131,13 +131,13 @@ struct CorrectionLearningTests {
         var learning = CorrectionLearning()
         _ = record(&learning, pair, at: start)
         learning.markAdded(record(&learning, pair, at: start)!, pair: pair)
-        learning.removedByUser(.term("Claude"), now: start)
-        #expect(!learning.isAdded(.term("Claude")))
+        learning.removedByUser(.term("Kloud"), now: start)
+        #expect(!learning.isAdded(.term("Kloud")))
         _ = record(&learning, pair, at: start.addingTimeInterval(day))
         #expect(record(&learning, pair, at: start.addingTimeInterval(2 * day)) == nil)
         let later = start.addingTimeInterval(31 * day)
         _ = record(&learning, pair, at: later)
-        #expect(record(&learning, pair, at: later) == .term("Claude"))
+        #expect(record(&learning, pair, at: later) == .term("Kloud"))
     }
 
     @Test func aCorrectionSeenOnceIsForgottenAfterThirtyDays() {
@@ -158,10 +158,10 @@ struct CorrectionLearningTests {
     @Test func tellsWhetherAPairWasCounted() {
         var learning = CorrectionLearning()
         #expect(learning.count(pair, now: start, dictionary: .empty, isKnownWord: known) == .counted)
-        #expect(learning.count(pair, now: start, dictionary: .empty, isKnownWord: known) == .add(.term("Claude")))
+        #expect(learning.count(pair, now: start, dictionary: .empty, isKnownWord: known) == .add(.term("Kloud")))
         let toCommon = CorrectionPair(wrong: "Hause", right: "Haus")
         #expect(learning.count(toCommon, now: start, dictionary: .empty, isKnownWord: known) == .ignored)
-        #expect(Set(CorrectionLearning.wordsToCheck(pair)) == ["claude", "Cloud", "cloud"])
+        #expect(Set(CorrectionLearning.wordsToCheck(pair)) == ["kloud", "Cloud", "cloud"])
     }
 
     @Test func roundTripsAndIsCapped() throws {
@@ -176,8 +176,8 @@ struct CorrectionLearningTests {
 
     @Test func anAddedEntryNoLongerInTheFileLosesItsMark() {
         var learning = CorrectionLearning()
-        learning.markAdded(.term("Claude"), pair: pair)
+        learning.markAdded(.term("Kloud"), pair: pair)
         learning.forgetMissing(in: UserDictionary(terms: ["Other"]))
-        #expect(!learning.isAdded(.term("Claude")))
+        #expect(!learning.isAdded(.term("Kloud")))
     }
 }
