@@ -31,7 +31,8 @@ struct SetupAssistantView: View {
     @ObservedObject var permissions: Permissions
     @ObservedObject var engine: TranscriptionEngine
 
-    static let size = NSSize(width: 540, height: 470)
+    /// 500 pt tall since the 30 pt step titles (#157), so the longest step still fits in every language.
+    static let size = NSSize(width: 540, height: 500)
 
     var body: some View {
         VStack(spacing: 0) {

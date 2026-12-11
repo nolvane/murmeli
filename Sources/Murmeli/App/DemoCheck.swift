@@ -79,19 +79,20 @@ enum DemoCheck {
                 fail("settings", pane.rawValue, "Beta tags \(betas.sorted()), expected \(expectedBetas.sorted())")
             }
             // A click on each opens its explanation, also inside a toggle's label; a second click closes it.
+            // Every button's frame with the page at its top, read once before anything scrolls: the frames follow
+            // a scroll only now and then, so a frame read later may belong to another scroll position (#157).
+            let framesAtTop = UIProbe.frames["help.button"] ?? [:]
             for topic in help.sorted(by: { $0.rawValue < $1.rawValue }) {
                 // In the settings window `.global` runs from the window's top edge, title bar included (measured
                 // 2026-12-06); if that changes, every click misses and fails as "opened nothing". A button below the
-                // window's edge is scrolled up into view first, and its frame read again where it is now (#157).
-                guard let atTop = UIProbe.frames["help.button"]?[topic.rawValue] else {
+                // window's edge is scrolled up into view first, and the click moves up by as much (#157).
+                guard let frame = framesAtTop[topic.rawValue] else {
                     fail("settings", pane.rawValue, "info button \(topic.rawValue) has no frame")
                     continue
                 }
-                if scrollIntoView(controller.shownPage, y: atTop.midY, windowHeight: window.frame.height) > 0 {
-                    await pause(0.3)
-                }
-                let frame = UIProbe.frames["help.button"]?[topic.rawValue] ?? atTop
-                let point = NSPoint(x: frame.midX, y: window.frame.height - frame.midY)
+                let scrolled = scrollIntoView(controller.shownPage, y: frame.midY, windowHeight: window.frame.height)
+                if scrolled > 0 { await pause(0.3) }
+                let point = NSPoint(x: frame.midX, y: window.frame.height - (frame.midY - scrolled))
                 // Waits for the popover rather than a fixed time: under load its first opening took over 0.5 s,
                 // and a fixed pause then put every later click out of step (Local CI, 2026-12-11).
                 click(window, at: point)

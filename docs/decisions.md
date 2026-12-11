@@ -921,7 +921,7 @@ The crossfade and the one-movement resize of the switch stay as they were. `demo
 scrolls from its top, and dragging it shorter or taller is its normal resizing.
 
 ## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125)
-On the first launch Murmeli opens a small assistant (540 × 470 points, not resizable, so it fits any screen) in
+On the first launch Murmeli opens a small assistant (540 × 470 points, 500 since #157; not resizable, so it fits any screen) in
 place of the settings window: Microphone, Accessibility, the speech model, how to dictate, done. Each step has
 Continue and none blocks: a permission not given or a model still downloading is named on "How to dictate" and
 can be finished later in Settings → General. "Show tutorial" while the assistant is still open keeps its place. The model download starts at launch as before, so it runs while you
