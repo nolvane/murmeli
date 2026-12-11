@@ -62,6 +62,9 @@ public struct Shortcut: Codable, Hashable, Sendable {
     /// A tap of right ⌘ starts a dictation that is translated, a second tap pastes it; off until you turn it on
     /// (#65, D-52). One key, no reach across the keyboard; ⌘ shortcuts typed with right ⌘ don't count as a tap.
     public static let defaultTranslate = Shortcut.modifierKey(.rightCommand)
+    /// ⌥⇧S reads the selected text aloud; off until you turn it on (#132, D-72). A combination, so it never fires
+    /// while typing capitals. 1 is the S key.
+    public static let defaultReadAloud = Shortcut.combo(keyCode: 1, modifiers: [.option, .shift])
 
     public var modifierKey: ModifierKey? {
         kind == .modifierKey ? ModifierKey(rawValue: keyCode) : nil

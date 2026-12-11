@@ -31,6 +31,7 @@ enum PreviewRenderer {
             ("overlay-done", .done, ""),
             ("overlay-message", .message(String(localized: "Nothing to write"), symbol: "waveform.slash"), ""),
             ("overlay-not-pasted", .message(String(localized: "Not pasted. Press ⌘V to paste"), symbol: "doc.on.clipboard"), ""),
+            ("overlay-reading", .message(String(localized: "Reading aloud · Esc to stop"), symbol: "speaker.wave.2"), ""),
         ]
         for (name, phase, text) in overlayStates {
             let model = OverlayModel()

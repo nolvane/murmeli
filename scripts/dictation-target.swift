@@ -72,6 +72,7 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate, WKScri
             self?.clearIfAsked()
             self?.focusIfAsked()
             self?.correctIfAsked()
+            self?.selectIfAsked()
             self?.writeIfChanged()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + limit) { NSApp.terminate(nil) }
@@ -134,6 +135,27 @@ final class Target: NSObject, NSApplicationDelegate, NSTextFieldDelegate, WKScri
         field.stringValue = editor.string
         writeIfChanged()
         NSApp.hide(nil)
+    }
+
+    /// `<text file>.select` puts its text into the plain field and selects all of it (#132), then writes
+    /// `<text file>.selected`; an empty request leaves the field empty with nothing selected.
+    private func selectIfAsked() {
+        let request = output.appendingPathExtension("select")
+        guard let text = try? String(contentsOf: request, encoding: .utf8) else { return }
+        try? FileManager.default.removeItem(at: request)
+        webActive = false
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        field.stringValue = text
+        window.makeFirstResponder(field)
+        if text.isEmpty {
+            field.currentEditor()?.selectedRange = NSRange(location: 0, length: 0)
+        } else {
+            field.currentEditor()?.selectAll(nil)
+        }
+        written = field.stringValue
+        try? Data(written.utf8).write(to: output)
+        try? Data().write(to: output.appendingPathExtension("selected"))
     }
 
     /// The harness removes the file to clear the field between two cases.

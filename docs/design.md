@@ -46,6 +46,8 @@ only accent colors; the text itself is `.primary`.
 for labels.
 3.4. Motion: springs for changes of state; with Reduce Motion a fade of 0.2 s instead, and no shimmer or moving
 waveform (`model.reduceMotion`).
+3.5. Reading aloud (#132, D-72) uses the message state with a speaker symbol and "Reading aloud · Esc to stop", shown
+until the reading ends; no new color.
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
