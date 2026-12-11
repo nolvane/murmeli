@@ -218,6 +218,63 @@ short_case() {
 short_case "$ANNA" "Ja"
 short_case "$EDDY" "Nein"
 
+# Files (#117, D-78): two minutes of speech cut into 12-second pieces come out complete, without a doubled or lost
+# word where they were cut, the same as in one piece; the file stays unchanged; other formats open; a file without
+# speech or one that can't be read says so.
+text=""
+file_words=(apple bridge candle dolphin engine forest guitar harbor island jacket kitchen lemon mountain notebook orange pencil quarter river saddle tiger)
+for word in "${file_words[@]}"; do
+  text+="The next word on our list is $word, and we will talk about the $word for a little while before we move on. "
+done
+say -v "$DANIEL" -o "$work/long.m4a" --file-format=m4af "$text"
+before="$(md5 -q "$work/long.m4a") $(stat -f %m "$work/long.m4a")"
+pieces="$("$BIN" transcribe-file "$work/long.m4a" --piece-seconds 12)"
+whole="$("$BIN" transcribe-file "$work/long.m4a" --piece-seconds 600)"
+after="$(md5 -q "$work/long.m4a") $(stat -f %m "$work/long.m4a")"
+check "file in pieces" "$pieces" "$(IFS=,; echo "${file_words[*]}")"
+pieces_words=$(wc -w <<<"$pieces" | tr -d ' ')
+whole_words=$(wc -w <<<"$whole" | tr -d ' ')
+mentions=$({ grep -oiE "the next word on our list" <<<"$pieces" || true; } | wc -l | tr -d ' ')
+doubled=$(perl -ne 'print "$1 " while /\b(\w+)[,.]? \1\b/gi' <<<"$pieces")
+if [ "$mentions" -eq 20 ] && [ -z "$doubled" ] && [ $((pieces_words - whole_words)) -le 3 ] && [ $((whole_words - pieces_words)) -le 3 ]; then
+  echo "ok   file in pieces: $pieces_words words, $whole_words in one piece, 20 of 20 sentences"
+else
+  echo "FAIL file in pieces: $pieces_words words vs $whole_words in one piece, $mentions of 20 sentences, doubled: '$doubled'"
+  failures=$((failures + 1))
+fi
+if [ "$before" == "$after" ]; then echo "ok   file unchanged"; else echo "FAIL file changed by transcribing"; failures=$((failures + 1)); fi
+say -v "$DANIEL" -o "$work/short.aiff" "Please send me the report by Friday."
+afconvert -f WAVE -d LEI16@16000 "$work/short.aiff" "$work/short.wav"
+afconvert -f caff -d aac "$work/short.aiff" "$work/short.caf"
+afconvert -f mp4f -d aac "$work/short.aiff" "$work/short.mp4"
+for format in aiff wav caf mp4; do
+  check "file .$format" "$("$BIN" transcribe-file "$work/short.$format")" "report,friday"
+done
+afconvert -f WAVE -d LEI16@16000 "$work/short.aiff" "$work/silent.wav"
+python3 -I - "$work/silent.wav" <<'PY'
+import sys, wave
+w = wave.open(sys.argv[1], 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(bytes(16000 * 2 * 5)); w.close()
+PY
+# A file of a fifth of a second: the model refuses audio that short, so the piece gets silence after it (D-78).
+python3 -I - "$work/tiny.wav" <<'PY'
+import sys, wave
+w = wave.open(sys.argv[1], 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(bytes(3200 * 2)); w.close()
+PY
+printf 'not audio at all' >"$work/broken.wav"
+for case in "silent.wav|No speech" "tiny.wav|No speech" "broken.wav|can't read"; do
+  IFS='|' read -r name expected <<<"$case"
+  # The messages are checked in English, whatever the language of this Mac.
+  if message="$("$BIN" transcribe-file "$work/$name" -AppleLanguages "(en)" 2>&1 >/dev/null)"; then
+    echo "FAIL file $name: transcribed, expected '$expected'"
+    failures=$((failures + 1))
+  elif [[ "$message" == *"$expected"* ]]; then
+    echo "ok   file $name: $message" | tail -1
+  else
+    echo "FAIL file $name: '$message', expected '$expected'"
+    failures=$((failures + 1))
+  fi
+done
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures transcription check(s) failed" >&2
   exit 1

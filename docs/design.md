@@ -102,6 +102,11 @@ macOS uses for editing in place, so the arrow is not used.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 
+4.5. File transcripts (#117, D-78): a standard window per file, titled with the file's name; while it runs a
+headline, a linear progress bar with the percentage in secondary text and Cancel (Esc); when done the transcript in a
+bordered, selectable text view with Copy and Save as Markdown… (⌘S) at the bottom right;
+a failure as a warning symbol with the reason, and Try again where trying again can help. No color of its own.
+
 ## 5. Text
 HIG: [Writing](https://developer.apple.com/design/human-interface-guidelines/writing), read on 2026-12-09: pick a
 capitalization style per element and keep it.

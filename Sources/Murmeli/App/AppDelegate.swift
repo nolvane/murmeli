@@ -31,6 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     private let setupAssistant = SetupAssistant()
     private var cancellables: Set<AnyCancellable> = []
     private var notesList: NotesList?
+    /// Transcribed files' windows (#117, D-78); files opened before launch finished wait in `pendingFiles`.
+    private var fileWindows: FileTranscriptWindows?
+    private var pendingFiles: [URL] = []
+    private let fileServices = FileServices()
     #if MURMELI_TEST_HOOKS
     private let testSession = TestSession.from(CommandLine.arguments)
     private var testCommands: TestCommands?
@@ -156,6 +160,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             openMain: { [unowned self] in showMain() },
             corrections: corrections, openDictionarySettings: { [unowned self] in settingsWindow.show(.dictionary) },
             notes: notes)
+
+        let fileWindows = FileTranscriptWindows(engine: engine) { [unowned self] in
+            FileTranscriber.Cleanup(dictionary: dictionaryStore.dictionary, languages: settings.spokenLanguages,
+                                    removeDisfluencies: settings.removeDisfluencies, usage: languageUsage.usage)
+        }
+        self.fileWindows = fileWindows
+        statusItem.chooseFiles = { fileWindows.choose() }
+        statusItem.transcribeFiles = { fileWindows.transcribe($0) }
+        fileServices.transcribe = { fileWindows.transcribe($0) }
+        NSApp.servicesProvider = fileServices
+        NSUpdateDynamicServices()
+        if !pendingFiles.isEmpty {
+            fileWindows.transcribe(pendingFiles)
+            pendingFiles = []
+        }
 
         settings.$historyRetention
             .sink { [unowned self] retention in history.retention = retention }
@@ -518,6 +537,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     /// The app menu's "Settings…" (⌘,), while a Murmeli window is open (#149).
     @objc func openSettingsFromMenu(_ sender: Any?) {
         settingsWindow.show()
+    }
+
+    /// Open With → Murmeli on an audio or video file (#117, D-78); Murmeli is never the default app for one.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if let fileWindows { fileWindows.transcribe(urls) } else { pendingFiles += urls }
     }
 
     /// Quitting with an unsaved note asks first (#147).
