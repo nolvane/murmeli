@@ -20,7 +20,7 @@ struct LanguagesPane: View {
                 ForEach(settings.spokenLanguages.map(SpeechLanguages.baseCode), id: \.self) { base in
                     let code = settings.spokenLanguages.first { SpeechLanguages.baseCode($0) == base } ?? base
                     LabeledContent {
-                        HStack(spacing: 10) {
+                        HStack(spacing: DesignScale.m) {
                             if base == "de" {
                                 Picker("Spelling", selection: spelling(of: code)) {
                                     Text("Standard").tag("de")
@@ -65,7 +65,7 @@ struct LanguagesPane: View {
                     }
                 }
             } header: {
-                HStack(spacing: 6) {
+                HStack(spacing: DesignScale.s) {
                     Text("Languages you speak")
                     HelpButton(topic: .languages)
                 }
@@ -96,7 +96,7 @@ struct LanguagesPane: View {
             } header: {
                 Text("Speech model")
             } footer: {
-                Text("Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognises the language you speak by itself.")
+                Text("Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognizes the language you speak by itself.")
                     .settingsFootnote()
             }
         }

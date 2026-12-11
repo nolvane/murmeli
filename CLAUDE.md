@@ -21,7 +21,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   Homebrew cask (template in `packaging/homebrew/`) into `dist/`; see `docs/releasing.md`.
 
 ## Conventions
-- Code, comments, commits and docs in English. User-facing text in English, sentence case, translated
+- Code, comments, commits and docs in English. User-facing text in English (American spelling, #153), sentence case, translated
   into German, French, Italian and Spanish in `Resources/Localizable.xcstrings` (German without ß, so it
   also reads right in Switzerland; informal "du", French "vous", Italian "tu", Spanish "tú").
   Literal SwiftUI strings are localized automatically; AppKit and computed text use `String(localized:)`;
@@ -55,6 +55,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   test only, not in Local CI); `Murmeli transcribe` takes `--context <language>` and `--sound-aliases <file>` for it.
 - `Murmeli translate --input <file.jsonl>` runs the translation step with Apple's framework (#65, D-52,
   `scripts/test-translation.sh`, in Local CI merge; needs macOS 26 and the language pairs installed).
+- `Murmeli transcribe-file <file> [--piece-seconds <n>]` runs the app's file transcription (#117, D-78) in pieces;
+  `scripts/test-transcription.sh` uses it.
 - `Murmeli sounds <folder>` writes Murmeli's own sounds as WAV files to listen to (#150, D-77).
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language.
@@ -88,8 +90,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     picked by name and locale so any system language works, and the model (downloaded on first run).
     Then `scripts/test-rewriting.sh` (the model test's dictations rewritten in every style and titled as voice
     notes with the real model, 2.7 GB downloaded on the first run, against the recorded baseline), `scripts/test-translation.sh`
-    (every language pair translated with Apple's framework, against its baseline, #65) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings pane and switching
-    between them, the style pickers of Settings → Rewriting, the permissions section and the Accessibility grant, the setup assistant, the main window, the history view, the dictionary table and the menu)
+    (every language pair translated with Apple's framework, against its baseline, #65) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings page in the sidebar and
+    switching between them, the style pickers of Settings → Rewriting, the permissions section and the Accessibility grant, the setup assistant, the main window, the history view, the dictionary table and the menu)
     in five languages, with throwaway settings, without taking the keyboard except for one moment per
     language when it simulates the Accessibility grant (the real `show()` activates the app).
     Then compiles the test build of the end-to-end dictation test (`.build/test-hooks`, not run).

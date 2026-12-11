@@ -103,6 +103,18 @@ cp -R Resources/Primers "$APP/Contents/Resources/Primers"
 # Translations: the string catalogs become <language>.lproj folders.
 xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
 xcrun xcstringstool compile Resources/InfoPlist.xcstrings --output-directory "$APP/Contents/Resources"
+# The accent color, Murmeli indigo (#157, D-70): Info.plist names it (NSAccentColorName), so macOS shows it while
+# the person keeps the default accent, and their own color when they picked one in System Settings.
+ASSETS_TMP="$(mktemp -d)"
+xcrun actool Resources/Assets.xcassets --compile "$APP/Contents/Resources" --platform macosx \
+  --minimum-deployment-target 14.0 --output-format human-readable-text --notices --warnings --errors \
+  --output-partial-info-plist "$ASSETS_TMP/assets.plist" >"$ASSETS_TMP/actool.log" \
+  || { cat "$ASSETS_TMP/actool.log" >&2; exit 1; }
+grep -q ": error: " "$ASSETS_TMP/actool.log" && { cat "$ASSETS_TMP/actool.log" >&2; exit 1; }
+rm -rf "$ASSETS_TMP"
+[ -f "$APP/Contents/Resources/Assets.car" ] || { echo "actool made no Assets.car" >&2; exit 1; }
+# Finder's "Transcribe with Murmeli" in every language (#117, D-78).
+xcrun xcstringstool compile Resources/ServicesMenu.xcstrings --output-directory "$APP/Contents/Resources"
 
 # Sparkle, with its symlinks intact. Its XPC services are only for sandboxed apps, and Murmeli is not one.
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
@@ -126,6 +138,11 @@ elif [ "$TEST_HOOKS" = 1 ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleName Murmeli Test" "$APP/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$APP/Contents/Info.plist" 2>/dev/null || true
   /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Murmeli Test" "$APP/Contents/Info.plist"
+fi
+if [ "$UPDATE_TEST" = 1 ] || [ "$TEST_HOOKS" = 1 ]; then
+  # Test builds offer no Finder entry and no Open With, so Finder never hands them a file (#117, D-78).
+  /usr/libexec/PlistBuddy -c "Delete :NSServices" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Delete :CFBundleDocumentTypes" "$APP/Contents/Info.plist"
 fi
 if [ -n "${VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"

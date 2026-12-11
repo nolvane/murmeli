@@ -28,6 +28,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
   without pasting anything.
 - **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, translated on your Mac.
+- **Transcribe files**: an audio or video file from the menu, Finder's Quick Actions, Open With or a drop on the
+  menu bar icon is transcribed on your Mac into a window, to copy or save as Markdown.
 - **Read aloud**: a shortcut reads the text you selected in any app with macOS's own voices, on your Mac.
 - **Words on screen** (beta, off unless you turn it on): names and terms in the windows on your
   screen are recognized the way they are written there. They are read while you speak, never from
@@ -47,7 +49,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
 - **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes
-  and your statistics. Settings stay their own window, and Murmeli stays a menu bar app without a Dock icon.
+  and your statistics. Settings stay their own window. Murmeli is a menu bar app; while one of its windows is open it also has a
+  Dock icon, ⌘Tab and menus at the top of the screen (Edit with copy, paste and undo, Window), and they go away
+  when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
   again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
   it, or not at all); it stays on your Mac and out of backups. "Export history…" saves a copy as one Markdown
@@ -60,7 +64,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
   German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
 - **Native look**: Liquid Glass on macOS 26 and later, with a pill that morphs between listening,
-  transcribing, rewriting and done, and settings in toolbar panes like other Mac apps.
+  transcribing, rewriting and done, and settings with a sidebar like other Mac apps.
 - **In your language**: the app is translated into English, German, French, Italian and Spanish.
 
 ## Requirements
@@ -101,7 +105,7 @@ On first launch Murmeli:
 1. Opens a short setup assistant that asks for **Microphone** and **Accessibility** access.
    Accessibility is needed to paste the text into other apps and to use single modifier keys (such as
    right ⌥) as a shortcut. Every step can be skipped and finished later in Settings.
-2. Downloads the speech model once (about 600 MB) and optimises it for your Mac, starting right away
+2. Downloads the speech model once (about 600 MB) and optimizes it for your Mac, starting right away
    while you go through the assistant. The menu bar icon shows a download arrow, then three dots while the model is prepared.
 3. Shows how to dictate. You can see this again with **Show tutorial** in Settings → About.
 
@@ -317,6 +321,23 @@ Folders on), Time Machine backs them up, and they stay until you delete them. A 
 overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and
 the text is on the clipboard. The menu bar menu has Open last note and Show notes folder.
 
+## Transcribing files
+
+Choose Transcribe file… in the menu bar menu, drop audio or video files on the menu bar icon, right-click them in
+Finder and choose Quick Actions → Transcribe with Murmeli (or Services, depending on the macOS version), or use Open
+With → Murmeli. Each file gets its own window with its progress and Cancel; several files are transcribed one after
+another. When it is done, Copy puts the text on the clipboard and Save as Markdown… writes a `.md` file named after
+the audio file. M4A, MP3, WAV, AIFF, CAF and the sound of MOV and MP4 videos open; a file longer than four hours, one
+without sound, a damaged one or one with only silence gets a message saying so.
+
+The transcript gets the same clean-up as a dictation (your dictionary, fillers and self-corrections, Swiss
+spelling) and is cut into pieces of about a minute in quiet moments, so a dictation you start meanwhile is pasted
+right away. The file is only read, never changed, and no copy of its audio is written; the transcript stays in its
+window until you copy or save it, and does not go to the history or the statistics. Murmeli is never made the
+default app for audio or video files. The Finder entry and Open With appear once macOS has seen Murmeli in your
+Applications folder; if the Quick Action is missing, turn it on in System Settings → Keyboard → Keyboard Shortcuts
+→ Services.
+
 ## Translation
 
 On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, a tap of right ⌘ suggested). Tap it,
@@ -363,7 +384,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
 
 ## Languages
 
-The speech model recognises the language by itself and cannot be told to use only one. What the
+The speech model recognizes the language by itself and cannot be told to use only one. What the
 language list does:
 
 - If all your languages use the same alphabet, the model is held to it, so a short word never comes
@@ -388,7 +409,7 @@ The clean-up runs on the text, with rules that work the same in all five languag
 - Filler sounds are removed wherever they are: "ähm", "äh", "öhm", "ehm", "uh", "uhm", "euh",
   "hm", "mm". English "um" and "er" are removed in English text only, because they are real words
   in German. A lone "M" counts only at the start of a sentence ("Grösse M" stays).
-- A correction is recognised when the speaker says a word like "nein", "no", "non", "sorry",
+- A correction is recognized when the speaker says a word like "nein", "no", "non", "sorry",
   "I mean", "ich meine", "cioè", "anzi" or "perdón" between pauses, and then repeats the word the
   mistake started with ("um 3, nein, um 4 Uhr" becomes "um 4 Uhr"), or replaces one number or one
   name with another ("am Montag, nein, Dienstag" becomes "am Dienstag").

@@ -22,6 +22,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let openDictionarySettings: () -> Void
     /// Voice notes (#85): "Open last note" and "Show notes folder".
     private let notes: NoteStore?
+    /// "Transcribe file…" and files dropped on the icon (#117, D-78).
+    var chooseFiles: () -> Void = {}
+    var transcribeFiles: ([URL]) -> Void = { _ in }
     private var cancellables: Set<AnyCancellable> = []
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
@@ -52,6 +55,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         statusItem.button?.toolTip = AppInfo.name
         // A menu bar without a notch is only about 24 pt high: never let a symbol overflow it (#15).
         statusItem.button?.imageScaling = .scaleProportionallyDown
+        // An audio or video file dropped on the icon is transcribed (#117, D-78); the status bar window forwards
+        // the drop to its delegate.
+        registerForDrops()
+        // macOS may make the status bar's window anew when displays change; register with the new one.
+        NotificationCenter.default.addObserver(self, selector: #selector(registerForDrops),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         dictation.$phase.combineLatest(engine.$state)
             .receive(on: RunLoop.main)
@@ -277,6 +286,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(folder)
         }
 
+        let transcribe = NSMenuItem(title: String(localized: "Transcribe file…"), action: #selector(chooseFilesToTranscribe),
+                                    keyEquivalent: "")
+        transcribe.target = self
+        menu.addItem(transcribe)
+
         if let unseen = corrections?.learning.unseen, unseen > 0 {
             let added = NSMenuItem(title: String(localized: "Words added from your corrections: \(unseen)"),
                                    action: #selector(showAddedWords), keyEquivalent: "")
@@ -362,7 +376,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         case .idle, .loading: return String(localized: "Loading speech model…")
         case .downloading(let fraction):
             return String(localized: "Downloading the speech model… \(fraction.formatted(.percent.precision(.fractionLength(0))))")
-        case .compiling: return String(localized: "Optimising model for this Mac…")
+        case .compiling: return String(localized: "Optimizing model for this Mac…")
         case .ready: return String(localized: "Ready")
         case .failed: return String(localized: "Speech model unavailable")
         }
@@ -396,9 +410,40 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func showAddedWords() { openDictionarySettings() }
     @objc private func openLastNote() { notes?.openLast() }
     @objc private func showNotesFolder() { notes?.showFolder() }
+    @objc private func chooseFilesToTranscribe() { chooseFiles() }
+
+    @objc private func registerForDrops() {
+        guard let window = statusItem.button?.window else { return }
+        window.registerForDraggedTypes([.fileURL])
+        if window.delegate == nil || window.delegate === self { window.delegate = self }
+    }
     @objc private func openHowItWorks() { NSWorkspace.shared.open(AppInfo.howItWorksURL) }
     @objc private func showSettings() { openSettings() }
     @objc private func checkForUpdates() { updater.checkForUpdates() }
+}
+
+extension StatusItemController: NSWindowDelegate, NSDraggingDestination {
+    /// Only audio and video files; anything else is refused, so the icon doesn't take it (AC4).
+    static func transcribable(in info: NSDraggingInfo) -> [URL] {
+        let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self],
+                                                        options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        return urls.filter(FileTranscriptWindows.accepts)
+    }
+
+    func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        Self.transcribable(in: sender).isEmpty ? [] : .copy
+    }
+
+    func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        Self.transcribable(in: sender).isEmpty ? [] : .copy
+    }
+
+    func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let urls = Self.transcribable(in: sender)
+        guard !urls.isEmpty else { return false }
+        transcribeFiles(urls)
+        return true
+    }
 }
 
 private extension NSFont {

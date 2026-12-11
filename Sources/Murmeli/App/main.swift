@@ -34,6 +34,11 @@ if arguments.first == "render-previews" {
         exit(await CommandLineTool.run(arguments))
     }
     RunLoop.main.run()
+} else if arguments.first == "transcribe-file" {
+    Task { @MainActor in
+        exit(await FileTool.run(arguments))
+    }
+    RunLoop.main.run()
 } else if arguments.first == "translate" {
     Task { @MainActor in
         exit(await TranslateTool.run(arguments))

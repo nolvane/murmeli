@@ -1127,7 +1127,7 @@ final class DictationController: ObservableObject {
         if silently {
             overlay.hide()
         } else {
-            overlay.showMessage(String(localized: "Cancelled"), symbol: "xmark", duration: 0.9)
+            overlay.showMessage(String(localized: "Canceled"), symbol: "xmark", duration: 0.9)
         }
     }
 
