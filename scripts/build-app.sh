@@ -103,6 +103,8 @@ cp -R Resources/Primers "$APP/Contents/Resources/Primers"
 # Translations: the string catalogs become <language>.lproj folders.
 xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
 xcrun xcstringstool compile Resources/InfoPlist.xcstrings --output-directory "$APP/Contents/Resources"
+# Finder's "Transcribe with Murmeli" in every language (#117, D-78).
+xcrun xcstringstool compile Resources/ServicesMenu.xcstrings --output-directory "$APP/Contents/Resources"
 
 # Sparkle, with its symlinks intact. Its XPC services are only for sandboxed apps, and Murmeli is not one.
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"

@@ -1394,3 +1394,21 @@ keeps it, as Apple's guidelines expect.
   search without results keep the system's look.
 - Drawn in code from the reference geometry (`Marmot` in MurmeliKit), decorative and hidden from VoiceOver; the eye
   is cut out, so the background shows through in light and dark.
+
+## D-78: Transcribing files (#117)
+- Audio and video files are transcribed from the menu (Transcribe file…), a drop on the menu bar icon, Finder's
+  Services entry (`NSServices`, "Transcribe with Murmeli", shown under Quick Actions) and Open With
+  (`CFBundleDocumentTypes` for `public.audiovisual-content` with `LSHandlerRank` Alternate, so Murmeli is never the
+  default app). The triage's recommendations, taken under the owner's "build everything" (chat, 2026-12-11): the
+  transcript stays in its window until copied or saved (A), files don't count in the statistics (A), and a file may
+  be four hours long (B).
+- The file is read with AVFoundation (`AVAssetReader`, 16 kHz mono) one piece at a time (`FileAudioSource`), so at
+  most about a minute of audio is in memory and no audio copy is written. `PieceCutter` (MurmeliKit) cuts a piece at
+  the quietest tenth of a second in its last 8 of 60 seconds, so a word is never cut in two; each piece goes through
+  the engine's queue on its own, so a dictation started meanwhile waits for one piece at most (AC7). The pieces' texts
+  are joined and cleaned up once, off the main thread, like a dictation (dictionary, fillers, Swiss spelling).
+- Files go one after another; each has its own window (`FileTranscriptWindows`), and Cancel or closing it stops only
+  that file. A file waits in its window for a speech model that is not ready yet; a model that failed offers Try
+  again. Logs hold seconds and piece counts, never the file's name or its words.
+- `Murmeli transcribe-file` runs the same path for `scripts/test-transcription.sh`: two minutes in 12-second pieces
+  must come out with the same words as in one piece.

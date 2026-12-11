@@ -46,6 +46,7 @@ enum DemoCheck {
             await checkMenu(settings: settings, defaults: defaults)
             await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
+            await checkFileTranscription()
             finish()
         }
     }
@@ -996,6 +997,74 @@ enum DemoCheck {
         } catch {
             fail("dictionary", "packs", "adding or removing failed: \(error)")
         }
+    }
+
+    /// Transcribing files (#117, D-78), without the model: only audio and video files are taken; a damaged file says
+    /// why in its own window; a file waits for the speech model, the next one waits for it, and closing a window or
+    /// Cancel stops its file and closes nothing else.
+    private static func checkFileTranscription() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-demo-files-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let text = folder.appendingPathComponent("notes.txt"), broken = folder.appendingPathComponent("broken.wav")
+        let first = folder.appendingPathComponent("first.wav"), second = folder.appendingPathComponent("second.wav")
+        try? Data("not audio".utf8).write(to: text)
+        try? Data("not audio".utf8).write(to: broken)
+        for url in [first, second] { try? silentWAV(seconds: 2).write(to: url) }
+
+        for (url, expected) in [(text, false), (folder, false), (first, true), (broken, true)]
+        where FileTranscriptWindows.accepts(url) != expected {
+            fail("files", url.lastPathComponent, "accepted is \(!expected), expected \(expected)")
+        }
+        let windows = FileTranscriptWindows(engine: TranscriptionEngine()) {
+            .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
+        }
+        let refused = windows.transcribe([text], activating: false)
+        if !refused.isEmpty { fail("files", "refused", "a text file opened a window") }
+
+        guard let damaged = windows.transcribe([broken], activating: false).first else {
+            return fail("files", "damaged", "no window for a damaged .wav")
+        }
+        _ = await waitUntil { damaged.isFinished }
+        if case let .failed(message, _) = damaged.phase, message.contains("Murmeli") {} else {
+            fail("files", "damaged", "phase \(damaged.phase), expected the can't-read message")
+        }
+        let titles = NSApp.windows.filter(\.isVisible).map(\.title)
+        if !titles.contains("broken.wav") { fail("files", "damaged", "no window titled broken.wav in \(titles)") }
+
+        let waiting = windows.transcribe([first, second], activating: false)
+        guard waiting.count == 2 else { return fail("files", "two", "\(waiting.count) windows for two files") }
+        _ = await waitUntil { waiting[0].phase == .waitingForModel }
+        if waiting[0].phase != .waitingForModel { fail("files", "model", "phase \(waiting[0].phase), expected waiting for the model") }
+        if waiting[1].phase != .queued { fail("files", "queue", "second file \(waiting[1].phase), expected waiting for the first") }
+        // Cancel in the first window stops the first; the second then waits for the model in its turn.
+        waiting[0].cancel()
+        _ = await waitUntil { waiting[1].phase == .waitingForModel }
+        if waiting[0].phase != .canceled { fail("files", "cancel", "first file \(waiting[0].phase) after Cancel") }
+        if waiting[1].phase != .waitingForModel { fail("files", "queue", "second file \(waiting[1].phase) after the first was canceled") }
+        // Closing the second's window stops it and leaves the others open.
+        NSApp.windows.first { $0.isVisible && $0.title == "second.wav" }?.close()
+        if waiting[1].phase != .canceled { fail("files", "close", "second file \(waiting[1].phase) after its window closed") }
+        if !NSApp.windows.contains(where: { $0.isVisible && $0.title == "first.wav" }) {
+            fail("files", "close", "closing one file's window closed another")
+        }
+        windows.closeAll()
+        if NSApp.windows.contains(where: { $0.isVisible && $0.title.hasSuffix(".wav") }) {
+            fail("files", "close", "a file window is still open")
+        }
+    }
+
+    /// A 16 kHz mono WAV file of silence.
+    private static func silentWAV(seconds: Double) -> Data {
+        let samples = Int(16_000 * seconds)
+        var data = Data()
+        func append<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+        data.append(contentsOf: Array("RIFF".utf8)); append(UInt32(36 + samples * 2))
+        data.append(contentsOf: Array("WAVEfmt ".utf8)); append(UInt32(16)); append(UInt16(1)); append(UInt16(1))
+        append(UInt32(16_000)); append(UInt32(32_000)); append(UInt16(2)); append(UInt16(16))
+        data.append(contentsOf: Array("data".utf8)); append(UInt32(samples * 2))
+        data.append(Data(count: samples * 2))
+        return data
     }
 
     /// The snippet sheet (#108): a text field for several lines (its Add button has no Return key, so Return starts a
