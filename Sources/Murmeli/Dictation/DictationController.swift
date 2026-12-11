@@ -92,6 +92,13 @@ final class DictationController: ObservableObject {
         #endif
         return browsers.contains(bundleID)
     }
+    /// The sign for file references (#140, D-71); in a test build the rule stand-in counts as an editor.
+    private nonisolated static func fileReferenceSign(bundleID: String?, style: RewriteStyle) -> Character? {
+        #if MURMELI_TEST_HOOKS
+        if bundleID == TestSession.ruleAppBundleID, style == .developer { return "@" }
+        #endif
+        return FileReferences.sign(bundleID: bundleID, style: style)
+    }
     /// Stops the rewrite under way (screen lock).
     private var cancelRewrite: (() -> Void)?
     /// Mutes the sound output while recording (#74), `nil` in a test session.
@@ -721,6 +728,15 @@ final class DictationController: ObservableObject {
             Log.engine.info(
                 "Not rewritten after \(milliseconds, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
             onStep?("not rewritten: \(reason)")
+        }
+        // File references in AI editors (#140, D-71): only on a rewrite that passed its checks, so a dictation sent
+        // back is pasted as it was. Logs the count only.
+        if case .rewritten(let text) = outcome, let sign = Self.fileReferenceSign(bundleID: target.bundleID, style: target.style) {
+            let referenced = FileReferences.apply(text, sign: sign)
+            let count = referenced.filter { $0 == sign }.count - text.filter { $0 == sign }.count
+            Log.engine.info("File references: \(count)")
+            onStep?("file references \(count)")
+            return referenced
         }
         return outcome.text(original: cleaned.text)
     }

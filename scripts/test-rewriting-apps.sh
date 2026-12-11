@@ -7,6 +7,8 @@
 #   stand-in browser, web field     -> "rewriting: website rule", "rewritten short"
 #   voice note                      -> "note rewritten, title by the model", one file, nothing pasted
 #   translate shortcut, app rule    -> a German clip "translated en", English in the field, the app rule not used (#65)
+#   developer rule, editor stand-in -> a developer clip "rewritten developer", "file references 1", "@main.ts" in the
+#                                      field (#140, D-71; the test build counts the rule stand-in as an AI editor)
 # Each case checks the key words in the field, the clipboard, and that no step held the main thread over 50 ms
 # while the model worked (D-31). A rewrite sent back or too slow fails with its reason. The step log holds no
 # dictated text. Release stage; needs what scripts/test-dictation.sh needs, plus the rewriting model in Murmeli's
@@ -160,9 +162,24 @@ echo "ok   translate shortcut: $line: $(cat "$session/rule.txt")"
 send_command spoken-languages en
 cp "$session/clip-en.aiff" "$session/clip.aiff"
 
+# File references (#140, D-71): the rule stand-in with a developer rule counts as an AI editor in the test build, so
+# the file name of a developer dictation comes out with "@" after the rewrite.
+say -v "$DANIEL" -o "$session/clip.aiff" "The bug is in main dot ts, please check the parse function."
+clip_seconds="$(afinfo "$session/clip.aiff" | awk '/estimated duration/ { print $3 }')"
+expected=(bug main.ts check)
+send_command rule-style developer
+sleep 0.5
+dictate_into "developer rule, editor" "$RULE_ID" "$session/rule.txt" plain
+expect_rewritten developer
+echo "$case_lines" | grep -q "^file references [1-9]" || fail "no file reference was added: $(echo "$case_lines" | grep '^file references' || echo none)"
+grep -q "@main\.ts" "$session/rule.txt" || fail "expected @main.ts in the field: $(cat "$session/rule.txt")"
+echo "ok   file references: $(echo "$case_lines" | grep "^file references"): $(cat "$session/rule.txt")"
+send_command rule-style formal
+cp "$session/clip-en.aiff" "$session/clip.aiff"
+
 # Counts, styles and reasons only: none of the clip's words may be in the step log (CLAUDE.md, D-27).
 step="step log"
-for word in quarterly report team friday quartalsbericht freitag; do
+for word in quarterly report team friday quartalsbericht freitag parse; do
   grep -qi "$word" "$session/steps.log" && fail "the step log holds dictated text (\"$word\")"
 done
 echo "ok   step log: no dictated or rewritten text"
