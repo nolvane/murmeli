@@ -1,11 +1,13 @@
 """Mixed German and English model test (#114, part 1, D-58), used by scripts/test-mixed-language.sh.
 
-check <set.json>                   fails unless the set has what #114 asks for (30 English, 8 short, 10 keep sentences).
+check <set.json>                   fails unless the set has what #114 asks for (30 English sentences, 8 of at most five
+                                   words as an early stand-in for clips under 3 s, 10 keep sentences).
 build <set.json> <folder>          writes sentences.tsv (id, text), dictionary.txt (the English terms) and aliases.txt
                                    (`look-alike -> term` lines) into the folder.
-report <set.json> <results.tsv>    fails with fewer than 8 English clips under 3 s; results lines: variant, id, seconds of audio, milliseconds, transcript. Prints every
+report <set.json> <results.tsv>    results lines: variant, id, seconds of audio, milliseconds, transcript. Prints every
                                    transcript with ok/FAIL per word, then per variant the counts and the P90 time it adds
-                                   over "today". Exits 1 only when results are missing.
+                                   over "today". Exits 1 when results are missing or fewer than 8 English clips are
+                                   under 3 s.
 """
 import json
 import math
@@ -39,7 +41,7 @@ def check(sentences):
     if len(english) < 30:
         problems.append(f"{len(english)} sentences with English terms, at least 30 needed")
     if len(short) < 8:
-        problems.append(f"{len(short)} short sentences with English terms, at least 8 needed")
+        problems.append(f"{len(short)} sentences of at most five words with English terms, at least 8 needed")
     if len(keep) < 10:
         problems.append(f"{len(keep)} sentences with German words that must stay, at least 10 needed")
     if not any(s["text"].startswith("History als File") for s in english):
