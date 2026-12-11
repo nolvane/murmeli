@@ -471,6 +471,34 @@
         }
       }
     },
+    "A copy of your words, replacements and snippets, in the file format of the dictionary.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Kopie deiner Wörter, Ersetzungen und Textbausteine im Dateiformat des Wörterbuchs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una copia de tus palabras, sustituciones y fragmentos de texto, en el formato de archivo del diccionario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une copie de vos mots, remplacements et blocs de texte, au format de fichier du dictionnaire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una copia delle tue parole, sostituzioni e blocchi di testo, nel formato di file del dizionario."
+          }
+        }
+      }
+    },
     "A copy that Murmeli does not delete when the history's time is up.": {
       "localizations": {
         "de": {
@@ -1143,6 +1171,34 @@
         }
       }
     },
+    "Added: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzugefügt: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadidas: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutées : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiunte: %lld"
+          }
+        }
+      }
+    },
     "Address": {
       "localizations": {
         "de": {
@@ -1363,6 +1419,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permitir…"
+          }
+        }
+      }
+    },
+    "Already in your dictionary: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon in deinem Wörterbuch: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya en tu diccionario: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà dans votre dictionnaire : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Già nel tuo dizionario: %lld"
           }
         }
       }
@@ -1676,6 +1760,34 @@
         }
       }
     },
+    "Dictionary imported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörterbuch importiert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diccionario importado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictionnaire importé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dizionario importato"
+          }
+        }
+      }
+    },
     "Each note is saved as a Markdown file named with the date, the time and a short title. Nothing is pasted, and notes don't go to the history.": {
       "localizations": {
         "de": {
@@ -1728,6 +1840,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutto riparte da zero: parole dettate, tempo risparmiato, parole al minuto, giorni con dettatura, l’attività, giorni di fila, la serie più lunga e i giorni con Murmeli, che ripartono dal giorno 1 con la tua prossima dettatura, e quante volte è stata usata ogni voce del dizionario. La tua velocità di digitazione resta com’è."
+          }
+        }
+      }
+    },
+    "Export dictionary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörterbuch exportieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar diccionario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter le dictionnaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta dizionario"
           }
         }
       }
@@ -1788,6 +1928,34 @@
         }
       }
     },
+    "Export…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportieren…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta…"
+          }
+        }
+      }
+    },
     "Files deleted, downloaded again at the next start": {
       "localizations": {
         "de": {
@@ -1812,6 +1980,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "File eliminati, scaricati di nuovo al prossimo avvio"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa"
+          }
+        }
+      }
+    },
+    "Import dictionary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörterbuch importieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar diccionario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer un dictionnaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa dizionario"
+          }
+        }
+      }
+    },
+    "Import…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importieren…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa…"
           }
         }
       }
@@ -3945,6 +4197,34 @@
         }
       }
     },
+    "Murmeli adds the words, replacements and snippets from this file that your dictionary doesn't have yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli fügt die Wörter, Ersetzungen und Textbausteine aus dieser Datei hinzu, die dein Wörterbuch noch nicht hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli añade las palabras, sustituciones y fragmentos de texto de este archivo que tu diccionario aún no tiene."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli ajoute les mots, remplacements et blocs de texte de ce fichier que votre dictionnaire n’a pas encore."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli aggiunge le parole, le sostituzioni e i blocchi di testo di questo file che il tuo dizionario non ha ancora."
+          }
+        }
+      }
+    },
     "Murmeli can't write to this folder. Choose another one.": {
       "localizations": {
         "de": {
@@ -3969,6 +4249,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli non può scrivere in questa cartella. Scegline un’altra."
+          }
+        }
+      }
+    },
+    "Murmeli dictionary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli-Wörterbuch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diccionario de Murmeli"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictionnaire Murmeli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dizionario Murmeli"
           }
         }
       }
@@ -4557,6 +4865,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non incollato. Premi ⌘V per incollare"
+          }
+        }
+      }
+    },
+    "Not valid: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültig: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No válidas: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non valides : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non valide: %lld"
           }
         }
       }
@@ -7119,6 +7455,62 @@
         }
       }
     },
+    "The dictionary could not be exported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Wörterbuch konnte nicht exportiert werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo exportar el diccionario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dictionnaire n’a pas pu être exporté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile esportare il dizionario"
+          }
+        }
+      }
+    },
+    "The dictionary could not be imported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Wörterbuch konnte nicht importiert werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo importar el diccionario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dictionnaire n’a pas pu être importé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile importare il dizionario"
+          }
+        }
+      }
+    },
     "The dictionary file changed in the meantime. Try again.": {
       "localizations": {
         "de": {
@@ -7591,6 +7983,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta app no se puede añadir"
+          }
+        }
+      }
+    },
+    "This file has no words, replacements or snippets.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei enthält keine Wörter, Ersetzungen oder Textbausteine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo no tiene palabras, sustituciones ni fragmentos de texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier ne contient ni mots, ni remplacements, ni blocs de texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo file non contiene parole, sostituzioni o blocchi di testo."
+          }
+        }
+      }
+    },
+    "This file isn't a text file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist keine Textdatei."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo no es un archivo de texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier n’est pas un fichier texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo file non è un file di testo."
           }
         }
       }

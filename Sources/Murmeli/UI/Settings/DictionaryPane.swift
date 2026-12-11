@@ -1,6 +1,7 @@
 import AppKit
 import MurmeliKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Your words, names and replacement rules, edited here or in the text file (D-18).
 struct DictionaryPane: View {
@@ -211,16 +212,26 @@ struct DictionaryPane: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // One row where the buttons fit, so the pane with its three lists still fits the screen (#108, D-50);
-                // two rows where they don't, as with "Use default folder" or a longer language.
+                // As few rows as the buttons fit in, so the pane with its three lists still fits the screen (#108,
+                // D-50); more rows with "Use default folder" or a longer language.
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         fileButtons
+                        transferButtons
                         Spacer(minLength: 12)
                         folderButtons
                     }
                     VStack(alignment: .leading, spacing: 10) {
+                        HStack { fileButtons; transferButtons; Spacer() }
+                        HStack { folderButtons; Spacer() }
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
                         HStack { fileButtons; Spacer() }
+                        HStack { transferButtons; Spacer(minLength: 12); folderButtons }
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack { fileButtons; Spacer() }
+                        HStack { transferButtons; Spacer() }
                         HStack { folderButtons; Spacer() }
                     }
                 }
@@ -344,6 +355,68 @@ struct DictionaryPane: View {
             .disabled(!dictionaryStore.isReachable)
     }
 
+    /// Import and export in the dictionary file's own format (#110, D-57).
+    @ViewBuilder private var transferButtons: some View {
+        Button("Import…") { importDictionary() }
+            .disabled(!dictionaryStore.isReachable)
+            .uiProbe("dictionary.import")
+        Button("Export…") { exportDictionary() }
+            .disabled(!dictionaryStore.isReachable)
+            .uiProbe("dictionary.export")
+    }
+
+    /// Adds the entries of a file you pick that your dictionary doesn't have yet, and says how many (#110, D-57).
+    private func importDictionary() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.plainText]
+        panel.title = String(localized: "Import dictionary")
+        panel.message = String(localized: "Murmeli adds the words, replacements and snippets from this file that your dictionary doesn't have yet.")
+        panel.prompt = String(localized: "Import")
+        let store = dictionaryStore
+        FilePanels.begin(panel) { url in
+            Task { @MainActor in
+                do {
+                    let result = try await store.importEntries(from: url)
+                    FilePanels.showAlert(String(localized: "Dictionary imported"), Self.summary(of: result),
+                                         style: .informational)
+                } catch {
+                    FilePanels.showAlert(String(localized: "The dictionary could not be imported"), Self.message(for: error))
+                }
+            }
+        }
+    }
+
+    /// Saves the dictionary file as it is, comments included, where you choose (#110, D-57).
+    private func exportDictionary() {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export dictionary")
+        panel.message = String(localized: "A copy of your words, replacements and snippets, in the file format of the dictionary.")
+        panel.nameFieldStringValue = String(localized: "Murmeli dictionary") + ".txt"
+        panel.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        panel.allowedContentTypes = [.plainText]
+        panel.canCreateDirectories = true
+        let store = dictionaryStore
+        FilePanels.begin(panel) { url in
+            Task { @MainActor in
+                do {
+                    try await store.export(to: url)
+                } catch {
+                    FilePanels.showAlert(String(localized: "The dictionary could not be exported"), Self.message(for: error))
+                }
+            }
+        }
+    }
+
+    static func summary(of result: DictionaryFile.ImportResult) -> String {
+        var lines = [String(localized: "Added: \(result.added)"),
+                     String(localized: "Already in your dictionary: \(result.duplicates)")]
+        if result.invalid > 0 { lines.append(String(localized: "Not valid: \(result.invalid)")) }
+        return lines.joined(separator: "\n")
+    }
+
     @ViewBuilder private var folderButtons: some View {
         Button("Choose folder…") { chooseFolder() }
         if dictionaryStore.usesCustomFolder {
@@ -395,6 +468,10 @@ struct DictionaryPane: View {
             return String(localized: "The dictionary is still downloading from iCloud. Try again in a moment.")
         case DictionaryStore.EditFailure.notWritable:
             return String(localized: "The dictionary file is read-only.")
+        case DictionaryStore.ImportFailure.notText:
+            return String(localized: "This file isn't a text file.")
+        case DictionaryStore.ImportFailure.noEntries:
+            return String(localized: "This file has no words, replacements or snippets.")
         default:
             return String(localized: "The dictionary file could not be saved: \(error.localizedDescription)")
         }

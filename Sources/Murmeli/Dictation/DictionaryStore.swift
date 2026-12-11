@@ -117,12 +117,64 @@ final class DictionaryStore: ObservableObject {
     }
 
     private func edit(_ change: (inout DictionaryFile) throws -> Void) throws {
-        guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
-        if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
         createIfMissing()
         defer { reloadNow() }
+        try Self.apply(to: fileURL) { file -> Bool in
+            try change(&file)
+            return true
+        }
+    }
+
+    enum ImportFailure: Error {
+        /// The chosen file can't be read as text.
+        case notText
+        /// The chosen file holds no word, replacement or snippet.
+        case noEntries
+    }
+
+    /// Adds every entry of another dictionary file (#110, D-57) in one edit, off the main thread (D-31): the
+    /// same checks and one write as any edit (D-18), and no write when nothing was added.
+    func importEntries(from source: URL) async throws -> DictionaryFile.ImportResult {
+        createIfMissing()
+        defer { reloadNow() }
+        let fileURL = fileURL
+        return try await Task.detached {
+            let text: String
+            do {
+                text = try String(contentsOf: source, encoding: .utf8)
+            } catch {
+                throw ImportFailure.notText
+            }
+            guard !text.contains("\0") else { throw ImportFailure.notText }
+            var result = DictionaryFile.ImportResult(added: 0, duplicates: 0, invalid: 0)
+            try Self.apply(to: fileURL) { file -> Bool in
+                result = file.add(contentsOf: text)
+                return result.added > 0
+            }
+            if result.isEmpty { throw ImportFailure.noEntries }
+            return result
+        }.value
+    }
+
+    /// Writes the file in use as it is, comments and order included, to `destination` (#110, D-57).
+    func export(to destination: URL) async throws {
+        createIfMissing()
+        let fileURL = fileURL
+        try await Task.detached {
+            guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
+            if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
+            let text = try DictionaryLocation.read(fileURL)
+            try text.write(to: destination, atomically: true, encoding: .utf8)
+        }.value
+    }
+
+    /// Reads the file, changes it, and writes it back when `change` says it changed something. The file is read
+    /// right before, so changes made meanwhile in a text editor stay.
+    nonisolated private static func apply(to fileURL: URL, _ change: (inout DictionaryFile) throws -> Bool) throws {
+        guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
+        if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
         var file = DictionaryFile(text: try DictionaryLocation.read(fileURL))
-        try change(&file)
+        guard try change(&file) else { return }
         // An atomic write would replace a read-only file, so ask first.
         guard FileManager.default.isWritableFile(atPath: fileURL.resolvingSymlinksInPath().path) else {
             throw EditFailure.notWritable

@@ -6,8 +6,11 @@
 #   3. a dictation, then the file there gets "quarterly -> Zentrovar": the reload shows before any key is sent,
 #      the word boosting list grows by one, and the next dictation has "Zentrovar" for "quarterly", counted once as
 #      an applied replacement (#109);
-#   4. a folder that does not exist is reported unreachable, nothing is created, the dictionary in use and the
-#      dictionary's counters stay.
+#   4. import and export (#110, D-57): the export is the folder's file as it is; an import adds only what is missing,
+#      says how many, and the word boosting list grows; the same file again adds nothing; a read-only dictionary
+#      and a file that is not text add nothing and say why;
+#   5. a folder that does not exist is reported unreachable, nothing is created, the dictionary in use and the
+#      dictionary's counters stay, and an import then adds nothing.
 # Step lines hold counts and states only, never a word. Release stage; needs what scripts/test-dictation.sh needs.
 set -euo pipefail
 
@@ -121,6 +124,62 @@ stored="$(last_line "dictionary usage stored")"
 [ "${stored##* }" -ge 1 ] 2>/dev/null || fail "no counter was stored: $stored"
 echo "ok   usage counts: $line"
 
+# Import and export (#110, D-57) through the test commands, as Settings → Dictionary does without the panels.
+transfer_command() {
+  local name="$1" count
+  shift
+  count="$(steps "dictionary $name")"
+  send_command "dictionary-$name" "$1"
+  wait_step "dictionary $name" 10 "$count" || fail "the dictionary-$name command did not answer within 10 s"
+  line="$(last_line "dictionary $name")"
+}
+
+step="export"
+transfer_command export "$session/Exported dictionary.txt"
+[ "$line" = "dictionary export done" ] || fail "$line"
+cmp -s "$session/Exported dictionary.txt" "$shared/Dictionary.txt" || fail "the export is not the dictionary file as it is"
+echo "ok   export: the dictionary file as it is"
+
+step="import"
+printf '# Their words\nkalbsrolle\nTrovanskel\n\nQuarterly -> Quartalsbericht\nmy signature => Best regards\n' >"$session/Import me.txt"
+reloads="$(steps "dictionary 3 terms 1 replacements 2 snippets")"
+transfer_command import "$session/Import me.txt"
+[ "$line" = "dictionary import added 2 duplicates 2 invalid 0" ] || fail "$line"
+wait_step "dictionary 3 terms 1 replacements 2 snippets" 3 "$reloads" || fail "the import was not reloaded within 3 s: $(last_line "dictionary [0-9]")"
+grep -q "Their words" "$shared/Dictionary.txt" && fail "the imported file's comment was added"
+grep -q "Quartalsbericht" "$shared/Dictionary.txt" && fail "an imported rule replaced the one already there"
+head -4 "$shared/Dictionary.txt" | cmp -s - <(printf 'Kalbsrolle\nWunderbach\nquarterly -> Zentrovar\nmy email => name@example.com\n') \
+  || fail "the lines already in the dictionary changed"
+deadline=$((SECONDS + 30))
+until [ "$(last_line "vocabulary")" = "vocabulary active 4" ]; do
+  [ "$SECONDS" -lt "$deadline" ] || fail "the word boosting list did not grow from 3 to 4 within 30 s: $(last_line "vocabulary")"
+  sleep 0.2
+done
+echo "ok   import: 2 added, 2 already there, word boosting list 3 -> 4"
+
+step="import again"
+imported_sum="$(shasum -a 256 "$shared/Dictionary.txt")"
+transfer_command import "$session/Import me.txt"
+[ "$line" = "dictionary import added 0 duplicates 4 invalid 0" ] || fail "$line"
+[ "$(shasum -a 256 "$shared/Dictionary.txt")" = "$imported_sum" ] || fail "importing the same file again changed the dictionary"
+echo "ok   import again: nothing added"
+
+step="import into a read-only dictionary"
+printf 'Brennholzig\n' >"$session/New word.txt"
+chmod 444 "$shared/Dictionary.txt"
+transfer_command import "$session/New word.txt"
+chmod 644 "$shared/Dictionary.txt"
+[ "$line" = "dictionary import failed read-only" ] || fail "$line"
+[ "$(shasum -a 256 "$shared/Dictionary.txt")" = "$imported_sum" ] || fail "a read-only dictionary changed"
+echo "ok   read-only: nothing added, says why"
+
+step="import a file that is not text"
+printf '\xff\xfe\x00\x01\x02' >"$session/Picture.txt"
+transfer_command import "$session/Picture.txt"
+[ "$line" = "dictionary import failed not text" ] || fail "$line"
+[ "$(shasum -a 256 "$shared/Dictionary.txt")" = "$imported_sum" ] || fail "a file that is not text changed the dictionary"
+echo "ok   not text: nothing added, says why"
+
 step="missing folder"
 dictionaries="$(steps "dictionary [0-9]")"
 folder_command "$session/Unplugged"
@@ -132,8 +191,17 @@ sleep 1
 [ "$(last_line "dictionary usage stored")" = "$stored" ] || fail "counters were lost: $(last_line "dictionary usage stored")"
 echo "ok   missing folder: unreachable, nothing created, the dictionary in use stays"
 
+# The chosen folder itself goes away (a drive unplugged): the failed choice above kept it in use.
+step="import while the folder is missing"
+mv "$shared" "$session/Unplugged share"
+transfer_command import "$session/New word.txt"
+mv "$session/Unplugged share" "$shared"
+[ "$line" = "dictionary import failed unreachable" ] || fail "$line"
+[ "$(shasum -a 256 "$shared/Dictionary.txt")" = "$imported_sum" ] || fail "the dictionary changed while its folder was gone"
+echo "ok   import while the folder is missing: nothing added, says why"
+
 step="step log"
-for word in murmelbrett kalbsrolle wunderbach zentrovar quarterly report friday; do
+for word in murmelbrett kalbsrolle wunderbach zentrovar quarterly report friday trovanskel quartalsbericht brennholzig; do
   grep -qi "$word" "$session/steps.log" && fail "the step log holds a dictionary word or dictated text (\"$word\")"
 done
 grep "^main thread" "$session/steps.log" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \

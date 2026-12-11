@@ -16,20 +16,14 @@ enum HistoryExporter {
         panel.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
         panel.canCreateDirectories = true
-        let save: (NSApplication.ModalResponse) -> Void = { response in
-            guard response == .OK, let url = panel.url else { return }
+        FilePanels.begin(panel) { url in
             Task { @MainActor in
                 do {
                     try await write(entries, to: url)
                 } catch {
-                    showFailure(error)
+                    FilePanels.showAlert(String(localized: "The history could not be exported"), error.localizedDescription)
                 }
             }
-        }
-        if let window = NSApp.keyWindow {
-            panel.beginSheetModal(for: window, completionHandler: save)
-        } else {
-            panel.begin(completionHandler: save)
         }
     }
 
@@ -58,13 +52,5 @@ enum HistoryExporter {
                 throw error
             }
         }.value
-    }
-
-    private static func showFailure(_ error: Error) {
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = String(localized: "The history could not be exported")
-        alert.informativeText = error.localizedDescription
-        alert.runModal()
     }
 }
