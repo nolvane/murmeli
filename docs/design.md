@@ -136,9 +136,11 @@ tilts its head 7 degrees every 2 s while rewriting, and ducks below the edge bef
 stays only in the menu bar (2.4). Reduce Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2, 6.3 and 7.2.
 9.3. Settings as a sidebar window instead of the toolbar panes of 4.1: panes with SF Symbols in a sidebar, one page
 per pane with a 22 pt title, rows with the label and a line of help on the left and the control on the right,
-spacing in multiples of 4, the system accent color. Decided by the owner on 2026-12-11 as the app style (D-69), built in
+spacing in multiples of 4, Murmeli indigo as the accent color. Decided by the owner on 2026-12-11 as the app style (D-69), built in
 #157: spacing 4, 8, 12, 16, 24 and 36 pt, pages inset 36 pt at the top and 48 pt at the sides, rows 14 pt above and
-below, 7 pt corners for controls and rows, 12 pt for windows, the setup title 30 pt bold.
+below, 7 pt corners for controls and rows, 12 pt for windows, the setup title 30 pt bold. The accent is #5B4FE0 in
+light and #786BFF in dark mode (#4A3FC8 and #8A7FFF with Increase Contrast), set as the app's accent color: macOS
+shows it while the person keeps the default accent and their own color when they picked one.
 9.4. Meeting transcription (#112): a floating, draggable bar in Liquid Glass with the status light, a timer, the
 waveform, pause, resume and stop, and the live transcript with speaker names unfolding below it; a reminder that
 others may have to agree to being recorded before Start; the summary after Stop with the rewriting shimmer.

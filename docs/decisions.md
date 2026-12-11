@@ -1288,6 +1288,10 @@ bars (`docs/design.md` 8.5, #156); this replaces #130's point that the menu bar 
 The owner chose the app style drawn on the design canvas on 2026-12-11: a settings window with a sidebar of panes and
 one page per pane, rows with the label and a line of help on the left and the control on the right, spacing in
 multiples of 4 (4, 8, 12, 16, 24, 36 pt), 7 pt corners for controls and 12 pt for windows, a type scale from the
-setup title (30 pt bold) to the help text (12 pt), and the system accent color (`docs/design.md` 9.3). Why: calmer
+setup title (30 pt bold) to the help text (12 pt), and Murmeli indigo as the accent color (`docs/design.md` 9.3). Why: calmer
 and roomier than the toolbar settings window while staying native; one scale instead of the values that grew in
 the code (10, 14 and 20 pt and one-off 6 and 9 pt). The pill keeps its own values.
+The accent: the canvas drew indigo while its text said system accent; the owner chose indigo on 2026-12-11, so
+Murmeli is recognizable in its windows too. It is set as the app's accent color (#5B4FE0 light, #786BFF dark, 5.8:1
+and 4.2:1 against the window), not forced with a tint, so a person who picked their own accent in System Settings
+keeps it, as Apple's guidelines expect.
