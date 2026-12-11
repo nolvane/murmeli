@@ -1318,6 +1318,24 @@ Murmeli is recognizable in its windows too. It is set as the app's accent color 
 and 4.2:1 against the window), not forced with a tint, so a person who picked their own accent in System Settings
 keeps it, as Apple's guidelines expect.
 
+## D-71: File references in AI editors (#140)
+- In the developer style, a rewrite into a listed AI editor gets a sign before every file name and path outside a
+  command: `@` in Cursor, Windsurf and Zed, `#` in VS Code, whose chat attaches files with it (owner's decision on
+  #140). The sign goes into the editors' code and terminal panels too: the app knows only which app is in front, and a
+  stray sign is easy to delete (owner's decision). No terminal apps (#122).
+- A fixed rule after the model (`FileReferences`, MurmeliKit), not a prompt change: the plain developer prompt and its
+  measured baseline stay as they are (D-47, where more rules made the model worse), the prompt's fixed part stays the
+  same for every app (D-30), the first rewrite is as fast as in any app, and a rewrite sent back by a check is pasted
+  as dictated, without a sign.
+- A file name is a word with a known extension (`main.ts`, `src/utils/date.ts`, `.env`); "2.0", "example.com",
+  URLs, web addresses with a path, email addresses, abbreviations of single letters ("d.h.", "a.m.") and
+  library names ending in .js are not; files known by name (Dockerfile, .gitignore) are. A word that starts a command (`pip`, `git`,
+  `python`, `./build.sh`, a flag; in lower case, as typed in a command) keeps the file names after it in the same clause without a sign; a comma, a period, a new line or
+  "and", "then" (also in German, French and Italian) ends the clause. Words that are also prose ("go", "code", "open") do
+  not start a command.
+- Bundle IDs: VS Code read from the app's bundle; Cursor's from its maker's forum (stable across releases), Windsurf's and Zed's from software catalogs that read the signed bundles (checked 2026-12-11). A renamed app that keeps its bundle ID keeps working.
+- The log holds the count of added signs only.
+
 ## D-73: The marmot in the menu bar (#156)
 - The menu bar icon is the marmot of D-69 (8.5 in `docs/design.md`): the side profile with two whistle bars, one color,
   the eye cut out, drawn in code from `docs/design/marmot-menubar.svg` (`Marmot.menuBarFigure` in MurmeliKit), 14 pt
