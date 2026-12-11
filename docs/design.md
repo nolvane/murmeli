@@ -72,7 +72,8 @@ the grouped form does for free (light and dark, Increase Contrast, VoiceOver, ke
 the app's accent color in `Resources/Assets.xcassets` named in Info.plist (`NSAccentColorName`): toggles, the selected
 sidebar row, default buttons and focus rings show it while the person keeps the default accent, and their own color
 when they picked one in System Settings.
-4.2. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
+4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
+otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes and Statistics
 with SF Symbols, "Settings…" as a borderless button at the sidebar's bottom, the content reaching under a unified
 toolbar that stays in every section, and `ContentUnavailableView` for empty states. The History section's toolbar has
