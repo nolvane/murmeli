@@ -1089,6 +1089,8 @@ of their own.
 - You confirm before anything is written: the import is first worked out on a copy (`previewImport`), and Settings
   asks "Add the new entries to your dictionary?" with how many are new and how many already there, so a wrong
   file never fills the dictionary with its lines. Nothing new: it says so and asks nothing.
+- In Settings both sit in one icon pull-down button after Show in Finder: as two buttons they took a third row in
+  French, and the pane no longer fit the screen (D-50).
 - The store reads, merges and writes off the main thread (D-31) through the same checks as any edit: a folder that
   can't be reached, a file still in iCloud or a read-only file adds nothing and says why. Nothing added, nothing
   written. A file is read as UTF-8, else in the encoding it names (UTF-16 with its mark), and a byte order mark

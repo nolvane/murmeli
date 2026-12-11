@@ -133,11 +133,9 @@ enum DemoCheck {
             if pane == .dictionary, UIProbe.count("dictionary.corrections") != 1 {
                 fail("settings", pane.rawValue, "the corrections switch appeared \(UIProbe.count("dictionary.corrections")) times, expected once")
             }
-            // #110: import and export, once each, whatever row they ended up in.
-            if pane == .dictionary {
-                for mark in ["dictionary.import", "dictionary.export"] where UIProbe.count(mark) != 1 {
-                    fail("settings", pane.rawValue, "\(mark) appeared \(UIProbe.count(mark)) times, expected once")
-                }
+            // #110: the import and export button, once.
+            if pane == .dictionary, UIProbe.count("dictionary.transfer") != 1 {
+                fail("settings", pane.rawValue, "the import and export button appeared \(UIProbe.count("dictionary.transfer")) times, expected once")
             }
             // Snippets (#108): the section with the sample's two.
             if pane == .dictionary, UIProbe.seen["dictionary.snippets"] != ["2"] {

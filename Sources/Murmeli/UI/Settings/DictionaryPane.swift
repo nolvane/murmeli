@@ -212,26 +212,17 @@ struct DictionaryPane: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // As few rows as the buttons fit in, so the pane with its three lists still fits the screen (#108,
-                // D-50); more rows with "Use default folder" or a longer language.
+                // One row where the buttons fit, so the pane with its three lists still fits the screen (#108, D-50);
+                // two rows where they don't, as with "Use default folder" or a longer language. Import and export
+                // share one small menu button, so they need no row of their own (#110).
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         fileButtons
-                        transferButtons
                         Spacer(minLength: 12)
                         folderButtons
                     }
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack { fileButtons; transferButtons; Spacer() }
-                        HStack { folderButtons; Spacer() }
-                    }
-                    VStack(alignment: .leading, spacing: 10) {
                         HStack { fileButtons; Spacer() }
-                        HStack { transferButtons; Spacer(minLength: 12); folderButtons }
-                    }
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack { fileButtons; Spacer() }
-                        HStack { transferButtons; Spacer() }
                         HStack { folderButtons; Spacer() }
                     }
                 }
@@ -353,16 +344,25 @@ struct DictionaryPane: View {
             .disabled(!dictionaryStore.isReachable)
         Button("Show in Finder") { dictionaryStore.revealInFinder() }
             .disabled(!dictionaryStore.isReachable)
+        transferMenu
     }
 
-    /// Import and export in the dictionary file's own format (#110, D-57).
-    @ViewBuilder private var transferButtons: some View {
-        Button("Import…") { importDictionary() }
-            .disabled(!dictionaryStore.isReachable)
-            .uiProbe("dictionary.import")
-        Button("Export…") { exportDictionary() }
-            .disabled(!dictionaryStore.isReachable)
-            .uiProbe("dictionary.export")
+    /// Import and export in the dictionary file's own format (#110, D-57), in one pull-down button.
+    private var transferMenu: some View {
+        Menu {
+            Button("Import…") { importDictionary() }
+            Button("Export…") { exportDictionary() }
+        } label: {
+            Label("Import or export", systemImage: "arrow.up.arrow.down")
+                .labelStyle(.iconOnly)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help(Text("Import or export"))
+        .accessibilityLabel(Text("Import or export"))
+        .disabled(!dictionaryStore.isReachable)
+        .uiProbe("dictionary.transfer")
     }
 
     /// Adds the entries of a file you pick that your dictionary doesn't have yet, and says how many (#110, D-57).
