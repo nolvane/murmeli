@@ -863,6 +863,8 @@ enum DemoCheck {
         } else if took > 2 {
             fail("main", "notes", String(format: "400 notes took %.1f s", took))
         }
+        // Lets the table lay out the 400 rows before the next state, so a warning from that layout is caught (#135).
+        await pause(0.5)
 
         // The states: no note shortcut, a chosen folder that is gone (not created), an empty folder.
         let gone = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-gone-\(UUID().uuidString)")

@@ -58,6 +58,8 @@ struct NotesTable: NSViewRepresentable {
         weak var table: NSTableView?
         private var notes: [VoiceNote.Listed] = []
         private var updatingSelection = false
+        /// The table's own selection while it waits to reach SwiftUI; the table is not reset to an older one meanwhile.
+        private var pendingFromTable: Set<String>?
 
         init(_ parent: NotesTable) { self.parent = parent }
 
@@ -68,6 +70,7 @@ struct NotesTable: NSViewRepresentable {
                 notes = new
                 table.reloadData()
             }
+            guard pendingFromTable == nil else { return }
             let rows = IndexSet(notes.indices.filter { parent.selection.contains(notes[$0].fileName) })
             if rows != table.selectedRowIndexes {
                 updatingSelection = true
@@ -89,15 +92,17 @@ struct NotesTable: NSViewRepresentable {
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !updatingSelection, let table else { return }
             let names = Set(table.selectedRowIndexes.map { notes[$0].fileName })
+            pendingFromTable = names
             // Written after this delegate call, so the table is never changed from inside one.
             DispatchQueue.main.async { [weak self] in
-                guard let self, self.parent.selection != names else { return }
-                self.parent.selection = names
+                guard let self, self.pendingFromTable == names else { return }
+                self.pendingFromTable = nil
+                if self.parent.selection != names { self.parent.selection = names }
             }
         }
 
         @objc func openClicked() {
-            guard let table, table.clickedRow >= 0 else { return }
+            guard let table, table.clickedRow >= 0, table.clickedRow < notes.count else { return }
             let rows = table.selectedRowIndexes.contains(table.clickedRow)
                 ? table.selectedRowIndexes : IndexSet(integer: table.clickedRow)
             parent.open(rows.map { notes[$0] })
@@ -124,7 +129,8 @@ private final class NotesTableView: NSTableView {
     var onReturn: () -> Void = {}
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 36 || event.keyCode == 76, !selectedRowIndexes.isEmpty {
+        if event.keyCode == 36 || event.keyCode == 76, !selectedRowIndexes.isEmpty,
+           event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
             onReturn()
         } else {
             super.keyDown(with: event)
