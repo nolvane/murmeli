@@ -27,6 +27,8 @@ struct DictionaryPane: View {
     @State private var termTable = TableHandle()
     @State private var ruleTable = TableHandle()
     @State private var snippetTable = TableHandle()
+    /// The pack whose words are shown before it is added (#110, D-68).
+    @State private var packToAdd: VocabularyPack?
 
     /// The height of each of the three lists: the column titles and three rows, so the pane with words,
     /// replacements and snippets fits the screen in every language (#108, D-50). Longer lists scroll.
@@ -92,7 +94,8 @@ struct DictionaryPane: View {
                         .disabled(!dictionaryStore.isReachable)
                 }
             } header: {
-                SectionHeader(title: "Words and names", count: terms.count, help: .wordsAndNames)
+                // The packs sit in the header, as import and export do, so they take no row (D-50, D-68).
+                SectionHeader(title: "Words and names", count: terms.count, help: .wordsAndNames) { packMenu }
             } footer: {
                 Text("Murmeli listens for these and spells them exactly as written. Double-click an entry to change it.")
                     .settingsFootnote()
@@ -270,6 +273,11 @@ struct DictionaryPane: View {
             }
             changedEntry = nil
         }
+        .sheet(item: $packToAdd) { pack in
+            PackSheet(pack: pack, title: Self.title(of: pack),
+                      boostedAfter: Self.boostedCount(adding: pack, to: dictionaryStore.dictionary),
+                      add: { addPack(pack) }, cancel: { packToAdd = nil })
+        }
         .sheet(item: $editing) { target in
             DictionaryEditor(target: target) { old, new in
                 do {
@@ -351,6 +359,36 @@ struct DictionaryPane: View {
             .disabled(!dictionaryStore.isReachable)
     }
 
+    /// Vocabulary packs (#110, D-68): each bundled pack with its word count, checked when on. Turning one on shows
+    /// its words first; turning it off removes its line.
+    private var packMenu: some View {
+        let state = VocabularyPack.bundled
+            .map { "\($0.id) \(dictionaryStore.dictionary.packs.contains($0.id) ? "on" : "off")" }
+            .joined(separator: ",")
+        return Menu {
+            Section("Vocabulary packs") {
+                ForEach(VocabularyPack.bundled) { pack in
+                    Toggle(isOn: Binding(
+                        get: { dictionaryStore.dictionary.packs.contains(pack.id) },
+                        set: { on in if on { packToAdd = pack } else { removePack(pack) } })) {
+                        Text(Self.title(of: pack)) + Text(verbatim: " · ") + Text("\(pack.words.count) words")
+                    }
+                }
+            }
+        } label: {
+            Label("Vocabulary packs", systemImage: "shippingbox")
+                .labelStyle(.iconOnly)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help(Text("Vocabulary packs"))
+        .accessibilityLabel(Text("Vocabulary packs"))
+        .disabled(!dictionaryStore.isReachable)
+        .uiProbe("dictionary.pack", item: state)
+        .id(state)
+    }
+
     /// Import and export in the dictionary file's own format (#110, D-57), in one pull-down button.
     private var transferMenu: some View {
         Menu {
@@ -386,7 +424,7 @@ struct DictionaryPane: View {
                     let preview = try await store.previewImport(from: url)
                     // Nothing new: say so. Otherwise show what it adds and add it only on "Add", so a wrong file
                     // never fills the dictionary.
-                    guard preview.result.added > 0 else {
+                    guard preview.result.added > 0 || preview.result.packs > 0 else {
                         FilePanels.showAlert(String(localized: "Nothing to import"), Self.summary(of: preview.result),
                                              style: .informational)
                         return
@@ -436,7 +474,40 @@ struct DictionaryPane: View {
         var lines = [preview ? String(localized: "New: \(result.added)") : String(localized: "Added: \(result.added)"),
                      String(localized: "Already in your dictionary: \(result.duplicates)")]
         if result.invalid > 0 { lines.append(String(localized: "Not valid: \(result.invalid)")) }
+        if result.packs > 0 { lines.append(String(localized: "Vocabulary packs turned on: \(result.packs)")) }
         return lines.joined(separator: "\n")
+    }
+
+    /// A pack's name in the interface language (D-68).
+    static func title(of pack: VocabularyPack) -> LocalizedStringKey {
+        switch pack.id {
+        case "developer": return "Developer terms"
+        default: return LocalizedStringKey(pack.id)
+        }
+    }
+
+    /// How many words would be boosted with `pack` on, counted as the engine counts them.
+    static func boostedCount(adding pack: VocabularyPack, to dictionary: UserDictionary) -> Int {
+        var withPack = dictionary
+        if !withPack.packs.contains(pack.id) { withPack.packs.append(pack.id) }
+        return withPack.boostTerms.count
+    }
+
+    private func addPack(_ pack: VocabularyPack) {
+        packToAdd = nil
+        do {
+            try dictionaryStore.addPack(pack.id)
+        } catch {
+            failure = Self.message(for: error)
+        }
+    }
+
+    private func removePack(_ pack: VocabularyPack) {
+        do {
+            try dictionaryStore.removePack(pack.id)
+        } catch {
+            failure = Self.message(for: error)
+        }
     }
 
     @ViewBuilder private var folderButtons: some View {
@@ -505,16 +576,22 @@ struct DictionaryPane: View {
             guard settings.useScreenWords else { return String(localized: "Add words to turn it on") }
             return engine.keywordModelReady ? String(localized: "On for words on screen") : String(localized: "Preparing…")
         case .loading: return String(localized: "Preparing…")
-        case .active(let count): return String(localized: "On for \(count) words")
+        case .active(let count):
+            // The list shows only your own words, so say when pack words are in the count (D-68).
+            return dictionaryStore.dictionary.packWords.isEmpty
+                ? String(localized: "On for \(count) words")
+                : String(localized: "On for \(count) words, packs included")
         case .failed: return String(localized: "Unavailable, replacements still work")
         }
     }
 }
 
-struct SectionHeader: View {
+struct SectionHeader<Accessory: View>: View {
     let title: LocalizedStringKey
     let count: Int
     var help: HelpTopic?
+    /// A small control after the count, such as the vocabulary pack menu (D-68).
+    @ViewBuilder var accessory: () -> Accessory
 
     var body: some View {
         HStack {
@@ -522,7 +599,14 @@ struct SectionHeader: View {
             if let help { HelpButton(topic: help) }
             Spacer()
             Text(count, format: .number).foregroundStyle(.secondary)
+            accessory()
         }
+    }
+}
+
+extension SectionHeader where Accessory == EmptyView {
+    init(title: LocalizedStringKey, count: Int, help: HelpTopic? = nil) {
+        self.init(title: title, count: count, help: help) { EmptyView() }
     }
 }
 
@@ -860,5 +944,50 @@ struct PersistentScrollBar: NSViewRepresentable {
             scrollView.scrollerStyle = .legacy
             scrollView.autohidesScrollers = true
         }
+    }
+}
+
+/// Every word of a vocabulary pack before it is added, with Cancel and Add (#110, D-68).
+struct PackSheet: View {
+    let pack: VocabularyPack
+    let title: LocalizedStringKey
+    let boostedAfter: Int
+    let add: () -> Void
+    let cancel: () -> Void
+
+    /// Above this many boosted words a dictation may take longer to finish; the pack is added anyway (D-68).
+    static let warningCount = 2_000
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline)
+            Text("Murmeli listens for these \(pack.words.count) words and spells them as written. They are not added to your word list, and turning the pack off takes them all out again.")
+                .fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                Text(verbatim: pack.words.joined(separator: ", "))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+                    .uiProbe("pack.words", item: "\(pack.words.count)")
+            }
+            .frame(height: 180)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            if boostedAfter > Self.warningCount {
+                Label("Murmeli will boost \(boostedAfter) words. Dictation may take a little longer to finish.",
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .uiProbe("pack.warning")
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel, action: cancel)
+                    .keyboardShortcut(.cancelAction)
+                Button("Add", action: add)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
     }
 }

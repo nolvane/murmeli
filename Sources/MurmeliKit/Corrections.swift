@@ -255,7 +255,8 @@ public struct CorrectionLearning: Codable, Equatable, Sendable {
         let rightWords = CorrectionDetector.tokens(pair.right).map(\.text)
         guard !rightWords.isEmpty, !rightWords.allSatisfy({ isKnownWord($0.lowercased()) }) else { return .ignored }
         let right = pair.right.lowercased(), wrong = pair.wrong.lowercased()
-        if dictionary.terms.contains(where: { $0.lowercased() == right })
+        // A pack word counts as already in the dictionary (D-68).
+        if (dictionary.terms + dictionary.packWords).contains(where: { $0.lowercased() == right })
             || dictionary.replacements.contains(where: { $0.replacement.lowercased() == right || $0.pattern.lowercased() == wrong }) {
             return .ignored
         }
