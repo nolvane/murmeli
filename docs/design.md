@@ -13,6 +13,8 @@ Contents
 5. [Text](#5-text)
 6. [Accessibility](#6-accessibility)
 7. [Known departures and open points](#7-known-departures-and-open-points)
+8. [The marmot](#8-the-marmot)
+9. [Proposals not decided yet](#9-proposals-not-decided-yet)
 
 ## 1. Principles
 1.1. Standard first: settings, menus, alerts, lists and pickers are the system's own controls with their default
@@ -92,3 +94,40 @@ purpose (owner's decision, 2026-12-09): the pill is Murmeli's own look and gives
 these colors keeps text contrast at the levels of 6.2, since the text itself stays `.primary`.
 7.3. On a second display the system draws a copy of the menu bar icon; while recording, the waveform there may keep
 the main display's text color when the two menu bars differ (light and dark). Not tested.
+
+## 8. The marmot
+Decided by the owner on 2026-12-11 (#130, D-67): variant "A4", a calm side profile of an upright marmot that whistles,
+the whistle drawn as three waveform bars. The SVGs in `docs/design/` are the reference; code that draws the marmot
+(`scripts/make-icon.swift`, the setup assistant, the empty history) uses the same path.
+8.1. Rules: no face, expression or cartoon, the eye is one dot; the figure is one flat color and only the whistle
+carries the gradient; drawn in code in this repository, no outside or AI-generated artwork.
+8.2. App icon (`icon-light.svg`, `icon-dark.svg`): head and shoulders inside the rounded tile, the body runs off its
+bottom edge. From 64 px up three bars and the eye; at 32 and 16 px one bar, no eye and a slightly larger ear
+(`icon-small-*.svg`). A light and a dark icon chosen by the system's appearance need an Icon Composer `.icon` file
+compiled by `actool` (macOS 26 and later); with today's `.icns` there is one icon, see 9.1.
+8.3. Colors, light and dark:
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| Tile, top | `#FFFFFF` | `#23264A` | Icon background gradient |
+| Tile, bottom | `#E6E8F4` | `#0C0E1E` | Icon background gradient |
+| Figure | `#2E2A5C` | `#D9D4FF` | The marmot |
+| Whistle | `#2BA6DE` `#6253E6` `#E2478F` | `#4DC7FF` `#786BFF` `#FF5C9E` | The three bars; dark equals `OverlayPalette` |
+
+8.4. Where it appears: the app icon, the setup assistant's welcome and done steps (filled figure), and the history's
+"No dictations yet" (`marmot-line.svg`, one color, the system's secondary label color, at the size of a
+`ContentUnavailableView` symbol). Never in the menu bar (2 stays), settings panes, menus or alerts.
+
+## 9. Proposals not decided yet
+Drawn on the owner's design canvas on 2026-12-11; each needs the owner's decision before it is built.
+9.1. Light and dark app icon through an Icon Composer `.icon` file and `actool` in `scripts/build-app.sh`; untested
+whether that works without an Xcode project. macOS 14 and 15 keep one icon.
+9.2. The marmot inside the pill's status light (3): white profile on the state's color, rising on start, still while
+listening (the halo stays), head tilt of 6 degrees every 2 s while rewriting, ducking away before the check. Reduce
+Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2 and 7.2.
+9.3. Settings as a sidebar window instead of the toolbar panes of 4.1: panes with SF Symbols in a sidebar, one page
+per pane with a 22 pt title, rows with the label and a line of help on the left and the control on the right,
+spacing in multiples of 4, the system accent color.
+9.4. Meeting transcription (#112): a floating, draggable bar in Liquid Glass with the status light, a timer, the
+waveform, pause, resume and stop, and the live transcript with speaker names unfolding below it; a reminder that
+others may have to agree to being recorded before Start; the summary after Stop with the rewriting shimmer.

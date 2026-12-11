@@ -1258,3 +1258,12 @@ Extends the clean-up as the owner decided on #123, kept conservative:
   printed. Held-out: 54 of 110 right before, 104 after (107 with the first version), no must-keep case changed. `scripts/test-disfluencies.sh` (and
   `swift test`) fails when a must-keep case changes or a set and language scores below the baseline.
 - French, Italian and Spanish fillers are not part of this, as decided.
+
+## D-67: The marmot, variant A4 (#130)
+
+The owner picked the look on 2026-12-11 from drafts on a design canvas: an upright marmot in side profile that
+whistles three waveform bars, one flat color with the gradient only in the whistle, a light and a dark version
+(`docs/design.md` 8, `docs/design/*.svg`). Earlier drafts with a cartoon face were rejected as too childish, and a
+full-color figure as too loud. The artwork is drawn in code in this repository, so no outside licence applies
+(issue #130, AC8). This replaces the issue's earlier choice of a silhouette filled with the waveform gradient.
+
