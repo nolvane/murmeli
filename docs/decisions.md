@@ -1280,4 +1280,14 @@ whistles three waveform bars, one flat color with the gradient only in the whist
 (`docs/design.md` 8, `docs/design/*.svg`). Earlier drafts with a cartoon face were rejected as too childish, and a
 full-color figure as too loud. The artwork is drawn in code in this repository, so no outside licence applies
 (issue #130, AC8). This replaces the issue's earlier choice of a silhouette filled with the waveform gradient.
+On 2026-12-11 the owner also chose the marmot for the menu bar icon, as a one-color template symbol with two whistle
+bars (`docs/design.md` 8.5, #156); this replaces #130's point that the menu bar icon stays unchanged.
 
+## D-69: The app style (#157)
+
+The owner chose the app style drawn on the design canvas on 2026-12-11: a settings window with a sidebar of panes and
+one page per pane, rows with the label and a line of help on the left and the control on the right, spacing in
+multiples of 4 (4, 8, 12, 16, 24, 36 pt), 7 pt corners for controls and 12 pt for windows, a type scale from the
+setup title (30 pt bold) to the help text (12 pt), and the system accent color (`docs/design.md` 9.3). Why: calmer
+and roomier than the toolbar settings window while staying native; one scale instead of the values that grew in
+the code (10, 14 and 20 pt and one-off 6 and 9 pt). The pill keeps its own values.

@@ -14,7 +14,7 @@ Contents
 6. [Accessibility](#6-accessibility)
 7. [Known departures and open points](#7-known-departures-and-open-points)
 8. [The marmot](#8-the-marmot)
-9. [Proposals not decided yet](#9-proposals-not-decided-yet)
+9. [Proposals](#9-proposals)
 
 ## 1. Principles
 1.1. Standard first: settings, menus, alerts, lists and pickers are the system's own controls with their default
@@ -119,10 +119,14 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 
 8.4. Where it appears: the app icon, the setup assistant's welcome and done steps (filled figure), and the history's
 "No dictations yet" (`marmot-line.svg`, one color, the system's secondary label color, at the size of a
-`ContentUnavailableView` symbol). Never in the menu bar (2 stays), settings panes, menus or alerts.
+`ContentUnavailableView` symbol). Never in settings panes, menus or alerts.
+8.5. The menu bar icon becomes the marmot (decided by the owner on 2026-12-11, built in #156; until then 2 stays): the
+profile with two whistle bars, one color, as a template image (`docs/design/marmot-menubar.svg`, the eye a cut-out
+in the real icon), the badges of 2.4 in the same corner, no animation. Two bars read better than one at 16 pt.
 
-## 9. Proposals not decided yet
-Drawn on the owner's design canvas on 2026-12-11; each needs the owner's decision before it is built.
+## 9. Proposals
+Drawn on the owner's design canvas on 2026-12-11; each needs the owner's decision before it is built, unless it says
+it is decided.
 9.1. Light and dark app icon through an Icon Composer `.icon` file and `actool` in `scripts/build-app.sh`; untested
 whether that works without an Xcode project. macOS 14 and 15 keep one icon.
 9.2. The marmot in the pill (3) in place of the round status light: the profile in the figure color stands at the
@@ -132,7 +136,9 @@ tilts its head 7 degrees every 2 s while rewriting, and ducks below the edge bef
 stays only in the menu bar (2.4). Reduce Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2, 6.3 and 7.2.
 9.3. Settings as a sidebar window instead of the toolbar panes of 4.1: panes with SF Symbols in a sidebar, one page
 per pane with a 22 pt title, rows with the label and a line of help on the left and the control on the right,
-spacing in multiples of 4, the system accent color.
+spacing in multiples of 4, the system accent color. Decided by the owner on 2026-12-11 as the app style (D-69), built in
+#157: spacing 4, 8, 12, 16, 24 and 36 pt, pages inset 36 pt at the top and 48 pt at the sides, rows 14 pt above and
+below, 7 pt corners for controls and rows, 12 pt for windows, the setup title 30 pt bold.
 9.4. Meeting transcription (#112): a floating, draggable bar in Liquid Glass with the status light, a timer, the
 waveform, pause, resume and stop, and the live transcript with speaker names unfolding below it; a reminder that
 others may have to agree to being recorded before Start; the summary after Stop with the rewriting shimmer.
