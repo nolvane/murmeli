@@ -21,7 +21,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   Homebrew cask (template in `packaging/homebrew/`) into `dist/`; see `docs/releasing.md`.
 
 ## Conventions
-- Code, comments, commits and docs in English. User-facing text in English, sentence case, translated
+- Code, comments, commits and docs in English. User-facing text in English (American spelling, #153), sentence case, translated
   into German, French, Italian and Spanish in `Resources/Localizable.xcstrings` (German without ß, so it
   also reads right in Switzerland; informal "du", French "vous", Italian "tu", Spanish "tú").
   Literal SwiftUI strings are localized automatically; AppKit and computed text use `String(localized:)`;

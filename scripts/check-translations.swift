@@ -80,6 +80,16 @@ for (key, entry) in strings.sorted(by: { $0.key < $1.key }) where usedKeys[key] 
     }
 }
 
+// English texts use American spelling (#153): the British forms that crept in before.
+let british = try! NSRegularExpression(pattern: #"\b(\w*(optimis|recognis|organis|customis|initialis|summaris|prioritis|normalis|synchronis|authoris|minimis|maximis|visualis|personalis|categoris|apologis|realis)(e|es|ed|ing|ation|ations)|behaviours?|colours?|favourites?|cancell(ed|ing)|labell(ed|ing)|centres?|licences?|dialogues?)\b"#,
+                                       options: [.caseInsensitive])
+for key in usedKeys.keys.sorted() {
+    let range = NSRange(key.startIndex..., in: key)
+    if let match = british.firstMatch(in: key, range: range), let word = Range(match.range, in: key) {
+        problems.append("British spelling \"\(key[word])\" (American English, #153): \"\(key)\"")
+    }
+}
+
 if problems.isEmpty {
     print("All \(usedKeys.count) strings are translated into \(languages.joined(separator: ", ")).")
 } else {
