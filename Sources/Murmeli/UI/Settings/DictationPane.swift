@@ -21,21 +21,21 @@ struct DictationPane: View {
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.pushToTalk, defaultShortcut: .defaultPushToTalk,
-                        otherShortcuts: [settings.toggle, settings.pasteLast, settings.note, settings.translate], onRecordingChange: { hotkeys.isPaused = $0 })
+                        otherShortcuts: [settings.toggle, settings.pasteLast, settings.note, settings.translate, settings.readAloud], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Push to talk", detail: "Hold, speak, let go", role: .pushToTalk)
                 }
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.toggle, defaultShortcut: .defaultToggle,
-                        otherShortcuts: [settings.pushToTalk, settings.pasteLast, settings.note, settings.translate], onRecordingChange: { hotkeys.isPaused = $0 })
+                        otherShortcuts: [settings.pushToTalk, settings.pasteLast, settings.note, settings.translate, settings.readAloud], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Hands-free", detail: "Press to start, press again to stop", role: .toggle)
                 }
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.pasteLast, defaultShortcut: .defaultPasteLast,
-                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.note, settings.translate], onRecordingChange: { hotkeys.isPaused = $0 })
+                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.note, settings.translate, settings.readAloud], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Paste last dictation", detail: "Pastes your last dictation again where the cursor is",
                                   role: .pasteLast)
@@ -43,7 +43,7 @@ struct DictationPane: View {
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.note, defaultShortcut: .defaultNote,
-                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.translate],
+                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.translate, settings.readAloud],
                         onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
                     shortcutLabel("Voice note", detail: "Press to start, press again to save it as a note", role: .note)
@@ -53,12 +53,23 @@ struct DictationPane: View {
                     LabeledContent {
                         ShortcutRecorder(
                             shortcut: $settings.translate, defaultShortcut: .defaultTranslate,
-                            otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.note],
+                            otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.note, settings.readAloud],
                             onRecordingChange: { hotkeys.isPaused = $0 })
                     } label: {
                         shortcutLabel("Translate", detail: "Press to start, press again to paste it translated",
                                       role: .translate)
                     }
+                }
+                // Read aloud (#132, D-72): the selected text in any app, with macOS's voices.
+                LabeledContent {
+                    ShortcutRecorder(
+                        shortcut: $settings.readAloud, defaultShortcut: .defaultReadAloud,
+                        otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.note,
+                                         settings.translate],
+                        onRecordingChange: { hotkeys.isPaused = $0 })
+                } label: {
+                    shortcutLabel("Read aloud", detail: "Reads the selected text; press again or Esc to stop",
+                                  role: .readAloud)
                 }
             } header: {
                 Text("Shortcuts")

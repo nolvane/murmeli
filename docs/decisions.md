@@ -1317,3 +1317,20 @@ The accent: the canvas drew indigo while its text said system accent; the owner 
 Murmeli is recognizable in its windows too. It is set as the app's accent color (#5B4FE0 light, #786BFF dark, 5.8:1
 and 4.2:1 against the window), not forced with a tint, so a person who picked their own accent in System Settings
 keeps it, as Apple's guidelines expect.
+
+## D-72: Read aloud (#132)
+- A shortcut of its own, off until set, ⌥⇧S suggested (a combination never fires while typing capitals; right ⌥ and
+  right ⌘ are taken). A key combination or a tap of a modifier key, as the other optional shortcuts (D-52). A press
+  while reading stops; Esc stops, and is claimed only while reading. A dictation stops the reading before the
+  microphone starts, so the microphone never hears the voice. Nothing is read during a dictation.
+- The selection comes from Accessibility (`AXSelectedText`). An app that exposes none (Electron) gets ⌘C, up to
+  0.4 s, and the clipboard gets back what it held; anything a password manager marked as concealed is neither read
+  nor put back (as ClipboardRestore does). Password fields, password apps (D-27's list) and Murmeli itself are never
+  read; the check comes before anything is copied.
+- macOS's own voices (`AVSpeechSynthesizer`, part of macOS, no download, no network): the language is told by the
+  Natural Language framework, then a voice of that language, the Mac's region first (de-CH), then the language's
+  home region (fr-FR before fr-CA), else the system's default voice. Voice, rate and pitch follow macOS.
+- The pill shows "Reading aloud · Esc to stop" with a speaker until the reading ends, as a message that stays
+  until then, without a new color. #111 (reading the chat app's answer) counts as covered (owner's
+  decision on #132).
+- Privacy: the text is in memory only while it is read; logs hold its length only. SECURITY.md and the README say so.

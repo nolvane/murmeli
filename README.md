@@ -28,6 +28,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
   without pasting anything.
 - **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, translated on your Mac.
+- **Read aloud**: a shortcut reads the text you selected in any app with macOS's own voices, on your Mac.
 - **Words on screen** (beta, off unless you turn it on): names and terms in the windows on your
   screen are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
@@ -115,6 +116,7 @@ On first launch Murmeli:
 | Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
 | Voice note | Turn on **Voice note** in Settings → Dictation (default ⌥⇧N), press it to start and again to save; see [Voice notes](#voice-notes) |
 | Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default: tap right ⌘), tap to start and again to paste in English; see [Translation](#translation) |
+| Read selected text aloud | Turn on **Read aloud** in Settings → Dictation (default ⌥⇧S), select text in any app and press it; press it again or Esc to stop. A voice of the text's language is used when macOS has one (System Settings → Accessibility → Spoken Content adds voices). Password fields and password apps are never read, and the selection never leaves your Mac |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
@@ -256,7 +258,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 
 | Setting | What it does |
 | --- | --- |
-| Push to talk, Hands-free, Paste last dictation, Voice note, Translate | The shortcuts, or off; Paste last dictation, Voice note and Translate are off until you set them (Translate needs macOS 26) |
+| Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; Paste last dictation, Voice note, Translate and Read aloud are off until you set them (Translate needs macOS 26) |
 | Translate into, Download… | The language the translate shortcut writes in (English), and a button that asks macOS to download the languages it still needs |
 | Voice notes folder | Where notes are saved: Documents/Murmeli Notes, or a folder you choose, for example in iCloud Drive |
 | Microphone | System default or a specific input |

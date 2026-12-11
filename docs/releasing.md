@@ -124,7 +124,7 @@ to every user.
 | Secret scan | gitleaks over the repository | no keys or tokens in the code or history |
 | Build with warnings as errors | `swift build` | the app compiles without warnings; the localizable strings are emitted |
 | Translations | `scripts/check-translations.swift` | every string is translated into German, French, Italian and Spanish |
-| Unit tests | `swift test` | MurmeliKit's pure logic: dictionary, clean-up, shortcuts, statistics, history, rewriting prompts and checks; the clean-up's tuning and held-out sets against their baseline (#123, `scripts/test-disfluencies.sh`); every vocabulary pack word checked against the spell checker in five languages (#110) |
+| Unit tests | `swift test` | MurmeliKit's pure logic: dictionary, clean-up, shortcuts, statistics, history, rewriting prompts and checks; the clean-up's tuning and held-out sets against their baseline (#123, `scripts/test-disfluencies.sh`); every vocabulary pack word checked against the spell checker in five languages (#110); read aloud: what is read, password fields and apps refused, a concealed copy never used, the voice language per text (#132) |
 | Notarization check | `scripts/test-notary.sh` against a fake `notarytool` | the release script stops with the reason when notarization fails |
 | App bundle | `scripts/build-app.sh` | `build/Murmeli.app` assembles and signs |
 
@@ -169,6 +169,7 @@ model files change.
 | A real browser's page and address bar | the stand-in browser is a WebKit view; real browsers were probed by hand (D-40) |
 | The setup assistant on a real first launch | it shows once per Mac and asks macOS for the real permissions; test sessions never show it, the UI checks draw it with permissions simulated. Try it on a Mac or user account that never ran Murmeli, and allow both permissions from System Settings to see the window come back |
 | "Download…" for missing languages, and translating with a real microphone | "Download…" shows a system confirmation; the release check translates a spoken clip, not a voice. Try both by hand on macOS 26 or later |
+| Reading a real selection aloud | it speaks through the speakers and copies with ⌘C in an app; unit tests cover what is read and refused, the UI checks the Settings row. Try it in a native app, an Electron app and a password field |
 | Translation on macOS 14 and 15 | the Mac runs macOS 27; the note "needs macOS 26" is checked only through the weak link |
 | VoiceOver speaking | the UI checks read what the views mark, not what VoiceOver says |
 | How windows and the pill look | `Murmeli render-previews` renders them; a person looks at them |
