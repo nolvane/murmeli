@@ -44,6 +44,24 @@ struct FileReferencesTests {
         #expect(FileReferences.apply(text, sign: "@") == text)
     }
 
+    @Test("Abbreviations, web addresses and products in a sentence are no file names; more forms that are (fresh reader)")
+    func edgeCases() {
+        for text in ["Das heisst d.h. morgen um 10 a.m. und i.d.R. später.", "See docs.rs and bun.sh.",
+                     "Open example.com/docs/guide.md first.", "Zahl 3.14 und Version 2.0.1."] {
+            #expect(FileReferences.apply(text, sign: "@") == text)
+        }
+        #expect(FileReferences.apply("The Python script main.py and Docker reads compose.yaml.", sign: "@")
+                == "The Python script @main.py and Docker reads @compose.yaml.")
+        #expect(FileReferences.apply("Controlla l'app.js e dell'index.ts.", sign: "@")
+                == "Controlla l'@app.js e dell'@index.ts.")
+        #expect(FileReferences.apply("Error in `main.ts:42`, see .gitignore, .env.local and the Dockerfile.", sign: "@")
+                == "Error in `@main.ts:42`, see @.gitignore, @.env.local and the @Dockerfile.")
+        #expect(FileReferences.apply("Run ./build.sh then check main.ts", sign: "@") == "Run ./build.sh then check @main.ts")
+        #expect(FileReferences.apply("pip install -r requirements.txt\ncheck setup.py", sign: "@")
+                == "pip install -r requirements.txt\ncheck @setup.py")
+        #expect(FileReferences.apply("Multiple  spaces\tand tabs keep main.ts", sign: "@") == "Multiple  spaces\tand tabs keep @main.ts")
+    }
+
     @Test("Only the developer style in a listed editor gets a sign; VS Code gets # (AC5, AC6, AC8)")
     func which() {
         #expect(FileReferences.sign(bundleID: "com.microsoft.VSCode", style: .developer) == "#")
@@ -65,6 +83,14 @@ struct FileReferencesTests {
                    "The bug is in @src/utils/date.ts, the function parseDate returns null.",
                    "Please rename the variable itemCount to totalItems in @cart.js and merge the branch feature-login after the tests pass.",
                    "Careful, only bump Django to version 5 if the variable maxRetries is set in all three configs."],
+            "de": ["Kannst du bitte git pull --rebase machen, bevor du pushst?",
+                   "Der Fehler steht in @config.yaml, der Schlüssel max_retries fehlt.",
+                   "Wir sollten useEffect in @app.tsx nur einmal aufrufen, sonst rendert die Komponente zweimal.",
+                   "Bevor wir auf Node 22 gehen, prüf bitte, ob Express noch läuft."],
+            "fr": ["Tu peux lancer docker compose up -d sur le serveur de test ?",
+                   "Le fichier se trouve dans @app/models/user.rb.",
+                   "Il faut appeler la fonction getUserById dans @api.ts avant de mettre à jour le cache.",
+                   "Avec Vue 3, il faut appeler createApp au lieu de new Vue, et définir la variable APP_MODE."],
             "it": ["Puoi eseguire pip install -r requirements.txt nel nuovo ambiente?",
                    "La variabile d'ambiente DATABASE_URL non è impostata nel file @settings.py in produzione.",
                    "Ho aggiornato il file @package.json, controlla la versione di React.",

@@ -1305,9 +1305,10 @@ warning above 2,000 boosted words that still adds the pack, and Murmeli's own te
   same for every app (D-30), the first rewrite is as fast as in any app, and a rewrite sent back by a check is pasted
   as dictated, without a sign.
 - A file name is a word with a known extension (`main.ts`, `src/utils/date.ts`, `.env`); "2.0", "example.com",
-  URLs, email addresses and library names such as Node.js are not. A word that starts a command (`pip`, `git`,
-  `python`, a flag) keeps the file names after it in the same clause without a sign; a comma, a period or "and",
-  "then" (also in German, French and Italian) ends the clause. Words that are also prose ("go", "code", "open") do
+  URLs, web addresses with a path, email addresses, abbreviations of single letters ("d.h.", "a.m.") and
+  library names ending in .js are not; files known by name (Dockerfile, .gitignore) are. A word that starts a command (`pip`, `git`,
+  `python`, `./build.sh`, a flag; in lower case, as typed in a command) keeps the file names after it in the same clause without a sign; a comma, a period, a new line or
+  "and", "then" (also in German, French and Italian) ends the clause. Words that are also prose ("go", "code", "open") do
   not start a command.
-- Bundle IDs: VS Code read from the installed app; Cursor's from its maker's forum (stable across releases), Windsurf's and Zed's from software catalogs that read the signed bundles (checked 2026-12-11). A renamed app that keeps its bundle ID keeps working.
+- Bundle IDs: VS Code read from the app's bundle; Cursor's from its maker's forum (stable across releases), Windsurf's and Zed's from software catalogs that read the signed bundles (checked 2026-12-11). A renamed app that keeps its bundle ID keeps working.
 - The log holds the count of added signs only.
