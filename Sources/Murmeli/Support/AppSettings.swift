@@ -32,6 +32,8 @@ final class AppSettings: ObservableObject {
         static let noteStyle = "noteStyle"
         static let websiteTemplates = "websiteTemplates"
         static let hasLaunchedBefore = "hasLaunchedBefore"
+        static let syncSettings = "syncSettings"
+        static let syncDevice = "syncDevice"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
     }
@@ -137,6 +139,17 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    /// Settings sync between Macs through the dictionary's folder (#121, D-80); this Mac's choice, never synced.
+    @Published var syncSettings: Bool { didSet { defaults.set(syncSettings, forKey: Key.syncSettings) } }
+
+    /// A random ID for this Mac's settings file in the sync folder, made once; never the Mac's name.
+    var syncDevice: String {
+        if let id = defaults.string(forKey: Key.syncDevice), !id.isEmpty { return id }
+        let id = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))
+        defaults.set(id, forKey: Key.syncDevice)
+        return id
+    }
+
     let isFirstLaunch: Bool
     private let languageAtLaunch: String?
 
@@ -190,6 +203,7 @@ final class AppSettings: ObservableObject {
         let language = Self.languages.first { ownLanguage?.hasPrefix($0.code) == true }?.code
         appLanguage = language
         languageAtLaunch = language
+        syncSettings = defaults.object(forKey: Key.syncSettings) as? Bool ?? false
         isFirstLaunch = firstLaunch
         defaults.set(true, forKey: Key.hasLaunchedBefore)
     }
@@ -206,3 +220,145 @@ final class AppSettings: ObservableObject {
         defaults.set(data, forKey: key)
     }
 }
+
+// MARK: Sync between Macs (#121, D-80)
+
+extension AppSettings {
+    /// The lists synced entry by entry: rewriting rules by app and by website.
+    enum SyncedList: String, CaseIterable {
+        case appRules
+        case websiteRules
+    }
+
+    /// Every setting that syncs, by its key in the sync file. Shortcuts, the microphone, the folders and the sync
+    /// switch itself stay on each Mac (the owner's "build everything", triage option A).
+    static let syncedKeys = [
+        "spokenLanguages", "removeDisfluencies", "smartSpacing", "capitalizeSentenceStart", "livePreview",
+        "playSounds", "muteWhileDictating", "restoreClipboard", "typingWordsPerMinute", "useScreenWords",
+        "learnFromCorrections", "rewriteByApp", "noteStyle", "historyRetention", "appLanguage", "translationTarget",
+    ]
+
+    private static func json<T: Encodable>(_ value: T) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return (try? encoder.encode(value)).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+    }
+
+    private static func value<T: Decodable>(_ json: String, as type: T.Type) -> T? {
+        try? JSONDecoder().decode(T.self, from: Data(json.utf8))
+    }
+
+    /// The synced settings as JSON text.
+    func syncedValues() -> [String: String] {
+        [
+            "spokenLanguages": Self.json(spokenLanguages),
+            "removeDisfluencies": Self.json(removeDisfluencies),
+            "smartSpacing": Self.json(smartSpacing),
+            "capitalizeSentenceStart": Self.json(capitalizeSentenceStart),
+            "livePreview": Self.json(livePreview),
+            "playSounds": Self.json(playSounds),
+            "muteWhileDictating": Self.json(muteWhileDictating),
+            "restoreClipboard": Self.json(restoreClipboard),
+            "typingWordsPerMinute": Self.json(typingWordsPerMinute),
+            "useScreenWords": Self.json(useScreenWords),
+            "learnFromCorrections": Self.json(learnFromCorrections),
+            "rewriteByApp": Self.json(rewriteByApp),
+            "noteStyle": Self.json(noteStyle?.rawValue),
+            "historyRetention": Self.json(historyRetention.rawValue),
+            "appLanguage": Self.json(appLanguage),
+            "translationTarget": Self.json(translationTarget),
+        ]
+    }
+
+    /// Takes one synced setting from another Mac. False, and nothing changed, when this version can't use the
+    /// value (a setting or a choice from a newer Murmeli): it stays in the folder for the Macs that can.
+    @discardableResult
+    func applySynced(_ key: String, _ json: String) -> Bool {
+        func bool(_ set: (Bool) -> Void) -> Bool {
+            guard let value = Self.value(json, as: Bool.self) else { return false }
+            set(value)
+            return true
+        }
+        switch key {
+        case "spokenLanguages":
+            guard let value = Self.value(json, as: [String].self), !value.isEmpty else { return false }
+            if spokenLanguages != value { spokenLanguages = value }
+        case "removeDisfluencies": return bool { if removeDisfluencies != $0 { removeDisfluencies = $0 } }
+        case "smartSpacing": return bool { if smartSpacing != $0 { smartSpacing = $0 } }
+        case "capitalizeSentenceStart": return bool { if capitalizeSentenceStart != $0 { capitalizeSentenceStart = $0 } }
+        case "livePreview": return bool { if livePreview != $0 { livePreview = $0 } }
+        case "playSounds": return bool { if playSounds != $0 { playSounds = $0 } }
+        case "muteWhileDictating": return bool { if muteWhileDictating != $0 { muteWhileDictating = $0 } }
+        case "restoreClipboard": return bool { if restoreClipboard != $0 { restoreClipboard = $0 } }
+        case "useScreenWords": return bool { if useScreenWords != $0 { useScreenWords = $0 } }
+        case "learnFromCorrections": return bool { if learnFromCorrections != $0 { learnFromCorrections = $0 } }
+        // Rewriting turned on here starts no download: the Rewriting pane shows "Not downloaded" (AC9).
+        case "rewriteByApp": return bool { if rewriteByApp != $0 { rewriteByApp = $0 } }
+        case "typingWordsPerMinute":
+            guard let value = Self.value(json, as: Int.self), value > 0 else { return false }
+            if typingWordsPerMinute != value { typingWordsPerMinute = value }
+        case "noteStyle":
+            guard let raw = Self.value(json, as: String?.self) else { return false }
+            guard let raw else { if noteStyle != nil { noteStyle = nil }; return true }
+            guard let style = RewriteStyle(rawValue: raw) else { return false }
+            if noteStyle != style { noteStyle = style }
+        case "historyRetention":
+            guard let raw = Self.value(json, as: String.self), let value = HistoryRetention(rawValue: raw) else { return false }
+            if historyRetention != value { historyRetention = value }
+        case "appLanguage":
+            // Applies at the next start, as when it is changed here.
+            guard let raw = Self.value(json, as: String?.self) else { return false }
+            if let raw, !Self.languages.contains(where: { $0.code == raw }) { return false }
+            if appLanguage != raw { appLanguage = raw }
+        case "translationTarget":
+            guard let value = Self.value(json, as: String.self), TranslateFlow.targets.contains(value) else { return false }
+            if translationTarget != value { translationTarget = value }
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// A list's entries as JSON text by their ID.
+    func syncedEntries(_ list: SyncedList) -> [String: String] {
+        switch list {
+        case .appRules: Dictionary(appTemplates.map { ($0.id, Self.json($0)) }, uniquingKeysWith: { a, _ in a })
+        case .websiteRules: Dictionary(websiteTemplates.map { ($0.id, Self.json($0)) }, uniquingKeysWith: { a, _ in a })
+        }
+    }
+
+    /// Whether this version can use an entry (a rule with a style from a newer Murmeli can't).
+    func canUseEntry(_ list: SyncedList, _ json: String) -> Bool {
+        switch list {
+        case .appRules: Self.value(json, as: AppTemplate.self) != nil
+        case .websiteRules: Self.value(json, as: WebsiteTemplate.self) != nil
+        }
+    }
+
+    /// Sets a list to the entries synced from the folder that this version can use, in a stable order; entries it
+    /// can't use are left out here and kept in the folder.
+    func applySyncedEntries(_ list: SyncedList, _ entries: [String: String]) {
+        let ordered = entries.sorted { $0.key < $1.key }.map(\.value)
+        switch list {
+        case .appRules:
+            let local = appTemplates
+            var next = local.filter { entries[$0.id] != nil }.compactMap { old in
+                entries[old.id].flatMap { Self.value($0, as: AppTemplate.self) } ?? old
+            }
+            for template in ordered.compactMap({ Self.value($0, as: AppTemplate.self) }) where !next.contains(where: { $0.id == template.id }) {
+                next.append(template)
+            }
+            if next != local { appTemplates = next }
+        case .websiteRules:
+            let local = websiteTemplates
+            var next = local.filter { entries[$0.id] != nil }.compactMap { old in
+                entries[old.id].flatMap { Self.value($0, as: WebsiteTemplate.self) } ?? old
+            }
+            for template in ordered.compactMap({ Self.value($0, as: WebsiteTemplate.self) }) where !next.contains(where: { $0.id == template.id }) {
+                next.append(template)
+            }
+            if next != local { websiteTemplates = next }
+        }
+    }
+}
+

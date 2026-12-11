@@ -209,6 +209,19 @@ struct DictionaryPane: View {
                         .truncationMode(.middle)
                         .help(Text(verbatim: dictionaryStore.fileURL.deletingLastPathComponent().path))
                 }
+                ForEach(dictionaryStore.copies, id: \.self) { copy in
+                    // A second copy from a sync tool (#121, AC15): nothing is lost without your click.
+                    VStack(alignment: .leading, spacing: DesignScale.s) {
+                        Label("Another Mac's changes were kept as a second file, \(copy). Merge adds its words, replacements and snippets that are missing here, then moves it to the Trash.",
+                              systemImage: "doc.on.doc")
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack {
+                            Button("Merge") { merge(copy) }
+                            Button("Show in Finder") { dictionaryStore.revealCopy(copy) }
+                        }
+                    }
+                    .uiProbe("dictionary.copy")
+                }
                 if !dictionaryStore.isReachable {
                     Label("This folder can't be reached. Murmeli keeps using the dictionary it loaded last.",
                           systemImage: "exclamationmark.triangle")
@@ -321,6 +334,16 @@ struct DictionaryPane: View {
             failure = isDefault
                 ? String(localized: "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.")
                 : Self.message(for: error)
+        }
+    }
+
+    private func merge(_ copy: String) {
+        Task {
+            do {
+                _ = try await dictionaryStore.mergeCopy(copy)
+            } catch {
+                failure = Self.message(for: error)
+            }
         }
     }
 

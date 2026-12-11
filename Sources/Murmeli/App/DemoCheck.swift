@@ -34,6 +34,7 @@ enum DemoCheck {
             await checkPresence(defaults: defaults, makePane: panes)
             await checkDictionaryTable(settings: settings)
             await checkSnippetEditor()
+            await checkSettingsSync()
             await checkMenu(settings: settings, defaults: defaults)
             await checkDeletedModel(settings: settings, defaults: defaults)
             await checkScreenText()
@@ -1123,6 +1124,163 @@ enum DemoCheck {
         } catch {
             fail("dictionary", "packs", "adding or removing failed: \(error)")
         }
+    }
+
+    /// Settings synced between two Macs through one folder (#121, D-80), as two Murmelis in this process: each with
+    /// its own settings, dictionary store and syncer, the folder shared.
+    private static func checkSettingsSync() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-sync-\(UUID().uuidString)")
+        let shared = root.appendingPathComponent("Shared", isDirectory: true)
+        try? FileManager.default.createDirectory(at: shared, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        struct Mac {
+            let settings: AppSettings
+            let store: DictionaryStore
+            let sync: SettingsSyncer
+        }
+        func mac(_ name: String, folder: URL?) -> Mac {
+            let own = root.appendingPathComponent(name, isDirectory: true)
+            try? FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+            let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.sync.\(name)")
+            let settings = AppSettings(defaults: defaults)
+            let store = DictionaryStore(fileURL: own.appendingPathComponent("Dictionary.txt"), folder: folder)
+            let sync = SettingsSyncer(settings: settings, dictionaryStore: store, defaults: defaults)
+            sync.start()
+            DemoMode.keepAlive.append(contentsOf: [settings, store, sync] as [AnyObject])
+            return Mac(settings: settings, store: store, sync: sync)
+        }
+        func settle(_ macs: Mac...) async {
+            await pause(0.15)
+            for mac in macs { await mac.sync.readNow() }
+            for mac in macs { await mac.sync.readNow() }
+        }
+        func files() -> [String] {
+            ((try? FileManager.default.contentsOfDirectory(atPath: shared.path)) ?? []).filter { $0.hasPrefix("Murmeli Settings") }
+        }
+
+        // No chosen folder: sync can't be on; off after the update (AC1, AC2).
+        let alone = mac("Alone", folder: nil)
+        if alone.settings.syncSettings || alone.sync.isOn { fail("sync", "off", "sync is on without being turned on or without a folder") }
+        alone.settings.syncSettings = true
+        await settle(alone)
+        if alone.sync.isOn { fail("sync", "off", "sync runs without a chosen folder") }
+        alone.sync.stop()
+
+        // The first Mac turns it on with an empty folder: its settings are saved there (AC3), values and an ID only (AC14).
+        let a = mac("A", folder: shared)
+        a.settings.playSounds = false
+        a.settings.typingWordsPerMinute = 48
+        a.settings.appTemplates = [AppTemplate(bundleID: "com.apple.mail", appName: "Mail", style: .formal)]
+        a.settings.syncSettings = true
+        await settle(a)
+        guard let fileA = files().first,
+              let text = try? String(contentsOf: shared.appendingPathComponent(fileA), encoding: .utf8) else {
+            return fail("sync", "first Mac", "no settings file in the folder: \(files())")
+        }
+        if !text.contains("\"playSounds\"") || !text.contains("com.apple.mail") { fail("sync", "first Mac", "the file lacks the settings") }
+        if text.contains(Host.current().localizedName ?? "\u{0}") || text.contains(NSUserName()) {
+            fail("sync", "privacy", "the file names this Mac or its user")
+        }
+        if text.contains("shortcut") || text.contains("microphone") || text.contains("notesFolder") {
+            fail("sync", "local", "a setting that stays on this Mac is in the file")
+        }
+
+        // The second Mac turns it on: it takes the folder's settings (AC3).
+        let b = mac("B", folder: shared)
+        b.settings.playSounds = true
+        b.settings.typingWordsPerMinute = 90
+        if b.settings.playSounds == a.settings.playSounds { fail("sync", "second Mac", "the check's start is wrong") }
+        b.settings.syncSettings = true
+        await settle(a, b)
+        if b.settings.playSounds != false || b.settings.typingWordsPerMinute != 48 || b.settings.appTemplates.map(\.bundleID) != ["com.apple.mail"] {
+            fail("sync", "second Mac", "it kept its own settings: sounds \(b.settings.playSounds), speed \(b.settings.typingWordsPerMinute)")
+        }
+        if files().count != 2 { fail("sync", "second Mac", "the folder holds \(files())") }
+
+        // A change shows on the other Mac without a restart (AC4).
+        a.settings.livePreview = !a.settings.livePreview
+        await settle(a, b)
+        if b.settings.livePreview != a.settings.livePreview { fail("sync", "change", "a change did not reach the other Mac") }
+
+        // Apart: different settings both survive, the same one keeps the newer change, rules added on both are on
+        // both (AC7, AC8).
+        a.settings.smartSpacing = !a.settings.smartSpacing
+        a.settings.typingWordsPerMinute = 66
+        a.settings.websiteTemplates = [WebsiteTemplate(host: "example.com", style: .short)]
+        b.settings.capitalizeSentenceStart = !b.settings.capitalizeSentenceStart
+        await pause(0.05)
+        b.settings.typingWordsPerMinute = 55
+        b.settings.websiteTemplates = [WebsiteTemplate(host: "example.org", style: .formal)]
+        await settle(a, b)
+        if a.settings.capitalizeSentenceStart != b.settings.capitalizeSentenceStart || a.settings.smartSpacing != b.settings.smartSpacing {
+            fail("sync", "apart", "a change made on one Mac was lost")
+        }
+        if a.settings.typingWordsPerMinute != 55 || b.settings.typingWordsPerMinute != 55 {
+            let stamps = files().sorted().map { name -> String in
+                let file = (try? Data(contentsOf: shared.appendingPathComponent(name))).flatMap(SettingsSync.decode)
+                return "\(name): \(file?.values["typingWordsPerMinute"].map { "\($0.value ?? "-") \($0.changed.timeIntervalSince1970)" } ?? "none")"
+            }
+            fail("sync", "apart", "the newer change did not win: \(a.settings.typingWordsPerMinute), \(b.settings.typingWordsPerMinute); \(stamps)")
+        }
+        let hosts = Set(a.settings.websiteTemplates.map(\.host))
+        if hosts != ["example.com", "example.org"] || Set(b.settings.websiteTemplates.map(\.host)) != hosts {
+            fail("sync", "rules", "rules added on both Macs: \(hosts), \(b.settings.websiteTemplates.map(\.host))")
+        }
+        // Removed on one Mac: gone on both, and it doesn't come back.
+        a.settings.websiteTemplates.removeAll { $0.host == "example.com" }
+        await settle(a, b)
+        await settle(b, a)
+        if a.settings.websiteTemplates.map(\.host) != ["example.org"] || b.settings.websiteTemplates.map(\.host) != ["example.org"] {
+            fail("sync", "rules", "a removed rule came back: \(a.settings.websiteTemplates.map(\.host)), \(b.settings.websiteTemplates.map(\.host))")
+        }
+
+        // A newer Murmeli's setting and rule style: not used here, not lost, still in the folder (AC10). A damaged
+        // file changes nothing (AC12).
+        var newer = SyncFile(device: "NEWER1")
+        let later = Date().addingTimeInterval(60)
+        newer.set("futureSetting", "true", at: later)
+        newer.set("noteStyle", "\"poetic\"", at: later)
+        newer.setEntry("appRules", id: "com.example.future", "{\"appName\":\"Future\",\"bundleID\":\"com.example.future\",\"style\":\"poetic\"}", at: later)
+        try? SettingsSync.encode(newer).write(to: shared.appendingPathComponent(SettingsSync.fileName(device: "NEWER1")))
+        try? Data("{\"format\":1,\"dev".utf8).write(to: shared.appendingPathComponent(SettingsSync.fileName(device: "BROKEN1")))
+        let styleBefore = a.settings.noteStyle
+        let speedBefore = a.settings.typingWordsPerMinute
+        await settle(a, b)
+        if a.settings.noteStyle != styleBefore || a.settings.appTemplates.contains(where: { $0.bundleID == "com.example.future" })
+            || a.settings.typingWordsPerMinute != speedBefore {
+            fail("sync", "newer", "a value this version can't use was used, or a damaged file changed something")
+        }
+        a.settings.playSounds = !a.settings.playSounds
+        await settle(a, b)
+        let ownFile = (try? String(contentsOf: shared.appendingPathComponent(fileA), encoding: .utf8)) ?? ""
+        if !ownFile.contains("futureSetting") || !ownFile.contains("poetic") || !ownFile.contains("com.example.future") {
+            fail("sync", "newer", "this Mac's file dropped what a newer Murmeli wrote")
+        }
+
+        // Turned off: settings stay, later changes elsewhere no longer apply (AC13).
+        b.settings.syncSettings = false
+        let soundsB = b.settings.playSounds
+        let speedB = b.settings.typingWordsPerMinute
+        a.settings.typingWordsPerMinute = 101
+        await settle(a, b)
+        if b.settings.playSounds != soundsB || b.settings.typingWordsPerMinute != speedB {
+            fail("sync", "off", "a Mac with sync off took a change")
+        }
+
+        // A copy of the dictionary a sync tool kept: shown, merged on request, gone afterwards (AC15).
+        let dictionary = shared.appendingPathComponent("Dictionary.txt")
+        try? "Kubernetes\n".write(to: dictionary, atomically: true, encoding: .utf8)
+        try? "Kubernetes\nRaclette\n".write(to: shared.appendingPathComponent("Dictionary 2.txt"), atomically: true, encoding: .utf8)
+        a.store.reloadNow()
+        if a.store.copies != ["Dictionary 2.txt"] { return fail("sync", "copy", "the copy was not found: \(a.store.copies)") }
+        let added = (try? await a.store.mergeCopy("Dictionary 2.txt")) ?? -1
+        let merged = (try? String(contentsOf: dictionary, encoding: .utf8)) ?? ""
+        if added != 1 || !merged.contains("Raclette") || FileManager.default.fileExists(atPath: shared.appendingPathComponent("Dictionary 2.txt").path)
+            || !a.store.copies.isEmpty {
+            fail("sync", "copy", "merge added \(added), the copy is \(a.store.copies)")
+        }
+        a.sync.stop()
+        b.sync.stop()
     }
 
     /// The snippet sheet (#108): a text field for several lines (its Add button has no Return key, so Return starts a
