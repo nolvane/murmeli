@@ -1154,3 +1154,30 @@ and short kept their counts (`docs/model-test-2026-12-developer.md`, section 6).
   the term, but "--target" picks a build stage, another command than the "-t" (tag) said. It was wrong before and
   counts as missed in both; left for the developer style's next tuning.
 - @-references in AI editors (part 2) are #140.
+
+## D-60: A custom style as a standing instruction, measured, not built (#115, part 1)
+
+Six invented standing instructions (customer support, plain language, warm, British spelling, another language, a
+sign-off) ran over the 28 test dictations through the edit prompt (D-45), the dictation's language kept as the target
+(`RewriteFlow.edit(keepLanguage:)`, used only by `Murmeli rewrite`'s `"keepLanguage"`), measured on 2026-12-11
+(`docs/model-test-2026-12-custom.md`, `scripts/test-custom-style.sh`).
+
+- 21 of 94 pasted results had a serious error (an added sentence or fact, a changed form of address, a lost "about" or
+  a changed deadline); the built-in styles had none on the same dictations.
+- The sign-off was pasted with the invented signature in 28 of 28: no check refuses an added name or sentence.
+- An instruction for another language never reached the paste: 26 sent back, 2 ignored.
+- As for #78 (D-48), the owner decides whether to wait for a better model or to have stricter checks built and
+  measured first. The test script fails while any result is pasted with the signature.
+
+## D-61: Chat, precise and technical styles, measured (#116, part 1)
+
+Three candidate styles ran with `scripts/test-rewriting.sh --style-file`, which now takes the candidate's languages
+from its worked examples, so an English-only style runs (`docs/model-test-2026-12-styles.md`, 2026-12-11).
+
+- Precise: 7 of 7 shared dictations in every language, 16 of 16 own ones with every expected term, no serious error.
+  It meets the owner's rule on #116 and is built next, as its own style with its own example table and JSON file
+  kept equal by a test, like the developer style (D-47).
+- Chat: below the baseline in German and French (6 of 7), because the name check sends back a result that drops the
+  greeting word as the style asks, and one serious error (the Italian polite form lost). Not built now.
+- Technical (English only): 5 of 7, three serious errors (statements turned into instructions, a number given a
+  unit). Not built now; its rules are this project's own words, and the licence question of #116 stays open.
