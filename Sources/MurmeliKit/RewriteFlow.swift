@@ -79,9 +79,23 @@ public enum RewriteFlow {
                          instruction: instruction, isKnownWord: isKnownWord, model: model)
     }
 
+    /// A reply to a received message, written from a dictated instruction, for the model test of #119 (D-65; never in
+    /// the app, D-30): `ReplyPrompt`, the time limit by the words of both, the check with the message's numbers, and
+    /// the dictation as it was whenever anything goes wrong.
+    public static func reply(_ instruction: String, message: String, language: String?, style: RewriteStyle,
+                             swissSpelling: Bool, timeLimit: Duration? = nil,
+                             isKnownWord: (@Sendable (String) -> Bool)? = nil,
+                             model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
+        let prompt = language.flatMap { ReplyPrompt.chatML(for: instruction, message: message, language: $0, style: style) }
+        let limit = timeLimit ?? Self.timeLimit(words: DictationStats.wordCount(of: instruction)
+                                                + DictationStats.wordCount(of: message))
+        return await run(instruction, language: language, prompt: prompt, style: style, swissSpelling: swissSpelling,
+                         timeLimit: limit, context: message, isKnownWord: isKnownWord, model: model)
+    }
+
     static func run(_ text: String, language: String?, prompt: String?, style: RewriteStyle?, swissSpelling: Bool,
                     timeLimit: Duration?, target: String? = nil, instruction: String? = nil, spokenNumbers: Bool = false,
-                    isKnownWord: (@Sendable (String) -> Bool)?,
+                    context: String? = nil, isKnownWord: (@Sendable (String) -> Bool)?,
                     model: @escaping @Sendable (String) async throws -> String) async -> Outcome {
         guard let language, let prompt else { return .original(.unsupportedLanguage) }
         let limit = timeLimit ?? Self.timeLimit(words: DictationStats.wordCount(of: text))
@@ -97,7 +111,8 @@ public enum RewriteFlow {
         if swissSpelling { cleaned = SwissSpelling.apply(cleaned) }
         if let failure = RewriteCheck.failure(original: text, rewritten: cleaned, language: language, style: style,
                                                 target: target, instruction: instruction,
-                                                spokenNumbers: spokenNumbers, isKnownWord: isKnownWord) {
+                                                spokenNumbers: spokenNumbers, context: context,
+                                                isKnownWord: isKnownWord) {
             return .original(.check(failure))
         }
         return .rewritten(cleaned)

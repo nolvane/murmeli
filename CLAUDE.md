@@ -46,7 +46,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - `Murmeli rewrite --input <file.jsonl>` runs rewriting with the real model (`scripts/test-rewriting.sh`).
   `--style-file <file.json>` tries a candidate style that is not in the app (#100, D-44); report only, no baseline.
   A line with an `"instruction"` carries out a spoken edit instruction (#101, D-45, `scripts/test-editing.sh`,
-  model test only, not in Local CI).
+  model test only, not in Local CI). A line with a `"context"` and a `"style"` writes a reply to that message from
+  the dictated instruction (#119, D-65, `scripts/test-replies.sh`, model test only, not in Local CI).
 - `scripts/test-custom-style.sh` runs standing instructions for a custom style over the test dictations (#115, D-60;
   model test only, not in Local CI); `Murmeli rewrite` lines take `"keepLanguage": true` for it.
 - `scripts/test-mixed-language.sh` measures English terms in German sentences in four variants (#114, D-58; model

@@ -1226,3 +1226,16 @@ by an ordinal, and ordinals without it ("Erstens habe ich keine Zeit, zweitens k
   or as sentences ("Numbered list. First bread."); both split. Italian "elenco numerato" was misheard once.
 - `RewriteCheck.listLost`: a rewrite with another number of list lines than the dictation is sent back, so the
   dictation is pasted as it was (D-30). Voice notes keep the lines, which Markdown reads as a numbered list.
+
+## D-65: Replying to selected text, model test (#119, part 1)
+
+Measured before anything is built (D-30), as the owner decided on #119 (model test first, part 2 at #65's gate):
+`ReplyPrompt` (the received message as data in its own tags, the dictation as the instruction, the app's style text,
+worked examples per language), `RewriteFlow.reply` (time limit by the words of both) and the rewrite check with the
+message as `context` (a reply's number may come from the message, the instruction's numbers stay, up to four times the
+instruction plus 300 characters, a question is no added question). Report: `docs/model-test-2026-12-reply.md`.
+
+- 17 of 20 replies pasted, 1 with a serious error (the reply spoke as the message's sender), 3 rightly sent back;
+  traps 4 of 4 and long messages 4 of 4 right; P90 1053 ms.
+- Before part 2: a check that a reply doesn't take the sender's role and is in the instruction's language, and a
+  larger set. Not in Local CI; nothing in the app changes.

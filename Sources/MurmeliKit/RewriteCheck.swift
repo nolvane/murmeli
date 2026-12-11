@@ -52,9 +52,12 @@ public enum RewriteCheck {
     ///   text's, and a misspelled name it fixes is still the name. `nil` checks as always.
     /// - Parameter spokenNumbers: for the developer style (#80, D-47): a number the dictation says in words may
     ///   come back as digits ("Swift sechs" as "Swift 6"), never after "halb" or "half" (a time).
+    /// - Parameter context: a received message the dictation replies to (#119, D-65, model test only): the original
+    ///   is the dictated instruction, a number of the reply may come from the message, the reply may be longer, and
+    ///   a question in it is no added question. `nil` checks as always.
     public static func failure(original: String, rewritten: String, language: String, style: RewriteStyle? = nil,
                                target: String? = nil, instruction: String? = nil, spokenNumbers: Bool = false,
-                               isKnownWord: ((String) -> Bool)? = nil) -> Failure? {
+                               context: String? = nil, isKnownWord: ((String) -> Bool)? = nil) -> Failure? {
         let into = target ?? language
         let translating = into != language
         let result = rewritten.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,7 +68,12 @@ public enum RewriteCheck {
         // An edit's times of day in digits are compared by the time check below, not as numbers (#78).
         let numbersOriginal = instruction == nil ? original : EditChecks.withoutDigitTimes(original)
         let numbersResult = instruction == nil ? result : EditChecks.withoutDigitTimes(result)
-        if let instruction, !numbers(in: instruction).isEmpty {
+        if let context {
+            let had = numbers(in: original), has = numbers(in: result), allowed = numbers(in: context)
+            if has.keys.contains(where: { had[$0] == nil && allowed[$0] == nil }) || had.keys.contains(where: { has[$0] == nil }) {
+                return .numberChanged
+            }
+        } else if let instruction, !numbers(in: instruction).isEmpty {
             if numbersChanged(original: numbersOriginal, result: numbersResult, instruction: instruction) { return .numberChanged }
         } else if numbers(in: numbersOriginal) != numbers(in: numbersResult) {
             let explained = (spokenNumbers || style == .developer) && SpokenNumbers.explain(
@@ -105,9 +113,14 @@ public enum RewriteCheck {
             return .nameMissing
         }
         if changesLanguage(result, from: into) { return .languageChanged }
-        if result.count > Int(Double(original.count) * 1.5) + 20 { return .tooLong }
+        // A reply is written from a short instruction, so it may be several times as long; never without end (#119).
+        if result.count > (context == nil ? Int(Double(original.count) * 1.5) + 20 : original.count * 4 + 300) {
+            return .tooLong
+        }
         if original.contains("?"), !result.contains("?") { return .questionLost }
-        if style == .informal || style == .short, !original.contains("?"), result.contains("?") { return .questionAdded }
+        if context == nil, style == .informal || style == .short, !original.contains("?"), result.contains("?") {
+            return .questionAdded
+        }
         if let instruction, EditChecks.asksFormal(instruction), EditChecks.staysFamiliar(result, language: into) {
             return .informalAddress
         }

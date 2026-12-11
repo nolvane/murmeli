@@ -28,6 +28,8 @@ enum RewriteTool {
         var instruction: String?
         /// Keep the text's language whatever the instruction says, as a standing instruction would (#115, D-60).
         var keepLanguage: Bool?
+        /// A received message the text replies to, as a dictated instruction, in `style` (#119, model test only).
+        var context: String?
     }
 
     struct Line: Codable {
@@ -116,7 +118,11 @@ enum RewriteTool {
                 return text
             }
             let outcome: RewriteFlow.Outcome
-            if let instruction = item.instruction {
+            if let context = item.context, let style = item.style {
+                outcome = await RewriteFlow.reply(item.text, message: context, language: item.language, style: style,
+                                                  swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord,
+                                                  model: modelCall)
+            } else if let instruction = item.instruction {
                 outcome = await RewriteFlow.edit(item.text, language: item.language, instruction: instruction,
                                                  swissSpelling: item.swiss ?? false, isKnownWord: isKnownWord,
                                                  keepLanguage: item.keepLanguage ?? false, model: modelCall)
