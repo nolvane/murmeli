@@ -25,7 +25,7 @@ enum DemoCheck {
             let panes = DemoMode.samplePanes(settings: settings, history: history)
             await checkPanes(defaults: defaults, makePane: panes)
             await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
-            await checkSwitching(defaults: defaults, makePane: panes)
+            await checkSwitching(settings: settings, defaults: defaults, makePane: panes)
             await checkSmallScreen(defaults: defaults, makePane: panes)
             await checkPermissions(settings: settings, defaults: defaults)
             await checkSetup(defaults: defaults, makePane: panes)
@@ -62,7 +62,6 @@ enum DemoCheck {
                 fail("settings", pane.rawValue, "no window")
                 continue
             }
-            _ = content
             // The page on screen, in its scroll view (D-50, #157).
             guard let shown = controller.shownPage, shown.window === window else {
                 fail("settings", pane.rawValue, "no page shown")
@@ -329,9 +328,13 @@ enum DemoCheck {
         view.subviews + view.subviews.flatMap(descendants(of:))
     }
 
+    /// The longest a switch may hold the main thread (#59): a page built the first time took about 60 ms on the
+    /// owner's Mac (2026-12-11); the limit leaves room for a busy Mac and still fails a stall.
+    private static let switchBlockLimitMs = 400.0
+
     /// Switching pages (#157, D-70): the window keeps its frame, each page starts at its top, also after a quick
     /// second click and after scrolling a page down and coming back to it.
-    private static func checkSwitching(defaults: UserDefaults,
+    private static func checkSwitching(settings: AppSettings, defaults: UserDefaults,
                                        makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
         let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
         DemoMode.keepAlive.append(controller)
@@ -354,14 +357,41 @@ enum DemoCheck {
             (.rewriting, 0.4), (.general, 0.4),
         ]
         for (pane, wait) in steps {
+            // Showing a page holds the main thread while SwiftUI builds it the first time (#59); a stall fails.
+            let started = CACurrentMediaTime()
             controller.show(pane, activating: false)
+            let blockedMs = (CACurrentMediaTime() - started) * 1000
+            if blockedMs > Self.switchBlockLimitMs {
+                fail("settings", "switch to \(pane.rawValue)", String(format: "showing the page held the main thread %.0f ms, expected at most %.0f", blockedMs, Self.switchBlockLimitMs))
+            }
             await pause(wait)
             UICheck.switchFailures(before: frame, after: window.frame, atTop: controller.shownPage?.isAtTop ?? false)
                 .forEach { fail("settings", "switch to \(pane.rawValue)", $0) }
+            // The page's scroll area holds the whole page, also after it changed (see the growing check below).
+            if let page = controller.shownPage, let document = page.documentView,
+               document.frame.height + 1 < page.pane.fittingSize.height.rounded(.up) {
+                fail("settings", "switch to \(pane.rawValue)", String(format: "page cut off: %.0f pt of %.0f shown", document.frame.height, page.pane.fittingSize.height))
+            }
             if controller.selectedPane != pane {
                 fail("settings", "switch to \(pane.rawValue)", "sidebar shows \(controller.selectedPane?.rawValue ?? "none") selected")
             }
         }
+        // A page that grows while shown: Languages with three more languages keeps all of it in its scroll area.
+        controller.show(.languages, activating: false)
+        await pause(0.4)
+        let before = settings.spokenLanguages
+        settings.spokenLanguages = before + ["fr", "it", "es"].filter { !before.contains($0) }
+        await pause(0.6)
+        if let page = controller.shownPage, let document = page.documentView {
+            let needed = page.pane.fittingSize.height.rounded(.up)
+            if document.frame.height + 1 < needed {
+                fail("settings", "growing page", String(format: "Languages cut off after adding languages: %.0f pt of %.0f", document.frame.height, needed))
+            }
+        } else {
+            fail("settings", "growing page", "no page shown")
+        }
+        settings.spokenLanguages = before
+        await pause(0.3)
         controller.window?.close()
     }
 

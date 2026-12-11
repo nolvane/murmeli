@@ -103,8 +103,10 @@ final class SettingsWindowController: NSObject {
     }
 
     private func build() {
-        let pages = PageContainer(pages: Pane.allCases.map { pane in
-            let hosting = NSHostingController(rootView: AnyView(SettingsPage(title: pane.title) { makePane(pane) }))
+        let heights = PageHeights()
+        let pages = PageContainer(heights: heights, pages: Pane.allCases.enumerated().map { index, pane in
+            let hosting = NSHostingController(rootView: AnyView(
+                SettingsPage(title: pane.title, onHeight: { heights.report(index, $0) }) { makePane(pane) }))
             hosting.sizingOptions = []
             return hosting
         })
@@ -119,7 +121,7 @@ final class SettingsWindowController: NSObject {
         split.addSplitViewItem(sidebarItem)
         split.addSplitViewItem(pageItem)
 
-        let width = DesignScale.sidebarWidth + SettingsPageWidth.value
+        let width = DesignScale.sidebarWidth + split.splitView.dividerThickness + SettingsPageWidth.value
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: Self.preferredHeight),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -196,6 +198,9 @@ enum SettingsPageWidth {
 /// One settings page: its title at 22 pt, then the pane, 36 pt from the top and 48 pt from the sides (D-70).
 struct SettingsPage<Content: View>: View {
     let title: String
+    /// The page's own height, each time it changes: a page that grows by itself (Languages when you add one) gets
+    /// its whole scroll area.
+    var onHeight: (CGFloat) -> Void = { _ in }
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -210,7 +215,26 @@ struct SettingsPage<Content: View>: View {
                 .padding(.horizontal, DesignScale.pageSide - SettingsPageWidth.formInset)
                 .padding(.bottom, DesignScale.xl)
         }
+        .background(GeometryReader { proxy in
+            Color.clear
+                .onAppear { onHeight(proxy.size.height) }
+                .onChange(of: proxy.size.height) { _, height in onHeight(height) }
+        })
         .frame(width: SettingsPageWidth.value, alignment: .topLeading)
+    }
+}
+
+/// The pages' own heights as SwiftUI reports them, passed on to the container.
+@MainActor
+final class PageHeights {
+    private(set) var values: [Int: CGFloat] = [:]
+    var onChange: (Int) -> Void = { _ in }
+
+    func report(_ index: Int, _ height: CGFloat) {
+        let height = height.rounded(.up)
+        guard values[index] != height else { return }
+        values[index] = height
+        onChange(index)
     }
 }
 
@@ -218,15 +242,21 @@ struct SettingsPage<Content: View>: View {
 @MainActor
 private final class PageContainer: NSViewController, NSWindowDelegate {
     private let pages: [NSViewController]
+    private let heights: PageHeights
     /// Each page sits in its own scroll view, made when the page is first shown.
     private var scrollers: [PaneScrollView?]
     private var currentIndex: Int?
 
-    init(pages: [NSViewController]) {
+    init(heights: PageHeights, pages: [NSViewController]) {
         self.pages = pages
+        self.heights = heights
         self.scrollers = Array(repeating: nil, count: pages.count)
         super.init(nibName: nil, bundle: nil)
         pages.forEach(addChild)
+        heights.onChange = { [weak self] index in
+            guard let self, index == self.currentIndex else { return }
+            self.layoutPage()
+        }
     }
 
     @available(*, unavailable)
@@ -255,6 +285,7 @@ private final class PageContainer: NSViewController, NSWindowDelegate {
         layoutPage()
     }
 
+
     /// The page below the title bar, as wide as the content and as tall as the window leaves; the page itself
     /// as tall as it needs, at least as tall as what is shown.
     private func layoutPage() {
@@ -263,7 +294,7 @@ private final class PageContainer: NSViewController, NSWindowDelegate {
         let top = titleBarHeight
         let frame = NSRect(x: 0, y: top, width: view.bounds.width, height: max(0, view.bounds.height - top))
         if scroller.frame != frame { scroller.frame = frame }
-        let needed = Self.height(of: pages[index], width: frame.width)
+        let needed = heights.values[index] ?? Self.height(of: pages[index], width: frame.width)
         let size = NSSize(width: frame.width, height: max(needed, frame.height))
         if scroller.documentView?.frame.size != size { scroller.documentView?.frame.size = size }
     }

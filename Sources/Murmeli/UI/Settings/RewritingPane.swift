@@ -45,7 +45,7 @@ struct RewritingPane: View {
             }
 
             Section {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignScale.s) {
                     List(selection: $selection) {
                         ForEach($settings.appTemplates) { $template in
                             StyleRow(icon: Image(nsImage: Self.icon(for: template.bundleID)), name: template.appName,
@@ -56,7 +56,7 @@ struct RewritingPane: View {
                     .dictionaryList(isEmpty: settings.appTemplates.isEmpty, emptyText: "No apps yet")
                     .onDeleteCommand(perform: removeSelected)
                     .scrollsInForm()
-                    HStack(spacing: 4) {
+                    HStack(spacing: DesignScale.xs) {
                         Menu {
                             ForEach(Self.runningApps(excluding: settings.appTemplates), id: \.bundleID) { app in
                                 Button(app.name) { add(bundleID: app.bundleID, name: app.name) }
@@ -85,7 +85,7 @@ struct RewritingPane: View {
 
             // Website rules (#79, D-40): in a browser, the page's rule wins over the browser's.
             Section {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DesignScale.s) {
                     List(selection: $websiteSelection) {
                         ForEach($settings.websiteTemplates) { $template in
                             StyleRow(icon: Image(systemName: "globe"), name: template.host, style: $template.style)
@@ -96,7 +96,7 @@ struct RewritingPane: View {
                     .onDeleteCommand(perform: removeSelectedWebsite)
                     .scrollsInForm()
                     .uiProbe("rewriting.websites")
-                    HStack(spacing: 4) {
+                    HStack(spacing: DesignScale.xs) {
                         Button { addingWebsite = true } label: { Image(systemName: "plus").frame(width: 16, height: 16) }
                             .accessibilityLabel(Text("Add"))
                         Button(action: removeSelectedWebsite) { Image(systemName: "minus").frame(width: 16, height: 16) }
@@ -115,7 +115,7 @@ struct RewritingPane: View {
 
             // Voice notes (#85, D-42): a style of their own, and the title written by the model.
             Section {
-                HStack(spacing: 8) {
+                HStack(spacing: DesignScale.s) {
                     Image(systemName: "note.text")
                         .frame(width: 18, height: 18)
                     Text("Voice notes")
@@ -274,7 +274,7 @@ private struct StyleRow: View {
     @Binding var style: RewriteStyle
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DesignScale.s) {
             icon
                 .resizable()
                 .scaledToFit()
@@ -311,7 +311,7 @@ private struct WebsiteEditor: View {
     @State private var refused = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: DesignScale.l) {
             Text("Add a website").font(.headline)
             Form {
                 TextField("Address", text: $address, prompt: Text(verbatim: "mail.google.com"))
@@ -333,7 +333,7 @@ private struct WebsiteEditor: View {
                     .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .padding(20)
+        .padding(DesignScale.xl)
         .frame(width: 380)
     }
 

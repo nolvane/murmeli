@@ -58,7 +58,7 @@ struct DetailLabel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
+            HStack(spacing: DesignScale.s) {
                 Text(title)
                 // Marked for `demo check` by its info button's topic, so it can tell which settings show the tag.
                 if beta { BetaTag().uiProbe("beta.tag", item: help?.rawValue ?? "") }
@@ -120,12 +120,12 @@ struct HelpPopover: View {
     static let width: CGFloat = 320
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DesignScale.m) {
             Text(Self.text(of: topic))
                 .fixedSize(horizontal: false, vertical: true)
             Link("Learn more", destination: topic.url)
         }
-        .padding(14)
+        .padding(DesignScale.l)
         .frame(width: Self.width, alignment: .leading)
     }
 
