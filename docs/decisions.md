@@ -1438,7 +1438,7 @@ through a main menu.
   default app). The triage's recommendations, taken under the owner's "build everything" (chat, 2026-12-11): the
   transcript stays in its window until copied or saved (A), files don't count in the statistics (A), and a file may
   be four hours long (B).
-- The file is read with AVFoundation (`AVAssetReader`, 16 kHz mono) one piece at a time (`FileAudioSource`), so at
+- The file is read with AVFoundation (`AVAssetReader`, 16 kHz mono) one piece at a time (`AudioFileReader`), so at
   most about a minute of audio is in memory and no audio copy is written. `PieceCutter` (MurmeliKit) cuts a piece at
   the quietest tenth of a second in its last 8 of 60 seconds, so a word is never cut in two; each piece goes through
   the engine's queue on its own, so a dictation started meanwhile waits for one piece at most (AC7). The pieces' texts

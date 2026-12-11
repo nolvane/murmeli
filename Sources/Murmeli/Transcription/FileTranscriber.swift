@@ -16,7 +16,7 @@ enum FileAudioError: LocalizedError {
 
 /// A file's sound as 16 kHz mono samples, piece by piece (#117, D-78). The file is only read, never changed, and no
 /// copy of its audio is written anywhere; at most one piece is held in memory.
-final class FileAudioSource: @unchecked Sendable {
+final class AudioFileReader: @unchecked Sendable {
     let duration: Double
     private let reader: AVAssetReader
     private let output: AVAssetReaderAudioMixOutput
@@ -31,7 +31,7 @@ final class FileAudioSource: @unchecked Sendable {
         self.cutter = cutter
     }
 
-    static func open(_ url: URL, pieceSeconds: Double = FileTranscription.pieceSeconds) async throws -> FileAudioSource {
+    static func open(_ url: URL, pieceSeconds: Double = FileTranscription.pieceSeconds) async throws -> AudioFileReader {
         let asset = AVURLAsset(url: url)
         let tracks: [AVAssetTrack]
         let duration: CMTime
@@ -59,7 +59,7 @@ final class FileAudioSource: @unchecked Sendable {
         guard reader.canAdd(output) else { throw FileAudioError.unreadable }
         reader.add(output)
         guard reader.startReading() else { throw FileAudioError.unreadable }
-        return FileAudioSource(duration: seconds, reader: reader, output: output,
+        return AudioFileReader(duration: seconds, reader: reader, output: output,
                                cutter: PieceCutter(pieceSeconds: pieceSeconds))
     }
 
@@ -183,10 +183,10 @@ final class FileTranscriber: ObservableObject {
         guard !Task.isCancelled, run == generation else { return }
         set(.reading, run)
         let started = Date()
-        var source: FileAudioSource?
+        var source: AudioFileReader?
         defer { source?.close() }
         do {
-            let opened = try await FileAudioSource.open(url, pieceSeconds: pieceSeconds)
+            let opened = try await AudioFileReader.open(url, pieceSeconds: pieceSeconds)
             source = opened
             try Task.checkCancellation()
             try await waitForModel(run)
@@ -235,7 +235,7 @@ final class FileTranscriber: ObservableObject {
 
     private struct ModelUnavailable: Error {}
 
-    private nonisolated static func next(_ source: FileAudioSource) async throws -> [Float]? {
+    private nonisolated static func next(_ source: AudioFileReader) async throws -> [Float]? {
         try await Task.detached { try source.nextPiece() }.value
     }
 
