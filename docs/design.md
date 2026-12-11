@@ -66,6 +66,9 @@ title, numbers right-aligned, "Never" in secondary text. The snippets (#108) are
 first line, all three lists 96 pt high (the column titles and three rows) so the pane still fits the screen in every language, their explanation behind the section's
 info button; the dictionary file's buttons share one row where they fit (`ViewThatFits`), else two. Import and
 export (#110) are one icon pull-down button at the right of the section's header, so they need no row.
+The vocabulary packs (#110, D-68) are an icon pull-down button (`shippingbox`) after the count in the "Words and
+names" header, so they need no row: each pack with its word count, checked when on. Turning one on opens a sheet
+with every word of the pack, Cancel (Escape) and Add (Return); turning it off removes it.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 
@@ -99,7 +102,7 @@ these colors keeps text contrast at the levels of 6.2, since the text itself sta
 the main display's text color when the two menu bars differ (light and dark). Not tested.
 
 ## 8. The marmot
-Decided by the owner on 2026-12-11 (#130, D-68): variant "A4", a calm side profile of an upright marmot that whistles,
+Decided by the owner on 2026-12-11 (#130, D-69): variant "A4", a calm side profile of an upright marmot that whistles,
 the whistle drawn as three waveform bars. The SVGs in `docs/design/` are the reference; code that draws the marmot
 (`scripts/make-icon.swift`, the setup assistant, the empty history) uses the same path.
 8.1. Rules: no face, expression or cartoon, the eye is one dot; the figure is one flat color and only the whistle
@@ -136,7 +139,7 @@ tilts its head 7 degrees every 2 s while rewriting, and ducks below the edge bef
 stays only in the menu bar (2.4). Reduce Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2, 6.3 and 7.2.
 9.3. Settings as a sidebar window instead of the toolbar panes of 4.1: panes with SF Symbols in a sidebar, one page
 per pane with a 22 pt title, rows with the label and a line of help on the left and the control on the right,
-spacing in multiples of 4, Murmeli indigo as the accent color. Decided by the owner on 2026-12-11 as the app style (D-69), built in
+spacing in multiples of 4, Murmeli indigo as the accent color. Decided by the owner on 2026-12-11 as the app style (D-70), built in
 #157: spacing 4, 8, 12, 16, 24 and 36 pt, pages inset 36 pt at the top and 48 pt at the sides, rows 14 pt above and
 below, 7 pt corners for controls and rows, 12 pt for windows, the setup title 30 pt bold. The accent is #5B4FE0 in
 light and #786BFF in dark mode (#4A3FC8 and #8A7FFF with Increase Contrast), set as the app's accent color: macOS

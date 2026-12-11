@@ -116,6 +116,15 @@ final class DictionaryStore: ObservableObject {
         try edit { try $0.remove(entry) }
     }
 
+    /// Turns a vocabulary pack on or off with its one line in the file (#110, D-68), as any edit.
+    func addPack(_ id: String) throws {
+        try edit { $0.addPack(id) }
+    }
+
+    func removePack(_ id: String) throws {
+        try edit { $0.removePack(id) }
+    }
+
     private func edit(_ change: (inout DictionaryFile) throws -> Void) throws {
         createIfMissing()
         defer { reloadNow() }
@@ -164,7 +173,7 @@ final class DictionaryStore: ObservableObject {
             var result = DictionaryFile.ImportResult(added: 0, duplicates: 0, invalid: 0)
             try Self.apply(to: fileURL) { file -> Bool in
                 result = file.add(contentsOf: text)
-                return result.added > 0
+                return result.added > 0 || result.packs > 0
             }
             return result
         }.value

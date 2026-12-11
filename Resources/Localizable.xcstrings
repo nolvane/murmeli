@@ -1788,6 +1788,34 @@
         }
       }
     },
+    "Developer terms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwicklerbegriffe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termes de développement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termini per sviluppatori"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Términos de desarrollo"
+          }
+        }
+      }
+    },
     "Dictionary imported": {
       "localizations": {
         "de": {
@@ -4365,6 +4393,34 @@
         }
       }
     },
+    "Murmeli listens for these %lld words and spells them as written. They are not added to your word list, and turning the pack off takes them all out again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli achtet auf diese %lld Wörter und schreibt sie wie hier. Sie kommen nicht in deine Wortliste, und wenn du das Paket ausschaltest, sind sie alle wieder weg."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli reconnaît ces %lld mots et les écrit comme ici. Ils ne sont pas ajoutés à votre liste de mots, et désactiver le pack les retire tous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli riconosce queste %lld parole e le scrive come qui. Non vengono aggiunte al tuo elenco di parole, e disattivando il pacchetto le togli tutte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli reconoce estas %lld palabras y las escribe como aquí. No se añaden a tu lista de palabras, y al desactivar el paquete se quitan todas."
+          }
+        }
+      }
+    },
     "Murmeli listens for these and spells them exactly as written. Double-click an entry to change it.": {
       "localizations": {
         "de": {
@@ -4501,6 +4557,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli usa el diccionario de esta carpeta, o pone ahí una copia del tuyo."
+          }
+        }
+      }
+    },
+    "Murmeli will boost %lld words. Dictation may take a little longer to finish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli hebt dann %lld Wörter hervor. Das Diktat kann etwas länger brauchen, bis es fertig ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli renforcera alors %lld mots. La dictée peut mettre un peu plus de temps à se terminer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli darà quindi priorità a %lld parole. La dettatura potrebbe richiedere un po' più di tempo per terminare."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli reforzará entonces %lld palabras. El dictado puede tardar un poco más en terminar."
           }
         }
       }
@@ -5295,6 +5379,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "On for %lld words, packs included": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An für %lld Wörter, mit Wortpaketen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé pour %lld mots, packs compris"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivo per %lld parole, pacchetti inclusi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado para %lld palabras, paquetes incluidos"
           }
         }
       }
@@ -8851,6 +8963,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versión %@"
+          }
+        }
+      }
+    },
+    "Vocabulary packs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wortpakete"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packs de vocabulaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pacchetti di vocaboli"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquetes de vocabulario"
+          }
+        }
+      }
+    },
+    "Vocabulary packs turned on: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeschaltete Wortpakete: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packs de vocabulaire activés : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pacchetti di vocaboli attivati: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquetes de vocabulario activados: %lld"
           }
         }
       }

@@ -1273,7 +1273,29 @@ selection or menu, a new list per folder and filling the list in steps all still
 - `scripts/test-ui.sh` fails when a language's `demo check` output contains the warning; `demo check` shows a history
   of 2,000 dictations and a search, cleared search and deleted row in one of 400, besides the 400 notes it had.
 
-## D-68: The marmot, variant A4 (#130)
+## D-68: Vocabulary packs (#110, part 2)
+
+Word lists that come with Murmeli, as the owner decided on #110: one first pack of English developer terms, a
+warning above 2,000 boosted words that still adds the pack, and Murmeli's own text format only.
+
+- A pack is referenced, not copied: the comment line `# Murmeli pack: <id>` in `Dictionary.txt` turns it on. Older
+  versions read it as a comment, it travels with the shared file (D-25), an edit keeps it as any line (D-18), and
+  Remove takes out only that line, so a word you had yourself stays. Importing a file with the line turns the pack on.
+- The packs are compiled into MurmeliKit (`VocabularyPack`), so the test reads the same words the app uses. Pack
+  words are boosted after your own and get their spelling when the model wrote them in another case, but they are
+  not in your word list, have no usage counts (#109) and are never added from corrections (D-41).
+- "Developer terms" (`developer`): 126 names of tools, languages, formats and services, written for Murmeli, not taken
+  from another list. The pack is not named after a company. A test fails when a pack word is under 3 characters, a
+  duplicate, a pack holds more than 1,000 words, or the macOS spell checker accepts a word's lowercase form in
+  English, German, French, Italian or Spanish ("express", "swift", "docker", and acronyms such as REST or the Italian
+  "api" stay out), because the pack's spelling is applied whatever the case.
+- A pack line is read with or without a space after `#`, and its id ends at a space or `#`. An id this version
+  doesn't know stays in the file for a later version and does nothing.
+- Speed, measured on an M-series Mac with `Murmeli transcribe --runs 10` on a 4.9 s English clip with the first
+  version of the pack (144 words): about 105 ms without the pack and 170 ms with it (the last five of ten runs between 167 and 173 ms), also with screen text; the final 126 words cost the same (tenth run 109 ms without, 167 ms with). The plan aimed at 50 ms more; it is about
+  65 ms more, well inside the owner's rule that only warns above 2,000 boosted words.
+
+## D-69: The marmot, variant A4 (#130)
 
 The owner picked the look on 2026-12-11 from drafts on a design canvas: an upright marmot in side profile that
 whistles three waveform bars, one flat color with the gradient only in the whistle, a light and a dark version
@@ -1283,7 +1305,7 @@ full-color figure as too loud. The artwork is drawn in code in this repository, 
 On 2026-12-11 the owner also chose the marmot for the menu bar icon, as a one-color template symbol with two whistle
 bars (`docs/design.md` 8.5, #156); this replaces #130's point that the menu bar icon stays unchanged.
 
-## D-69: The app style (#157)
+## D-70: The app style (#157)
 
 The owner chose the app style drawn on the design canvas on 2026-12-11: a settings window with a sidebar of panes and
 one page per pane, rows with the label and a line of help on the left and the control on the right, spacing in

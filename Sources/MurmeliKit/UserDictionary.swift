@@ -35,17 +35,27 @@ public struct DictionarySnippet: Hashable, Sendable {
 /// - `mac book -> MacBook` — a fixed replacement, applied after transcription.
 /// - Lines starting with `#` are comments; blank lines are ignored.
 /// - `my email => me@example.com` — a snippet: said on its own, the text is pasted as written (D-56).
+/// - `# Murmeli pack: developer` — turns on a bundled vocabulary pack (#110, D-68); a comment to older versions.
 /// - On the right side of `->` and `=>`, `\n` is a line break and `\t` a tab.
 public struct UserDictionary: Equatable, Sendable {
     public var terms: [String]
     public var replacements: [DictionaryReplacement]
     /// Never boosted, neither the trigger nor the text (D-56).
     public var snippets: [DictionarySnippet]
+    /// The ids of the vocabulary packs the file turns on, lowercased, in file order; unknown ids included (D-68).
+    public var packs: [String]
 
-    public init(terms: [String] = [], replacements: [DictionaryReplacement] = [], snippets: [DictionarySnippet] = []) {
+    public init(terms: [String] = [], replacements: [DictionaryReplacement] = [], snippets: [DictionarySnippet] = [],
+                packs: [String] = []) {
         self.terms = terms
         self.replacements = replacements
         self.snippets = snippets
+        self.packs = packs
+    }
+
+    /// The words of the bundled packs that are on; ids this version doesn't know are ignored.
+    public var packWords: [String] {
+        packs.compactMap(VocabularyPack.bundled(id:)).flatMap(\.words)
     }
 
     public static let empty = UserDictionary()
@@ -57,7 +67,8 @@ public struct UserDictionary: Equatable, Sendable {
     public var boostTerms: [String] {
         var seen = Set<String>()
         var result: [String] = []
-        let candidates = terms + replacements.filter { !$0.isCommand }.map(\.replacement)
+        // Your own words first, so a pack word you also have keeps your spelling.
+        let candidates = terms + replacements.filter { !$0.isCommand }.map(\.replacement) + packWords
         for candidate in candidates {
             let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
             guard trimmed.count >= 3, seen.insert(trimmed.lowercased()).inserted else { continue }
@@ -83,8 +94,13 @@ public struct UserDictionary: Equatable, Sendable {
         var snippets: [DictionarySnippet] = []
         var seenTerms = Set<String>()
         var seenTriggers = Set<String>()
+        var packs: [String] = []
 
         for line in DictionaryFile.splitLines(text) {
+            if let pack = VocabularyPack.id(fromLine: line.content) {
+                if !packs.contains(pack) { packs.append(pack) }
+                continue
+            }
             switch entry(fromLine: line.content) {
             case .term(let term)?:
                 if seenTerms.insert(term.lowercased()).inserted { terms.append(term) }
@@ -97,7 +113,7 @@ public struct UserDictionary: Equatable, Sendable {
                 continue
             }
         }
-        return UserDictionary(terms: terms, replacements: replacements, snippets: snippets)
+        return UserDictionary(terms: terms, replacements: replacements, snippets: snippets, packs: packs)
     }
 
     /// The entry one line of the file holds, or nil for a comment, a blank line, or a rule or snippet without a
