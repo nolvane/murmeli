@@ -186,18 +186,20 @@ public enum Disfluencies {
 
     /// Short function words a speaker repeats by accident ("on the the new page", "Das ist ist"), #123, D-66. Left
     /// out because the double is real: German articles and relative pronouns ("die die Rechnung", "dass das das"),
-    /// "that that", "had had", "is is", "nous nous", "vous vous", "che che", "que que"; content words are never here
-    /// ("very very", "sehr sehr").
+    /// "that that", "had had", "is is", "nous nous", "vous vous", "che che", "que que", and words that are doubled in
+    /// real sentences ("I told you you were right", "what it was was odd", "log in in the app", "turn it on on Monday",
+    /// "ob es es schafft", "wer das sagt, hat hat", "ce qui est est", "Will will", "no no"); content words are never
+    /// here ("very very", "sehr sehr").
     static let repeatable: Set<String> = [
-        "the", "a", "an", "to", "of", "in", "on", "at", "for", "with", "and", "or", "but", "we", "you", "he", "she",
-        "it", "they", "my", "our", "your", "be", "are", "was", "will", "can", "would", "this",
-        "ist", "ich", "du", "er", "es", "wir", "ihr", "und", "oder", "aber", "ein", "eine", "einen", "einem", "einer",
-        "zu", "im", "an", "am", "auf", "mit", "von", "vom", "für", "bei", "nicht", "wird", "hat", "habe", "bin", "sind",
+        "the", "a", "an", "to", "of", "at", "for", "with", "and", "or", "but", "we", "he", "she",
+        "it", "they", "my", "our", "your", "be", "would", "this",
+        "ist", "ich", "du", "er", "wir", "ihr", "und", "oder", "aber", "ein", "eine", "einen", "einem", "einer",
+        "zu", "im", "an", "am", "auf", "von", "vom", "für", "bei", "nicht", "wird", "habe", "bin", "sind",
         "war", "auch",
-        "le", "la", "les", "un", "une", "de", "du", "des", "et", "je", "il", "elle", "on", "est", "à", "en", "au", "pour",
+        "le", "la", "les", "un", "une", "de", "du", "des", "et", "je", "il", "elle", "à", "en", "au", "pour",
         "pas", "ce", "ça", "c'est", "j'ai", "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa", "ses", "notre", "votre",
-        "lo", "i", "gli", "uno", "di", "da", "e", "è", "per", "con", "non", "mi", "ho",
-        "el", "los", "las", "del", "y", "por", "para", "no", "me",
+        "lo", "i", "gli", "uno", "di", "da", "e", "è", "per", "con", "mi", "ho",
+        "el", "los", "las", "del", "y", "por", "para", "me",
     ]
 
     /// Writes a repeated function word once: both the same word, nothing between them (no comma), the second in small

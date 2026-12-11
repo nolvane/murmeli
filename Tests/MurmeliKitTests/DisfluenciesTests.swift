@@ -178,7 +178,9 @@ struct DisfluenciesTests {
         for text in ["Die Leute, die die Rechnung bezahlt haben, bekommen eine Bestätigung.",
                      "Ich weiss, dass das das beste Angebot ist.", "He said that that was the plan, and it had had no effect.",
                      "Nous nous voyons demain.", "Vous vous trompez.", "It was very very good.", "Zimmer 4 4 ist frei.",
-                     "Wir fliegen nach Bora Bora.", "Nein, nein, das passt."] {
+                     "Wir fliegen nach Bora Bora.", "Nein, nein, das passt.", "I told you you were right.",
+                     "What it was was odd.", "Log in in the app.", "Turn it on on Monday.", "Ich weiss nicht, ob es es schafft.",
+                     "Ce qui est est.", "Will will come later.", "No no quiero eso."] {
             #expect(clean(text) == text, "\(text)")
         }
     }

@@ -3339,19 +3339,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les mots de remplissage sont des sons comme « euh » ou « hum », un « So, » en début de phrase et un petit mot dit deux fois (« je je »). Quand vous vous corrigez (« à 3 h, non, à 4 h »), seule la correction est écrite. Dites « nouveau paragraphe » ou « à la ligne » seul pour un saut, et « virgule », « point », « point d'interrogation », « point d'exclamation » ou « deux-points » seul pour le signe. Pour une liste, dites « liste numérotée », puis « premièrement », « deuxièmement » et ainsi de suite avant chaque élément."
+            "value": "Les mots de remplissage sont des sons comme « euh » ou « hum » et un petit mot dit deux fois (« je je »). Quand vous vous corrigez (« à 3 h, non, à 4 h »), seule la correction est écrite. Dites « nouveau paragraphe » ou « à la ligne » seul pour un saut, et « virgule », « point », « point d'interrogation », « point d'exclamation » ou « deux-points » seul pour le signe. Pour une liste, dites « liste numérotée », puis « premièrement », « deuxièmement » et ainsi de suite avant chaque élément."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gli intercalari sono suoni come «ehm» o «mmm», un «So,» a inizio frase e una parolina detta due volte («il il»). Quando ti correggi («alle 3, no, alle 4»), viene scritta solo la correzione. Pronuncia «nuovo paragrafo» o «a capo» da soli per andare a capo, e «virgola», «punto», «punto interrogativo», «punto esclamativo» o «due punti» da soli per il segno. Per un elenco, pronuncia «elenco numerato», poi «primo», «secondo» e così via prima di ogni voce."
+            "value": "Gli intercalari sono suoni come «ehm» o «mmm» e una parolina detta due volte («il il»). Quando ti correggi («alle 3, no, alle 4»), viene scritta solo la correzione. Pronuncia «nuovo paragrafo» o «a capo» da soli per andare a capo, e «virgola», «punto», «punto interrogativo», «punto esclamativo» o «due punti» da soli per il segno. Per un elenco, pronuncia «elenco numerato», poi «primo», «secondo» e così via prima di ogni voce."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las muletillas son sonidos como «ehm» o «mmm», un «So,» al principio de la frase y una palabra corta dicha dos veces («el el»). Cuando te corriges («a las 3, no, a las 4»), solo se escribe la corrección. Di «nuevo párrafo» o «nueva línea» por separado para un salto, y «coma», «punto», «signo de interrogación», «signo de exclamación» o «dos puntos» por separado para el signo. Para una lista, di «lista numerada» y luego «primero», «segundo», etc. antes de cada elemento."
+            "value": "Las muletillas son sonidos como «ehm» o «mmm» y una palabra corta dicha dos veces («el el»). Cuando te corriges («a las 3, no, a las 4»), solo se escribe la corrección. Di «nuevo párrafo» o «nueva línea» por separado para un salto, y «coma», «punto», «signo de interrogación», «signo de exclamación» o «dos puntos» por separado para el signo. Para una lista, di «lista numerada» y luego «primero», «segundo», etc. antes de cada elemento."
           }
         }
       }
