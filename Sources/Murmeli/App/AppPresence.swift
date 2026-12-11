@@ -12,8 +12,9 @@ final class AppPresence {
 
     private var windows = OpenWindows()
     private var observers: [Int: [NSObjectProtocol]] = [:]
-    /// The app that was in front before Murmeli became a regular app; it comes back when the last window closes.
+    /// The last other app that was in front; it comes back when the last window closes while Murmeli is in front.
     private var previousApp: NSRunningApplication?
+    private var activationObserver: NSObjectProtocol?
     private let setRegular: (Bool) -> Void
     private let makeMenu: () -> NSMenu
 
@@ -23,6 +24,16 @@ final class AppPresence {
     init(setRegular: @escaping (Bool) -> Void, makeMenu: @escaping () -> NSMenu) {
         self.setRegular = setRegular
         self.makeMenu = makeMenu
+        // Safari, Murmeli, Mail, Murmeli: closing Murmeli's last window brings back Mail, the app used last.
+        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated {
+                guard let self, let app, app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
+                self.previousApp = app
+            }
+        }
     }
 
     var showsInDock: Bool { windows.showsInDock }
@@ -35,12 +46,13 @@ final class AppPresence {
                 NSApp.setActivationPolicy(.regular)
                 NSApp.mainMenu = presence.makeMenu()
             } else {
+                // The app you used before comes back, as when any app closes its last window; only while Murmeli is
+                // in front, so a window closed in the background never takes the keyboard from the app you use.
+                let wasActive = NSApp.isActive
                 NSApp.setActivationPolicy(.accessory)
-                // The app you used before comes back, as when any app closes its last window.
-                if let previous = presence.previousApp, !previous.isTerminated {
+                if wasActive, let previous = presence.previousApp, !previous.isTerminated {
                     previous.activate()
                 }
-                presence.previousApp = nil
             }
         }, makeMenu: makeMenu)
         return presence
@@ -57,7 +69,7 @@ final class AppPresence {
                 },
             ]
         }
-        if !windows.showsInDock {
+        if previousApp == nil {
             let front = NSWorkspace.shared.frontmostApplication
             if front?.processIdentifier != ProcessInfo.processInfo.processIdentifier { previousApp = front }
         }

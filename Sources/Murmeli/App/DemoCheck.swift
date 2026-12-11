@@ -53,7 +53,6 @@ enum DemoCheck {
 
     // MARK: - Settings
 
-    /// Settings never set read as their defaults (D-49): muting while dictating on, words from corrections off.
     /// The Dock icon and menus while a window is open (#149, D-76), with a switch that only records, so the check
     /// never takes the keyboard: the main window and Settings, closed one after the other, a minimized one still
     /// counting; and the menus with their titles and keyboard shortcuts.
@@ -129,6 +128,7 @@ enum DemoCheck {
         if submenus.count == 3, NSApp.windowsMenu !== submenus[2] { fail("presence", "menus", "the Window menu does not list the windows") }
     }
 
+    /// Settings never set read as their defaults (D-49): muting while dictating on, words from corrections off.
     private static func checkDefaults() {
         let fresh = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.defaults"))
         if !fresh.muteWhileDictating { fail("settings", "defaults", "mute sound while dictating is off, expected on") }

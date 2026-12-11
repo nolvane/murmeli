@@ -502,8 +502,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        // Opening the app again (e.g. from Finder or Spotlight) shows the main window (#118, D-54).
-        showMain()
+        // Opening the app again (from Finder, Spotlight or a click on its Dock icon) shows the main window (#118,
+        // D-54), restoring it when minimized; with a window already on screen, macOS just brings it forward (#149).
+        if !flag { showMain() }
         return true
     }
 }

@@ -1368,11 +1368,14 @@ through a main menu.
 - Which windows count: the main window, Settings and the setup assistant (`AppPresence`, the rule in `OpenWindows` in
   MurmeliKit). A minimized or hidden window still counts; only closing it counts as closed. The dictation pill, the
   menu bar menu, popovers and Sparkle's update window never count, and starting or ending a dictation never changes
-  the Dock icon. When the last window closes, the app that was in front before comes back.
+  the Dock icon. When the last window closes while Murmeli is in front, the app used last before it comes back; a window
+  closed in the background never takes the keyboard. A click on the Dock icon shows the main window only when no
+  Murmeli window is on screen.
 - The menus: the app menu (About Murmeli, which opens Settings → About; Settings… ⌘,; Hide ⌘H; Hide others ⌥⌘H; Show
   all; Quit ⌘Q, as the menu bar menu's Quit), Edit (Undo, Redo, Cut, Copy, Paste, Delete, Select all) and Window
   (Minimize ⌘M, Zoom, Close ⌘W, Bring all to front, and the open windows). No File, View or Help menu (#147 adds
-  what the notes editor needs). A click on the Dock icon shows the main window, restoring it when minimized.
+  what the notes editor needs). A click on the Dock icon with no window on screen shows the main window, restoring it when
+  minimized.
 - While a shortcut is being recorded, its key monitor takes ⌘W and ⌘Q before the menus see them, so they are recorded.
 - Only the running app turns this on: `demo`, `render-previews` and the command line tools never show a Dock icon,
   and `demo check` checks the rule and the menus with a switch that only records, so it never takes the keyboard.
