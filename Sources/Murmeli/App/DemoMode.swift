@@ -173,7 +173,7 @@ enum DemoMode {
             .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nBrönnimann\nchat gpt -> ChatGPT\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
+        try? "Kubernetes\nZürichsee\nBrönnimann\nmac book -> MacBook\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
         // One word added from corrections (#77), with its mark and its remove button.
         let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])
@@ -470,6 +470,17 @@ enum DemoMode {
         for name in names {
             try? Data("Notiz\n".utf8).write(to: folder.appendingPathComponent(name))
         }
+    }
+
+    /// `count` sample dictations, one every 20 minutes back from now, for the long-list checks (#135).
+    static func longHistory(count: Int) -> DictationHistory {
+        let now = Date()
+        let texts = sampleHistory().entries
+        return DictationHistory(entries: (0..<count).map { index in
+            let sample = texts[index % texts.count]
+            return .init(date: now.addingTimeInterval(-Double(index) * 20 * 60),
+                         text: "\(index + 1). \(sample.text)", appName: sample.appName)
+        })
     }
 
     static func sampleHistory() -> DictationHistory {

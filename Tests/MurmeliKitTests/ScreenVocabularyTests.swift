@@ -27,9 +27,9 @@ struct ScreenVocabularyTests {
 
     @Test("Names, products and technical terms are taken")
     func special() {
-        let text = "Siobhan Nakamura from Quorvex: the iPhone build of Kuriosa runs FluidAudio on GPT4o, says UBS."
+        let text = "Siobhan Nakamura from Quorvex: the iPhone build of Lumivar runs FluidAudio on GPT4o, says QVX."
         let words = Self.candidates(text, names: ["Siobhan", "Nakamura"])
-        for word in ["Nakamura", "Quorvex", "iPhone", "Kuriosa", "FluidAudio", "GPT4o", "UBS", "Siobhan"] {
+        for word in ["Nakamura", "Quorvex", "iPhone", "Lumivar", "FluidAudio", "GPT4o", "QVX", "Siobhan"] {
             #expect(words.contains(word), "\(word) missing in \(words)")
         }
     }
@@ -75,16 +75,16 @@ struct ScreenVocabularyTests {
         #expect(ScreenVocabulary.looksSecret("CH9300762011623852957"))
         #expect(ScreenVocabulary.looksSecret("aB3dE9fG2hJ7"))
         #expect(!ScreenVocabulary.looksSecret("GPT4o"))
-        #expect(!ScreenVocabulary.looksSecret("UBS"))
+        #expect(!ScreenVocabulary.looksSecret("QVX"))
         #expect(!ScreenVocabulary.looksSecret("Schwizgebel"))
     }
 
     @Test("Each word once, dictionary words left out, special shapes first, then by frequency, at most the limit")
     func ordering() {
-        let text = "Tavolix Quorvex Quorvex quorvex Brönnimann iPhone Kuriosa Kuriosa Kuriosa KURIOSA"
-        #expect(Self.candidates(text) == ["iPhone", "Kuriosa", "Quorvex", "Tavolix", "Brönnimann"])
-        #expect(Self.candidates(text, dictionary: ["kuriosa", "IPHONE"]) == ["Quorvex", "Tavolix", "Brönnimann"])
-        #expect(Self.candidates(text, limit: 2) == ["iPhone", "Kuriosa"])
+        let text = "Tavolix Quorvex Quorvex quorvex Brönnimann iPhone Lumivar Lumivar Lumivar LUMIVAR"
+        #expect(Self.candidates(text) == ["iPhone", "Lumivar", "Quorvex", "Tavolix", "Brönnimann"])
+        #expect(Self.candidates(text, dictionary: ["lumivar", "IPHONE"]) == ["Quorvex", "Tavolix", "Brönnimann"])
+        #expect(Self.candidates(text, limit: 2) == ["iPhone", "Lumivar"])
         let many = (1...150).map { "Zorblax\(String(UnicodeScalar(UInt8(65 + $0 % 26))))\($0 % 10)" }.joined(separator: " ")
         #expect(Self.candidates(many).count <= ScreenVocabulary.limit)
     }
@@ -148,8 +148,8 @@ struct ScreenVocabularyTests {
         #expect(slot.take(session: 2) == nil, "a result of an earlier dictation is ignored")
 
         slot.begin(session: 3)
-        slot.deliver(["Kuriosa"], session: 3)
-        #expect(slot.take(session: 3) == ["Kuriosa"])
+        slot.deliver(["Lumivar"], session: 3)
+        #expect(slot.take(session: 3) == ["Lumivar"])
         #expect(slot.take(session: 3) == nil, "taken once")
 
         slot.begin(session: 4)

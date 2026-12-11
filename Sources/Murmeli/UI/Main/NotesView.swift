@@ -156,31 +156,9 @@ struct NotesView: View {
                 .frame(maxHeight: .infinity)
                 .uiProbe(Self.emptyIdentifier)
         case .notes(let list):
-            List(list, id: \.fileName, selection: $selection) { note in
-                row(note)
-            }
-            .listStyle(.inset)
-            .contextMenu(forSelectionType: String.self) { names in
-                if let note = list.first(where: { names.first == $0.fileName }) {
-                    Button("Open") { notes.open(note) }
-                    Button("Show in Finder") { notes.reveal(note) }
-                }
-            } primaryAction: { names in
-                // Double-click or Return opens the note in its default app.
-                for note in list where names.contains(note.fileName) { notes.open(note) }
-            }
+            NotesTable(notes: list, selection: $selection,
+                       open: { for note in $0 { notes.open(note) } },
+                       reveal: { notes.reveal($0) })
         }
-    }
-
-    private func row(_ note: VoiceNote.Listed) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: note.title)
-                .lineLimit(2)
-            Text(verbatim: note.date.formatted(date: .complete, time: .shortened))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.vertical, 3)
-        .uiProbe(Self.rowIdentifier, item: note.fileName)
     }
 }

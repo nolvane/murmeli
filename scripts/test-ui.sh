@@ -6,8 +6,14 @@ cd "$(git rev-parse --show-toplevel)"
 app=build/Murmeli.app/Contents/MacOS/Murmeli
 [ -x "$app" ] || { echo "Missing $app (run scripts/build-app.sh)" >&2; exit 1; }
 failed=()
+output=$(mktemp)
+trap 'rm -f "$output"' EXIT
 for language in en de fr it es; do
-  if ! "$app" demo check -AppleLanguages "($language)"; then
+  # The output is kept to look for AppKit's warning about long lists (#135): a future macOS turns it into an assert.
+  if ! "$app" demo check -AppleLanguages "($language)" 2>&1 | tee "$output"; then
+    failed+=("$language")
+  elif grep -q "reentrant operation" "$output"; then
+    echo "FAIL $language: AppKit warned about a reentrant table operation (#135)" >&2
     failed+=("$language")
   fi
 done

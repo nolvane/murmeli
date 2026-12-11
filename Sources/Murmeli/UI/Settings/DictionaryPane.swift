@@ -764,8 +764,8 @@ struct DictionaryEditor: View {
                             .uiProbe("dictionary.snippetText")
                     }
                 } else if target.isRule {
-                    TextField("When the model writes", text: $left, prompt: Text(verbatim: "chat gpt"))
-                    TextField("Write instead", text: $right, prompt: Text(verbatim: "ChatGPT"))
+                    TextField("When the model writes", text: $left, prompt: Text(verbatim: "mac book"))
+                    TextField("Write instead", text: $right, prompt: Text(verbatim: "MacBook"))
                 } else {
                     TextField("Word or name", text: $left, prompt: Text(verbatim: "Zürichsee"))
                 }

@@ -166,7 +166,7 @@ screen_case "screen keeps words (ES)" "$MONICA" "Quisiera reservar una mesa para
 # A known word right before a version number counts as a name (#104): "ICO" without it (checked on
 # 2026-12-10), "haiku" with it.
 screen_case "screen versioned name (IT)" "$ALICE" "Usiamo Haiku per i riassunti." \
-  "Modelli: Claude Haiku 5.5, Claude Sonnet 5.5. Claude Haiku 5.5 è il più veloce." "haiku per i riassunti" it
+  "Modelli: Lumivar Haiku 5.5, Lumivar Sonnet 5.5. Lumivar Haiku 5.5 è il più veloce." "haiku per i riassunti" it
 # Words of the other windows on screen (#104): the name is only in a window next to the one you dictate
 # into, ranked after its words. "Quervex" without it (checked on 2026-12-10).
 other_screen_case() {

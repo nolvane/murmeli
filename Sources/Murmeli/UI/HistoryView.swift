@@ -109,21 +109,35 @@ struct HistoryView: View {
                 .frame(maxHeight: .infinity)
                 .uiProbe(Self.noMatchIdentifier)
         } else {
-            List {
-                ForEach(Self.days(of: entries), id: \.day) { group in
-                    Section {
-                        ForEach(group.entries) { entry in
-                            row(entry)
+            // A lazy stack, not `List`: from about 400 rows SwiftUI's `List` makes AppKit warn about a reentrant
+            // table operation, which a later macOS turns into an assert (#135, D-67). Same look as the inset list.
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                    let days = Self.days(of: entries)
+                    ForEach(days, id: \.day) { group in
+                        Section {
+                            ForEach(group.entries) { entry in
+                                row(entry)
+                                // A line under every row but the very last, as the inset list drew them.
+                                if entry.id != days.last?.entries.last?.id { Divider() }
+                            }
+                        } header: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(verbatim: Self.title(forDay: group.day))
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
+                                Divider()
+                            }
+                            .padding(.top, group.day == days.first?.day ? 10 : 24)
+                            .background(Color(nsColor: .controlBackgroundColor))
                         }
-                    } header: {
-                        Text(verbatim: Self.title(forDay: group.day))
-                            .font(.headline)
-                            .foregroundStyle(.primary)
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
             }
-            .listStyle(.inset)
-            .animation(.snappy, value: entries.map(\.id))
+            .background(Color(nsColor: .controlBackgroundColor))
+            .animation(.snappy, value: entries.count)
         }
     }
 
@@ -149,7 +163,8 @@ struct HistoryView: View {
             .buttonStyle(.borderless)
             .help("Copy")
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
         .uiProbe(Self.rowIdentifier, item: entry.id.uuidString)
         .contextMenu {
             Button("Copy") { copyEntry(entry) }

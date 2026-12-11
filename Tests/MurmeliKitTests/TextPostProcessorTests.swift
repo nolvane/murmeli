@@ -16,19 +16,19 @@ struct TextPostProcessorTests {
 
     @Test("Replaces whole words only, ignoring case")
     func replacesWholeWords() {
-        let dictionary = "gpt -> GPT"
-        #expect(process("I asked Gpt today.", dictionary) == "I asked GPT today.")
-        #expect(process("The gpts and chatgpt stay.", dictionary) == "The gpts and chatgpt stay.")
+        let dictionary = "pdf -> PDF"
+        #expect(process("I sent the Pdf today.", dictionary) == "I sent the PDF today.")
+        #expect(process("The pdfs and mypdf stay.", dictionary) == "The pdfs and mypdf stay.")
     }
 
     @Test("Multi-word patterns match across any whitespace, longest rule first")
     func multiWord() {
         let dictionary = """
-            chat gpt -> ChatGPT
-            chat gpt plus -> ChatGPT Plus
+            mac book -> MacBook
+            mac book pro -> MacBook Pro
             """
-        #expect(process("I pay for chat  gpt plus.", dictionary) == "I pay for ChatGPT Plus.")
-        #expect(process("Ask chat gpt.", dictionary) == "Ask ChatGPT.")
+        #expect(process("I pay for mac  book pro.", dictionary) == "I pay for MacBook Pro.")
+        #expect(process("Ask mac book.", dictionary) == "Ask MacBook.")
     }
 
     @Test("Fixes the casing of dictionary terms")

@@ -57,6 +57,9 @@ is its only decoration. The main window (#118) is a standard split view: a sideb
 with SF Symbols, "Settings…" as a borderless button at the sidebar's bottom, the content reaching under a unified
 toolbar that stays in every section, and `ContentUnavailableView` for empty states. The History section's toolbar has
 "Export history…" (`square.and.arrow.up`) next to "Clear history…" (#113), both off while the history is empty.
+Departure (#135, D-67): the history and the notes list are not SwiftUI `List`s, which warn from about 400 rows. The
+notes are an AppKit table in the inset style; the history is a lazy stack drawn like the inset list, its day headers
+pinned on the list's background.
 4.3. Lists with more than one value per row are standard tables (`Table`, bordered, alternating rows): the
 dictionary's words and replacements with how often and when last they were used (#109), sorted by a click on a column
 title, numbers right-aligned, "Never" in secondary text. The snippets (#108) are a table of the phrase and the text's
@@ -96,7 +99,7 @@ these colors keeps text contrast at the levels of 6.2, since the text itself sta
 the main display's text color when the two menu bars differ (light and dark). Not tested.
 
 ## 8. The marmot
-Decided by the owner on 2026-12-11 (#130, D-67): variant "A4", a calm side profile of an upright marmot that whistles,
+Decided by the owner on 2026-12-11 (#130, D-68): variant "A4", a calm side profile of an upright marmot that whistles,
 the whistle drawn as three waveform bars. The SVGs in `docs/design/` are the reference; code that draws the marmot
 (`scripts/make-icon.swift`, the setup assistant, the empty history) uses the same path.
 8.1. Rules: no face, expression or cartoon, the eye is one dot; the figure is one flat color and only the whistle

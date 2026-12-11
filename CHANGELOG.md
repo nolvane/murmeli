@@ -72,6 +72,7 @@ All notable changes to Murmeli are listed here. The format follows
   in Settings → About. A choice you made earlier stays (#82).
 
 ### Fixed
+- A long history or notes list (400 entries and more) opens without macOS's warning about a reentrant table operation, which a later macOS would turn into a crash (#135).
 - The settings window is never taller than your screen: a pane that does not fit, such as Dictionary on a
   14-inch MacBook, scrolls, and you can drag the window shorter or taller.
 - Your previous clipboard comes back only once the app has taken the dictation, so a slow app no longer
@@ -137,7 +138,7 @@ All notable changes to Murmeli are listed here. The format follows
   and the start sound now come at the key press, and if the microphone was not ready in time, Murmeli
   says so instead of showing nothing (#18).
 - A dictation that starts a sentence begins with a capital letter (a new setting, on by default), and a
-  dictation right after another one gets its space also in apps such as Slack or the Claude app (#18).
+  dictation right after another one gets its space also in apps such as Slack and other Electron apps (#18).
 - The word and replacement lists in Settings → Dictionary scroll again when they have more entries than
   fit, show a scroll bar then, and scroll to an entry you just added or changed (#18).
 - The menu bar icon is no longer cut off at the top and bottom on an external display, also while that
