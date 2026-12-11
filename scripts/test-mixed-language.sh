@@ -7,8 +7,8 @@
 # Prints every transcript with ok/FAIL per word and per variant the counts and the P90 added time.
 # Fails only when the test set is incomplete or results are missing. Not part of Local CI: a measurement for the
 # owner's choice of what part 2 builds.
-# MIXED_CLIPS=<folder> also runs the owner's own recordings, <id>.m4a (or .wav, .aiff) named by the set's ids; they
-# stay in that folder and never go into the repository.
+# MIXED_CLIPS=<folder> runs the owner's own recordings in place of Anna's clips, <id>.m4a (or .wav, .aiff) named by
+# the set's ids, so a run with and one without it compare the two; they stay in that folder, never in the repository.
 # Needs build/Murmeli.app (scripts/build-app.sh), the voice Anna (German) and the speech and keyword models.
 set -euo pipefail
 
@@ -45,7 +45,7 @@ run_variant() {
   while IFS=$'\t' read -r id clip; do
     local seconds text ms
     seconds="$(afinfo "$clip" | awk '/estimated duration/ {print $3}')"
-    text="$("$BIN" transcribe "$clip" --languages de-CH,en --runs 2 "$@" 2>"$work/stderr.txt" </dev/null | tr '\n' ' ')"
+    text="$("$BIN" transcribe "$clip" --languages de-CH,en --runs 2 "$@" 2>"$work/stderr.txt" </dev/null | tr '\n' ' ' || true)"
     ms="$(awk '/^run 2:/ {for (i = 1; i <= NF; i++) if ($i == "ms") print $(i - 1)}' "$work/stderr.txt")"
     [ -n "$ms" ] || { echo "no time for $variant $id:" >&2; cat "$work/stderr.txt" >&2; continue; }
     printf '%s\t%s\t%s\t%s\t%s\n' "$variant" "$id" "$seconds" "$ms" "${text% }" >>"$work/results.tsv"

@@ -135,5 +135,8 @@ and 8 held-out ones in developer-holdout.json, written before the first run.
 - In Italian the model wrote utils.py and config.json right, but the check sent them back: the name tagger took
   "Apri utils py" and "routes ts stamattina" for names. In the developer style a name now counts as kept when all its
   words are in the rewrite (`RewriteCheck`, D-59).
-- The held-out "docker build Bindestrich t web Punkt" still comes out wrong, now as "--target web" instead of "--t web":
-  neither is the command said, and the "." is still lost (5 of the 56 earlier dictations miss a term, as before).
+- The held-out "docker build Bindestrich t web Punkt" still comes out wrong, now as "--target web" instead of "--t web".
+  "--target" picks a build stage, another command than the "-t" (tag) said, and the "." is still lost; it counts as
+  missed both times (5 of the 56 earlier dictations miss a term, as before).
+- "à la ligne vingt" came out as "à la ligne 20", although other numbers stay as dictated; the Italian "alla riga
+  dodici" stayed in words. The number is the same.

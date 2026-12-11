@@ -8,7 +8,8 @@
 # The same dictations also get a voice note's title (#85, D-42): per language, no fewer titles by the model
 # (the rest keep their first words) than in the baseline.
 # The developer style (#80, D-47) rewrites the dictations of developer.json and developer-holdout.json: no fewer
-# of them may have all their expected terms in the pasted text than in the baseline.
+# of them may have all their expected terms in the pasted text than in the baseline, and none that had them all in
+# the baseline may lose one (#122).
 # `--style-file <file.json>` (#100, D-44) runs a candidate style of the model test instead (style text, examples and
 # dictations in that file, plus every dictation of dictations.json) and only reports: it never reads or writes the
 # baseline, and fails only when results are missing or a restored prompt state differs from a fresh one.
@@ -344,8 +345,8 @@ else:
             worse.append(f'developer style: expected terms in {developer_terms} dictations, baseline {baseline["developerTerms"]}')
     elif not record:
         worse.append("no developer terms in the baseline: record them with --record")
-    # Per dictation the baseline has (#122): new dictations raise the total, so a lost term is named here.
-    kept, before = 0, 0
+    # Per dictation the baseline has (#122): new dictations raise the total, so a lost term fails on its own.
+    kept, had_all = 0, 0
     for out in developer_outputs:
         old = baseline["results"].get(out["id"])
         if old is None:
@@ -354,12 +355,12 @@ else:
         then = old["result"] if old["outcome"] == "rewritten" else item["text"]
         now = out["result"] if out["outcome"] == "rewritten" else item["text"]
         if all(term in then for term in expected[out["id"]]):
-            before += 1
+            had_all += 1
             if all(term in now for term in expected[out["id"]]):
                 kept += 1
             else:
-                print(f'Developer dictation lost a term: {out["id"]}')
-    print(f"Developer dictations of the baseline with all terms: {kept} of {before} still have them")
+                worse.append(f'developer style: {out["id"]} lost an expected term it had in the baseline')
+    print(f"Developer dictations of the baseline with all terms: {kept} of {had_all} still have them")
     changed = 0
     for key in sorted(results):
         old = baseline["results"].get(key)

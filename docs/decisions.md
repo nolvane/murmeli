@@ -1110,12 +1110,12 @@ English one (precision first, as D-3 and D-27); German with English only.
 Measured on 2026-12-11 (the run counted "zurücklaufen" for "zurück laufen" as a changed word in every variant; the
 counts below are corrected for that, and the set now expects the joined spelling):
 
-| Variant | English terms right | Under 3 s | German words changed | Sentences fully right |
-|---|---|---|---|---|
-| Today (short clips get the German context sentence, D-13) | 47 of 63 | 7 of 12 | 1 of 13 | 28 of 44 |
-| Without the context sentence | 49 of 63 | 9 of 12 | 1 of 13 | 30 of 44 |
-| The English terms as dictionary words | 55 of 63 | 9 of 12 | 4 of 13 | 32 of 44 |
-| The terms plus their German look-alikes as acoustic aliases | 59 of 63 | 11 of 12 | 9 of 13 | 31 of 44 |
+| Variant | English terms right | Under 3 s | German words changed | Sentences fully right | P90 added time |
+|---|---|---|---|---|---|
+| Today (short clips get the German context sentence, D-13) | 47 of 63 | 7 of 12 | 1 of 13 | 28 of 44 | |
+| Without the context sentence | 49 of 63 | 9 of 12 | 1 of 13 | 30 of 44 | +48 ms |
+| The English terms as dictionary words | 55 of 63 | 9 of 12 | 4 of 13 | 32 of 44 | +24 ms |
+| The terms plus their German look-alikes as acoustic aliases | 59 of 63 | 11 of 12 | 9 of 13 | 31 of 44 | +24 ms |
 
 - The one German word changed today ("Feile" as "Pfeile") is the speech model's own error, in every variant.
 - The context sentence costs English words in short clips: without it the issue's own example came out right
@@ -1127,8 +1127,9 @@ counts below are corrected for that, and the set now expects the joined spelling
   rule.
 - In longer sentences "File" came out as "Pfeil" in every variant without aliases, and "Update" became "Apunkt" in
   every variant: no variant fixes those without swapping German words.
-- Times: each variant adds well under 0.1 s per clip (P90 between +24 and +48 ms over today, second run of each clip);
-  the differences between variants are of the size of the noise between runs.
+- Times: the P90 added time is per clip, against today, on the second run of each clip. Leaving out the context
+  sentence can't make a clip slower, so its +48 ms shows the size of the noise between runs: no variant costs a
+  noticeable time.
 - Not measured: the owner's own voice. The script takes recordings named by the set's ids (`MIXED_CLIPS=<folder>`);
   they stay outside the repository.
 
@@ -1147,6 +1148,9 @@ and short kept their counts (`docs/model-test-2026-12-developer.md`, section 6).
 
 - `RewriteCheck`: in the developer style a name counts as kept when every word of it is in the rewrite, because the
   name tagger takes "Apri utils py" for one name and sent back a right "utils.py". Other styles check names as before.
-- `scripts/test-rewriting.sh` also prints how many developer dictations of the baseline still have all their terms, so
-  new dictations raising the total can't hide a lost one.
+- `scripts/test-rewriting.sh` also fails when a developer dictation that had all its terms in the baseline loses one,
+  so new dictations raising the total can't hide it.
+- The held-out "docker build Bindestrich t web Punkt" now comes out as "--target web" instead of "--t web": both miss
+  the term, but "--target" picks a build stage, another command than the "-t" (tag) said. It was wrong before and
+  counts as missed in both; left for the developer style's next tuning.
 - @-references in AI editors (part 2) are #140.
