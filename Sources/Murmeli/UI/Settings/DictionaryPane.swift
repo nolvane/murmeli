@@ -359,7 +359,6 @@ struct DictionaryPane: View {
             .disabled(!dictionaryStore.isReachable)
     }
 
-    /// Import and export in the dictionary file's own format (#110, D-57), in one pull-down button.
     /// Vocabulary packs (#110, D-68): each bundled pack with its word count, checked when on. Turning one on shows
     /// its words first; turning it off removes its line.
     private var packMenu: some View {
@@ -390,6 +389,7 @@ struct DictionaryPane: View {
         .id(state)
     }
 
+    /// Import and export in the dictionary file's own format (#110, D-57), in one pull-down button.
     private var transferMenu: some View {
         Menu {
             Button("Import…") { importDictionary() }
