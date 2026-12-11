@@ -32,6 +32,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - Voice notes (#85, D-42): saved as `.md` files in `Documents/Murmeli Notes` or a chosen folder, never pasted,
   never in the history; files are created with `.withoutOverwriting`, off the main thread. With rewriting on,
   `NoteTitle` (MurmeliKit) has the model write the title, checked, with the first words as fallback.
+- Settings sync (#121, D-80): off by default; each Mac writes only its own `Murmeli Settings <random ID>.json` into the
+  dictionary's chosen folder, with setting values and change times only. A new setting that should sync goes into
+  `AppSettings.syncedKeys`, `syncedValues()` and `applySynced(_:_:)`, and into the list in Settings → General.
 - Words from corrections (#77, D-41): the field's text around the cursor is read before a paste and when you
   leave the field, kept in memory for that watch only; only word pairs (30 days) and the AI marks of added
   entries are stored, in `Corrections.json`. Logs counts only.

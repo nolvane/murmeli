@@ -11486,6 +11486,230 @@
           }
         }
       }
+    },
+    "Another Mac's changes were kept as a second file, %@. Merge adds its words, replacements and snippets that are missing here, then moves it to the Trash.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Änderungen eines anderen Macs wurden als zweite Datei behalten, %@. Zusammenführen fügt ihre Wörter, Ersetzungen und Textbausteine hinzu, die hier fehlen, und legt sie dann in den Papierkorb."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modifications d'un autre Mac ont été conservées dans un second fichier, %@. Fusionner ajoute ses mots, remplacements et blocs de texte qui manquent ici, puis le place dans la Corbeille."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modifiche di un altro Mac sono state conservate in un secondo file, %@. Unisci aggiunge le sue parole, sostituzioni e blocchi di testo che mancano qui, poi lo sposta nel Cestino."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cambios de otro Mac se guardaron en un segundo archivo, %@. Combinar añade sus palabras, sustituciones y fragmentos de texto que faltan aquí y después lo mueve a la Papelera."
+          }
+        }
+      }
+    },
+    "Choose a folder in Settings → Dictionary first, for example one in iCloud Drive, on each Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähl zuerst auf jedem Mac in Einstellungen → Wörterbuch einen Ordner, zum Beispiel einen in iCloud Drive."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez d'abord un dossier dans Réglages → Dictionnaire sur chaque Mac, par exemple un dossier dans iCloud Drive."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli prima una cartella in Impostazioni → Dizionario su ogni Mac, per esempio una in iCloud Drive."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige primero una carpeta en Ajustes → Diccionario en cada Mac, por ejemplo una en iCloud Drive."
+          }
+        }
+      }
+    },
+    "Merge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenführen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusionner"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unisci"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combinar"
+          }
+        }
+      }
+    },
+    "None chosen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner gewählt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun choisi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna scelta"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna elegida"
+          }
+        }
+      }
+    },
+    "Sync between Macs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischen Macs abgleichen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation entre Mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizzazione tra Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar entre Macs"
+          }
+        }
+      }
+    },
+    "Sync settings through this folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen über diesen Ordner abgleichen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchroniser les réglages via ce dossier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizza le impostazioni tramite questa cartella"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar los ajustes mediante esta carpeta"
+          }
+        }
+      }
+    },
+    "The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörterbuch, Ersetzungen und Textbausteine liegen in diesem Ordner. Mit Abgleich auch deine gesprochenen Sprachen, die Einstellungen zu Verhalten und Umschreiben mit ihren Regeln für Apps und Websites, der Stil für Sprachnotizen, wie lange Diktate behalten werden, und die Sprache der App (nach einem Neustart). Kürzel, Mikrofon und Ordner bleiben auf jedem Mac. Verlauf, Statistik und Modelle kommen nie dorthin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dictionnaire, les remplacements et les blocs de texte se trouvent dans ce dossier. Avec la synchronisation, aussi vos langues parlées, les réglages de comportement et de réécriture avec leurs règles par app et par site web, le style des notes vocales, la durée de conservation des dictées et la langue de l'app (après un redémarrage). Les raccourcis, le micro et les dossiers restent sur chaque Mac. L'historique, les statistiques et les modèles n'y vont jamais."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dizionario, sostituzioni e blocchi di testo si trovano in questa cartella. Con la sincronizzazione anche le tue lingue parlate, le impostazioni di comportamento e di riscrittura con le loro regole per app e siti web, lo stile delle note vocali, per quanto tempo si conservano le dettature e la lingua dell'app (dopo un riavvio). Scorciatoie, microfono e cartelle restano su ogni Mac. Cronologia, statistiche e modelli non ci vanno mai."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El diccionario, las sustituciones y los fragmentos de texto están en esta carpeta. Con la sincronización, también tus idiomas hablados, los ajustes de comportamiento y de reescritura con sus reglas por app y sitio web, el estilo de las notas de voz, cuánto tiempo se guardan los dictados y el idioma de la app (tras reiniciar). Los atajos, el micrófono y las carpetas se quedan en cada Mac. El historial, las estadísticas y los modelos nunca van allí."
+          }
+        }
+      }
+    },
+    "The folder can't be reached or isn't downloaded yet. Changes are kept on this Mac and sync once it is back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner ist nicht erreichbar oder noch nicht geladen. Änderungen bleiben auf diesem Mac und werden abgeglichen, sobald er wieder da ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier est inaccessible ou pas encore téléchargé. Les modifications restent sur ce Mac et se synchronisent dès qu'il est de retour."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cartella non è raggiungibile o non è ancora scaricata. Le modifiche restano su questo Mac e si sincronizzano appena torna disponibile."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede acceder a la carpeta o aún no se ha descargado. Los cambios se guardan en este Mac y se sincronizan cuando vuelva a estar disponible."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

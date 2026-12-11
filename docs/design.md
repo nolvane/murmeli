@@ -72,6 +72,10 @@ the grouped form does for free (light and dark, Increase Contrast, VoiceOver, ke
 the app's accent color in `Resources/Assets.xcassets` named in Info.plist (`NSAccentColorName`): toggles, the selected
 sidebar row, default buttons and focus rings show it while the person keeps the default accent, and their own color
 when they picked one in System Settings.
+4.1.4. Settings → General has a "Sync between Macs" section (#121, D-80): the folder as secondary text, one switch,
+disabled without a chosen folder with one line saying where to choose it, and a footer listing what syncs and what
+stays. A dictionary copy from a sync tool shows in Settings → Dictionary as a row with a symbol, its text, and Merge
+and Show in Finder buttons.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes and Statistics

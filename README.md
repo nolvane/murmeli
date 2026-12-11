@@ -146,7 +146,13 @@ file, and an edit in Settings leaves your comments and the order of your lines a
 also what you back up or copy to another Mac. To use the same dictionary on several Macs, choose a
 folder in iCloud Drive in Settings → Dictionary (Choose folder…) on each of them: a folder that already
 has a dictionary is used as it is, an empty one gets a copy of yours. Use default folder copies the
-shared dictionary back to this Mac. The ↕ button next to Dictionary file has Export…, which saves a copy of the file where you choose; Import… adds the
+shared dictionary back to this Mac. With such a folder chosen, Settings → General → Sync between Macs can
+sync your settings through it too: spoken languages, the behavior and rewriting settings with their app and
+website rules, the voice note style, how long dictations are kept and the app language (after a restart).
+Shortcuts, the microphone and the folders stay on each Mac; the history, statistics and models never go there.
+Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
+newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
+Settings → Dictionary says so and Merge adds what it has that yours is missing. The ↕ button next to Dictionary file has Export…, which saves a copy of the file where you choose; Import… adds the
 words, replacements and snippets of such a file that your dictionary doesn't have yet (one already there,
 in any case, keeps your version), after showing you how many are new. The speech models and the history always stay on the Mac.
 
