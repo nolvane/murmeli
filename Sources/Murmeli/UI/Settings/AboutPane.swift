@@ -1,4 +1,5 @@
 import AppKit
+import MurmeliKit
 import SwiftUI
 
 /// The app, its version, updates and the credits.
@@ -8,12 +9,12 @@ struct AboutPane: View {
     var showTutorial: () -> Void
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: DesignScale.l) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 96, height: 96)
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
-            VStack(spacing: 4) {
+            VStack(spacing: DesignScale.xs) {
                 Text(AppInfo.name).font(.title.weight(.semibold))
                 Text("Private dictation that runs entirely on this Mac")
                     .font(.title3)
@@ -27,7 +28,7 @@ struct AboutPane: View {
             if updater.isAvailable {
                 updates
             }
-            HStack(spacing: 18) {
+            HStack(spacing: DesignScale.l) {
                 Button("Show tutorial", action: showTutorial)
                     .buttonStyle(.link)
                     .uiProbe("about.tutorial")
@@ -39,15 +40,15 @@ struct AboutPane: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 6)
+                .padding(.top, DesignScale.s)
         }
-        .padding(.horizontal, 40)
-        .padding(.vertical, 32)
+        .padding(.horizontal, DesignScale.xxl)
+        .padding(.vertical, DesignScale.xxl)
         .frame(width: SettingsPane<EmptyView>.width)
     }
 
     private var updates: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: DesignScale.s) {
             Button("Check for updates…") { updater.checkForUpdates() }
                 .disabled(!updater.canCheck)
             Toggle("Check for updates automatically", isOn: Binding(
@@ -60,6 +61,6 @@ struct AboutPane: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, DesignScale.xs)
     }
 }

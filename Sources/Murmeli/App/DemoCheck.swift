@@ -11,16 +11,6 @@ enum DemoCheck {
     private static var failures = 0
     private static let language = Locale.preferredLanguages.first ?? "?"
 
-    /// Settling of one pane switch, measured on the owner's Mac (macOS 26) on 2026-12-04: about 250 ms with
-    /// the display awake (display-paced) and about 270 ms asleep (timer-paced). The limit doubles that, so a
-    /// busy Mac does not fail it while a switch that stalls or runs twice still does.
-    private static let switchLimitMs = 550.0
-
-    /// How long the height must rest before a change counts as a second resize. Frames come 18 to 28 ms
-    /// apart with the display asleep (measured on 2026-12-04) and can stall past 40 ms on a busy Mac; a
-    /// pane that resizes again after settling rests far longer than 100 ms.
-    static let restLimit = 0.1
-
     static func run(settings: AppSettings, defaults: UserDefaults, history: HistoryStore) {
         UIProbe.isRecording = true
         // A check that hangs (a window that never appears) fails instead of holding Local CI up.
@@ -35,7 +25,7 @@ enum DemoCheck {
             let panes = DemoMode.samplePanes(settings: settings, history: history)
             await checkPanes(defaults: defaults, makePane: panes)
             await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
-            await checkSwitching(defaults: defaults, makePane: panes)
+            await checkSwitching(settings: settings, defaults: defaults, makePane: panes)
             await checkSmallScreen(defaults: defaults, makePane: panes)
             await checkPermissions(settings: settings, defaults: defaults)
             await checkSetup(defaults: defaults, makePane: panes)
@@ -72,9 +62,9 @@ enum DemoCheck {
                 fail("settings", pane.rawValue, "no window")
                 continue
             }
-            // The pane on screen, measured where it is (a fresh measurement of a form gets extra room).
-            guard let shown = content.subviews.last(where: { !$0.isHidden && $0.alphaValue > 0.99 }) else {
-                fail("settings", pane.rawValue, "no pane shown")
+            // The page on screen, in its scroll view (D-50, #157).
+            guard let shown = controller.shownPage, shown.window === window else {
+                fail("settings", pane.rawValue, "no page shown")
                 continue
             }
             // Each pane shows the info buttons of its settings (#66).
@@ -89,14 +79,20 @@ enum DemoCheck {
                 fail("settings", pane.rawValue, "Beta tags \(betas.sorted()), expected \(expectedBetas.sorted())")
             }
             // A click on each opens its explanation, also inside a toggle's label; a second click closes it.
+            // Every button's frame with the page at its top, read once before anything scrolls: the frames follow
+            // a scroll only now and then, so a frame read later may belong to another scroll position (#157).
+            let framesAtTop = UIProbe.frames["help.button"] ?? [:]
             for topic in help.sorted(by: { $0.rawValue < $1.rawValue }) {
-                guard let frame = UIProbe.frames["help.button"]?[topic.rawValue] else {
+                // In the settings window `.global` runs from the window's top edge, title bar included (measured
+                // 2026-12-06); if that changes, every click misses and fails as "opened nothing". A button below the
+                // window's edge is scrolled up into view first, and the click moves up by as much (#157).
+                guard let frame = framesAtTop[topic.rawValue] else {
                     fail("settings", pane.rawValue, "info button \(topic.rawValue) has no frame")
                     continue
                 }
-                // In the settings window `.global` runs from the window's top edge, title bar and toolbar
-                // included (measured 2026-12-06); if that changes, every click misses and fails as "opened nothing".
-                let point = NSPoint(x: frame.midX, y: window.frame.height - frame.midY)
+                let scrolled = scrollIntoView(controller.shownPage, y: frame.midY, windowHeight: window.frame.height)
+                if scrolled > 0 { await pause(0.3) }
+                let point = NSPoint(x: frame.midX, y: window.frame.height - (frame.midY - scrolled))
                 // Waits for the popover rather than a fixed time: under load its first opening took over 0.5 s,
                 // and a fixed pause then put every later click out of step (Local CI, 2026-12-11).
                 click(window, at: point)
@@ -107,6 +103,8 @@ enum DemoCheck {
                 if !(await waitUntil { !popoverShown() }) {
                     fail("settings", pane.rawValue, "the explanation of \(topic.rawValue) stayed open")
                 }
+                controller.shownPage?.scrollToTop()
+                await pause(0.3)
             }
             // Push to talk, hands-free, paste last dictation (#76), voice note (#85), read aloud (#132) and, from macOS 26,
             // translate (#65).
@@ -149,19 +147,23 @@ enum DemoCheck {
             if pane == .dictionary, UIProbe.count("dictionary.removeAdded") != 1 {
                 fail("settings", pane.rawValue, "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
             }
-            // The pane sits in its own scroll view (D-50) and is shown at most as tall as the screen allows.
-            let available = window.contentRect(forFrameRect: screen.visibleFrame).height.rounded(.down)
-            let paneHeight = min(((shown as? PaneScrollView)?.pane ?? shown).fittingSize.height.rounded(.up), available)
-            // The outer form's scroll view sits at the top of every pane; lists inside a pane sit lower, so
-            // the smallest gap is the one that must be 0. A pane without a scroll view is covered by its height.
-            let gaps = DemoMode.visibleScrollViewGaps(in: window)
-            let toolbar = window.toolbar
-            let total = (toolbar?.items ?? []).filter { $0.itemIdentifier != .flexibleSpace }.count
-            let visible = (toolbar?.visibleItems ?? []).filter { $0.itemIdentifier != .flexibleSpace }.count
-            let problems = UICheck.paneFailures(
-                contentHeight: content.frame.height, paneHeight: paneHeight, contentGap: gaps.min() ?? 0,
-                toolbarVisible: visible, toolbarTotal: total, window: window.frame, screen: screen.visibleFrame)
+            // The page: its title, the sidebar with every pane and this one selected, shown whole or scrolling from
+            // its top, and the window on screen (#157, D-70, D-50).
+            let problems = UICheck.pageFailures(
+                title: UIProbe.seen["settings.title"]?.first, expectedTitle: pane.title,
+                sidebar: controller.sidebarPanes.map(\.title),
+                expectedSidebar: SettingsWindowController.Pane.allCases.map(\.title),
+                selected: controller.selectedPane?.title, shownHeight: shown.frame.height,
+                pageHeight: shown.pane.fittingSize.height.rounded(.up), scrolls: shown.scrolls, atTop: shown.isAtTop,
+                window: window.frame, screen: screen.visibleFrame,
+                titleTop: UIProbe.frames["settings.titleFrame"]?[pane.title]?.minY, expectedTitleTop: DesignScale.pageTop)
             problems.forEach { fail("settings", pane.rawValue, $0) }
+            // The sidebar's list on screen shows a row per pane.
+            let rows = descendants(of: content).compactMap { $0 as? NSTableView }
+                .filter { $0.convert($0.bounds, to: nil).maxX <= DesignScale.sidebarWidth + 1 }.map(\.numberOfRows)
+            if rows != [SettingsWindowController.Pane.allCases.count] {
+                fail("settings", pane.rawValue, "sidebar list rows \(rows), expected [\(SettingsWindowController.Pane.allCases.count)]")
+            }
         }
         controller.window?.close()
     }
@@ -178,21 +180,31 @@ enum DemoCheck {
             controller.show(pane, activating: false)
             await pause(0.7)
             guard let window = controller.window, let content = window.contentView,
-                  let shown = content.subviews.last(where: { !$0.isHidden && $0.alphaValue > 0.99 }) as? PaneScrollView else {
-                fail("settings", "small screen", "\(pane.rawValue): no pane shown")
+                  let shown = controller.shownPage else {
+                fail("settings", "small screen", "\(pane.rawValue): no page shown")
                 continue
             }
             let needed = shown.pane.fittingSize.height.rounded(.up)
-            let expected = min(needed, limit)
-            if abs(content.frame.height - expected) > 1 {
-                fail("settings", "small screen", String(format: "%@: content %.0f pt tall, expected %.0f", pane.rawValue,
-                                                        content.frame.height, expected))
+            if content.frame.height > limit + 1 {
+                fail("settings", "small screen", String(format: "%@: content %.0f pt tall, expected at most %.0f",
+                                                        pane.rawValue, content.frame.height, limit))
             }
             if needed > limit + 1, !shown.scrolls { fail("settings", "small screen", "\(pane.rawValue): the pane does not scroll") }
             if !shown.isAtTop { fail("settings", "small screen", "\(pane.rawValue): the pane does not start at its top") }
             if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
         }
         controller.window?.close()
+    }
+
+    /// Scrolls the page so a point `y` points below the window's top (measured with the page at its top) is in
+    /// view; returns how far it scrolled.
+    private static func scrollIntoView(_ page: PaneScrollView?, y: CGFloat, windowHeight: CGFloat) -> CGFloat {
+        guard let page, y > windowHeight - 40 else { return 0 }
+        let most = max(0, (page.documentView?.frame.height ?? 0) - page.contentView.bounds.height)
+        let offset = min(most, (y - windowHeight / 2).rounded())
+        page.contentView.scroll(to: NSPoint(x: 0, y: offset))
+        page.reflectScrolledClipView(page.contentView)
+        return page.contentView.bounds.minY
     }
 
     private static func click(_ window: NSWindow, at point: NSPoint) {
@@ -319,31 +331,70 @@ enum DemoCheck {
         view.subviews + view.subviews.flatMap(descendants(of:))
     }
 
-    private static func checkSwitching(defaults: UserDefaults,
+    /// The longest a switch may hold the main thread (#59): a page built the first time took about 60 ms on the
+    /// owner's Mac (2026-12-11); the limit leaves room for a busy Mac and still fails a stall.
+    private static let switchBlockLimitMs = 400.0
+
+    /// Switching pages (#157, D-70): the window keeps its frame, each page starts at its top, also after a quick
+    /// second click and after scrolling a page down and coming back to it.
+    private static func checkSwitching(settings: AppSettings, defaults: UserDefaults,
                                        makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
         let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
         DemoMode.keepAlive.append(controller)
-        let results = await withCheckedContinuation { continuation in
-            DemoMode.measureSwitching(window: { controller.window },
-                                      show: { controller.show($0, activating: false) },
-                                      restLimit: restLimit) { results in
-                continuation.resume(returning: results)
+        controller.show(.general, activating: false)
+        await pause(0.7)
+        guard let window = controller.window else {
+            fail("settings", "switching", "no window")
+            return
+        }
+        let frame = window.frame
+        // Scrolled down in Dictionary, the longest page, then away and back: it starts at its top again.
+        controller.show(.dictionary, activating: false)
+        await pause(0.4)
+        if let page = controller.shownPage, page.scrolls {
+            page.contentView.scroll(to: NSPoint(x: 0, y: 200))
+            page.reflectScrolledClipView(page.contentView)
+        }
+        let steps: [(SettingsWindowController.Pane, Double)] = [
+            (.dictation, 0.4), (.languages, 0.4), (.about, 0.4), (.history, 0.05), (.languages, 0.4), (.dictionary, 0.4),
+            (.rewriting, 0.4), (.general, 0.4),
+        ]
+        for (pane, wait) in steps {
+            // Showing a page holds the main thread while SwiftUI builds it the first time (#59); a stall fails.
+            let started = CACurrentMediaTime()
+            controller.show(pane, activating: false)
+            let blockedMs = (CACurrentMediaTime() - started) * 1000
+            if blockedMs > Self.switchBlockLimitMs {
+                fail("settings", "switch to \(pane.rawValue)", String(format: "showing the page held the main thread %.0f ms, expected at most %.0f", blockedMs, Self.switchBlockLimitMs))
+            }
+            await pause(wait)
+            UICheck.switchFailures(before: frame, after: window.frame, atTop: controller.shownPage?.isAtTop ?? false)
+                .forEach { fail("settings", "switch to \(pane.rawValue)", $0) }
+            // The page's scroll area holds the whole page, also after it changed (see the growing check below).
+            if let page = controller.shownPage, let document = page.documentView,
+               document.frame.height + 1 < page.pane.fittingSize.height.rounded(.up) {
+                fail("settings", "switch to \(pane.rawValue)", String(format: "page cut off: %.0f pt of %.0f shown", document.frame.height, page.pane.fittingSize.height))
+            }
+            if controller.selectedPane != pane {
+                fail("settings", "switch to \(pane.rawValue)", "sidebar shows \(controller.selectedPane?.rawValue ?? "none") selected")
             }
         }
-        if results.count < DemoMode.switchSteps.count {
-            fail("settings", "switching", "measured \(results.count) of \(DemoMode.switchSteps.count) switches")
-        }
-        for result in results {
-            let failures = UICheck.switchFailures(resizes: result.resizes, reversals: result.reversals,
-                                                  topMoved: result.topMoved, settledMs: result.settledMs,
-                                                  limitMs: switchLimitMs)
-            failures.forEach { fail("settings", "switch to \(result.label)", $0) }
-            // The heights show whether the window went back and forth or one sample was off (#54).
-            if !failures.isEmpty {
-                print("     height path of the switch to \(result.label): \(result.path)")
-                print(String(format: "     showing the pane held the main thread %.0f ms", result.blockedMs))
+        // A page that grows while shown: Languages with three more languages keeps all of it in its scroll area.
+        controller.show(.languages, activating: false)
+        await pause(0.4)
+        let before = settings.spokenLanguages
+        settings.spokenLanguages = before + ["fr", "it", "es"].filter { !before.contains($0) }
+        await pause(0.6)
+        if let page = controller.shownPage, let document = page.documentView {
+            let needed = page.pane.fittingSize.height.rounded(.up)
+            if document.frame.height + 1 < needed {
+                fail("settings", "growing page", String(format: "Languages cut off after adding languages: %.0f pt of %.0f", document.frame.height, needed))
             }
+        } else {
+            fail("settings", "growing page", "no page shown")
         }
+        settings.spokenLanguages = before
+        await pause(0.3)
         controller.window?.close()
     }
 

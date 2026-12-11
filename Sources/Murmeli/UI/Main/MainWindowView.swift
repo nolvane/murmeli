@@ -81,8 +81,8 @@ struct MainWindowView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.borderless)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .padding(.horizontal, DesignScale.l)
+                .padding(.vertical, DesignScale.m)
                 .uiProbe(Self.settingsButtonIdentifier)
             }
         } detail: {
