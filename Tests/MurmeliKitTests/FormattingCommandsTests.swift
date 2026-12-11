@@ -145,6 +145,9 @@ struct NumberedListTests {
         #expect(FormattingCommands.apply("Bitte kaufen. Nummerierte Liste. Erstens Brot. Zweitens Milch. Neuer Absatz. Danke.")
                 == "Bitte kaufen.\n1. Brot\n2. Milch\n\nDanke.")
         #expect(FormattingCommands.apply("Numbered list. First bread.") == "1. Bread")
+        #expect(FormattingCommands.apply("Nummerierte Liste. Erstens Anruf. Zweitens Lieferung bis Freitag, 12. Juni.")
+                == "1. Anruf\n2. Lieferung bis Freitag, 12. Juni")
+        #expect(FormattingCommands.apply("Numbered list. First iPhone. Second charger.") == "1. iPhone\n2. Charger")
         let ten = "Numbered list. First a. Second b. Third c. Fourth d. Fifth e. Sixth f. Seventh g. Eighth h. Ninth i. Tenth j."
         #expect(FormattingCommands.apply(ten).split(separator: "\n").last == "10. J")
     }

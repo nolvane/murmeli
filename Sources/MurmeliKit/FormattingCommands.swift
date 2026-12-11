@@ -78,15 +78,27 @@ public enum FormattingCommands {
         let ns = body as NSString
         let matches = regex.matches(in: body, range: NSRange(location: 0, length: ns.length))
         guard let first = matches.first, first.range.location == 0 else { return nil }
+        // A number the model wrote ("1.") marks an item only as the next one in order, so a date stays ("bis
+        // Freitag, 12. Juni").
+        var markers: [NSTextCheckingResult] = []
+        for match in matches {
+            let marker = ns.substring(with: match.range).trimmingCharacters(in: .whitespaces)
+            if let digits = Int(marker.prefix { $0.isNumber }), marker.first?.isNumber == true,
+               digits != markers.count + 1 { continue }
+            markers.append(match)
+        }
         var items: [String] = []
-        for (index, match) in matches.enumerated() {
+        for (index, match) in markers.enumerated() {
             let start = match.range.location + match.range.length
-            let stop = index + 1 < matches.count ? matches[index + 1].range.location : ns.length
+            let stop = index + 1 < markers.count ? markers[index + 1].range.location : ns.length
             var item = ns.substring(with: NSRange(location: start, length: max(0, stop - start)))
                 .trimmingCharacters(in: .whitespaces)
             while let last = item.last, ".,;:".contains(last) { item.removeLast() }
             guard let letter = item.first else { continue }
-            item.replaceSubrange(item.startIndex...item.startIndex, with: String(letter).uppercased())
+            // "iPhone" keeps its small i.
+            if !item.dropFirst().prefix(1).contains(where: \.isUppercase) {
+                item.replaceSubrange(item.startIndex...item.startIndex, with: String(letter).uppercased())
+            }
             items.append(item)
         }
         return items.isEmpty ? nil : items
