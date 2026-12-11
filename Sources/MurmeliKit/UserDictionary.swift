@@ -190,6 +190,10 @@ public struct UserDictionary: Equatable, Sendable {
         # ("neue Zeile", "neuer Absatz"), French ("nouvelle ligne",
         # "nouveau paragraphe"), Italian ("nuova riga", "nuovo paragrafo")
         # and Spanish ("nueva línea", "nuevo párrafo").
+        #
+        # Spoken signs need no entry either: say "comma", "period",
+        # "question mark", "exclamation mark" or "colon" on its own
+        # ("Komma", "Fragezeichen", "virgule", "virgola", "coma").
 
         """
 }

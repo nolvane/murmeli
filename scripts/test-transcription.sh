@@ -86,6 +86,26 @@ else
   failures=$((failures + 1))
 fi
 
+# Spoken punctuation (#120, D-63): a sign said between pauses becomes the sign, once; the word in a sentence stays.
+punctuation_case() {
+  local label=$1 voice=$2 text=$3 expected=$4
+  say -v "$voice" -o "$work/punctuation.aiff" "$text"
+  local result
+  result="$("$BIN" transcribe "$work/punctuation.aiff")"
+  if [[ "$result" == "$expected" ]]; then
+    echo "ok   $label: $result"
+  else
+    echo "FAIL $label: expected \"$expected\", got \"$result\""
+    failures=$((failures + 1))
+  fi
+}
+punctuation_case "spoken signs de" "$ANNA" \
+  "Hallo [[slnc 600]] Komma [[slnc 600]] wie geht es dir [[slnc 600]] Fragezeichen" "Hallo, wie geht es dir?"
+punctuation_case "spoken signs en" "$DANIEL" \
+  "That is great [[slnc 600]] exclamation mark [[slnc 600]] See you tomorrow [[slnc 600]] full stop" \
+  "That is great! See you tomorrow."
+punctuation_case "spoken sign word kept" "$ANNA" "Das Komma im Satz ist falsch." "Das Komma im Satz ist falsch."
+
 # Word boosting: names the model nearly gets right are corrected, but a dictionary word never
 # replaces a different word that was said clearly ("geeignet" once became "gemerged").
 printf '%s\n' "Brönnimann" "Wädenswil" "gemergt -> gemerged" "gemercht -> gemerged" >"$work/boost.txt"
