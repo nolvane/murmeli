@@ -47,7 +47,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
 - **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes
-  and your statistics. Settings stay their own window, and Murmeli stays a menu bar app without a Dock icon.
+  and your statistics. Settings stay their own window. Murmeli is a menu bar app; while one of its windows is open it also has a
+  Dock icon, ⌘Tab and menus at the top of the screen (Edit with copy, paste and undo, Window), and they go away
+  when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
   again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
   it, or not at all); it stays on your Mac and out of backups. "Export history…" saves a copy as one Markdown

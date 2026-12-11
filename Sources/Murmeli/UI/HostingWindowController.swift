@@ -72,7 +72,10 @@ final class HostingWindowController<Content: View> {
             self.window = window
         }
         guard let window else { return }
+        // A minimized window comes back, as a click on the Dock icon expects (#149).
+        if window.isMiniaturized { window.deminiaturize(nil) }
         Self.fit(window)
+        AppPresence.shared?.shown(window)
         if followsActiveSpace {
             WindowFront.bring(window, activating: activating)
         } else if activating {

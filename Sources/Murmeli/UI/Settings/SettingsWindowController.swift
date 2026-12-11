@@ -68,6 +68,10 @@ final class SettingsWindowController: NSObject {
         let opening = window == nil
         if opening { build() }
         if let pane { select(pane) }
+        if let window {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            AppPresence.shared?.shown(window)
+        }
         // macOS may decline to activate a background app; the window should still come to the front.
         if let window { WindowFront.bring(window, activating: activating) }
         pages?.fitToScreen()

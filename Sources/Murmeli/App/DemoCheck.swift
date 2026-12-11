@@ -31,6 +31,7 @@ enum DemoCheck {
             await checkSetup(defaults: defaults, makePane: panes)
             await checkHistory(settings: settings)
             await checkMainWindow(settings: settings)
+            await checkPresence(defaults: defaults, makePane: panes)
             await checkDictionaryTable(settings: settings)
             await checkSnippetEditor()
             await checkMenu(settings: settings, defaults: defaults)
@@ -42,6 +43,81 @@ enum DemoCheck {
     }
 
     // MARK: - Settings
+
+    /// The Dock icon and menus while a window is open (#149, D-76), with a switch that only records, so the check
+    /// never takes the keyboard: the main window and Settings, closed one after the other, a minimized one still
+    /// counting; and the menus with their titles and keyboard shortcuts.
+    private static func checkPresence(defaults: UserDefaults,
+                                      makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
+        var switches: [Bool] = []
+        let presence = AppPresence(setRegular: { switches.append($0) }, makeMenu: { NSMenu() })
+        let previous = AppPresence.shared
+        AppPresence.shared = presence
+        defer { AppPresence.shared = previous }
+        let main = HostingWindowController(title: "Main", size: NSSize(width: 400, height: 300),
+                                           minimumSize: NSSize(width: 300, height: 200)) { Text(verbatim: "main") }
+        let settings = SettingsWindowController(defaults: defaults, makePane: makePane)
+        DemoMode.keepAlive.append(contentsOf: [main, settings] as [AnyObject])
+        main.show(activating: false)
+        settings.show(.general, activating: false)
+        await pause(0.4)
+        if switches != [true] { fail("presence", "open", "switches \(switches), expected [true] after two windows") }
+        main.window?.miniaturize(nil)
+        await pause(0.6)
+        if !presence.showsInDock { fail("presence", "minimized", "a minimized window took the Dock icon away") }
+        main.show(activating: false)
+        await pause(0.6)
+        if main.window?.isMiniaturized == true { fail("presence", "minimized", "showing the window again left it minimized") }
+        main.close()
+        await pause(0.2)
+        if switches != [true] { fail("presence", "one closed", "switches \(switches), expected the Dock icon kept while Settings is open") }
+        settings.window?.close()
+        await pause(0.2)
+        if switches != [true, false] { fail("presence", "all closed", "switches \(switches), expected [true, false]") }
+        main.show(activating: false)
+        await pause(0.2)
+        if switches != [true, false, true] { fail("presence", "reopened", "switches \(switches), expected the Dock icon back") }
+        main.close()
+        await pause(0.2)
+
+        // The menus: app, Edit and Window, each item with its shortcut.
+        final class Target: NSObject, AppMenuTarget {
+            @objc func showAbout(_ sender: Any?) {}
+            @objc func openSettings(_ sender: Any?) {}
+        }
+        let target = Target()
+        let menu = MainMenu.make(openSettings: #selector(Target.openSettings(_:)), target: target)
+        let expected: [(menu: Int, title: String, key: String, modifiers: NSEvent.ModifierFlags)] = [
+            (0, String(localized: "Settings…"), ",", [.command]),
+            (0, String(localized: "Hide \(AppInfo.name)"), "h", [.command]),
+            (0, String(localized: "Hide others"), "h", [.command, .option]),
+            (0, String(localized: "Quit \(AppInfo.name)"), "q", [.command]),
+            (1, String(localized: "Undo"), "z", [.command]),
+            (1, String(localized: "Redo"), "z", [.command, .shift]),
+            (1, String(localized: "Cut"), "x", [.command]),
+            (1, String(localized: "Copy"), "c", [.command]),
+            (1, String(localized: "Paste"), "v", [.command]),
+            (1, String(localized: "Select all"), "a", [.command]),
+            (2, String(localized: "Minimize"), "m", [.command]),
+            (2, String(localized: "Close"), "w", [.command]),
+        ]
+        let submenus = menu.items.compactMap(\.submenu)
+        if submenus.count != 3 { fail("presence", "menus", "\(submenus.count) menus, expected app, Edit and Window") }
+        for item in expected where item.menu < submenus.count {
+            guard let found = submenus[item.menu].items.first(where: { $0.title == item.title }) else {
+                fail("presence", "menus", "no \"\(item.title)\"")
+                continue
+            }
+            if found.keyEquivalent != item.key || found.keyEquivalentModifierMask != item.modifiers {
+                fail("presence", "menus", "\"\(item.title)\" has ⌘\(found.keyEquivalent), expected \(item.key)")
+            }
+        }
+        for title in [String(localized: "About \(AppInfo.name)"), String(localized: "Show all")]
+        where submenus.first?.items.contains(where: { $0.title == title }) != true {
+            fail("presence", "menus", "no \"\(title)\"")
+        }
+        if submenus.count == 3, NSApp.windowsMenu !== submenus[2] { fail("presence", "menus", "the Window menu does not list the windows") }
+    }
 
     /// Settings never set read as their defaults (D-49): muting while dictating on, words from corrections off.
     private static func checkDefaults() {

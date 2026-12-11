@@ -4,7 +4,7 @@ import SwiftUI
 import Combine
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     private let settings: AppSettings
     private let engine = TranscriptionEngine()
     private let permissions = Permissions()
@@ -82,6 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Everything after the stores and the dictation flow exist, shared with a test session.
     private func finishLaunching(showSettings: Bool = true) {
+        // A Dock icon and menus only while one of Murmeli's windows is open (#149, D-76).
+        AppPresence.shared = AppPresence.live { [unowned self] in
+            MainMenu.make(openSettings: #selector(openSettingsFromMenu(_:)), target: self)
+        }
         // Counters of entries gone from the file go too, only after a real read of it (#109, D-53).
         dictionaryStore.onLoaded = { [unowned self] dictionary in stats.pruneDictionaryUsage(keeping: dictionary) }
         // The first read came before that: entries removed while Murmeli was closed lose their counters now.
@@ -491,14 +495,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         true
     }
 
+    /// The app menu's "About Murmeli": Settings → About, with the version, the licences and updates (#149).
+    @objc func showAbout(_ sender: Any?) {
+        settingsWindow.show(.about)
+    }
+
+    /// The app menu's "Settings…" (⌘,), while a Murmeli window is open (#149).
+    @objc func openSettingsFromMenu(_ sender: Any?) {
+        settingsWindow.show()
+    }
+
     /// Quitting with an unsaved note asks first (#147).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         notesList?.detail.mayLeave() == false ? .terminateCancel : .terminateNow
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        // Opening the app again (e.g. from Finder or Spotlight) shows the main window (#118, D-54).
-        showMain()
+        // Opening the app again (from Finder, Spotlight or a click on its Dock icon) shows the main window (#118,
+        // D-54), restoring it when minimized; with one of Murmeli's own windows on screen, macOS just brings it forward
+        // (#149). macOS's `flag` may count the status item or the pill, so Murmeli asks its own windows.
+        let ownWindowShown = mainWindow.isOpen || settingsWindow.window?.isVisible == true || setupWindow?.isOpen == true
+        if !ownWindowShown { showMain() }
         return true
     }
 }
