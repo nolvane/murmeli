@@ -102,6 +102,8 @@ All notable changes to Murmeli are listed here. The format follows
   in Settings → About. A choice you made earlier stays (#82).
 
 ### Fixed
+- English terms in short German dictations come out in English when English is one of your languages ("History als
+  File" no longer becomes "History als Pfeil"); one or two words such as "Ja" stay as before (#114).
 - A long history or notes list (400 entries and more) opens without macOS's warning about a reentrant table operation, which a later macOS would turn into a crash (#135).
 - The settings window is never taller than your screen: a pane that does not fit, such as Dictionary on a
   14-inch MacBook, scrolls, and you can drag the window shorter or taller.

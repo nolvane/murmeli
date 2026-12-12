@@ -6,7 +6,7 @@ build <set.json> <folder>          writes sentences.tsv (id, text), dictionary.t
                                    (`look-alike -> term` lines) into the folder.
 report <set.json> <results.tsv>    results lines: variant, id, seconds of audio, milliseconds, transcript. Prints every
                                    transcript with ok/FAIL per word, then per variant the counts and the P90 time it adds
-                                   over "today". Exits 1 when results are missing or fewer than 8 English clips are
+                                   over "before". Exits 1 when results are missing or fewer than 8 English clips are
                                    under 3 s.
 """
 import json
@@ -14,7 +14,7 @@ import math
 import re
 import sys
 
-VARIANTS = ("today", "no-context", "dictionary", "sound-aliases")
+VARIANTS = ("before", "today", "no-context", "dictionary", "sound-aliases")
 
 
 def load(path):
@@ -109,14 +109,14 @@ def report(sentences, results_path):
                 ok &= kept
                 marks.append(("ok " if kept else "CHANGED ") + word)
             t["sentencesOk"] += ok
-            if v != "today" and ("today", s["id"]) in results:
-                t["added"].append(ms - results[("today", s["id"])][1])
+            if v != "before" and ("before", s["id"]) in results:
+                t["added"].append(ms - results[("before", s["id"])][1])
             print(f'  {v:14} {seconds:4.1f} s {ms:5.0f} ms  {text}  [{", ".join(marks)}]')
 
-    print("\nSummary (P90 added time: this variant's time minus today's, per clip, second run)")
+    print("\nSummary (P90 added time: this variant's time minus before's, per clip, second run)")
     for v in VARIANTS:
         t = totals[v]
-        added = f'{p90(t["added"]):+.0f} ms' if v != "today" else "-"
+        added = f'{p90(t["added"]):+.0f} ms' if v != "before" else "-"
         print(f'  {v:14} English terms right {t["englishOk"]}/{t["english"]} '
               f'(clips under 3 s: {t["shortEnglishOk"]}/{t["shortEnglish"]}), '
               f'German words changed {t["keepChanged"]}/{t["keep"]}, '

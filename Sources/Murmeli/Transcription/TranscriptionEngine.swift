@@ -348,8 +348,10 @@ final class TranscriptionEngine: ObservableObject {
     ///   - context: For a clip under three seconds, the language to give the model context in (see
     ///     `SpeechContext`): the clip is transcribed behind a short recorded sentence in that language,
     ///     and only the words after it are kept. If that loses the words, the plain result is used.
+    ///   - plainFirst: Transcribe the short clip without the context sentence first, and keep that result when it has
+    ///     three words or more (`SpeechContext.plainFirst`, #114, D-88).
     func transcribe(_ samples: [Float], boost: Bool, script: SpeechScript? = nil,
-                    context: String? = nil, screen: ScreenBoost? = nil) async throws -> String {
+                    context: String? = nil, plainFirst: Bool = false, screen: ScreenBoost? = nil) async throws -> String {
         guard let asr else { throw EngineError.notReady }
         let screen = boost ? screen : nil
         let booster = boost ? (screen?.session ?? self.booster) : nil
@@ -363,7 +365,18 @@ final class TranscriptionEngine: ObservableObject {
         return try await serialized {
             var text = ""
             var timings: [TokenTiming] = []
-            if let lead, let context {
+            // The clip without the sentence, once decoded, also serves as the fallback below.
+            var plain: (text: String, timings: [TokenTiming])?
+            if lead != nil, plainFirst {
+                var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
+                let result = try await asr.transcribe(samples, decoderState: &state, language: hint)
+                plain = (result.text, result.tokenTimings ?? [])
+                if SpeechContext.keepsPlain(result.text) {
+                    text = result.text
+                    timings = result.tokenTimings ?? []
+                }
+            }
+            if text.isEmpty, let lead, let context {
                 // The model stamps tokens up to about 0.2 s early, so the cut is made right after the last
                 // token of the sentence itself (measured once per language), not at the end of the pause.
                 let sentenceEnd = try await self.contextSentenceEnd(context, lead: lead, asr: asr, hint: hint)
@@ -381,7 +394,10 @@ final class TranscriptionEngine: ObservableObject {
                 }
                 text = Self.text(of: timings)
             }
-            if !text.contains(where: \.isLetter) {
+            if !text.contains(where: \.isLetter), let plain {
+                text = plain.text
+                timings = plain.timings
+            } else if !text.contains(where: \.isLetter) {
                 var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
                 let result = try await asr.transcribe(samples, decoderState: &state, language: hint)
                 text = result.text

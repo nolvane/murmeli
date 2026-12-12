@@ -1637,3 +1637,31 @@ The owner decided on 2026-12-11 (in the design system, components DictationPill 
   around the pill every 3 s. A ring, not a fill: the glass lets a fill through and the pill would glow all over.
   A translation (#65) looks the same, without its language name: you chose it with its own shortcut.
 - Reduce Motion: the halo and the ring stand still; the states still differ by symbol and color (design.md 6.3).
+
+## D-88: Short clips with English among your languages first without the context sentence (#114, part 2)
+
+The owner chose A on #114 (2026-12-12): leave out the context sentence (D-13) for short clips when English is one of
+your spoken languages, after checking that "Ja" and "Nein" still come out right. They didn't: without the sentence
+"Ja" alone came out as "Yeah" from both voices (52 of 60 short German words and phrases right, against 55 with it). So
+the sentence is left out only where it hurts:
+
+- `SpeechContext.plainFirst`: with English among your languages and a context in another language, a clip under three
+  seconds is first transcribed without the sentence. `SpeechContext.keepsPlain` keeps that result from three words on;
+  one or two words go through the sentence as before.
+- Measured with `scripts/test-mixed-language.sh` (variant "today", against "before") and `scripts/test-short-words.sh`
+  (30 short German words and phrases from Anna and Eddy, 60 clips, `--languages de-CH,en`). "Ja" and "Nein" alone come
+  out right now and before; without the sentence "Ja" became "Yeah". The five misses are the same before and now
+  (Eddy's "Danke", "Bitte", "Morgen", "Klar", "Gerne"). Local CI checks "Ja" and "Nein" with English on
+  (`scripts/test-transcription.sh`). The dictionary and sound-alias variants keep the sentence (`--context-only`), as
+  measured for D-58.
+
+| | English terms right | Under 3 s | German words changed | Short German words right | P90 added time |
+|---|---|---|---|---|---|
+| Before (always the sentence) | 47 of 63 | 7 of 12 | 1 of 13 | 55 of 60 | |
+| Now | 49 of 63 | 9 of 12 | 1 of 13 | 55 of 60 | +5 ms |
+
+- The cost is a second decoding of the short clip when the plain result has one or two words; a clip under three
+  seconds decodes in well under 0.1 s. The +5 ms is the mixed set's, mostly clips of three words or more.
+  `Murmeli transcribe --context-only` measures the old way.
+- The owner left the choice to the agent's recommendation ("was auch immer du empfiehlst"); A as offered failed its
+  own condition, so the three-word rule keeps A's gain without that loss.
