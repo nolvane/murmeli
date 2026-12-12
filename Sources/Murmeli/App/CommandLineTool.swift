@@ -12,13 +12,15 @@ import MurmeliKit
 /// Two measurement flags for the mixed-language test (#114, D-58): `--context de` gives a short clip the context
 /// sentence of that language (D-13), as the app does once it is your main language, which the CLI's empty usage
 /// never makes it; `--sound-aliases` reads lines `Pfeil -> File` and gives the keyword model the left
-/// side as a spoken alias of the right one, without the rule's text substitution.
+/// side as a spoken alias of the right one, without the rule's text substitution. As in the app, a short clip is
+/// first tried without the context sentence when English is among `--languages` (#114, D-88); `--context-only` skips
+/// that, as the app worked before.
 @MainActor
 enum CommandLineTool {
 
     static func run(_ arguments: [String]) async -> Int32 {
         guard arguments.count >= 2, arguments[0] == "transcribe" else {
-            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--other-screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>] [--context <language>] [--sound-aliases <file>]")
+            printError("Usage: Murmeli transcribe <audio file> [--dictionary <file>] [--screen-text <file>] [--other-screen-text <file>] [--screen-words <file>] [--languages de-CH,en] [--runs <n>] [--context <language>] [--context-only] [--sound-aliases <file>]")
             return 2
         }
         let audioURL = URL(fileURLWithPath: arguments[1])
@@ -28,6 +30,7 @@ enum CommandLineTool {
         let otherScreenTextPath = value(after: "--other-screen-text", in: arguments)
         let soundAliasesPath = value(after: "--sound-aliases", in: arguments)
         let contextLanguage = value(after: "--context", in: arguments)
+        let contextOnly = arguments.contains("--context-only")
         let runs = max(1, Int(value(after: "--runs", in: arguments) ?? "1") ?? 1)
         let languages = (value(after: "--languages", in: arguments) ?? "")
             .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -89,13 +92,16 @@ enum CommandLineTool {
         }
         let seconds = Double(samples.count) / AudioRecorder.sampleRate
 
+        let context = contextLanguage ?? SpeechContext.language(among: languages, usage: LanguageUsage())
         for run in 1...runs {
             let started = Date()
             do {
                 let raw = try await engine.transcribe(
                     samples, boost: !dictionary.boostTerms.isEmpty || soundAliasesPath != nil || screenBooster != nil,
                     script: SpeechLanguages.commonScript(of: languages),
-                    context: contextLanguage ?? SpeechContext.language(among: languages, usage: LanguageUsage()), screen: screenBooster)
+                    context: context,
+                    plainFirst: !contextOnly && SpeechContext.plainFirst(among: languages, context: context),
+                    screen: screenBooster)
                 let elapsed = Date().timeIntervalSince(started)
                 let language = LanguageGuess.detect(raw, among: languages, usage: LanguageUsage()).language
                 let swiss = language == "de" && languages.contains(SpeechLanguages.swissGerman)

@@ -2,8 +2,9 @@
 # Mixed German and English model test (#114, part 1, D-58): German sentences with English terms ("History als File")
 # and German sentences whose words sound like English ones ("Der Pfeil zeigt nach links"), spoken by a macOS voice and
 # run through the built app (`Murmeli transcribe --languages de-CH,en`) in four variants, each as the app works once
-# German is your main language (short clips get the German context sentence, D-13): today; without the context
-# sentence; the English terms as dictionary words; and the terms with their German look-alikes as acoustic aliases.
+# German is your main language (short clips get the German context sentence, D-13): before #114 part 2 (always the
+# context sentence); today (a short clip of three words or more without it, D-88); without the context sentence; the
+# English terms as dictionary words; and the terms with their German look-alikes as acoustic aliases.
 # Prints every transcript with ok/FAIL per word and per variant the counts and the P90 added time.
 # Fails only when the test set is incomplete or results are missing. Not part of Local CI: a measurement for the
 # owner's choice of what part 2 builds.
@@ -53,6 +54,7 @@ run_variant() {
   echo "variant $variant done" >&2
 }
 
+run_variant before --context de --context-only
 run_variant today --context de
 run_variant no-context
 run_variant dictionary --context de --dictionary "$work/dictionary.txt"

@@ -124,4 +124,25 @@ struct SpokenLanguagesTests {
         #expect(SpeechContext.language(among: [], usage: LanguageUsage(counts: ["fr": 20, "de": 2])) == "fr")
         #expect(SpeechContext.language(among: ["de", "en"], usage: LanguageUsage(counts: ["fr": 30, "de": 3, "en": 5])) == nil)
     }
+
+    /// #114, D-88: a short clip is tried without the context sentence only when English is among your languages and
+    /// the context is another one; the plain result is kept from three words on, so "Ja" alone still gets the sentence.
+    @Test func plainFirstOnlyWithEnglishBesideAnotherContext() {
+        #expect(SpeechContext.plainFirst(among: ["de-CH", "en"], context: "de"))
+        #expect(SpeechContext.plainFirst(among: ["de", "en-GB"], context: "de"))
+        #expect(!SpeechContext.plainFirst(among: ["de-CH"], context: "de"))
+        #expect(!SpeechContext.plainFirst(among: ["de-CH", "fr"], context: "de"))
+        #expect(!SpeechContext.plainFirst(among: ["de-CH", "en"], context: nil))
+        #expect(!SpeechContext.plainFirst(among: ["de-CH", "en"], context: "en"))
+    }
+
+    @Test func plainResultKeptFromThreeWords() {
+        #expect(SpeechContext.keepsPlain("History als File."))
+        #expect(SpeechContext.keepsPlain("Schick mir das File"))
+        #expect(!SpeechContext.keepsPlain("Yeah."))
+        #expect(!SpeechContext.keepsPlain("Guten Morgen."))
+        #expect(!SpeechContext.keepsPlain("Ja, genau"))
+        #expect(!SpeechContext.keepsPlain(""))
+        #expect(!SpeechContext.keepsPlain("Ja . ."))
+    }
 }

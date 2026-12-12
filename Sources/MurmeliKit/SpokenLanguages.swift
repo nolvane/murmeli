@@ -184,6 +184,23 @@ public enum SpeechContext {
         else { return nil }
         return top
     }
+
+    /// Whether a short clip is first transcribed without the context sentence (#114, D-88): when English is one of
+    /// your spoken languages and the context is another language, the sentence turns English terms into that
+    /// language ("History als File" became "History als Pfeil"). Only a result of `plainMinimumWords` or more is
+    /// kept; one or two words go through the context sentence as before, because "Ja" alone comes out as "Yeah".
+    public static func plainFirst(among codes: [String], context: String?) -> Bool {
+        guard let context, SpeechLanguages.baseCode(context) != "en" else { return false }
+        return codes.contains { SpeechLanguages.baseCode($0) == "en" }
+    }
+
+    /// The fewest words a plain result needs to be kept instead of the one with the context sentence.
+    public static let plainMinimumWords = 3
+
+    /// Whether a plain result has enough words to be kept (#114, D-88).
+    public static func keepsPlain(_ text: String) -> Bool {
+        text.split(whereSeparator: \.isWhitespace).filter { $0.contains(where: \.isLetter) }.count >= plainMinimumWords
+    }
 }
 
 /// Swiss spelling: "ss" for "ß", and an apostrophe between thousands (30'000).

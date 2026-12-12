@@ -489,6 +489,8 @@ final class DictationController: ObservableObject {
                     Log.engine.info("Screen words \(screenBooster == nil ? "not ready" : "used", privacy: .public)")
                 }
                 let raw = try await engine.transcribe(samples, boost: true, script: spokenScript, context: context,
+                                                      plainFirst: SpeechContext.plainFirst(
+                                                          among: settings.spokenLanguages, context: context),
                                                       screen: screenBooster)
                 guard currentSession == session else { return }
                 let cleaned = clean(raw, learnLanguage: true)
