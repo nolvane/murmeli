@@ -48,13 +48,14 @@ before. Both follow Reduce Transparency through the system.
 to cyan; green marks done. Pink also sweeps over the text while rewriting. These are the only accent colors; the
 text itself is `.primary`. Red stays in the menu bar's dot (and the meeting bar's Stop), not in the pill (#161, D-87).
 3.2.1. Listening (#161, D-87): a soft circle in the waveform pink at 16 % with a pink microphone (a note symbol for a
-voice note), and a pink halo at 40 % that grows with the voice; with Increase Contrast 32 % and 70 %. No red: it read
-as an alarm while you talk.
-3.2.2. Rewriting (#161, D-87): the light is indigo with one four-pointed sparkle (`sparkle`), no app or style name,
-and the waveform keeps its full 124 pt. A soft ring in the waveform colors (pink, indigo, cyan, 6 pt, blurred 6 pt,
+voice note), and a pink halo at 40 % that grows with the voice. No red: it read as an alarm while you talk. The
+symbol and the halo take a deeper pink on light glass (#D6337F, 3.8:1 against the circle; the waveform pink there is
+only 2.4:1) and with Increase Contrast a deeper one still (#C2186B, 4.9:1; in dark mode a lighter #FF85B8), with the
+halo at 70 %; the circle stays soft.
+3.2.2. Rewriting and translating (#161, D-87): the light is indigo with one four-pointed sparkle (`sparkle`), no
+app, style or language name, and the waveform keeps its full 124 pt. A soft ring in the waveform colors (pink, indigo, cyan, 6 pt, blurred 6 pt,
 75 %) turns once around the pill every 3 s, at the pill's edge so the see-through glass stays calm; it fades in and
-out with the state and stands still with Reduce Motion. A translation (#65) still says its language next to a
-shorter wave, because that is what it does, not who it is for.
+out with the state and stands still with Reduce Motion.
 3.3. Text: 14 pt medium for the live text, at most two lines, cut at the start so the newest words show; 13 pt
 for labels.
 3.4. Motion: springs for changes of state; with Reduce Motion a fade of 0.2 s instead, and no shimmer, moving
@@ -177,7 +178,8 @@ and labels in five languages.
 ## 7. Known departures and open points
 7.1. The recording dot in the menu bar is red, so that icon is not a template image while you dictate; the marmot
 is drawn in the menu bar's text color instead (D-22). A deliberate departure from 2.2, chosen by the owner.
-7.2. `OverlayPalette` uses fixed colors, not system colors, so they don't adapt to Increase Contrast. Kept on
+7.2. `OverlayPalette` uses fixed colors, not system colors, so they don't adapt to Increase Contrast, except the
+listening light's symbol and halo (3.2.1). Kept on
 purpose (owner's decision, 2026-12-09): the pill is Murmeli's own look and gives the app its character. A change to
 these colors keeps text contrast at the levels of 6.2, since the text itself stays `.primary`.
 7.3. On a second display the system draws a copy of the menu bar icon; while recording, the marmot there may keep

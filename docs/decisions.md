@@ -1629,9 +1629,11 @@ the history, so its lists move out of Settings into the main window as a section
 ## D-87: A calm pill: pink while listening, a turning glow while rewriting (#161)
 The owner decided on 2026-12-11 (in the design system, components DictationPill and Motion) and released it on
 2026-12-12: the red light read as an alarm while you talk, and the style name while rewriting said nothing you need.
-- Listening: a soft pink circle (16 %) with a pink microphone and a pink halo (40 %) that grows with the voice;
-  stronger with Increase Contrast. Red stays only in the menu bar, where macOS shows its own microphone light too.
+- Listening: a soft pink circle (16 %) with a pink microphone and a pink halo (40 %) that grows with the voice.
+  On light glass the waveform pink reads at 2.4:1 against that circle, under the 3:1 a symbol needs, so the symbol
+  and halo take a deeper pink there (3.8:1) and a deeper one still with Increase Contrast (4.9:1); the circle stays
+  soft. Red stays only in the menu bar, where macOS shows its own microphone light too.
 - Rewriting: indigo with one sparkle, the full 124 pt wave, no label, and a ring in the waveform colors that turns
   around the pill every 3 s. A ring, not a fill: the glass lets a fill through and the pill would glow all over.
-  A translation keeps its language name, as it says what happens (#65).
-- Reduce Motion: the halo and the ring stand still; the states still differ by symbol and color (6.3).
+  A translation (#65) looks the same, without its language name: you chose it with its own shortcut.
+- Reduce Motion: the halo and the ring stand still; the states still differ by symbol and color (design.md 6.3).

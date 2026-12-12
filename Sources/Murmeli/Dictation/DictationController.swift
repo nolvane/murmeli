@@ -618,8 +618,8 @@ final class DictationController: ObservableObject {
     private func rewriteNote(_ cleaned: Cleaned, session currentSession: Int) async -> (text: String, title: String?) {
         guard let rewriting, settings.rewriteByApp, rewriting.model.isReady else { return (cleaned.text, nil) }
         let style = NoteTitle.rewritesInStyle(cleaned.text) ? settings.noteStyle : nil
-        if let style, RewritePrompt.supports(cleaned.language) {
-            overlay.showRewriting(style: style, text: settings.livePreview ? cleaned.text : "")
+        if style != nil, RewritePrompt.supports(cleaned.language) {
+            overlay.showRewriting(text: settings.livePreview ? cleaned.text : "")
         }
         let rewriter = rewriting.rewriter
         let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
@@ -691,7 +691,7 @@ final class DictationController: ObservableObject {
             return cleaned.text
         }
         guard currentSession == session else { return cleaned.text }
-        overlay.showRewriting(style: target.style, text: settings.livePreview ? cleaned.text : "")
+        overlay.showRewriting(text: settings.livePreview ? cleaned.text : "")
 
         let rewriter = rewriting.rewriter
         #if MURMELI_TEST_HOOKS
@@ -804,7 +804,7 @@ final class DictationController: ObservableObject {
             onStep?("translation: already \(target)")
             return (cleaned.text, false)
         }
-        overlay.showRewriting(label: TranslationPair.name(target), text: settings.livePreview ? cleaned.text : "")
+        overlay.showRewriting(text: settings.livePreview ? cleaned.text : "")
         let started = Date()
         // Swiss spelling on a German translation when Swiss German is one of your languages.
         let swiss = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)

@@ -397,7 +397,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
   browser's rule applies. Murmeli reads the page's address only to pick the rule, compares only its host,
   and never stores, logs or sends it. Where a browser doesn't tell the address, the browser's rule applies.
   Switching to another tab or website before the text is pasted pastes it as you said it.
-- A rewrite takes about a second after you let go; the pill shows the style while it works. After 10
+- A rewrite takes about a second after you let go; a colored glow turns around the pill while it works. After 10
   minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).
   Other languages are pasted as you dictated them.

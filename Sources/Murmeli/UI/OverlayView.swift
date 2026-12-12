@@ -1,7 +1,7 @@
 import MurmeliKit
 import SwiftUI
 
-/// The floating pill at the bottom of the screen, made of Liquid Glass: a recording light and a
+/// The floating pill at the bottom of the screen, made of Liquid Glass: a status light and a
 /// waveform that ripples out from the centre with your voice, and the live text in a second piece
 /// of glass above. Between states the glass morphs: listening, transcribing, rewriting (#38), then a
 /// checkmark as the pill shrinks to a circle.
@@ -46,8 +46,7 @@ struct OverlayView: View {
 
 extension OverlayModel.Phase {
     var isRewriting: Bool {
-        if case .rewriting = self { return true }
-        return false
+        self == .rewriting
     }
 }
 
@@ -160,19 +159,8 @@ private struct Pill: View {
                     .fixedSize()
             }
             .transition(.blurReplace.combined(with: .scale(0.8, anchor: .leading)))
-        case .rewriting(let label) where !label.isEmpty:
-            // A translation says its language (#65); rewriting has no label and keeps the full wave (#161).
-            HStack(spacing: 8) {
-                Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
-                    .frame(width: 84, height: 26)
-                Text(label)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .transition(.blurReplace.combined(with: .scale(0.8, anchor: .leading)))
         default:
+            // Rewriting and translating have no label and keep the full wave (#161).
             Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
                 .frame(width: 124, height: 26)
                 .transition(.blurReplace.combined(with: .scale(0.6, anchor: .leading)))
@@ -188,19 +176,31 @@ private struct StatusLight: View {
     let level: CGFloat
     var isNote = false
     /// Increase Contrast: the soft pink is stronger, so the listening light still stands out (#161).
+    /// The microphone's pink depends on the background: on light glass the waveform pink reads at only 2.4:1 against
+    /// its own soft circle, so light mode uses a deeper pink (3.8:1), and Increase Contrast a deeper one still
+    /// (4.9:1). The circle stays soft; the symbol and the halo get stronger (#161).
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var scheme
+
+    private var listeningPink: Color {
+        switch (scheme, contrast) {
+        case (.dark, .increased): return Color(red: 1.0, green: 0.52, blue: 0.72)
+        case (.dark, _): return OverlayPalette.pink
+        case (_, .increased): return Color(red: 0.76, green: 0.09, blue: 0.42)
+        default: return Color(red: 0.84, green: 0.20, blue: 0.50)
+        }
+    }
 
     var body: some View {
         ZStack {
             if phase == .listening {
                 // Soft: the pink at 16 %, so it reads as listening, not as an alarm.
                 Circle()
-                    .fill(OverlayPalette.pink.opacity(contrast == .increased ? 0.32 : 0.16))
+                    .fill(OverlayPalette.pink.opacity(0.16))
                 // A pink halo at 40 % that grows with your voice.
                 Circle()
-                    .stroke(OverlayPalette.pink.opacity(contrast == .increased ? 0.7 : 0.4), lineWidth: 2)
+                    .stroke(listeningPink.opacity(contrast == .increased ? 0.7 : 0.4), lineWidth: 2)
                     .scaleEffect(1 + level * 0.55)
-                    .opacity(Double(0.35 + level * 0.65))
             } else {
                 Circle()
                     .fill(fill.gradient)
@@ -208,7 +208,7 @@ private struct StatusLight: View {
             }
             symbol
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(phase == .listening ? OverlayPalette.pink : .white)
+                .foregroundStyle(phase == .listening ? listeningPink : .white)
         }
         .frame(width: 30, height: 30)
         .scaleEffect(phase == .listening ? 1 + level * 0.08 : 1)
