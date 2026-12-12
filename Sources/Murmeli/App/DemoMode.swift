@@ -124,7 +124,7 @@ enum DemoMode {
         switch target {
         case "listening": return .listening
         case "transcribing": return .transcribing
-        case "rewriting": return .rewriting(RewriteStyle.formal.title)
+        case "rewriting": return .rewriting
         case "done": return .done
         case "message": return .message(String(localized: "Nothing to write"), symbol: "waveform.slash")
         default: return nil
@@ -154,7 +154,7 @@ enum DemoMode {
             case .rewriting:
                 overlay.showTranscribing()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    overlay.showRewriting(style: .formal, text: sampleDictation)
+                    overlay.showRewriting(text: sampleDictation)
                 }
             case .done:
                 overlay.showTranscribing()

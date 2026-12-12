@@ -1,7 +1,7 @@
 import MurmeliKit
 import SwiftUI
 
-/// The floating pill at the bottom of the screen, made of Liquid Glass: a recording light and a
+/// The floating pill at the bottom of the screen, made of Liquid Glass: a status light and a
 /// waveform that ripples out from the centre with your voice, and the live text in a second piece
 /// of glass above. Between states the glass morphs: listening, transcribing, rewriting (#38), then a
 /// checkmark as the pill shrinks to a circle.
@@ -20,6 +20,13 @@ struct OverlayView: View {
                 if model.phase != .hidden {
                     Pill(model: model)
                         .glassSurface(Capsule(), id: "pill", in: glass)
+                        // While rewriting, a soft glow in the waveform colours turns around the pill (#161).
+                        .background {
+                            if model.phase.isRewriting {
+                                RewritingGlow(still: model.reduceMotion)
+                                    .transition(.opacity)
+                            }
+                        }
                         .transition(.scale(scale: 0.5, anchor: .bottom).combined(with: .opacity))
                 }
             }
@@ -39,8 +46,7 @@ struct OverlayView: View {
 
 extension OverlayModel.Phase {
     var isRewriting: Bool {
-        if case .rewriting = self { return true }
-        return false
+        self == .rewriting
     }
 }
 
@@ -59,6 +65,7 @@ enum OverlayPalette {
     static let cyan = Color(red: 0.30, green: 0.78, blue: 1.0)
     static let indigo = Color(red: 0.47, green: 0.42, blue: 1.0)
     static let pink = Color(red: 1.0, green: 0.36, blue: 0.62)
+    /// The menu bar's dot and the meeting bar's Stop; the pill no longer uses red (#161).
     static let recording = Color(red: 1.0, green: 0.27, blue: 0.27)
     static let done = Color(red: 0.20, green: 0.80, blue: 0.45)
 }
@@ -104,7 +111,8 @@ private struct Pill: View {
         TimelineView(.animation(minimumInterval: model.phase.isRewriting ? 1.0 / 60.0 : 1.0 / 120.0,
                                 paused: model.reduceMotion)) { timeline in
             let time = model.reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            let level = model.phase == .listening ? model.meter.smoothed : 0
+            // With Reduce Motion the halo stands still (#161).
+            let level = model.phase == .listening && !model.reduceMotion ? model.meter.smoothed : 0
 
             HStack(spacing: 10) {
                 StatusLight(phase: model.phase, level: level, isNote: model.isNote)
@@ -151,19 +159,8 @@ private struct Pill: View {
                     .fixedSize()
             }
             .transition(.blurReplace.combined(with: .scale(0.8, anchor: .leading)))
-        case .rewriting(let style):
-            // The wave weaves on, and the pill says what it is doing.
-            HStack(spacing: 8) {
-                Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
-                    .frame(width: 84, height: 26)
-                Text(style)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .transition(.blurReplace.combined(with: .scale(0.8, anchor: .leading)))
         default:
+            // Rewriting and translating have no label and keep the full wave (#161).
             Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
                 .frame(width: 124, height: 26)
                 .transition(.blurReplace.combined(with: .scale(0.6, anchor: .leading)))
@@ -171,28 +168,46 @@ private struct Pill: View {
     }
 }
 
-/// The round light at the start of the pill: red and breathing with your voice while listening,
-/// a moving waveform symbol while transcribing, a checkmark drawn in when done.
+/// The round light at the start of the pill: a soft pink circle with the microphone and a halo that grows with your
+/// voice while listening (no red, #161), a moving waveform symbol while transcribing, indigo with one sparkle while
+/// rewriting, a checkmark drawn in when done.
 private struct StatusLight: View {
     let phase: OverlayModel.Phase
     let level: CGFloat
     var isNote = false
+    /// The microphone's pink depends on the background: on light glass the waveform pink reads at only 2.4:1 against
+    /// its own soft circle, so light mode uses a deeper pink (3.8:1), and Increase Contrast a deeper one still
+    /// (4.9:1). The circle stays soft; the symbol and the halo get stronger (#161).
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var scheme
+
+    private var listeningPink: Color {
+        switch (scheme, contrast) {
+        case (.dark, .increased): return Color(red: 1.0, green: 0.52, blue: 0.72)
+        case (.dark, _): return OverlayPalette.pink
+        case (_, .increased): return Color(red: 0.76, green: 0.09, blue: 0.42)
+        default: return Color(red: 0.84, green: 0.20, blue: 0.50)
+        }
+    }
 
     var body: some View {
         ZStack {
-            Circle()
-                .fill(fill.gradient)
-                .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
             if phase == .listening {
-                // A halo that grows with your voice.
+                // Soft: the pink at 16 %, so it reads as listening, not as an alarm.
                 Circle()
-                    .stroke(OverlayPalette.recording.opacity(0.55), lineWidth: 2)
+                    .fill(OverlayPalette.pink.opacity(0.16))
+                // A pink halo at 40 % that grows with your voice.
+                Circle()
+                    .stroke(listeningPink.opacity(contrast == .increased ? 0.7 : 0.4), lineWidth: 2)
                     .scaleEffect(1 + level * 0.55)
-                    .opacity(Double(0.25 + level * 0.75))
+            } else {
+                Circle()
+                    .fill(fill.gradient)
+                    .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
             }
             symbol
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(phase == .listening ? listeningPink : .white)
         }
         .frame(width: 30, height: 30)
         .scaleEffect(phase == .listening ? 1 + level * 0.08 : 1)
@@ -202,9 +217,9 @@ private struct StatusLight: View {
 
     private var fill: Color {
         switch phase {
-        case .listening: return OverlayPalette.recording
+        case .listening: return OverlayPalette.pink
         case .transcribing: return OverlayPalette.indigo
-        case .rewriting: return OverlayPalette.pink
+        case .rewriting: return OverlayPalette.indigo
         case .done: return OverlayPalette.done
         default: return Color(white: 0.45)
         }
@@ -228,7 +243,7 @@ private struct StatusLight: View {
                 .symbolEffect(.variableColor.iterative.reversing, options: .repeating)
                 .transition(.blurReplace)
         case .rewriting:
-            Image(systemName: "wand.and.stars")
+            Image(systemName: "sparkle")
                 .symbolEffect(.pulse, options: .repeating)
                 .transition(.blurReplace)
         case .message(_, let name):
@@ -310,6 +325,29 @@ private struct Waveform: View {
             let wobble = CGFloat(sin(time * 7 + Double(index) * 0.9)) * 0.06 * history[0]
             return min(1, history[min(distance, perSide - 1)] * envelope * 1.15 + wobble)
         }
+    }
+}
+
+/// A soft glow in the waveform colours, blurred, that turns once around the pill every 3 seconds while rewriting
+/// (#161); with Reduce Motion it stands still.
+private struct RewritingGlow: View {
+    let still: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: still)) { timeline in
+            let turn = still ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3) / 3
+            // A ring at the pill's edge, not a fill: the glass is see-through, and the glow belongs around it.
+            Capsule()
+                .strokeBorder(AngularGradient(colors: [OverlayPalette.pink, OverlayPalette.indigo, OverlayPalette.cyan,
+                                                       OverlayPalette.pink],
+                                              center: .center, angle: .degrees(turn * 360)),
+                              lineWidth: 6)
+                .padding(-3)
+                .blur(radius: 6)
+                .opacity(0.75)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
