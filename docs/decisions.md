@@ -1665,3 +1665,18 @@ the sentence is left out only where it hurts:
   `Murmeli transcribe --context-only` measures the old way.
 - The owner left the choice to the agent's recommendation ("was auch immer du empfiehlst"); A as offered failed its
   own condition, so the three-word rule keeps A's gain without that loss.
+
+## D-89: Replies, two more checks and a larger set; part 2 not built (#119)
+
+The owner chose on 2026-12-12 to add the two checks D-65 pointed to and a larger set before part 2. `ReplyChecks`
+(MurmeliKit) sends a reply back when it makes an offer of the message that the instruction doesn't (it speaks as the
+sender, `RewriteCheck.Failure.senderRole`) or when it, or a sentence of it, is in the message's language instead of the
+instruction's. `scripts/model-test/replies.json` has 48 lines (28 new, among them "role" lines where the message
+offers something).
+
+Result (`docs/model-test-2026-12-reply.md` section 5): 39 of 48 pasted, 9 sent back, all rightly; a fresh reader
+found 5 to 7 serious errors among the pasted (13 to 18 %): the reply greets the user with the name the message used
+for them, or reverses who does what ("ich nehme die Reparatur vor", "ship your order"). That misses #65's gate (no
+serious error), so part 2, reading the selection in the app, is not built and nothing in the app changes. The checks
+apply only when a message is given, which only the model test does.
+

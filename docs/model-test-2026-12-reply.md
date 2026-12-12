@@ -54,3 +54,36 @@ a user would least expect. Before part 2 the check needs two rules this test poi
 message sender's role (first-person offers of the message's dates), and a surer language check for a message in
 another language. The
 set is small (20 lines); part 2 should wait for #65's gate as decided, with these rules and a larger set first.
+
+## 5. Second round: two checks and 48 lines (D-89)
+
+The owner chose on 2026-12-12: first the two checks and a larger set, then part 2 at #65's gate. Built
+(`ReplyChecks` in MurmeliKit, part of the rewrite check when a message is given):
+
+- Sender role: a reply that makes an offer of the message ("anbieten", "vous proposons", "le proponiamo", "we
+  propose", …) which the instruction doesn't make is sent back.
+- Language: with the message in another language, the reply is judged as a whole from three words and sentence by
+  sentence from four; one in the message's language is sent back.
+- 28 new lines: per language three where the message offers or proposes and the instruction answers it, two more
+  messages in another language, one more with numbers, one more plain. 48 lines in all.
+
+A fresh reader judged every line:
+
+| | Lines | Pasted | Serious among pasted | Sent back | Of these rightly |
+|---|---|---|---|---|---|
+| German | 12 | 10 | 3 | 2 | 2 |
+| French | 12 | 10 | 0 to 1 | 2 | 2 |
+| Italian | 12 | 10 | 0 to 1 | 2 | 2 |
+| English | 12 | 9 | 2 | 3 | 3 |
+| All | 48 | 39 | 5 to 7 (13 to 18 %) | 9 | 9 |
+
+- Both checks work: the reply that spoke as the sender in round 1 is sent back, and every reply in the message's
+  language (6 of 6) is. No good reply was lost. Traps 4 of 4 and long messages 4 of 4 stay right; P90 1171 ms.
+- What they can't catch, and what the larger set found: the reply greets the user by the name the message used for
+  them ("Sehr geehrter Herr Keller" to a message sent to Mr Keller; "Dear Mr. Brown"; "Madame" and "Gentile
+  signora" taken over, two borderline); "ich nehme die Reparatur vor" ("I will do the repair") for "I'll take the
+  repair"; "ship your order" when the order is the user's; Italian words mixed into a German reply.
+- So part 2 is not built: #65's gate asks for no serious error a fresh reader finds, and this model reverses roles in
+  more than one reply in ten. A check for the greeting would catch three of the seven, not the reversals. The
+  checks, the set and `scripts/test-replies.sh` stay for the next model.
+

@@ -38,6 +38,8 @@ public enum RewriteCheck {
         case informalAddress
         /// A dictated numbered list lost lines ("1. Brot" … became one sentence), #120.
         case listLost
+        /// A reply to a received message speaks as its sender: it repeats an offer of the message (#119, D-89).
+        case senderRole
     }
 
     /// Below this many words the language of the result is not judged.
@@ -65,6 +67,15 @@ public enum RewriteCheck {
         if isWrapped(result) { return .wrapped }
         if refuses(result, original: original, translating: translating) { return .refusal }
         if listLines(original) > 0, listLines(result) != listLines(original) { return .listLost }
+        // A reply (#119, D-89): it must not speak as the message's sender, and must not follow the message's language.
+        if let context {
+            if ReplyChecks.takesSenderRole(reply: result, message: context, instruction: original, language: into) {
+                return .senderRole
+            }
+            if ReplyChecks.followsMessageLanguage(reply: result, message: context, language: into) {
+                return .languageChanged
+            }
+        }
         // An edit's times of day in digits are compared by the time check below, not as numbers (#78).
         let numbersOriginal = instruction == nil ? original : EditChecks.withoutDigitTimes(original)
         let numbersResult = instruction == nil ? result : EditChecks.withoutDigitTimes(result)
