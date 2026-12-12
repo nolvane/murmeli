@@ -1488,3 +1488,31 @@ through a main menu.
   quitting. A new note is written like a voice note (`NoteStore.write`, never over another file) and the chosen folder
   is never created.
 - The selected note's text is read for the view only and never logged (SECURITY.md).
+
+## D-80: Settings synced between Macs through the dictionary's folder (#121)
+- Off until turned on in Settings → General → Sync between Macs, and only with a dictionary folder chosen (D-25), so
+  any folder a sync tool keeps in step works and Murmeli itself sends nothing. The triage's recommendations, taken
+  under the owner's "build everything" (chat, 2026-12-11): every behaviour setting syncs, shortcuts, the microphone
+  and the folders stay on each Mac (1A); a setting changed on two Macs keeps the newer change without a note, while
+  rules merge entry by entry (2A); a dictionary copy kept by a sync tool shows a notice with Merge and Show in Finder
+  (3B); the section is in General, the folder is still chosen in Dictionary, which General names (4A).
+- Each Mac writes only its own file, `Murmeli Settings <random ID>.json` (`SettingsSync` in MurmeliKit,
+  `SettingsSyncer`), so a sync tool never has to choose between two versions of one file and never makes a conflict
+  copy of it. Every value and every rule carries the time it was changed on the Mac that changed it, kept to fractions
+  of a second and never earlier than a change already seen, so a Mac whose clock is behind still makes the newest
+  change; a removed rule is kept as removed, also when sync is turned off and on again, so it never comes back. Equal
+  times go to the larger ID, so every Mac picks the same. This Mac's file is written by one queue, newest last.
+- Only what changed on this Mac since it last looked is stamped. A setting or a rule style from a newer Murmeli that
+  this version can't use is left as it is in the file and not overwritten by this Mac's older value; a file from a
+  newer format, a damaged or half-written one is ignored, never read as empty settings.
+- Turning sync on starts over: the folder's settings count, and what the folder doesn't have (a setting, a rule) is this
+  Mac's and is kept. Joining waits until every other Mac's file is downloaded, so a folder still arriving from iCloud
+  is never taken for an empty one. Turning it off keeps every setting. The folder is read on its changes, when Murmeli comes to the front and every 30 seconds;
+  a write that failed (folder gone, iCloud not ready) is tried again then, and iCloud placeholders are downloaded.
+- A dictionary copy is a file named like a sync tool names one: `Dictionary 2.txt`, `Dictionary (1).txt`, or a name with
+  "conflict" in it; a file of yours such as `Dictionary Notes.txt` is never taken for one.
+- Merging a dictionary copy uses the import of #110 (D-57): what the copy has that the dictionary lacks is added, then
+  the copy goes to the Trash. Not automatic, because a word removed on one Mac would come back.
+- Rewriting turned on through sync starts no download; the Rewriting pane shows "Not downloaded" as before. The app
+  language from another Mac applies at the next start, as when changed here.
+

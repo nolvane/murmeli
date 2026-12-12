@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     private let muter: OutputMuter
     private var rewriter: LlamaRewriter!
     private var dictionaryStore: DictionaryStore!
+    /// Settings synced between Macs through the dictionary's folder (#121, D-80); none in a test session.
+    private var settingsSync: SettingsSyncer?
     private var corrections: CorrectionStore!
     private var notes: NoteStore!
     private var dictation: DictationController!
@@ -73,6 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         muter.restore()
         dictionaryStore = DictionaryStore(folder: settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) })
         corrections = CorrectionStore(dictionaryStore: dictionaryStore)
+        settingsSync = SettingsSyncer(settings: settings, dictionaryStore: dictionaryStore)
+        settingsSync?.start()
         notes = NoteStore(settings: settings)
         history = HistoryStore(retention: settings.historyRetention)
         rewriter = LlamaRewriter(modelURL: rewriteModel.url)
@@ -98,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         settingsWindow = SettingsWindowController { [unowned self] pane in
             switch pane {
             case .general:
-                AnyView(GeneralPane(settings: settings, permissions: permissions))
+                AnyView(GeneralPane(settings: settings, permissions: permissions, sync: settingsSync))
             case .dictation:
                 AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
             case .languages:

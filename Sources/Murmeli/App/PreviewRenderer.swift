@@ -135,11 +135,17 @@ enum PreviewRenderer {
         languageUsage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
         appSettings.spokenLanguages = ["de-CH", "en"]
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
+        // The sync section as on a Mac with a chosen folder (#121), never started.
+        let syncFolder = dictionaryURL.deletingLastPathComponent().appendingPathComponent("Murmeli", isDirectory: true)
+        try? FileManager.default.createDirectory(at: syncFolder, withIntermediateDirectories: true)
+        let syncStore = DictionaryStore(fileURL: dictionaryURL, folder: syncFolder)
+        let syncPreview = SettingsSyncer(settings: appSettings, dictionaryStore: syncStore,
+                                         defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.sync"))
         // How often each entry was used (#109): a few made up, the rest never.
         let usageStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.usage"))
         usageStats.showDemoUsage(for: dictionaryStore.dictionary)
         var panes: [(String, AnyView)] = [
-            ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions()))),
+            ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions(), sync: syncPreview))),
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
             // The main window's Statistics section (#118, D-54), pictured whole at its own height.
             ("statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats, fillsWindow: false))),

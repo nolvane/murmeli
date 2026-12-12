@@ -6,6 +6,8 @@ import SwiftUI
 struct GeneralPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var permissions: Permissions
+    /// Settings sync between Macs (#121, D-80); nil where a picture or check leaves it out.
+    var sync: SettingsSyncer?
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchError: String?
@@ -36,6 +38,10 @@ struct GeneralPane: View {
             } footer: {
                 Text("Filler words are sounds like \u{201C}ähm\u{201D} or \u{201C}uh\u{201D}, an English \u{201C}like\u{201D} or \u{201C}you know\u{201D} between commas, a \u{201C}So,\u{201D} at the start of a sentence and a small word said twice (\u{201C}the the\u{201D}). When you correct yourself (\u{201C}at 3, no, at 4\u{201D}), only the correction is written. Say \u{201C}new paragraph\u{201D} or \u{201C}new line\u{201D} on its own for a break, and \u{201C}comma\u{201D}, \u{201C}period\u{201D}, \u{201C}question mark\u{201D}, \u{201C}exclamation mark\u{201D} or \u{201C}colon\u{201D} on its own for the sign. For a list, say \u{201C}numbered list\u{201D}, then \u{201C}first\u{201D}, \u{201C}second\u{201D} and so on before each item.")
                     .settingsFootnote()
+            }
+
+            if let sync {
+                SyncSection(settings: settings, sync: sync, dictionaryStore: sync.dictionaryStoreForView)
             }
 
             Section {
@@ -83,3 +89,48 @@ struct GeneralPane: View {
         }
     }
 }
+
+/// "Sync between Macs" (#121, D-80): the dictionary's folder and the switch that syncs settings through it, with what
+/// syncs and what stays on this Mac (AC5).
+struct SyncSection: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var sync: SettingsSyncer
+    @ObservedObject var dictionaryStore: DictionaryStore
+
+    var body: some View {
+        Section {
+            LabeledContent("Folder") {
+                if let folder = sync.folder {
+                    Text(verbatim: DictionaryPane.displayPath(of: folder))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(Text(verbatim: folder.path))
+                } else {
+                    Text("None chosen").foregroundStyle(.secondary)
+                }
+            }
+            Toggle("Sync settings through this folder", isOn: Binding(
+                get: { settings.syncSettings && sync.folder != nil },
+                set: { settings.syncSettings = $0 }))
+                .disabled(sync.folder == nil)
+                .uiProbe("general.sync")
+            if sync.folder == nil {
+                Text("Choose a folder in Settings → Dictionary first, for example one in iCloud Drive, on each Mac.")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if settings.syncSettings, sync.isWaiting {
+                Label("The folder can't be reached or isn't downloaded yet. Changes are kept on this Mac and sync once it is back.",
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } header: {
+            Text("Sync between Macs")
+        } footer: {
+            Text("The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.")
+                .settingsFootnote()
+        }
+    }
+}
+

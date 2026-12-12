@@ -224,11 +224,14 @@ enum DemoMode {
                 WebsiteTemplate(host: "web.whatsapp.com", style: .informal),
             ]
         }
+        // Never started: the pane shows its sync section as on a Mac without a chosen folder (#121).
+        let sync = SettingsSyncer(settings: settings, dictionaryStore: dictionaryStore,
+                                  defaults: ThrowawayDefaults.make(prefix: "murmeli.demo.sync"))
         keepAlive.append(contentsOf: [engine, stats, usage, dictionaryStore, corrections, permissions, hotkeys, updater,
-                                      rewriteModel] as [AnyObject])
+                                      rewriteModel, sync] as [AnyObject])
         return { pane in
             switch pane {
-            case .general: AnyView(GeneralPane(settings: settings, permissions: permissions))
+            case .general: AnyView(GeneralPane(settings: settings, permissions: permissions, sync: sync))
             case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
             case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
