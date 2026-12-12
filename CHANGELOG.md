@@ -7,6 +7,8 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- The history shows the icon of the app each dictation went to, so you find an entry at a glance; older entries
+  and apps that are gone show a neutral app icon (#162).
 - Record meeting… in the menu: after a reminder to tell the others, Murmeli records your microphone as "Me" and,
   on macOS 14.2 or later, the call app's sound as "Others", transcribes both while the meeting runs and saves the
   transcript as Markdown in your notes folder. A small floating bar shows the time with Pause and Stop; two hours,

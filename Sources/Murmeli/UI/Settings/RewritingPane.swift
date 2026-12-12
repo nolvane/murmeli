@@ -48,7 +48,7 @@ struct RewritingPane: View {
                 VStack(alignment: .leading, spacing: DesignScale.s) {
                     List(selection: $selection) {
                         ForEach($settings.appTemplates) { $template in
-                            StyleRow(icon: Image(nsImage: Self.icon(for: template.bundleID)), name: template.appName,
+                            StyleRow(icon: Image(nsImage: AppIcons.icon(for: template.bundleID)), name: template.appName,
                                      style: $template.style)
                                 .tag(template.bundleID).background(PersistentScrollBar())
                         }
@@ -344,14 +344,5 @@ private struct WebsiteEditor: View {
         }
         add(host)
         dismiss()
-    }
-}
-
-extension RewritingPane {
-    private static func icon(for bundleID: String) -> NSImage {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
-            return NSWorkspace.shared.icon(for: .application)
-        }
-        return NSWorkspace.shared.icon(forFile: url.path)
     }
 }

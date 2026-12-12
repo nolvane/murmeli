@@ -756,6 +756,42 @@ enum DemoCheck {
 
     // MARK: - History window
 
+    /// Every row's app icon (#162): the app's own when it is installed, the placeholder otherwise, 22 pt, level with
+    /// the first line, and every row's text starting at the same place.
+    private static func checkHistoryIcons(_ history: DictationHistory) {
+        let seen = UIProbe.seen[HistoryView.iconIdentifier] ?? []
+        let icons = UIProbe.frames[HistoryView.iconIdentifier] ?? [:]
+        let texts = UIProbe.frames[HistoryView.textIdentifier] ?? [:]
+        var textStarts: Set<Int> = []
+        for entry in history.entries {
+            let id = entry.id.uuidString
+            let expected = AppIcons.installedIcon(for: entry.appBundleID) == nil ? "placeholder" : "icon"
+            if !seen.contains("\(expected):\(id)") {
+                fail("history", "icons", "\(entry.appName ?? "no app"): expected \(expected), shown \(seen.filter { $0.hasSuffix(id) })")
+            }
+            if entry.appBundleID == nil, expected != "placeholder" {
+                fail("history", "icons", "an entry without an app shows an icon")
+            }
+            guard let icon = icons[id], let text = texts[id] else {
+                fail("history", "icons", "\(entry.appName ?? "no app"): no icon or text frame")
+                continue
+            }
+            if abs(icon.width - 22) > 0.5 || abs(icon.height - 22) > 0.5 {
+                fail("history", "icons", "icon is \(icon.size), expected 22 × 22")
+            }
+            // Level with the first line: the icon's middle within the first line (about 17 pt tall).
+            if icon.midY < text.minY || icon.midY > text.minY + 17 {
+                fail("history", "icons", "icon middle \(icon.midY) is not on the first line starting at \(text.minY)")
+            }
+            textStarts.insert(Int(text.minX.rounded()))
+        }
+        if textStarts.count > 1 { fail("history", "icons", "row texts start at \(textStarts.sorted())") }
+        let mail = history.entries.first { $0.appBundleID == "com.apple.mail" }
+        if let mail, !seen.contains("icon:\(mail.id.uuidString)") {
+            fail("history", "icons", "Mail's entry has no icon")
+        }
+    }
+
     private static func checkHistory(settings: AppSettings) async {
         let sample = DemoMode.sampleHistory()
         let cases: [(name: String, history: DictationHistory, retention: HistoryRetention, query: String,
@@ -792,6 +828,7 @@ enum DemoCheck {
             } else if UIProbe.count(item.identifier) == 0 {
                 fail("history", item.name, "expected \"\(item.identifier)\", shown: \(UIProbe.seen.keys.sorted())")
             }
+            if item.name == "entries" { checkHistoryIcons(item.history) }
             // "Export history…" (#113): on with dictations, off without; it hands over every dictation, also
             // while a search is typed.
             let state = item.history.entries.isEmpty ? "disabled" : "enabled"

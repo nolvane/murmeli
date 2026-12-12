@@ -76,6 +76,9 @@ struct HistoryView: View {
 
     /// What the history reports to `demo check` (#44).
     static let rowIdentifier = "history.row"
+    /// Each row's icon (#162): "icon" or "placeholder", for the UI checks.
+    static let iconIdentifier = "history.icon"
+    static let textIdentifier = "history.text"
     static let emptyIdentifier = "history.empty"
     static let offIdentifier = "history.off"
     static let noMatchIdentifier = "history.noMatch"
@@ -150,11 +153,25 @@ struct HistoryView: View {
 
     private func row(_ entry: DictationHistory.Entry) -> some View {
         HStack(alignment: .top, spacing: 10) {
+            // The app's icon (#162, D-85), level with the first line; the generic app icon keeps rows aligned when
+            // the app is unknown or gone. VoiceOver reads the app's name in the details line instead.
+            Image(nsImage: AppIcons.icon(for: entry.appBundleID))
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 22, height: 22)
+                .uiProbeFrame(Self.iconIdentifier, item: entry.id.uuidString)
+                .padding(.top, -2)
+                .accessibilityHidden(true)
+                .uiProbe(Self.iconIdentifier,
+                         item: (AppIcons.installedIcon(for: entry.appBundleID) == nil ? "placeholder:" : "icon:")
+                             + entry.id.uuidString)
+                .padding(.trailing, 2)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: entry.text)
                     .lineLimit(6)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                    .uiProbeFrame(Self.textIdentifier, item: entry.id.uuidString)
                 Text(verbatim: Self.details(of: entry))
                     .font(.callout)
                     .foregroundStyle(.secondary)

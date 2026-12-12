@@ -78,6 +78,8 @@ dictate, when the setting changes and every five minutes. The menu shows the lat
 shows all of them with search. Each entry stores the date, the text and the app that was in front.
 
 → D-42: voice notes are a second place: files in the notes folder you chose, kept until you delete them.
+
+→ D-85: each entry also stores the app's bundle identifier, for its icon.
 → D-54: the history window became the History section of the main window.
 → D-55: "Export history…" makes a third, user-made copy outside this rule, on request only.
 
@@ -1591,3 +1593,13 @@ through a main menu.
   collar) stay; turns cut at a speaker change can start in the wrong speaker's turn.
 - Checked by `demo check` with a stand-in separator (two speakers, names, a failure, one speaker); the real model is
   a model test by hand, not in Local CI, like the rewriting model's.
+
+## D-85: The app's icon in every history entry (#162)
+- Each history entry now also stores the bundle identifier of the app it went to (`DictationHistory.Entry.appBundleID`,
+  optional), read from the same running app as its name, after the paste as before (D-31). The name alone can't find
+  the icon: it is shown in the system language and two apps can share one.
+- Older files decode with no identifier and older versions skip the new key, so nothing is lost either way. Search
+  and the export (D-55) leave the identifier out.
+- The row shows the app's icon at 22 pt, level with the first line; a missing identifier or an app that is no longer
+  installed gets the system's generic app icon, the fallback Settings → Rewriting already uses, so rows stay aligned.
+  `AppIcons` looks each app up once, also a missing one, so a long history (D-67) doesn't ask again per row.

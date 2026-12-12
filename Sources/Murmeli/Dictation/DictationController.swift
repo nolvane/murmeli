@@ -973,11 +973,11 @@ final class DictationController: ObservableObject {
         paste(text, into: target, dictated: verbatim ? nil : dictated, verbatim: verbatim)
         reportMainThread("paste", since: pasting)
         // The bookkeeping after the checkmark has started, so the pill doesn't wait for it.
-        let appName = Self.frontmostAppName()
+        let app = Self.frontmostApp()
         await Task.yield()
         let bookkeeping = CACurrentMediaTime()
         stats.record(text: dictated, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
-        lastTranscriptEntry = history.add(text, appName: appName, verbatim: verbatim)
+        lastTranscriptEntry = history.add(text, appName: app?.name, appBundleID: app?.bundleID, verbatim: verbatim)
         reportMainThread("bookkeeping", since: bookkeeping)
         onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
         // Words from corrections found while this dictation ran go into the dictionary now (D-41).
@@ -1152,12 +1152,13 @@ final class DictationController: ObservableObject {
         }
     }
 
-    /// The app the text goes to; Murmeli itself is only in front while its own windows are open.
-    private static func frontmostAppName() -> String? {
+    /// The app the text goes to, its name and bundle identifier from the same app (#162); Murmeli itself is only in
+    /// front while its own windows are open.
+    private static func frontmostApp() -> (name: String?, bundleID: String?)? {
         guard let app = NSWorkspace.shared.frontmostApplication,
               app.bundleIdentifier != Bundle.main.bundleIdentifier
         else { return nil }
-        return app.localizedName
+        return (app.localizedName, app.bundleIdentifier)
     }
 
     private func showModelNotReady() {
