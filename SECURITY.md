@@ -12,9 +12,10 @@ Do not open a public issue for security problems.
   the last word is not cut off.
 - Recording a meeting (Record meeting… in the menu, #112): nothing records until you click Start recording on the
   reminder shown before every meeting. Murmeli then records your microphone (as "Me", with macOS's echo
-  cancellation) and, on macOS 14.2 or later, the sound of the one app you chose (as "Others", through a Core
-  Audio process tap; macOS asks once for the system audio recording permission). Both stay in memory a few seconds
-  at a time, are transcribed on your Mac and are never written to disk or sent anywhere. Only the transcript text
+  cancellation) and, on macOS 14.2 or later, the sound of the one app you chose and its own helper processes (as "Others",
+  through a Core Audio process tap; macOS asks once for the system audio recording permission). Both stay in memory
+  in pieces of at most about half a minute until they are transcribed (longer only while the speech model is still
+  loading), nothing is captured while paused, and they are transcribed on your Mac and are never written to disk or sent anywhere. Only the transcript text
   is written, while the meeting runs, to a Markdown file in your notes folder, named with the date and the app's
   name; it is not added to the history or the statistics. Locking the screen, switching users or two hours stop
   and save the meeting. Dictation is paused while a meeting records. Logs hold only the length, never what was

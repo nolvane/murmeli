@@ -562,7 +562,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if notesList?.detail.mayLeave() == false { return .terminateCancel }
         // A meeting under way is stopped and its last pieces written before quitting (#112, D-82).
-        if let meetings, meetings.isRecording {
+        if let meetings, meetings.isBusy {
             Task { @MainActor in
                 await meetings.stopForQuit()
                 NSApp.reply(toApplicationShouldTerminate: true)

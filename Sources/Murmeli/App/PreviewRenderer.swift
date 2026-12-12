@@ -327,7 +327,7 @@ enum PreviewRenderer {
             appName: "Calls", appBundleID: "com.example.calls", microphone: Silent(), app: nil,
             microphoneOnlyReason: AppAudioTapError.unsupportedSystem.localizedDescription,
             transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
-            names: MeetingController.sourceNames, heading: "", fileTitle: "")
+            names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
         for (name, paused) in [("meeting-recording", false), ("meeting-paused", true)] {
             if paused { session.pause() }
             let bar = MeetingSessionBar(session: session, controller: meetings).padding(16).background(backdrop)

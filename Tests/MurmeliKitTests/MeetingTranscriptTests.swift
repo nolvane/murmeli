@@ -58,13 +58,13 @@ struct MeetingTranscriptTests {
         #expect(MeetingTranscript.pieceSeconds == 30)
     }
 
-    @Test("A helper process of the app counts, another app's doesn't; Safari's pages play through WebKit")
+    @Test("A helper process of the app counts; another app's and WebKit's shared processes don't")
     func apps() {
         #expect(MeetingApps.belongs(processBundleID: "com.example.calls", to: "com.example.calls"))
         #expect(MeetingApps.belongs(processBundleID: "com.example.calls.helper.renderer", to: "com.example.calls"))
         #expect(!MeetingApps.belongs(processBundleID: "com.example.callsplus", to: "com.example.calls"))
         #expect(!MeetingApps.belongs(processBundleID: "com.example.other", to: "com.example.calls"))
-        #expect(MeetingApps.belongs(processBundleID: "com.apple.WebKit.GPU", to: "com.apple.Safari"))
+        #expect(!MeetingApps.belongs(processBundleID: "com.apple.WebKit.GPU", to: "com.apple.Safari"))
         #expect(!MeetingApps.belongs(processBundleID: "com.apple.WebKit.GPU", to: "com.example.calls"))
         #expect(!MeetingApps.belongs(processBundleID: "com.example.calls", to: ""))
     }

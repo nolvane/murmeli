@@ -29,6 +29,7 @@ final class MeetingController: ObservableObject {
     private let notes: NoteStore
     private let cleanup: () -> FileTranscriber.Cleanup
     private var panel: NSPanel?
+    /// The shown session's subscriptions, replaced with each meeting so an earlier one never acts on the bar.
     private var cancellables: Set<AnyCancellable> = []
     private var hideTask: Task<Void, Never>?
 
@@ -47,10 +48,17 @@ final class MeetingController: ObservableObject {
         return false
     }
 
-    /// The menu item: shows the reminder, or stops the meeting under way.
+    /// Recording, paused or still saving its last pieces: quitting waits, and no second meeting starts.
+    var isBusy: Bool {
+        if case .session(let session) = stage { return session.isBusy }
+        return false
+    }
+
+    /// The menu item: shows the reminder, stops the meeting under way, or shows the bar while it saves.
     func toggle() {
-        if case .session(let session) = stage, session.isActive {
-            session.stop()
+        if case .session(let session) = stage, session.isBusy {
+            if session.isActive { session.stop() }
+            show()
         } else {
             showReminder()
         }
@@ -58,7 +66,7 @@ final class MeetingController: ObservableObject {
 
     /// Quitting: stops the meeting and waits for its file, at most 15 s, so quitting never hangs.
     func stopForQuit() async {
-        guard case .session(let session) = stage, session.isActive else { return }
+        guard case .session(let session) = stage, session.isBusy else { return }
         session.stop()
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await session.finished() }
@@ -77,6 +85,8 @@ final class MeetingController: ObservableObject {
         startError = nil
         stage = .reminder
         show()
+        // The reminder takes the keys (Return starts, Esc cancels) without activating Murmeli.
+        panel?.makeKey()
     }
 
     func cancel() {
@@ -86,6 +96,13 @@ final class MeetingController: ObservableObject {
 
     /// "Start recording" on the reminder: only now does anything record.
     func start() {
+        // Pieces wait for the model; a model that isn't there or failed would hold the whole meeting.
+        switch engine.state {
+        case .ready, .loading, .compiling: break
+        default:
+            startError = String(localized: "The speech model isn't ready. Check Settings → Languages, then start again.")
+            return
+        }
         let chosen = choices.first { $0.bundleID == selection }
         var app: AppAudioTap?
         var reason: String?
@@ -101,8 +118,7 @@ final class MeetingController: ObservableObject {
             microphone: MeetingMicrophone(deviceUID: settings.microphoneUID), app: app, microphoneOnlyReason: reason,
             transcribe: { samples in try await Self.transcribe(samples, engine: engine, cleanup: cleanup()) },
             writer: MeetingNoteWriter(folder: notes.folder, createFolder: notes.usesDefaultFolder),
-            names: Self.sourceNames, heading: Self.heading(appName: app == nil ? nil : chosen?.name, date: Date()),
-            fileTitle: Self.fileTitle(appName: app == nil ? nil : chosen?.name))
+            names: Self.sourceNames, heading: { Self.heading(appName: $0, date: Date()) }, fileTitle: Self.fileTitle)
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: break
         case .notDetermined:
@@ -125,6 +141,8 @@ final class MeetingController: ObservableObject {
 
     /// Shows the bar for a session that has started.
     func present(_ session: MeetingSession) {
+        cancellables = []
+        hideTask?.cancel()
         stage = .session(session)
         session.$level
             .sink { [weak self] level in
@@ -134,8 +152,8 @@ final class MeetingController: ObservableObject {
             }
             .store(in: &cancellables)
         session.$phase
-            .sink { [weak self] phase in
-                guard let self else { return }
+            .sink { [weak self, weak session] phase in
+                guard let self, let session, case .session(let shown) = stage, shown === session else { return }
                 if case .finished(let url) = phase, let url { notes.saved(url) }
                 if case .finished = phase { hideLater() }
                 if phase == .finishing, settings.playSounds { Sounds.playStop() }
@@ -145,8 +163,15 @@ final class MeetingController: ObservableObject {
     }
 
     func close() {
-        if case .session(let session) = stage, session.isActive { return }
+        if case .session(let session) = stage, session.isBusy { return }
         cancel()
+    }
+
+    /// Puts the transcript on the clipboard when its file couldn't be written.
+    func copyTranscript() {
+        guard case .session(let session) = stage else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(session.markdown, forType: .string)
     }
 
     func openFile() {
@@ -209,7 +234,7 @@ final class MeetingController: ObservableObject {
     }
 
     private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 220),
+        let panel = MeetingPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 220),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.level = .floating
@@ -235,6 +260,11 @@ final class MeetingController: ObservableObject {
         let size = panel.frame.size
         panel.setFrameOrigin(NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height - 12))
     }
+}
+
+/// A borderless panel that can take the keys for the reminder's Return and Esc, without activating Murmeli.
+private final class MeetingPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
 }
 
 // MARK: - Views
@@ -388,6 +418,7 @@ struct MeetingSessionBar: View {
             roundButton("xmark", label: "Close") { controller.close() }
         case .failed(let message):
             Text(message).font(.callout).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 280)
+            Button("Copy transcript") { controller.copyTranscript() }
             roundButton("xmark", label: "Close") { controller.close() }
         }
     }
@@ -438,6 +469,10 @@ struct MeetingNoticeView: View {
             String(localized: "The meeting reached two hours, so it stopped and was saved.")
         case .stopped(.screenLocked):
             String(localized: "The screen locked, so the meeting stopped and was saved.")
+        case .piecesFailed:
+            String(localized: "Part of the meeting could not be transcribed. Recording goes on.")
+        case .notSaved:
+            String(localized: "The transcript can't be saved in the notes folder right now. Murmeli keeps trying.")
         case .stopped(.user): ""
         }
     }

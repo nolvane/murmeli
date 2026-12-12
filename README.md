@@ -355,8 +355,10 @@ Your microphone is transcribed as "Me" and, on macOS 14.2 or later, the chosen a
 once for the system audio recording permission). macOS's echo cancellation keeps the others' voices from your
 speakers out of "Me". The meeting is transcribed in pieces of up to 30 seconds while it runs, with the same clean-up
 as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), so Stop
-takes only seconds and a crash loses at most the last piece. Locking the screen or two hours stop and save the
-meeting; quitting Murmeli saves it first. Dictation waits while a meeting records. The sound is never written to
+takes only seconds and a crash loses at most what wasn't transcribed yet (when the file can't be written, the bar
+says so and offers Copy transcript). Locking the screen or two hours stop and save the
+meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's
+calls can't be told apart from other apps' web views, so record a browser call in another browser or the call's app. Dictation waits while a meeting records. The sound is never written to
 disk or sent anywhere, and the transcript does not go to the history or the statistics. Telling who among the
 others spoke, and a summary, come in later versions.
 

@@ -65,7 +65,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   separation on them (#112, D-81, `docs/meeting-test.md`); a measurement, not in Local CI.
 - `Murmeli meeting-tap <bundle ID or pid:N> <seconds>` records an app's sound through the meeting's process tap and
   prints it transcribed (#112, D-82, `scripts/test-meeting.sh` in Local CI release).
-- Meetings (#112, D-82): the microphone and one app's sound stay in memory a few seconds at a time; only the
+- Meetings (#112, D-82): the microphone and one app's sound stay in memory in pieces of at most about 30 s, nothing while paused; only the
   transcript text is written, into the notes folder, while the meeting runs. A reminder comes before every start.
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language.

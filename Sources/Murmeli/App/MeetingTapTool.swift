@@ -28,12 +28,16 @@ enum MeetingTapTool {
         var tap: AppAudioTap?
         while tap == nil {
             do {
-                // "pid:<n>" taps one command-line player, muted, as the check does with `afplay`.
+                // "pid:<n>" taps one command-line player, muted, as the check does with `afplay`: test builds only.
+                #if MURMELI_TEST_HOOKS
                 if bundleID.hasPrefix("pid:"), let pid = pid_t(bundleID.dropFirst(4)) {
                     tap = try AppAudioTap(pid: pid, muted: true)
                 } else {
                     tap = try AppAudioTap(bundleID: bundleID)
                 }
+                #else
+                tap = try AppAudioTap(bundleID: bundleID)
+                #endif
             } catch AppAudioTapError.appNotPlaying where Date() < deadline {
                 try? await Task.sleep(for: .milliseconds(200))
             } catch {

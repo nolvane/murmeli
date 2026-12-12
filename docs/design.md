@@ -126,7 +126,7 @@ the prominent accent button). While recording, a 52 pt capsule in glass: the mar
 red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards.
 After Stop the capsule says it is saving, then "Transcript saved in your notes." with Open and Close, and hides
-after 20 s.
+after 20 s; a failure says why, with Copy transcript and Close.
 4.6.1. Departures, kept: the reminder card has the app pop-up and a caption the design's card doesn't show, because
 the app has to be chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.

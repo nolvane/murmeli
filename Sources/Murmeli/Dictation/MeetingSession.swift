@@ -5,11 +5,18 @@ import MurmeliKit
 /// One stream of a meeting's sound, 16 kHz mono, drained while it runs (#112, D-82).
 protocol MeetingAudioSource: AnyObject {
     func start() throws
+    /// Stops capturing; what was captured stays for the next drain.
     func stop()
     /// The samples since the last call.
     func drain() -> [Float]
     /// False while only exact silence arrived: what macOS sends an app without the system audio permission.
     var hasHeardSound: Bool { get }
+    /// Picks up processes the app started since (a browser's new audio helper); a no-op for the microphone.
+    func refresh()
+}
+
+extension MeetingAudioSource {
+    func refresh() {}
 }
 
 /// Writes the meeting's Markdown file while it runs: created once in the notes folder without overwriting anything,
@@ -21,8 +28,8 @@ protocol MeetingFileWriting: Sendable {
 
 /// A meeting recording (#112, part 2, D-82): your microphone as "Me" and the meeting app's sound as "Others", cut at
 /// pauses into pieces of at most 30 s, transcribed while the meeting runs and written to a Markdown file in the notes
-/// folder, so Stop is quick and a crash loses at most the piece being transcribed. The sound stays in memory, a few
-/// seconds at a time, and is never written; only the text is.
+/// folder, so Stop is quick and a crash loses at most the pieces not transcribed yet. The sound stays in memory, at
+/// most about half a minute per source while the model keeps up, and is never written; only the text is.
 @MainActor
 final class MeetingSession: ObservableObject {
     enum Phase: Equatable {
@@ -46,11 +53,15 @@ final class MeetingSession: ObservableObject {
         case appQuit(String)
         /// Nothing but silence from the app for a while: likely the system audio permission.
         case noAppSound(String)
+        /// A piece could not be transcribed; the rest goes on.
+        case piecesFailed
+        /// The file could not be written yet; Murmeli keeps trying with every piece.
+        case notSaved
         case stopped(StopReason)
     }
 
     @Published private(set) var phase: Phase = .recording
-    /// Seconds recorded, pauses left out.
+    /// Seconds recorded, pauses left out, by the clock.
     @Published private(set) var elapsed: Double = 0
     /// 0...1, the louder of the two sources, for the waveform.
     @Published private(set) var level: Float = 0
@@ -62,12 +73,14 @@ final class MeetingSession: ObservableObject {
     private var transcript: MeetingTranscript
     private let microphone: MeetingAudioSource
     private var app: MeetingAudioSource?
+    /// The app's sound started: only then does the file name the app.
+    private var recordedApp = false
     private let appBundleID: String?
     private let transcribe: ([Float]) async throws -> String
     private let writer: MeetingFileWriting
     private let names: [MeetingTranscript.Source: String]
-    private let heading: String
-    private let fileTitle: String
+    private let heading: (String?) -> String
+    private let fileTitle: (String?) -> String
     private let maximumSeconds: Double
     private let silenceHintSeconds: Double
     private var cutters: [MeetingTranscript.Source: PieceCutter]
@@ -75,19 +88,23 @@ final class MeetingSession: ObservableObject {
     private var cutSeconds: [MeetingTranscript.Source: Double] = [.me: 0, .others: 0]
     private var queue: [(MeetingTranscript.Source, Double, [Float])] = []
     private var transcribing = false
+    private var failedPieces = 0
     private var writing: Task<Void, Never>?
     private var pendingWrite = false
+    private var lastWritten: String?
     private var timer: Timer?
-    private var observers: [NSObjectProtocol] = []
-    private var stopReason: StopReason = .user
+    private var ticks = 0
+    private var runningSince: Date?
+    private var recordedBefore: Double = 0
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var finishWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(appName: String?, appBundleID: String?, microphone: MeetingAudioSource, app: MeetingAudioSource?,
          microphoneOnlyReason: String? = nil, transcribe: @escaping ([Float]) async throws -> String,
-         writer: MeetingFileWriting, names: [MeetingTranscript.Source: String], heading: String, fileTitle: String,
+         writer: MeetingFileWriting, names: [MeetingTranscript.Source: String],
+         heading: @escaping (String?) -> String, fileTitle: @escaping (String?) -> String,
          started: Date = Date(), maximumSeconds: Double = MeetingTranscript.maximumSeconds,
          silenceHintSeconds: Double = 30) {
-        self.fileTitle = fileTitle
         self.appName = appName
         self.appBundleID = appBundleID
         self.microphone = microphone
@@ -96,10 +113,11 @@ final class MeetingSession: ObservableObject {
         self.writer = writer
         self.names = names
         self.heading = heading
+        self.fileTitle = fileTitle
         self.started = started
         self.maximumSeconds = maximumSeconds
         self.silenceHintSeconds = silenceHintSeconds
-        transcript = MeetingTranscript(started: started, appName: app == nil ? nil : appName)
+        transcript = MeetingTranscript(started: started, appName: nil)
         let cutter = PieceCutter(pieceSeconds: MeetingTranscript.pieceSeconds, searchSeconds: MeetingTranscript.searchSeconds)
         cutters = [.me: cutter, .others: cutter]
         if let microphoneOnlyReason { notices.append(.microphoneOnly(microphoneOnlyReason)) }
@@ -111,59 +129,86 @@ final class MeetingSession: ObservableObject {
         if let app {
             do {
                 try app.start()
+                recordedApp = true
+                transcript.appName = appName
             } catch {
                 self.app = nil
                 notices.append(.microphoneOnly(error.localizedDescription))
             }
         }
+        runningSince = Date()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        let center = NSWorkspace.shared.notificationCenter
+        let workspace = NSWorkspace.shared.notificationCenter
+        let distributed = DistributedNotificationCenter.default()
         let lock: @Sendable (Notification) -> Void = { [weak self] _ in
             MainActor.assumeIsolated { self?.stop(.screenLocked) }
         }
         observers = [
-            center.addObserver(forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main, using: lock),
-            DistributedNotificationCenter.default().addObserver(
-                forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main, using: lock),
-            center.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            (workspace, workspace.addObserver(forName: NSWorkspace.sessionDidResignActiveNotification, object: nil,
+                                              queue: .main, using: lock)),
+            (distributed, distributed.addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil,
+                                                  queue: .main, using: lock)),
+            (workspace, workspace.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil,
+                                              queue: .main) { [weak self] note in
                 let quit = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
                 MainActor.assumeIsolated { self?.appQuit(bundleID: quit) }
-            },
+            }),
         ]
         Log.app.info("Meeting started: \(self.app == nil ? "microphone only" : "microphone and app", privacy: .public)")
     }
 
     var isActive: Bool { phase == .recording || phase == .paused }
+    /// Recording, paused or still saving: quitting waits for it.
+    var isBusy: Bool { isActive || phase == .finishing }
+    /// The transcript as it would be written, for Copy when the file can't be.
+    var markdown: String { transcript.markdown(names: names, heading: heading(recordedApp ? appName : nil)) }
 
+    /// Pausing stops both sources, so nothing is captured, not even into memory, until Resume.
     func pause() {
         guard phase == .recording else { return }
+        microphone.stop()
+        app?.stop()
         take()
+        updateClock()
+        runningSince = nil
         phase = .paused
     }
 
     func resume() {
         guard phase == .paused else { return }
-        // What came in while paused is dropped, so the clock and the transcript skip the pause.
-        _ = microphone.drain()
-        _ = app?.drain()
+        do {
+            try microphone.start()
+        } catch {
+            Log.app.error("Meeting microphone did not resume: \(error.localizedDescription, privacy: .public)")
+            stop()
+            return
+        }
+        if let app {
+            do { try app.start() } catch {
+                self.app = nil
+                notices.append(.microphoneOnly(error.localizedDescription))
+            }
+        }
+        runningSince = Date()
         phase = .recording
     }
 
     /// Stops recording; the last pieces are transcribed and the file is written in the background.
     func stop(_ reason: StopReason = .user) {
         guard isActive else { return }
-        if phase == .recording { take() }
-        stopReason = reason
+        // The sources stop first, so the last moment before Stop is drained too.
+        microphone.stop()
+        app?.stop()
+        take()
+        updateClock()
+        runningSince = nil
         phase = .finishing
         timer?.invalidate()
         timer = nil
-        observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
-        observers.forEach { DistributedNotificationCenter.default().removeObserver($0) }
+        observers.forEach { $0.0.removeObserver($0.1) }
         observers = []
-        microphone.stop()
-        app?.stop()
         for source in MeetingTranscript.Source.allCases {
             if let rest = cutters[source]?.finish() { enqueue(source, rest) }
         }
@@ -174,9 +219,10 @@ final class MeetingSession: ObservableObject {
 
     /// Waits until the file is written after Stop.
     func finished() async {
-        if case .finished = phase { return }
-        if case .failed = phase { return }
-        await withCheckedContinuation { finishWaiters.append($0) }
+        switch phase {
+        case .finished, .failed: return
+        default: await withCheckedContinuation { finishWaiters.append($0) }
+        }
     }
 
     // MARK: - While recording
@@ -184,14 +230,22 @@ final class MeetingSession: ObservableObject {
     private func tick() {
         guard phase == .recording else { return }
         take()
+        updateClock()
+        ticks += 1
+        if ticks % 10 == 0 { app?.refresh() }
         if elapsed >= maximumSeconds { stop(.limit) }
+    }
+
+    private func updateClock() {
+        if let runningSince { elapsed = recordedBefore + Date().timeIntervalSince(runningSince) }
+        recordedBefore = elapsed
+        if runningSince != nil { runningSince = Date() }
     }
 
     /// Takes what the sources captured into the cutters and queues the pieces that are complete.
     private func take() {
         let mine = microphone.drain()
         let theirs = app?.drain() ?? []
-        elapsed += Double(mine.count) / 16_000
         level = max(Self.level(mine), Self.level(theirs))
         for piece in cutters[.me, default: PieceCutter()].add(mine) { enqueue(.me, piece) }
         if app != nil {
@@ -204,7 +258,7 @@ final class MeetingSession: ObservableObject {
     }
 
     private func enqueue(_ source: MeetingTranscript.Source, _ samples: [Float]) {
-        let start = (cutSeconds[source] ?? 0)
+        let start = cutSeconds[source] ?? 0
         cutSeconds[source, default: 0] += Double(samples.count) / 16_000
         // A piece of silence is not transcribed: the model would only guess at it.
         guard Self.level(samples) > 0.02 else { return }
@@ -226,6 +280,8 @@ final class MeetingSession: ObservableObject {
                 transcript.add(.init(source: source, start: start, text: text))
                 write()
             } catch {
+                failedPieces += 1
+                if !notices.contains(.piecesFailed) { notices.append(.piecesFailed) }
                 Log.app.error("Meeting piece failed: \(error.localizedDescription, privacy: .public)")
             }
             transcribing = false
@@ -235,8 +291,8 @@ final class MeetingSession: ObservableObject {
 
     func appQuit(bundleID: String?) {
         guard isActive, let bundleID, bundleID == appBundleID, let app else { return }
-        if phase == .recording { take() }
         app.stop()
+        if phase == .recording { take() }
         if let rest = cutters[.others]?.finish() { enqueue(.others, rest) }
         self.app = nil
         notices.append(.appQuit(appName ?? ""))
@@ -244,10 +300,9 @@ final class MeetingSession: ObservableObject {
 
     // MARK: - The file
 
-    private var markdown: String { transcript.markdown(names: names, heading: heading) }
-
     /// Writes the file now, or right after the write under way; never two at once, always the newest text.
     private func write() {
+        if case .failed = phase { return }
         guard writing == nil else {
             pendingWrite = true
             return
@@ -255,7 +310,7 @@ final class MeetingSession: ObservableObject {
         guard !transcript.isEmpty else { return }
         let text = markdown
         let url = fileURL
-        let title = fileTitle
+        let title = fileTitle(recordedApp ? appName : nil)
         let started = started
         let writer = writer
         writing = Task { @MainActor in
@@ -266,16 +321,16 @@ final class MeetingSession: ObservableObject {
                     fileURL = try await writer.create(text, title: title, date: started)
                 }
                 lastWritten = text
+                notices.removeAll { $0 == .notSaved }
             } catch {
                 Log.app.error("Meeting file not written: \(error.localizedDescription, privacy: .public)")
                 if phase == .finishing {
-                    writeFailed = true
                     writing = nil
-                    phase = .failed(String(localized: "The meeting's transcript could not be saved in the notes folder."))
-                    finishWaiters.forEach { $0.resume() }
-                    finishWaiters = []
+                    pendingWrite = false
+                    end(.failed(String(localized: "The meeting's transcript could not be saved in the notes folder. Copy it before you close this.")))
                     return
                 }
+                if !notices.contains(.notSaved) { notices.append(.notSaved) }
             }
             writing = nil
             if pendingWrite {
@@ -291,17 +346,22 @@ final class MeetingSession: ObservableObject {
         guard phase == .finishing else { return }
         // A write under way calls this again when it ends.
         if writing != nil || pendingWrite { return }
-        if !transcript.isEmpty, lastWritten != markdown, !writeFailed {
+        if !transcript.isEmpty, lastWritten != markdown {
             write()
             return
         }
-        phase = .finished(fileURL)
+        if transcript.isEmpty, failedPieces > 0 {
+            end(.failed(String(localized: "The speech model could not transcribe this meeting. Check Settings → Languages.")))
+            return
+        }
+        end(.finished(fileURL))
+    }
+
+    private func end(_ phase: Phase) {
+        self.phase = phase
         finishWaiters.forEach { $0.resume() }
         finishWaiters = []
     }
-
-    private var lastWritten: String?
-    private var writeFailed = false
 
     private static func level(_ samples: [Float]) -> Float {
         guard !samples.isEmpty else { return 0 }

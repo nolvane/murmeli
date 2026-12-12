@@ -2001,13 +2001,17 @@ enum DemoCheck {
             var fails = false
             var heard = true
             private(set) var running = false
+            var starts = 0
             func start() throws {
                 if fails { throw AppAudioTapError.tapFailed(-1) }
                 running = true
+                starts += 1
             }
             func stop() { running = false }
             func drain() -> [Float] { defer { buffer = [] }; return buffer }
             var hasHeardSound: Bool { heard }
+            var restarts = 0
+            func refresh() { restarts += 1 }
             /// Speech stand-in: a tone at `amplitude`, so the stand-in model can tell the two sources apart.
             func speak(seconds: Double, amplitude: Float) {
                 buffer += (0..<Int(seconds * 16_000)).map { amplitude * sin(Float($0) * 0.2) }
@@ -2017,18 +2021,18 @@ enum DemoCheck {
         defer { try? FileManager.default.removeItem(at: folder) }
         let names = MeetingController.sourceNames
         func make(app: Source?, reason: String? = nil, maximum: Double = MeetingTranscript.maximumSeconds,
-                  hint: Double = 600) -> (MeetingSession, Source) {
+                  hint: Double = 600, model: (([Float]) async throws -> String)? = nil,
+                  writer: MeetingFileWriting? = nil) -> (MeetingSession, Source) {
             let mic = Source()
             let session = MeetingSession(
                 appName: app == nil ? nil : "Calls", appBundleID: app == nil ? nil : "com.example.calls",
                 microphone: mic, app: app, microphoneOnlyReason: reason,
-                transcribe: { samples in
+                transcribe: model ?? { samples in
                     try await Task.sleep(for: .milliseconds(50))
                     return (samples.map(abs).max() ?? 0) > 0.4 ? "My words." : "Their words."
                 },
-                writer: MeetingNoteWriter(folder: folder, createFolder: true), names: names,
-                heading: MeetingController.heading(appName: app == nil ? nil : "Calls", date: Date()),
-                fileTitle: MeetingController.fileTitle(appName: app == nil ? nil : "Calls"),
+                writer: writer ?? MeetingNoteWriter(folder: folder, createFolder: true), names: names,
+                heading: { MeetingController.heading(appName: $0, date: Date()) }, fileTitle: MeetingController.fileTitle,
                 maximumSeconds: maximum, silenceHintSeconds: hint)
             return (session, mic)
         }
@@ -2049,14 +2053,16 @@ enum DemoCheck {
         }
         if session.phase != .recording { fail("meeting", "while running", "phase \(session.phase)") }
 
-        // A pause is left out of the clock and the transcript.
+        // A pause stops both sources and the clock; Resume starts them again.
         session.pause()
         let before = session.elapsed
-        mic.speak(seconds: 5, amplitude: 0.6)
-        await pause(1)
+        if mic.running || app.running { fail("meeting", "pause", "a source still captures while paused") }
+        await pause(1.2)
+        if session.elapsed != before { fail("meeting", "pause", "clock moved from \(before) to \(session.elapsed) while paused") }
         session.resume()
-        await pause(1)
-        if abs(session.elapsed - before) > 0.6 { fail("meeting", "pause", "clock moved from \(before) to \(session.elapsed) while paused") }
+        if !mic.running || !app.running || mic.starts != 2 { fail("meeting", "pause", "Resume didn't start the sources again") }
+        await pause(5.5)
+        if app.restarts == 0 { fail("meeting", "refresh", "the app's processes were never looked at again") }
 
         // Stop transcribes the rest and is done within seconds; only the text is on disk.
         mic.speak(seconds: 3, amplitude: 0.6)
@@ -2132,6 +2138,28 @@ enum DemoCheck {
         quiet.stop()
         await quiet.finished()
 
+        // A model that fails every piece: the meeting says so instead of "Nothing was said".
+        struct ModelDown: Error {}
+        let (failing2, failingMic) = make(app: nil, model: { _ in throw ModelDown() })
+        try? failing2.start()
+        failingMic.speak(seconds: 2, amplitude: 0.6)
+        await pause(0.7)
+        failing2.stop()
+        await failing2.finished()
+        if case .failed = failing2.phase {} else { fail("meeting", "model failed", "phase \(failing2.phase)") }
+        if !failing2.notices.contains(.piecesFailed) { fail("meeting", "model failed", "notices \(failing2.notices)") }
+
+        // A notes folder that can't be written: a notice while recording, then the transcript kept for Copy.
+        let (unsaved, unsavedMic) = make(app: nil, writer: MeetingNoteWriter(folder: folder.appendingPathComponent("gone"), createFolder: false))
+        try? unsaved.start()
+        unsavedMic.speak(seconds: 31, amplitude: 0.6)
+        _ = await waitUntil(timeout: 4) { unsaved.notices.contains(.notSaved) }
+        if !unsaved.notices.contains(.notSaved) { fail("meeting", "not saved", "no notice: \(unsaved.notices)") }
+        unsaved.stop()
+        await unsaved.finished()
+        if case .failed = unsaved.phase {} else { fail("meeting", "not saved", "phase \(unsaved.phase)") }
+        if !unsaved.markdown.contains("My words.") { fail("meeting", "not saved", "the transcript is gone") }
+
         // Nothing said: no file.
         let (empty, _) = make(app: nil)
         try? empty.start()
@@ -2150,13 +2178,15 @@ enum DemoCheck {
             fail("meeting", "reminder", "size \(card.fittingSize)")
         }
         controller.cancel()
-        let (shown, _) = make(app: Source(), reason: AppAudioTapError.unsupportedSystem.localizedDescription)
+        let (shown, shownMic) = make(app: Source(), reason: AppAudioTapError.unsupportedSystem.localizedDescription)
         try? shown.start()
+        shownMic.speak(seconds: 2, amplitude: 0.6)
         controller.present(shown)
         let bar = NSHostingView(rootView: MeetingBarView(controller: controller))
         if bar.fittingSize.width > 520 || bar.fittingSize.width < 200 { fail("meeting", "bar", "size \(bar.fittingSize)") }
         if !controller.isRecording { fail("meeting", "bar", "the controller doesn't report the meeting") }
         shown.stop()
+        if !controller.isBusy { fail("meeting", "bar", "a saving meeting isn't busy, so quitting wouldn't wait") }
         await shown.finished()
         controller.cancel()
     }

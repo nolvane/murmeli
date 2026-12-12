@@ -56,10 +56,33 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     }
 
     func start(deviceUID: String?) throws {
+        do {
+            try begin(deviceUID: deviceUID, echo: cancelsEcho)
+        } catch RecorderError.noInputDevice {
+            throw RecorderError.noInputDevice
+        } catch where cancelsEcho {
+            // Echo cancellation can refuse a device or format: record without it rather than not at all.
+            Log.audio.error("Recording with echo cancellation failed, retrying without: \(error.localizedDescription, privacy: .public)")
+            try begin(deviceUID: deviceUID, echo: false)
+        }
+    }
+
+    private func begin(deviceUID: String?, echo: Bool) throws {
         _ = stop()
 
         let engine = AVAudioEngine()
         let input = engine.inputNode
+        // Voice processing replaces the input's audio unit, so it comes before the device is chosen.
+        if echo {
+            do {
+                try input.setVoiceProcessingEnabled(true)
+                // The meeting app keeps its volume as far as macOS allows: the least ducking of other audio.
+                input.voiceProcessingOtherAudioDuckingConfiguration =
+                    AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
+            } catch {
+                Log.audio.error("Echo cancellation unavailable: \(error.localizedDescription, privacy: .public)")
+            }
+        }
         if let deviceUID {
             // Unplugged between the key press and now: no silent switch to another device (#33).
             guard let deviceID = AudioDevices.deviceID(forUID: deviceUID) else { throw RecorderError.noInputDevice }
@@ -72,16 +95,6 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
             }
         }
 
-        if cancelsEcho {
-            do {
-                try input.setVoiceProcessingEnabled(true)
-                // The meeting app keeps its volume: no ducking of other audio.
-                input.voiceProcessingOtherAudioDuckingConfiguration =
-                    AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
-            } catch {
-                Log.audio.error("Echo cancellation unavailable: \(error.localizedDescription, privacy: .public)")
-            }
-        }
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw RecorderError.noInputDevice }
         guard let converter = AVAudioConverter(from: format, to: targetFormat) else {

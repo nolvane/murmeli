@@ -27,7 +27,9 @@ enum AppAudioTapError: LocalizedError {
 /// by the meeting while it runs, so at most a few seconds are held here.
 final class AppAudioTap: @unchecked Sendable {
     /// The processes of the app: its own and its helpers' (a browser plays a call from a helper process).
-    let processes: [AudioObjectID]
+    private(set) var processes: [AudioObjectID]
+    /// The app's bundle ID, to pick up helper processes it starts later; nil for a single process.
+    private let bundleID: String?
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
@@ -67,6 +69,7 @@ final class AppAudioTap: @unchecked Sendable {
     init(bundleID: String) throws {
         guard #available(macOS 14.2, *) else { throw AppAudioTapError.unsupportedSystem }
         processes = Self.processes(bundleID: bundleID)
+        self.bundleID = bundleID
         mutesApp = false
         guard !processes.isEmpty else { throw AppAudioTapError.appNotPlaying }
     }
@@ -74,6 +77,7 @@ final class AppAudioTap: @unchecked Sendable {
     init(pid: pid_t, muted: Bool) throws {
         guard #available(macOS 14.2, *) else { throw AppAudioTapError.unsupportedSystem }
         processes = Self.processes(pid: pid)
+        bundleID = nil
         mutesApp = muted
         guard !processes.isEmpty else { throw AppAudioTapError.appNotPlaying }
     }
@@ -122,6 +126,21 @@ final class AppAudioTap: @unchecked Sendable {
             stop()
             throw AppAudioTapError.tapFailed(status)
         }
+        // The IO proc delivers the aggregate device's stream: when its rate differs from the tap's, convert from
+        // the device's rate, or the others would sound faster or slower to the speech model.
+        var rate: Float64 = 0
+        var rateSize = UInt32(MemoryLayout<Float64>.size)
+        var rateAddress = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyNominalSampleRate,
+                                                     mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        if AudioObjectGetPropertyData(aggregateID, &rateAddress, 0, nil, &rateSize, &rate) == noErr, rate > 0,
+           rate != source.sampleRate,
+           let adjusted = AVAudioFormat(commonFormat: source.commonFormat, sampleRate: rate,
+                                        channels: source.channelCount, interleaved: source.isInterleaved),
+           let adjustedConverter = AVAudioConverter(from: adjusted, to: targetFormat) {
+            adjustedConverter.downmix = true
+            sourceFormat = adjusted
+            self.converter = adjustedConverter
+        }
         status = AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { [weak self] _, input, _, _, _ in
             self?.process(input)
         }
@@ -151,6 +170,22 @@ final class AppAudioTap: @unchecked Sendable {
             AudioHardwareDestroyProcessTap(tapID)
         }
         tapID = AudioObjectID(kAudioObjectUnknown)
+    }
+
+    /// Taps the app's processes again when it started new ones (a browser's audio helper restarting, a call moved
+    /// to another helper), so "Others" doesn't fall silent. Captured samples stay.
+    func refresh() {
+        guard let bundleID, aggregateID != kAudioObjectUnknown else { return }
+        let now = Self.processes(bundleID: bundleID)
+        guard !now.isEmpty, Set(now) != Set(processes) else { return }
+        stop()
+        processes = now
+        do {
+            try start()
+            Log.audio.info("App sound tap renewed: \(now.count, privacy: .public) processes")
+        } catch {
+            Log.audio.error("App sound tap could not be renewed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// The samples captured since the last call, removed from here.

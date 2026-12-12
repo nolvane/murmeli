@@ -13646,34 +13646,6 @@
         }
       }
     },
-    "The meeting's transcript could not be saved in the notes folder.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Transkript der Besprechung konnte nicht im Notizordner gesichert werden."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La transcription de la réunion n'a pas pu être enregistrée dans le dossier des notes."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non è stato possibile salvare la trascrizione della riunione nella cartella delle note."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo guardar la transcripción de la reunión en la carpeta de notas."
-          }
-        }
-      }
-    },
     "The screen locked, so the meeting stopped and was saved.": {
       "localizations": {
         "de": {
@@ -13810,6 +13782,174 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu micrófono se graba como «Yo». Elige la app de la llamada para grabar también a los demás."
+          }
+        }
+      }
+    },
+    "Copy transcript": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkript kopieren"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier la transcription"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia trascrizione"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar transcripción"
+          }
+        }
+      }
+    },
+    "Part of the meeting could not be transcribed. Recording goes on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Teil der Besprechung konnte nicht transkribiert werden. Die Aufnahme läuft weiter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une partie de la réunion n’a pas pu être transcrite. L’enregistrement continue."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una parte della riunione non è stata trascritta. La registrazione continua."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una parte de la reunión no se pudo transcribir. La grabación continúa."
+          }
+        }
+      }
+    },
+    "The meeting's transcript could not be saved in the notes folder. Copy it before you close this.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Transkript der Besprechung konnte nicht im Notizordner gespeichert werden. Kopiere es, bevor du das schliesst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcription de la réunion n’a pas pu être enregistrée dans le dossier des notes. Copiez-la avant de fermer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La trascrizione della riunione non è stata salvata nella cartella delle note. Copiala prima di chiudere."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcripción de la reunión no se pudo guardar en la carpeta de notas. Cópiala antes de cerrar."
+          }
+        }
+      }
+    },
+    "The speech model could not transcribe this meeting. Check Settings → Languages.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Sprachmodell konnte diese Besprechung nicht transkribieren. Prüfe Einstellungen → Sprachen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle vocal n’a pas pu transcrire cette réunion. Vérifiez Réglages → Langues."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello vocale non ha potuto trascrivere questa riunione. Controlla Impostazioni → Lingue."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de voz no pudo transcribir esta reunión. Revisa Ajustes → Idiomas."
+          }
+        }
+      }
+    },
+    "The speech model isn't ready. Check Settings → Languages, then start again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Sprachmodell ist nicht bereit. Prüfe Einstellungen → Sprachen und starte dann erneut."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle vocal n’est pas prêt. Vérifiez Réglages → Langues, puis recommencez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello vocale non è pronto. Controlla Impostazioni → Lingue, poi riprova."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de voz no está listo. Revisa Ajustes → Idiomas y vuelve a empezar."
+          }
+        }
+      }
+    },
+    "The transcript can't be saved in the notes folder right now. Murmeli keeps trying.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Transkript kann gerade nicht im Notizordner gespeichert werden. Murmeli versucht es weiter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcription ne peut pas être enregistrée dans le dossier des notes pour l’instant. Murmeli réessaie."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al momento la trascrizione non può essere salvata nella cartella delle note. Murmeli continua a provare."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no se puede guardar la transcripción en la carpeta de notas. Murmeli lo sigue intentando."
           }
         }
       }

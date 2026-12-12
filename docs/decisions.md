@@ -1536,8 +1536,11 @@ through a main menu.
   The reminder only reminds; whether others must agree is the user's to know, and a question for a professional
   before a release (D-81).
 - Two sources, no new model: the microphone as "Me", with macOS's voice processing for echo cancellation (other
-  audio not ducked), and on macOS 14.2 or later the chosen app's sound as "Others" through a Core Audio process tap
-  (`AppAudioTap`), its helper processes included (`MeetingApps`; Safari plays through WebKit's). The tap needs
+  audio ducked as little as macOS allows; voice processing is turned on before the microphone is chosen, and a
+  start that fails with it is retried without it; a device change restarts the microphone and keeps what it captured), and on macOS 14.2 or later the chosen app's sound as "Others" through a Core Audio process tap
+  (`AppAudioTap`), its helper processes included (`MeetingApps`: the app's bundle ID or one starting with it; WebKit's shared processes never count, because they play
+  every app's web views, so Safari's pages can't be recorded on their own); new helper processes are picked up every
+  five seconds, and the converter takes the aggregate device's rate. The tap needs
   `NSAudioCaptureUsageDescription` and the system audio recording permission; macOS gives only silence without
   it, so after 30 s of exact silence the bar says where to allow it. On older macOS, or when the tap fails, only
   the microphone records and the bar says why.
@@ -1546,7 +1549,12 @@ through a main menu.
   notes folder (recommendation A on where to keep it): created like a voice note, never over another file
   (D-42), then replaced with the longer transcript. So Stop takes seconds and a crash loses at most a piece.
   The meeting's file is the one note Murmeli changes after making it, and only while that meeting runs.
-- Two hours at most (recommendation B), then it stops and saves; a screen lock, a user switch and quitting stop
+- Pause stops both sources, so nothing is held in memory while paused. Start needs the speech model ready or
+  loading, so pieces never pile up behind a model that isn't there. A piece the model fails on is counted and said
+  in the bar; a meeting where every piece failed ends as failed, not as "nothing said". A write that fails while
+  recording is said in the bar and tried again with the next piece; one that fails after Stop keeps the transcript
+  in memory for Copy transcript. Quitting also waits for a meeting still saving.
+- Two hours at most (recommendation B), by the clock with pauses left out, then it stops and saves; a screen lock, a user switch and quitting stop
   and save too (quitting waits up to 15 s). Dictation waits while a meeting records, so one microphone serves one
   thing. The app quitting stops "Others" and keeps "Me".
 - Audio is never written; only the text is. Logs hold the length, never what was said. Speaker separation inside

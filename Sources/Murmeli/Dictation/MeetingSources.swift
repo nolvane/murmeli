@@ -6,16 +6,38 @@ import MurmeliKit
 final class MeetingMicrophone: MeetingAudioSource {
     private let recorder = AudioRecorder()
     private let deviceUID: String?
+    /// What was captured before a restart, handed out with the next drain.
+    private var carried: [Float] = []
 
     init(deviceUID: String?) {
         self.deviceUID = deviceUID
         recorder.cancelsEcho = true
+        // A device change (headphones connected, the default input switched) stops the engine: start it again on
+        // the chosen microphone, else on the default one, so "Me" never falls silent for the rest of the meeting.
+        recorder.onInterrupted = { [weak self] in self?.restart() }
     }
 
     func start() throws { try recorder.start(deviceUID: deviceUID) }
-    func stop() { recorder.stop() }
-    func drain() -> [Float] { recorder.drain() }
+    func stop() {
+        carried += recorder.drain()
+        recorder.stop()
+    }
+    func drain() -> [Float] {
+        defer { carried = [] }
+        return carried + recorder.drain()
+    }
     var hasHeardSound: Bool { true }
+
+    private func restart() {
+        guard recorder.isRecording else { return }
+        carried += recorder.drain()
+        do {
+            try recorder.start(deviceUID: deviceUID)
+        } catch {
+            Log.audio.error("Meeting microphone restart failed, using the default input: \(error.localizedDescription, privacy: .public)")
+            try? recorder.start(deviceUID: nil)
+        }
+    }
 }
 
 extension AppAudioTap: MeetingAudioSource {}
