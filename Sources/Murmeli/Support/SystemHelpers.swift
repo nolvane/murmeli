@@ -1,17 +1,35 @@
 import AppKit
+import MurmeliKit
 import ServiceManagement
 
+/// Murmeli's own sounds (#150, D-77): a soft click on start, a lower one on stop, two low clicks on an error,
+/// made in code (`MarmotSounds`). Each falls back to the macOS sound it replaced if it can't be made.
+@MainActor
 enum Sounds {
-    /// Morse reads as "listening", not as an error (#13). Its peak is about 2.6 dB above Pop's, so it
-    /// plays a little quieter to sound as loud as the stop sound.
-    static func playStart() { play("Morse", volume: 0.25) }
-    static func playStop() { play("Pop", volume: 0.3) }
-    static func playError() { play("Basso", volume: 0.3) }
-    /// How long the start sound plays, so muting the output waits for it (#74).
-    static var startDuration: TimeInterval { NSSound(named: NSSound.Name("Morse"))?.duration ?? 0.7 }
+    static func playStart() { play(.start, fallback: "Morse", volume: 0.25) }
+    static func playStop() { play(.stop, fallback: "Pop", volume: 0.3) }
+    static func playError() { play(.error, fallback: "Basso", volume: 0.3) }
+    /// How long the start sound plays, so muting the output waits for it (#74), with 0.15 s more for the output to
+    /// start (a first play, Bluetooth headphones), so muting never cuts the click's tail.
+    static var startDuration: TimeInterval { MarmotSounds.duration(.start) + 0.15 }
 
-    private static func play(_ name: String, volume: Float) {
-        guard let sound = NSSound(named: NSSound.Name(name))?.copy() as? NSSound else { return }
+    /// Makes the sounds once at launch, so the first dictation's click plays without delay.
+    static func prepare() {
+        for kind in MarmotSounds.Kind.allCases where made[kind] == nil { made[kind] = NSSound(data: MarmotSounds.wav(kind)) }
+    }
+
+    /// Made once; a copy plays each time, so quick dictations in a row neither cut a sound off nor stack it.
+    private static var made: [MarmotSounds.Kind: NSSound] = [:]
+
+    @MainActor
+    private static func play(_ kind: MarmotSounds.Kind, fallback: String, volume: Float) {
+        if made[kind] == nil { made[kind] = NSSound(data: MarmotSounds.wav(kind)) }
+        if let sound = made[kind]?.copy() as? NSSound {
+            sound.volume = MarmotSounds.volume
+            sound.play()
+            return
+        }
+        guard let sound = NSSound(named: NSSound.Name(fallback))?.copy() as? NSSound else { return }
         sound.volume = volume
         sound.play()
     }

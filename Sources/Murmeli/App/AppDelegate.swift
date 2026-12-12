@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         AppPresence.shared = AppPresence.live { [unowned self] in
             MainMenu.make(openSettings: #selector(openSettingsFromMenu(_:)), target: self)
         }
+        Sounds.prepare()
         // Counters of entries gone from the file go too, only after a real read of it (#109, D-53).
         dictionaryStore.onLoaded = { [unowned self] dictionary in stats.pruneDictionaryUsage(keeping: dictionary) }
         // The first read came before that: entries removed while Murmeli was closed lose their counters now.

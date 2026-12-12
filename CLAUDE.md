@@ -60,6 +60,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   `scripts/test-translation.sh`, in Local CI merge; needs macOS 26 and the language pairs installed).
 - `Murmeli transcribe-file <file> [--piece-seconds <n>]` runs the app's file transcription (#117, D-78) in pieces;
   `scripts/test-transcription.sh` uses it.
+- `Murmeli sounds <folder>` writes Murmeli's own sounds as WAV files to listen to (#150, D-77).
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language.
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it

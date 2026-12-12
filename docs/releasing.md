@@ -124,7 +124,7 @@ to every user.
 | Secret scan | gitleaks over the repository | no keys or tokens in the code or history |
 | Build with warnings as errors | `swift build` | the app compiles without warnings; the localizable strings are emitted |
 | Translations | `scripts/check-translations.swift` | every string is translated into German, French, Italian and Spanish, and no English text uses a British spelling (#153) |
-| Unit tests | `swift test` | MurmeliKit's pure logic: dictionary, clean-up, shortcuts, statistics, history, rewriting prompts and checks; the clean-up's tuning and held-out sets against their baseline (#123, `scripts/test-disfluencies.sh`); every vocabulary pack word checked against the spell checker in five languages (#110); file references for AI editors: which apps get `@` or `#`, file names and paths with the sign, none inside a command or on library names (#140); read aloud: what is read, password fields and apps refused, a concealed copy never used, the voice language per text (#132) |
+| Unit tests | `swift test` | MurmeliKit's pure logic: Murmeli's own sounds (start and stop clicks of at most 0.1 s, no louder than the system sounds they replace, start above stop, the error two clicks below both, each fading in and out, #150); dictionary, clean-up, shortcuts, statistics, history, rewriting prompts and checks; the clean-up's tuning and held-out sets against their baseline (#123, `scripts/test-disfluencies.sh`); every vocabulary pack word checked against the spell checker in five languages (#110); file references for AI editors: which apps get `@` or `#`, file names and paths with the sign, none inside a command or on library names (#140); read aloud: what is read, password fields and apps refused, a concealed copy never used, the voice language per text (#132) |
 | Notarization check | `scripts/test-notary.sh` against a fake `notarytool` | the release script stops with the reason when notarization fails |
 | App bundle | `scripts/build-app.sh` | `build/Murmeli.app` assembles and signs |
 
@@ -177,6 +177,7 @@ model files change.
 | Finder's Transcribe with Murmeli, Open With and a drop on the menu bar icon (#117) | macOS offers them only for the installed app it has registered; try them by hand in the test build |
 | A 60-minute file and a dictation while it runs (#117) | the check uses two minutes in short pieces; one hour takes minutes of the model |
 | Typing in the note editor (#147) | the checks set the editor's text, not keys; ⌘S, copy, paste and undo come from the menus (#149) |
+| How the sounds sound (#150) | the unit tests measure length, loudness and pitch, not taste; listen with `Murmeli sounds <folder>` or in the test build |
 | VoiceOver speaking | the UI checks read what the views mark, not what VoiceOver says |
 | How windows and the pill look | `Murmeli render-previews` renders them; a person looks at them |
 
