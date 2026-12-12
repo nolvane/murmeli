@@ -54,7 +54,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   the dictated instruction (#119, D-65, `scripts/test-replies.sh`, model test only, not in Local CI).
 - `scripts/test-custom-style.sh` runs standing instructions for a custom style over the test dictations (#115, D-60;
   model test only, not in Local CI); `Murmeli rewrite` lines take `"keepLanguage": true` for it.
-- `scripts/test-mixed-language.sh` measures English terms in German sentences in four variants (#114, D-58; model
+- `scripts/test-mixed-language.sh` measures English terms in German sentences in five variants (#114, D-58, D-88; model
   test only, not in Local CI); `Murmeli transcribe` takes `--context <language>` and `--sound-aliases <file>` for it.
 - `Murmeli translate --input <file.jsonl>` runs the translation step with Apple's framework (#65, D-52,
   `scripts/test-translation.sh`, in Local CI merge; needs macOS 26 and the language pairs installed).

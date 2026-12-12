@@ -429,7 +429,10 @@ language list does:
   with it ("Nein" was heard as "nine", "Hallo" as "hello"); 8 short English phrases stayed English.
   Because a context sentence can also pull short phrases of another language towards it, it is only
   used when you speak one language or one language makes up at least 60 % of your last dictations
-  (after ten). If the model then drops the words, the plain result is used.
+  (after ten). If the model then drops the words, the plain result is used. When English is one of your
+  languages, a short dictation is first heard without the sentence, and that result is kept when it has three words
+  or more: the sentence turned English terms into German ones ("History als File" came out as "History als Pfeil"),
+  while one or two words still need it ("Ja" alone is heard as "Yeah").
 - German has one spelling setting, standard or Swiss ("ss" for "ß", 30'000 for 30.000). The model
   hears no difference between dialect and Standard German, so the spelling follows your choice, not
   your accent, and German can't be added twice.
