@@ -105,12 +105,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             case .general:
                 AnyView(GeneralPane(settings: settings, permissions: permissions, sync: settingsSync))
             case .dictation:
-                AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
+                AnyView(DictationPane(settings: settings, hotkeys: hotkeys,
+                                      words: WordsSection(settings: settings, engine: engine,
+                                                          dictionaryStore: dictionaryStore)))
             case .languages:
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: languageUsage))
-            case .dictionary:
-                AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-                                       corrections: corrections, stats: stats))
             case .rewriting:
                 AnyView(RewritingPane(settings: settings, model: rewriteModel,
                                       unloadModel: { [unowned self] in rewriter.unload() }))
@@ -153,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             followsActiveSpace: true, fullSizeContent: true
         ) { [unowned self] in
             MainWindowView(model: mainModel, history: history, settings: settings, stats: stats, notes: notesList,
+                           dictionaryStore: dictionaryStore, corrections: corrections,
                            copy: { [unowned self] text in dictation.copy(text, confirm: false) },
                            openSettings: { [unowned self] pane in settingsWindow.show(pane) })
         }
@@ -164,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             openSettings: { [unowned self] in settingsWindow.show() },
             openHistory: { [unowned self] in showMain(.history) },
             openMain: { [unowned self] in showMain() },
-            corrections: corrections, openDictionarySettings: { [unowned self] in settingsWindow.show(.dictionary) },
+            corrections: corrections, openDictionaryWindow: { [unowned self] in showMain(.dictionary) },
             notes: notes)
 
         let fileWindows = FileTranscriptWindows(engine: engine) { [unowned self] in
@@ -260,9 +260,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         Log.app.info("\(AppInfo.name, privacy: .public) \(AppInfo.version, privacy: .public) started")
     }
 
-    /// Opens the main window (#118, D-54), at a section when one is given.
+    /// Opens the main window (#118, D-54), at a section when one is given. Leaving an unsaved note asks first, as a
+    /// click in the sidebar does (#169, AC6); kept, the window opens on the note.
     func showMain(_ section: MainSection? = nil) {
-        if let section { mainModel.section = section }
+        if let section, let next = MainWindowView.sectionChange(from: mainModel.section, to: section,
+                                                                mayLeave: { [unowned self] in notesList?.detail.mayLeave() ?? true }) {
+            mainModel.section = next
+        }
         mainWindow.show()
     }
 
@@ -459,7 +463,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             "wake": { _ in
                 NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
             },
-            // Chooses a dictionary folder as Settings → Dictionary does, without the panel (#96): the rest of the
+            // Chooses a dictionary folder as Settings → General does, without the panel (#96): the rest of the
             // line is the path, so a space works. Logs the outcome as a state.
             "dictionary-folder": { [unowned self] arguments in
                 let folder = URL(fileURLWithPath: arguments.joined(separator: " "), isDirectory: true)
@@ -475,7 +479,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
                     session.log("dictionary folder failed")
                 }
             },
-            // Imports a dictionary file as Settings → Dictionary does, without the panel (#110): the rest of the line
+            // Imports a dictionary file as the main window's Dictionary does, without the panel (#110): the rest of the line
             // is the path. Logs counts or the kind of failure only, never an entry.
             "dictionary-import": { [unowned self] arguments in
                 let file = URL(fileURLWithPath: arguments.joined(separator: " "))

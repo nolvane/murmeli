@@ -19,7 +19,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let openMain: () -> Void
     /// Words from corrections (#77, D-41): the menu line and where it leads.
     private let corrections: CorrectionStore?
-    private let openDictionarySettings: () -> Void
+    private let openDictionaryWindow: () -> Void
     /// Voice notes (#85): "Open last note" and "Show notes folder".
     private let notes: NoteStore?
     /// "Transcribe file…" and files dropped on the icon (#117, D-78).
@@ -33,7 +33,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
          dictionaryStore: DictionaryStore, stats: StatsStore, history: HistoryStore, updater: Updater,
          openSettings: @escaping () -> Void, openHistory: @escaping () -> Void, openMain: @escaping () -> Void = {},
-         corrections: CorrectionStore? = nil, openDictionarySettings: @escaping () -> Void = {},
+         corrections: CorrectionStore? = nil, openDictionaryWindow: @escaping () -> Void = {},
          notes: NoteStore? = nil) {
         self.settings = settings
         self.engine = engine
@@ -46,7 +46,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         self.openHistory = openHistory
         self.openMain = openMain
         self.corrections = corrections
-        self.openDictionarySettings = openDictionarySettings
+        self.openDictionaryWindow = openDictionaryWindow
         self.notes = notes
         super.init()
 
@@ -415,8 +415,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
     @objc private func showHistory() { openHistory() }
     @objc private func showMain() { openMain() }
-    @objc private func openDictionary() { dictionaryStore.open() }
-    @objc private func showAddedWords() { openDictionarySettings() }
+    /// The main window on Dictionary (#169, D-86); its "Open dictionary" button opens the file.
+    @objc private func openDictionary() { openDictionaryWindow() }
+    @objc private func showAddedWords() { openDictionaryWindow() }
     @objc private func openLastNote() { notes?.openLast() }
     @objc private func showNotesFolder() { notes?.showFolder() }
     @objc private func chooseFilesToTranscribe() { chooseFiles() }

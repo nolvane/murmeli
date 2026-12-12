@@ -63,7 +63,8 @@ the macOS sound it replaced (Morse, Pop, Basso). No "done" sound: the stop sound
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
 4.1. Settings is one window with a standard sidebar (`List` in the sidebar style, as in the main window) of General,
-Dictation, Languages, Dictionary, Rewriting, History and About, each with its SF Symbol, and one page per pane
+Dictation, Languages, Rewriting, History and About (the dictionary moved to the main window, #169, D-86), each with its
+SF Symbol, and one page per pane
 (#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its grouped
 form (`Form` with sections: the name and a line of help on the left, the control on the right, a thin line between
 rows, a small gray section title), a footnote under a section for explanations, and the system's buttons, toggles and
@@ -80,14 +81,18 @@ sidebar row, default buttons and focus rings show it while the person keeps the 
 when they picked one in System Settings.
 4.1.4. Settings → General has a "Sync between Macs" section (#121, D-80): the folder as secondary text, one switch,
 disabled without a chosen folder with one line saying where to choose it, and a footer listing what syncs and what
-stays. A dictionary copy from a sync tool shows in Settings → Dictionary as a row with a symbol, its text, and Merge
+stays. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge
 and Show in Finder buttons.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
-is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes and Statistics
+is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes, Dictionary and Statistics
 with SF Symbols, "Settings…" as a borderless button at the sidebar's bottom, the content reaching under a unified
 toolbar that stays in every section, and `ContentUnavailableView` for empty states. The History section's toolbar has
 "Export history…" (`square.and.arrow.up`) next to "Clear history…" (#113), both off while the history is empty.
+The Dictionary section (#169, D-86) is the former settings pane as it was, its grouped form filling the section and
+scrolling: the three lists keep their 96 pt (D-50), and the file section's folder line ends in "Change…", which opens
+Settings → General, where the folder is chosen. Its two switches and the word boost line are the "Words" section of
+Settings → Dictation.
 Departure (#135, D-67): the history and the notes list are not SwiftUI `List`s, which warn from about 400 rows. The
 notes are an AppKit table in the inset style; the history is a lazy stack drawn like the inset list, its day headers
 pinned on the list's background. Each history row (#162, D-85) starts with the icon of the app the dictation went

@@ -224,7 +224,7 @@ public struct CorrectionLearning: Codable, Equatable, Sendable {
     public private(set) var pending: [Pending] = []
     public private(set) var added: [Mark] = []
     public private(set) var removed: [Removed] = []
-    /// Entries added since you last opened Settings → Dictionary, for the menu line.
+    /// Entries added since you last opened the dictionary (the main window's Dictionary), for the menu line.
     public private(set) var unseen = 0
 
     public init() {}

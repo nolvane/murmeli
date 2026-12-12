@@ -83,6 +83,9 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- The dictionary moved from Settings into the main window, next to the history: Open dictionary… in the menu opens it
+  there. Words on screen and words from corrections are now in Settings → Dictation, and the dictionary's folder is
+  chosen in Settings → General → Sync between Macs (#169).
 - English texts use American spelling everywhere: "Behavior", "Canceled", "Optimizing model for this Mac…" (#153).
 - While a Murmeli window is open, Murmeli has a Dock icon, ⌘Tab and menus, so copy, paste, undo, ⌘W and ⌘Q work in its windows; closing the last window makes it a menu bar app again (#149).
 - Settings: one window with a sidebar of panes, a title on each page and calmer spacing; Murmeli indigo is the accent color while you keep macOS's default accent; the setup assistant's titles are larger (#157).

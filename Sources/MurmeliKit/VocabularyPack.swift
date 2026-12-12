@@ -1,6 +1,6 @@
 import Foundation
 
-/// A list of words bundled with Murmeli that you can turn on in Settings → Dictionary (#110, D-68). A pack is
+/// A list of words bundled with Murmeli that you can turn on in the main window's Dictionary (#110, D-68). A pack is
 /// referenced from the dictionary file by one comment line, `# Murmeli pack: <id>`, never copied into it: older
 /// versions read the line as a comment, it travels with the file to other Macs (D-25), and removing the pack removes
 /// only that line. Pack words are boosted and spelled like the pack but are not your own words.

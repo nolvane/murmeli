@@ -3,15 +3,19 @@ import MurmeliKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Your words, names and replacement rules, edited here or in the text file (D-18).
+/// Your words, names and replacement rules, edited here or in the text file (D-18). The main window's Dictionary
+/// section (#169, D-86); its switches are in Settings → Dictation, its folder in Settings → General.
 struct DictionaryPane: View {
     @ObservedObject var settings: AppSettings
-    @ObservedObject var engine: TranscriptionEngine
     @ObservedObject var dictionaryStore: DictionaryStore
     /// Words from corrections (#77, D-41): which entries Murmeli added, for their AI mark.
     @ObservedObject var corrections: CorrectionStore
     /// How often and when last each entry was used (#109, D-53).
     @ObservedObject var stats: StatsStore
+    /// Fills the main window and scrolls itself; off for pictures and checks that size it by its content.
+    var fillsWindow = true
+    /// Opens Settings → General, where the folder is chosen (#169).
+    var openFolderSettings: () -> Void = {}
 
     @State private var selectedTerm: Int?
     @State private var selectedRule: Int?
@@ -56,7 +60,7 @@ struct DictionaryPane: View {
     }
 
     var body: some View {
-        SettingsPane(innerScrolling: true) {
+        SettingsPane(innerScrolling: true, fillsWindow: fillsWindow) {
             Section {
                 VStack(alignment: .leading, spacing: DesignScale.s) {
                     Group {
@@ -190,24 +194,17 @@ struct DictionaryPane: View {
             }
 
             Section {
-                LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
-                Toggle(isOn: $settings.useScreenWords) {
-                    DetailLabel(title: "Use words on screen",
-                                detail: "Names in the windows on your screen. Never passwords, nothing saved.",
-                                beta: true, help: .wordsOnScreen)
-                }
-                Toggle(isOn: $settings.learnFromCorrections) {
-                    DetailLabel(title: "Add words from my corrections",
-                                detail: "Words you correct twice right after dictating. Only the word pair is kept, for 30 days.",
-                                help: .corrections)
-                }
-                .uiProbe("dictionary.corrections")
                 LabeledContent("Folder") {
-                    Text(verbatim: Self.displayPath(of: dictionaryStore.fileURL.deletingLastPathComponent()))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(Text(verbatim: dictionaryStore.fileURL.deletingLastPathComponent().path))
+                    HStack {
+                        Text(verbatim: Self.displayPath(of: dictionaryStore.fileURL.deletingLastPathComponent()))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(Text(verbatim: dictionaryStore.fileURL.deletingLastPathComponent().path))
+                        // The folder is chosen in Settings → General, next to settings sync (#169, #121).
+                        Button("Change…") { openFolderSettings() }
+                            .uiProbe("dictionary.changeFolder")
+                    }
                 }
                 ForEach(dictionaryStore.copies, id: \.self) { copy in
                     // A second copy from a sync tool (#121, AC15): nothing is lost without your click.
@@ -228,20 +225,8 @@ struct DictionaryPane: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // One row where the buttons fit, so the pane with its three lists still fits the screen (#108, D-50);
-                // two rows where they don't, as with "Use default folder" or a longer language. Import and export
-                // share one small menu button, so they need no row of their own (#110).
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        fileButtons
-                        Spacer(minLength: 12)
-                        folderButtons
-                    }
-                    VStack(alignment: .leading, spacing: DesignScale.m) {
-                        HStack { fileButtons; Spacer() }
-                        HStack { folderButtons; Spacer() }
-                    }
-                }
+                // Import and export share one small menu button in the header, so they need no row (#110).
+                HStack { fileButtons; Spacer() }
             } header: {
                 HStack {
                     Text("Dictionary file")
@@ -250,7 +235,7 @@ struct DictionaryPane: View {
                     transferMenu
                 }
             } footer: {
-                Text("Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away. Choose a folder in iCloud Drive to use the same dictionary on your other Macs.")
+                Text("Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away. To use the same dictionary on your other Macs, choose a folder in iCloud Drive in Settings → General.")
                     .settingsFootnote()
             }
         }
@@ -316,27 +301,6 @@ struct DictionaryPane: View {
         }
     }
 
-    /// D-25: the chosen folder's own dictionary counts; an empty folder gets a copy of this one.
-    private func chooseFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = dictionaryStore.fileURL.deletingLastPathComponent()
-        panel.prompt = String(localized: "Use this folder")
-        panel.message = String(localized: "Murmeli uses the dictionary in this folder, or puts a copy of yours there.")
-        guard panel.runModal() == .OK, let folder = panel.url else { return }
-        let isDefault = dictionaryStore.isDefaultFolder(folder)
-        do {
-            try dictionaryStore.choose(folder, settings: settings)
-        } catch {
-            failure = isDefault
-                ? String(localized: "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.")
-                : Self.message(for: error)
-        }
-    }
-
     private func merge(_ copy: String) {
         Task {
             do {
@@ -344,15 +308,6 @@ struct DictionaryPane: View {
             } catch {
                 failure = Self.message(for: error)
             }
-        }
-    }
-
-    private func useDefaultFolder() {
-        defer { settings.dictionaryFolder = nil }
-        do {
-            try dictionaryStore.useDefaultFolder()
-        } catch {
-            failure = String(localized: "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.")
         }
     }
 
@@ -533,13 +488,6 @@ struct DictionaryPane: View {
         }
     }
 
-    @ViewBuilder private var folderButtons: some View {
-        Button("Choose folder…") { chooseFolder() }
-        if dictionaryStore.usesCustomFolder {
-            Button("Use default folder") { useDefaultFolder() }
-        }
-    }
-
     private func removeSelectedSnippet() {
         guard let index = selectedSnippet, snippets.indices.contains(index) else { return }
         remove(.snippet(snippets[index]))
@@ -590,21 +538,6 @@ struct DictionaryPane: View {
             return String(localized: "This file has no words, replacements or snippets.")
         default:
             return String(localized: "The dictionary file could not be saved: \(error.localizedDescription)")
-        }
-    }
-
-    private var vocabularyStatus: String {
-        switch engine.vocabularyState {
-        case .off:
-            guard settings.useScreenWords else { return String(localized: "Add words to turn it on") }
-            return engine.keywordModelReady ? String(localized: "On for words on screen") : String(localized: "Preparing…")
-        case .loading: return String(localized: "Preparing…")
-        case .active(let count):
-            // The list shows only your own words, so say when pack words are in the count (D-68).
-            return dictionaryStore.dictionary.packWords.isEmpty
-                ? String(localized: "On for \(count) words")
-                : String(localized: "On for \(count) words, packs included")
-        case .failed: return String(localized: "Unavailable, replacements still work")
         }
     }
 }

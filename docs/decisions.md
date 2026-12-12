@@ -186,6 +186,7 @@ symlinked file stays linked. Regenerating the file from the parsed dictionary wo
 A read-only file is left alone and reported. The pane reloads the file when it appears and when the
 settings window becomes key, because the folder watcher misses editors that save in place.
 → D-56: snippets are edited the same way, in a section of their own.
+→ D-86: the editing moved to the main window's Dictionary section; it works the same there.
 
 ## D-19: The settings window follows you to the current desktop
 Murmeli is a menu bar app without a Dock icon or ⌘-Tab entry, so a window left on another desktop
@@ -1015,6 +1016,7 @@ one window with a sidebar of History, Notes and Statistics; the settings stay th
 and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
 rules bring the window to the current desktop and to the front instead); the menu keeps everything it had.
 → D-76 (#149): a Dock icon, ⌘Tab and menus while a Murmeli window is open.
+→ D-86 (#169): the dictionary moved into the main window as a fourth section; Settings have six panes.
 
 - History: `HistoryView` as it was, so the separate history window is gone; "Show history…" in the menu and "Show
   history" in Settings → History open this section. Its search field and buttons go into the window's toolbar
@@ -1604,3 +1606,18 @@ through a main menu.
   installed gets the system's generic app icon, the fallback Settings → Rewriting already uses, so rows stay aligned.
   `AppIcons` looks each app up once, also a missing one, so a long history (D-67) doesn't ask again per row; the
   cache empties when any app launches, so an app installed since shows its icon.
+
+## D-86: The dictionary in the main window (#169)
+The owner decided on 2026-12-12 (taking the triage's recommendations): the dictionary is something you work with, like
+the history, so its lists move out of Settings into the main window as a section between Notes and Statistics.
+- What moves: `DictionaryPane` as it was (the three lists with their usage columns, editing, vocabulary packs, import
+  and export, Open dictionary and Show in Finder, the copy from another Mac, the unreachable folder), its form filling
+  the section. The lists keep their 96 pt (D-50). Opening it still marks the added words seen and reloads the file.
+- What stays in Settings: the word boost line and the two switches (words on screen, words from corrections) become a
+  "Words" section of Settings → Dictation, because they are set once. Choose folder… and Use default folder join the
+  folder line in Settings → General → Sync between Macs (#121), so the folder, which now holds synced settings too, is
+  chosen in one place; the dictionary's folder line has Change…, which opens that section.
+- "Open dictionary…" in the menu bar and the line about words added from corrections open the main window at
+  Dictionary; the file stays one click away through the section's Open dictionary. Opening a section from the menu
+  asks about an unsaved note first, as a click in the sidebar does.
+- Settings has six panes. A last pane stored as "dictionary", or as its old index, opens General.

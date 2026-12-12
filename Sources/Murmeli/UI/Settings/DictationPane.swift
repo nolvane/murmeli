@@ -9,6 +9,8 @@ struct DictationPane: View {
     /// Where voice notes go when no folder is chosen (#85, D-42). The pane only shows the path; it touches the
     /// folder only through "Show in Finder" and choosing a folder.
     var notesDefaultFolder: URL = NoteStore.documentsFolder
+    /// Word boost, words on screen and words from corrections (#169); nil where a picture leaves them out.
+    var words: WordsSection?
 
     @State private var microphones: [AudioInputDevice] = []
     @State private var notesFailure: String?
@@ -77,6 +79,10 @@ struct DictationPane: View {
                 Text("Esc cancels while you dictate. Single modifier keys such as right ⌥ or fn need Accessibility access. If fn opens the emoji picker, change what the 🌐 key does in System Settings > Keyboard.")
                     .settingsFootnote()
             }
+
+            // The dictionary's switches (#169, D-86): set once, so they stay in Settings while the lists moved to
+            // the main window.
+            if let words { words }
 
             Section {
                 LabeledContent("Folder") {

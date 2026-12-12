@@ -3356,34 +3356,6 @@
         }
       }
     },
-    "Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away. Choose a folder in iCloud Drive to use the same dictionary on your other Macs.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alles oben wird in einer einfachen Textdatei gespeichert, die jeder Texteditor öffnen kann. Was du dort sicherst, gilt sofort. Wähle einen Ordner in iCloud Drive, um dasselbe Wörterbuch auf deinen anderen Macs zu nutzen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout ce qui précède est enregistré dans un simple fichier texte que n'importe quel éditeur de texte peut ouvrir. Les modifications que vous y enregistrez s'appliquent aussitôt. Choisissez un dossier dans iCloud Drive pour utiliser le même dictionnaire sur vos autres Mac."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tutto quanto sopra è salvato in un semplice file di testo che qualsiasi editor di testo può aprire. Le modifiche che salvi lì valgono subito. Scegli una cartella in iCloud Drive per usare lo stesso dizionario sugli altri tuoi Mac."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todo lo anterior se guarda en un archivo de texto sencillo que cualquier editor de texto puede abrir. Los cambios que guardes ahí se aplican al instante. Elige una carpeta en iCloud Drive para usar el mismo diccionario en tus otros Mac."
-          }
-        }
-      }
-    },
     "Filler words are sounds like “ähm” or “uh”, an English “like” or “you know” between commas, a “So,” at the start of a sentence and a small word said twice (“the the”). When you correct yourself (“at 3, no, at 4”), only the correction is written. Say “new paragraph” or “new line” on its own for a break, and “comma”, “period”, “question mark”, “exclamation mark” or “colon” on its own for the sign. For a list, say “numbered list”, then “first”, “second” and so on before each item.": {
       "localizations": {
         "de": {
@@ -12663,34 +12635,6 @@
         }
       }
     },
-    "Choose a folder in Settings → Dictionary first, for example one in iCloud Drive, on each Mac.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähl zuerst auf jedem Mac in Einstellungen → Wörterbuch einen Ordner, zum Beispiel einen in iCloud Drive."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez d'abord un dossier dans Réglages → Dictionnaire sur chaque Mac, par exemple un dossier dans iCloud Drive."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli prima una cartella in Impostazioni → Dizionario su ogni Mac, per esempio una in iCloud Drive."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige primero una carpeta en Ajustes → Diccionario en cada Mac, por ejemplo una en iCloud Drive."
-          }
-        }
-      }
-    },
     "Merge": {
       "localizations": {
         "de": {
@@ -14258,6 +14202,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los nombres no se guardaron: la nota cambió desde entonces o no se puede escribir. Cambia el nombre de las personas en la nota."
+          }
+        }
+      }
+    },
+    "Choose a folder first, for example one in iCloud Drive, on each Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähl zuerst auf jedem Mac einen Ordner, zum Beispiel einen in iCloud Drive."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez d'abord un dossier sur chaque Mac, par exemple un dossier dans iCloud Drive."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli prima una cartella su ogni Mac, per esempio una in iCloud Drive."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige primero una carpeta en cada Mac, por ejemplo una en iCloud Drive."
+          }
+        }
+      }
+    },
+    "Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away. To use the same dictionary on your other Macs, choose a folder in iCloud Drive in Settings → General.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles oben wird in einer einfachen Textdatei gespeichert, die jeder Texteditor öffnen kann. Was du dort sicherst, gilt sofort. Um dasselbe Wörterbuch auf deinen anderen Macs zu nutzen, wähl in Einstellungen → Allgemein einen Ordner in iCloud Drive."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ce qui précède est enregistré dans un simple fichier texte que n'importe quel éditeur de texte peut ouvrir. Les modifications que vous y enregistrez s'appliquent aussitôt. Pour utiliser le même dictionnaire sur vos autres Mac, choisissez un dossier dans iCloud Drive dans Réglages → Général."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto quanto sopra è salvato in un semplice file di testo che qualsiasi editor di testo può aprire. Le modifiche che salvi lì valgono subito. Per usare lo stesso dizionario sugli altri tuoi Mac, scegli una cartella in iCloud Drive in Impostazioni → Generali."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo anterior se guarda en un archivo de texto sencillo que cualquier editor de texto puede abrir. Los cambios que guardes ahí se aplican al instante. Para usar el mismo diccionario en tus otros Mac, elige una carpeta en iCloud Drive en Ajustes → General."
+          }
+        }
+      }
+    },
+    "Words": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mots"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parole"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras"
           }
         }
       }

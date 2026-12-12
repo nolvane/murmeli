@@ -12,7 +12,8 @@ import SwiftUI
 final class SettingsWindowController: NSObject {
 
     enum Pane: String, CaseIterable, Identifiable {
-        case general, dictation, languages, dictionary, rewriting, history, about
+        // Dictionary moved to the main window (#169, D-86); a stored "dictionary" opens General.
+        case general, dictation, languages, rewriting, history, about
 
         var id: String { rawValue }
 
@@ -21,7 +22,6 @@ final class SettingsWindowController: NSObject {
             case .general: return String(localized: "General")
             case .dictation: return String(localized: "Dictation")
             case .languages: return String(localized: "Languages")
-            case .dictionary: return String(localized: "Dictionary")
             case .rewriting: return String(localized: "Rewriting")
             case .history: return String(localized: "History")
             case .about: return String(localized: "About")
@@ -33,7 +33,6 @@ final class SettingsWindowController: NSObject {
             case .general: return "gearshape"
             case .dictation: return "mic"
             case .languages: return "globe"
-            case .dictionary: return "character.book.closed"
             case .rewriting: return "wand.and.stars"
             case .history: return "clock.arrow.circlepath"
             case .about: return "info.circle"
@@ -50,7 +49,7 @@ final class SettingsWindowController: NSObject {
     static let preferredHeight: CGFloat = 640
     private let defaults: UserDefaults
     private let makePane: (Pane) -> AnyView
-    private static let lastPaneKey = "settings.lastPane"
+    static let lastPaneKey = "settings.lastPane"
 
     init(defaults: UserDefaults = .standard, makePane: @escaping (Pane) -> AnyView) {
         self.defaults = defaults
@@ -93,7 +92,8 @@ final class SettingsWindowController: NSObject {
 
     /// The order before the statistics pane, when the last pane was stored as its index. A stored "statistics"
     /// (the pane moved to the main window, #118, D-54) opens General.
-    private static let paneOrderBeforeStatistics: [Pane] = [.general, .dictation, .languages, .dictionary, .history, .about]
+    /// Dictionary (index 3) moved to the main window (#169): it opens General.
+    private static let paneOrderBeforeStatistics: [Pane] = [.general, .dictation, .languages, .general, .history, .about]
 
     /// The pane you used last, stored by name. Older versions stored its index in the old order; that
     /// integer is still read so an update opens the same pane (`string(forKey:)` would turn it into "2").

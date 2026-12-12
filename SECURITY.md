@@ -67,7 +67,7 @@ Do not open a public issue for security problems.
   history, statistics, words from corrections, shortcuts, the microphone, the folders and the models never go
   there. Murmeli itself sends nothing; your sync tool copies the folder. Logs count changes only. A second copy
   of the dictionary that a sync tool kept is merged only when you click Merge, then moved to the Trash.
-- Import and export in Settings → Dictionary: Murmeli reads another dictionary file only when you pick it to
+- Import and export in the main window's Dictionary: Murmeli reads another dictionary file only when you pick it to
   import, adds the entries yours doesn't have to your dictionary file, and keeps nothing else of it; export
   writes a copy of your dictionary file where you choose, which Murmeli never touches again.
 - How often and when last each dictionary entry was used: a count and a date per entry, filed under
