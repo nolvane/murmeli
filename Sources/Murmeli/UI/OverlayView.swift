@@ -175,7 +175,6 @@ private struct StatusLight: View {
     let phase: OverlayModel.Phase
     let level: CGFloat
     var isNote = false
-    /// Increase Contrast: the soft pink is stronger, so the listening light still stands out (#161).
     /// The microphone's pink depends on the background: on light glass the waveform pink reads at only 2.4:1 against
     /// its own soft circle, so light mode uses a deeper pink (3.8:1), and Increase Contrast a deeper one still
     /// (4.9:1). The circle stays soft; the symbol and the halo get stronger (#161).
