@@ -344,6 +344,24 @@ default app for audio or video files. The Finder entry and Open With appear once
 Applications folder; if the Quick Action is missing, turn it on in System Settings → Keyboard → Keyboard Shortcuts
 → Services.
 
+## Meetings
+
+Choose Record meeting… in the menu bar menu. Before every meeting a reminder asks you to tell the others that you
+are recording (in some places everyone has to agree first) and lets you pick the call's app, or only your
+microphone. Nothing records until you click Start recording. A small bar then floats above your windows with the
+time, a waveform, Pause and Stop; it never takes the focus from the call.
+
+Your microphone is transcribed as "Me" and, on macOS 14.2 or later, the chosen app's sound as "Others" (macOS asks
+once for the system audio recording permission). macOS's echo cancellation keeps the others' voices from your
+speakers out of "Me". The meeting is transcribed in pieces of up to 30 seconds while it runs, with the same clean-up
+as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), so Stop
+takes only seconds and a crash loses at most what wasn't transcribed yet (when the file can't be written, the bar
+says so and offers Copy transcript). Locking the screen or two hours stop and save the
+meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's
+calls can't be told apart from other apps' web views, so record a browser call in another browser or the call's app. Dictation waits while a meeting records. The sound is never written to
+disk or sent anywhere, and the transcript does not go to the history or the statistics. Telling who among the
+others spoke, and a summary, come in later versions.
+
 ## Translation
 
 On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, a tap of right ⌘ suggested). Tap it,

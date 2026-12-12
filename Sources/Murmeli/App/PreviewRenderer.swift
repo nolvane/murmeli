@@ -307,6 +307,33 @@ enum PreviewRenderer {
         render(snippetEditor, size: NSHostingView(rootView: snippetEditor).fittingSize,
                to: folder.appendingPathComponent("dictionary-snippet-editor.png"))
 
+        // Recording a meeting (#112, D-82): the reminder, then the bar recording and paused, with a notice.
+        final class Silent: MeetingAudioSource {
+            func start() throws {}
+            func stop() {}
+            func drain() -> [Float] { [] }
+            var hasHeardSound: Bool { true }
+        }
+        let meetings = MeetingController(engine: engine, settings: appSettings,
+                                         notes: NoteStore(settings: appSettings, defaultFolder: folder)) {
+            .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
+        }
+        meetings.showReminder()
+        meetings.cancel()
+        let backdrop = LinearGradient(colors: [Color(hex: 0x8C9EBF), Color(hex: 0xD1C7DB)], startPoint: .top, endPoint: .bottom)
+        let reminder = MeetingReminderCard(controller: meetings).padding(16).background(backdrop)
+        render(reminder, size: NSHostingView(rootView: reminder).fittingSize, to: folder.appendingPathComponent("meeting-reminder.png"))
+        let session = MeetingSession(
+            appName: "Calls", appBundleID: "com.example.calls", microphone: Silent(), app: nil,
+            microphoneOnlyReason: AppAudioTapError.unsupportedSystem.localizedDescription,
+            transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
+            names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+        for (name, paused) in [("meeting-recording", false), ("meeting-paused", true)] {
+            if paused { session.pause() }
+            let bar = MeetingSessionBar(session: session, controller: meetings).padding(16).background(backdrop)
+            render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
+
         print("Wrote previews to \(folder.path)")
         return 0
     }

@@ -117,6 +117,20 @@ headline, a linear progress bar with the percentage in secondary text and Cancel
 bordered, selectable text view with Copy and Save as Markdown… (⌘S) at the bottom right;
 a failure as a warning symbol with the reason, and Try again where trying again can help. No color of its own.
 
+4.6. Meetings (#112, D-82), the design system's MeetingBar: a borderless, non-activating panel that floats at the top
+centre of the screen and can be dragged by its background, so the call keeps the focus. Before every meeting a
+reminder card in glass (20 pt corners): the marmot in a 12 pt rounded square, "Let everyone know you are recording"
+as the headline, the line about agreement in secondary text, a Record pop-up with the running apps (those with sound
+first) and "Only my microphone", a caption saying what is recorded, then Cancel (Esc) and Start recording (Return,
+the prominent accent button). While recording, a 52 pt capsule in glass: the marmot on a neutral gray circle (never
+red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
+Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards.
+After Stop the capsule says it is saving, then "Transcript saved in your notes." with Open and Close, and hides
+after 20 s; a failure says why, with Copy transcript and Close.
+4.6.1. Departures, kept: the reminder card has the app pop-up and a caption the design's card doesn't show, because
+the app has to be chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
+with later parts of #112.
+
 ## 5. Text
 HIG: [Writing](https://developer.apple.com/design/human-interface-guidelines/writing), read on 2026-12-09: pick a
 capitalization style per element and keep it.

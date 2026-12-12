@@ -43,7 +43,9 @@
 	<key>NSRemovableVolumesUsageDescription</key>
 	<string>Murmeli saves your voice notes in the folder you choose.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Murmeli listens only while you hold or toggle your dictation shortcut. Audio is transcribed on this Mac and never sent anywhere.</string>
+	<string>Murmeli listens only while you hold or toggle your dictation shortcut, or while you record a meeting. Audio is transcribed on this Mac and never sent anywhere.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>When you record a meeting, Murmeli records the sound of the meeting app you choose, to transcribe what the others say. It is transcribed on this Mac and never saved or sent anywhere.</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/nolvane/murmeli/releases/latest/download/appcast.xml</string>
 	<key>SUEnableAutomaticChecks</key>

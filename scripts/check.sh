@@ -160,6 +160,9 @@ if at_least release; then
   step "End-to-end read aloud (selection, stop, Esc, nothing selected, a dictation while reading)"
   ./scripts/test-read-aloud.sh
 
+  step "End-to-end meeting: another app's sound through the process tap"
+  ./scripts/test-meeting.sh
+
   step "End-to-end update through Sparkle from a local feed"
   ./scripts/test-update.sh
 fi

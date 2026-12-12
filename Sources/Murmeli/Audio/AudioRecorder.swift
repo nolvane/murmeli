@@ -35,6 +35,9 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     var onLevel: ((Float) -> Void)?
     /// The input device disappeared or changed while recording.
     var onInterrupted: (() -> Void)?
+    /// A meeting (#112, D-82) turns on macOS's echo cancellation, so the others' voices from the Mac's speakers are
+    /// not heard a second time as yours. Set before `start`; dictation leaves it off.
+    var cancelsEcho = false
 
     private let targetFormat = AVAudioFormat(
         commonFormat: .pcmFormatFloat32, sampleRate: AudioRecorder.sampleRate, channels: 1, interleaved: false)!
@@ -53,10 +56,33 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     }
 
     func start(deviceUID: String?) throws {
+        do {
+            try begin(deviceUID: deviceUID, echo: cancelsEcho)
+        } catch RecorderError.noInputDevice {
+            throw RecorderError.noInputDevice
+        } catch where cancelsEcho {
+            // Echo cancellation can refuse a device or format: record without it rather than not at all.
+            Log.audio.error("Recording with echo cancellation failed, retrying without: \(error.localizedDescription, privacy: .public)")
+            try begin(deviceUID: deviceUID, echo: false)
+        }
+    }
+
+    private func begin(deviceUID: String?, echo: Bool) throws {
         _ = stop()
 
         let engine = AVAudioEngine()
         let input = engine.inputNode
+        // Voice processing replaces the input's audio unit, so it comes before the device is chosen.
+        if echo {
+            do {
+                try input.setVoiceProcessingEnabled(true)
+                // The meeting app keeps its volume as far as macOS allows: the least ducking of other audio.
+                input.voiceProcessingOtherAudioDuckingConfiguration =
+                    AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
+            } catch {
+                Log.audio.error("Echo cancellation unavailable: \(error.localizedDescription, privacy: .public)")
+            }
+        }
         if let deviceUID {
             // Unplugged between the key press and now: no silent switch to another device (#33).
             guard let deviceID = AudioDevices.deviceID(forUID: deviceUID) else { throw RecorderError.noInputDevice }
@@ -115,6 +141,15 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
         engine = nil
         converter = nil
         return snapshot()
+    }
+
+    /// The audio captured since the last call, removed from here, so a long meeting never holds more than a few
+    /// seconds of the microphone (#112).
+    func drain() -> [Float] {
+        lock.lock(); defer { lock.unlock() }
+        let out = samples
+        samples.removeAll(keepingCapacity: true)
+        return out
     }
 
     /// A copy of the audio captured so far, while recording continues.

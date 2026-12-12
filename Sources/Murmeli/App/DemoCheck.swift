@@ -40,6 +40,7 @@ enum DemoCheck {
             await checkScreenText()
             await checkNoteDetail(settings: settings)
             await checkFileTranscription()
+            await checkMeetings(settings: settings)
             finish()
         }
     }
@@ -1986,6 +1987,208 @@ enum DemoCheck {
         if text.contains("Quorvex") { fail("screen text", "other windows", "the focused window was read again") }
         if text.contains("Zollikerberg") { fail("screen text", "other windows", "a minimized window was read") }
         if text.contains(secret) { fail("screen text", "other windows", "a password field was read") }
+    }
+
+    // MARK: - Meetings
+
+    /// A meeting recorded from two stand-in sources (#112, part 2, D-82), with a stand-in model that says which
+    /// source a piece came from by its loudness, into a real notes folder: "Me" and "Others" in the file while the
+    /// meeting runs, a pause left out, Stop finishing in seconds, no audio file, the two-hour limit, a screen lock,
+    /// the app quitting, the app's start failing, no sound from the app, and the bar and reminder in each language.
+    private static func checkMeetings(settings: AppSettings) async {
+        final class Source: MeetingAudioSource {
+            var buffer: [Float] = []
+            var fails = false
+            var heard = true
+            private(set) var running = false
+            var starts = 0
+            func start() throws {
+                if fails { throw AppAudioTapError.tapFailed(-1) }
+                running = true
+                starts += 1
+            }
+            func stop() { running = false }
+            func drain() -> [Float] { defer { buffer = [] }; return buffer }
+            var hasHeardSound: Bool { heard }
+            var restarts = 0
+            func refresh() { restarts += 1 }
+            /// Speech stand-in: a tone at `amplitude`, so the stand-in model can tell the two sources apart.
+            func speak(seconds: Double, amplitude: Float) {
+                buffer += (0..<Int(seconds * 16_000)).map { amplitude * sin(Float($0) * 0.2) }
+            }
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-meeting-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let names = MeetingController.sourceNames
+        func make(app: Source?, reason: String? = nil, maximum: Double = MeetingTranscript.maximumSeconds,
+                  hint: Double = 600, model: (([Float]) async throws -> String)? = nil,
+                  writer: MeetingFileWriting? = nil) -> (MeetingSession, Source) {
+            let mic = Source()
+            let session = MeetingSession(
+                appName: app == nil ? nil : "Calls", appBundleID: app == nil ? nil : "com.example.calls",
+                microphone: mic, app: app, microphoneOnlyReason: reason,
+                transcribe: model ?? { samples in
+                    try await Task.sleep(for: .milliseconds(50))
+                    return (samples.map(abs).max() ?? 0) > 0.4 ? "My words." : "Their words."
+                },
+                writer: writer ?? MeetingNoteWriter(folder: folder, createFolder: true), names: names,
+                heading: { MeetingController.heading(appName: $0, date: Date()) }, fileTitle: MeetingController.fileTitle,
+                maximumSeconds: maximum, silenceHintSeconds: hint)
+            return (session, mic)
+        }
+        func file(_ session: MeetingSession) -> String {
+            session.fileURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        }
+        let me = "**\(names[.me] ?? "")**", others = "**\(names[.others] ?? "")**"
+
+        // Both sources: each piece written as it is transcribed, while the meeting runs.
+        let app = Source()
+        let (session, mic) = make(app: app)
+        do { try session.start() } catch { return fail("meeting", "start", "\(error)") }
+        mic.speak(seconds: 31, amplitude: 0.6)
+        app.speak(seconds: 31, amplitude: 0.2)
+        _ = await waitUntil(timeout: 5) { file(session).contains(me) && file(session).contains(others) }
+        if !(file(session).contains("\(me) (0:00): My words.") && file(session).contains("\(others) (0:00): Their words.")) {
+            fail("meeting", "while running", "the file lacks Me or Others: \(file(session))")
+        }
+        if session.phase != .recording { fail("meeting", "while running", "phase \(session.phase)") }
+
+        // A pause stops both sources and the clock; Resume starts them again.
+        session.pause()
+        let before = session.elapsed
+        if mic.running || app.running { fail("meeting", "pause", "a source still captures while paused") }
+        await pause(1.2)
+        if session.elapsed != before { fail("meeting", "pause", "clock moved from \(before) to \(session.elapsed) while paused") }
+        session.resume()
+        if !mic.running || !app.running || mic.starts != 2 { fail("meeting", "pause", "Resume didn't start the sources again") }
+        await pause(5.5)
+        if app.restarts == 0 { fail("meeting", "refresh", "the app's processes were never looked at again") }
+
+        // Stop transcribes the rest and is done within seconds; only the text is on disk.
+        mic.speak(seconds: 3, amplitude: 0.6)
+        await pause(0.7)
+        let stopped = Date()
+        session.stop()
+        if mic.running || app.running { fail("meeting", "stop", "a source still runs after Stop") }
+        let done = await waitUntil(timeout: 5) { if case .finished = session.phase { true } else { false } }
+        if !done { fail("meeting", "stop", "not finished 5 s after Stop: \(session.phase)") }
+        if Date().timeIntervalSince(stopped) > 3 { fail("meeting", "stop", "took \(Date().timeIntervalSince(stopped)) s") }
+        // The piece after the pause and the rest at Stop are in the file too (Me, Others, then Me again after the first cut).
+        if file(session).components(separatedBy: "My words.").count < 3 { fail("meeting", "rest", "the last pieces are missing: \(file(session).replacingOccurrences(of: "\n", with: " | "))") }
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        if files.count != 1 || !(files.first?.hasSuffix(".md") ?? false) {
+            fail("meeting", "files", "the folder holds \(files), expected one .md file")
+        }
+        if let name = files.first, !name.contains(MeetingController.fileTitle(appName: "Calls")) {
+            fail("meeting", "files", "file name \(name) lacks the meeting title")
+        }
+
+        // The two-hour limit (shortened here) stops and saves by itself.
+        let (limited, limitedMic) = make(app: nil, maximum: 2)
+        try? limited.start()
+        limitedMic.speak(seconds: 3, amplitude: 0.6)
+        _ = await waitUntil(timeout: 4) { if case .finished = limited.phase { true } else { false } }
+        if !limited.notices.contains(.stopped(.limit)) { fail("meeting", "limit", "notices \(limited.notices), phase \(limited.phase)") }
+        if !file(limited).contains("My words.") { fail("meeting", "limit", "nothing saved at the limit") }
+
+        // A screen lock stops and saves.
+        let (locked, lockedMic) = make(app: nil)
+        try? locked.start()
+        lockedMic.speak(seconds: 2, amplitude: 0.6)
+        await pause(0.7)
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        _ = await waitUntil(timeout: 4) { if case .finished = locked.phase { true } else { false } }
+        if !locked.notices.contains(.stopped(.screenLocked)) || !file(locked).contains("My words.") {
+            fail("meeting", "lock", "notices \(locked.notices), file \(file(locked))")
+        }
+
+        // The app quitting stops its sound; the microphone goes on.
+        let quitting = Source()
+        let (afterQuit, afterQuitMic) = make(app: quitting)
+        try? afterQuit.start()
+        afterQuit.appQuit(bundleID: "com.example.calls")
+        if quitting.running || !afterQuitMic.running || afterQuit.phase != .recording {
+            fail("meeting", "app quit", "app running \(quitting.running), mic running \(afterQuitMic.running), \(afterQuit.phase)")
+        }
+        if !afterQuit.notices.contains(.appQuit("Calls")) { fail("meeting", "app quit", "notices \(afterQuit.notices)") }
+        afterQuit.appQuit(bundleID: "com.example.other")
+        if afterQuit.notices.count != 1 { fail("meeting", "app quit", "another app quitting changed the notices") }
+        afterQuit.stop()
+        await afterQuit.finished()
+
+        // The app's sound failing to start leaves the microphone, and says so.
+        let failing = Source()
+        failing.fails = true
+        let (micOnly, micOnlyMic) = make(app: failing)
+        try? micOnly.start()
+        if !micOnlyMic.running || !micOnly.notices.contains(where: { if case .microphoneOnly = $0 { true } else { false } }) {
+            fail("meeting", "app failed", "mic running \(micOnlyMic.running), notices \(micOnly.notices)")
+        }
+        micOnly.stop()
+        await micOnly.finished()
+
+        // Only silence from the app for a while: the hint about the permission.
+        let silent = Source()
+        silent.heard = false
+        let (quiet, quietMic) = make(app: silent, hint: 1)
+        try? quiet.start()
+        quietMic.speak(seconds: 2, amplitude: 0.6)
+        _ = await waitUntil(timeout: 3) { quiet.notices.contains(.noAppSound("Calls")) }
+        if !quiet.notices.contains(.noAppSound("Calls")) { fail("meeting", "silence", "no hint: \(quiet.notices)") }
+        quiet.stop()
+        await quiet.finished()
+
+        // A model that fails every piece: the meeting says so instead of "Nothing was said".
+        struct ModelDown: Error {}
+        let (failing2, failingMic) = make(app: nil, model: { _ in throw ModelDown() })
+        try? failing2.start()
+        failingMic.speak(seconds: 2, amplitude: 0.6)
+        await pause(0.7)
+        failing2.stop()
+        await failing2.finished()
+        if case .failed = failing2.phase {} else { fail("meeting", "model failed", "phase \(failing2.phase)") }
+        if !failing2.notices.contains(.piecesFailed) { fail("meeting", "model failed", "notices \(failing2.notices)") }
+
+        // A notes folder that can't be written: a notice while recording, then the transcript kept for Copy.
+        let (unsaved, unsavedMic) = make(app: nil, writer: MeetingNoteWriter(folder: folder.appendingPathComponent("gone"), createFolder: false))
+        try? unsaved.start()
+        unsavedMic.speak(seconds: 31, amplitude: 0.6)
+        _ = await waitUntil(timeout: 4) { unsaved.notices.contains(.notSaved) }
+        if !unsaved.notices.contains(.notSaved) { fail("meeting", "not saved", "no notice: \(unsaved.notices)") }
+        unsaved.stop()
+        await unsaved.finished()
+        if case .failed = unsaved.phase {} else { fail("meeting", "not saved", "phase \(unsaved.phase)") }
+        if !unsaved.markdown.contains("My words.") { fail("meeting", "not saved", "the transcript is gone") }
+
+        // Nothing said: no file.
+        let (empty, _) = make(app: nil)
+        try? empty.start()
+        empty.stop()
+        await empty.finished()
+        if empty.phase != .finished(nil) { fail("meeting", "empty", "phase \(empty.phase)") }
+
+        // The reminder and the bar fit and show their texts in this language.
+        let notes = NoteStore(settings: settings, defaultFolder: folder)
+        let controller = MeetingController(engine: TranscriptionEngine(), settings: settings, notes: notes) {
+            .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
+        }
+        controller.showReminder()
+        let card = NSHostingView(rootView: MeetingBarView(controller: controller))
+        if card.fittingSize.width > 520 || card.fittingSize.height > 360 || card.fittingSize.height < 120 {
+            fail("meeting", "reminder", "size \(card.fittingSize)")
+        }
+        controller.cancel()
+        let (shown, shownMic) = make(app: Source(), reason: AppAudioTapError.unsupportedSystem.localizedDescription)
+        try? shown.start()
+        shownMic.speak(seconds: 2, amplitude: 0.6)
+        controller.present(shown)
+        let bar = NSHostingView(rootView: MeetingBarView(controller: controller))
+        if bar.fittingSize.width > 520 || bar.fittingSize.width < 200 { fail("meeting", "bar", "size \(bar.fittingSize)") }
+        if !controller.isRecording { fail("meeting", "bar", "the controller doesn't report the meeting") }
+        shown.stop()
+        if !controller.isBusy { fail("meeting", "bar", "a saving meeting isn't busy, so quitting wouldn't wait") }
+        await shown.finished()
+        controller.cancel()
     }
 
     // MARK: - Helpers

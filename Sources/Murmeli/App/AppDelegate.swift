@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     private var notesList: NotesList?
     /// Transcribed files' windows (#117, D-78); files opened before launch finished wait in `pendingFiles`.
     private var fileWindows: FileTranscriptWindows?
+    private var meetings: MeetingController?
     private var pendingFiles: [URL] = []
     private let fileServices = FileServices()
     #if MURMELI_TEST_HOOKS
@@ -171,6 +172,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
                                     removeDisfluencies: settings.removeDisfluencies, usage: languageUsage.usage)
         }
         self.fileWindows = fileWindows
+        let meetings = MeetingController(engine: engine, settings: settings, notes: notes) { [unowned self] in
+            FileTranscriber.Cleanup(dictionary: dictionaryStore.dictionary, languages: settings.spokenLanguages,
+                                    removeDisfluencies: settings.removeDisfluencies, usage: languageUsage.usage)
+        }
+        self.meetings = meetings
+        statusItem.isMeetingRecording = { meetings.isRecording }
+        statusItem.toggleMeeting = { meetings.toggle() }
+        dictation.isMeetingRecording = { meetings.isRecording }
         statusItem.chooseFiles = { fileWindows.choose() }
         statusItem.transcribeFiles = { fileWindows.transcribe($0) }
         fileServices.transcribe = { fileWindows.transcribe($0) }
@@ -551,7 +560,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
 
     /// Quitting with an unsaved note asks first (#147).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        notesList?.detail.mayLeave() == false ? .terminateCancel : .terminateNow
+        if notesList?.detail.mayLeave() == false { return .terminateCancel }
+        // A meeting under way is stopped and its last pieces written before quitting (#112, D-82).
+        if let meetings, meetings.isBusy {
+            Task { @MainActor in
+                await meetings.stopForQuit()
+                NSApp.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
+        return .terminateNow
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
