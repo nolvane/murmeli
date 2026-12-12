@@ -162,9 +162,10 @@ struct HistoryView: View {
                 .uiProbeFrame(Self.iconIdentifier, item: entry.id.uuidString)
                 .padding(.top, -2)
                 .accessibilityHidden(true)
-                .uiProbe(Self.iconIdentifier,
-                         item: (AppIcons.installedIcon(for: entry.appBundleID) == nil ? "placeholder:" : "icon:")
-                             + entry.id.uuidString)
+                .uiProbe(Self.iconIdentifier, item: UIProbe.isRecording
+                         ? (AppIcons.installedIcon(for: entry.appBundleID) == nil ? "placeholder:" : "icon:")
+                             + entry.id.uuidString
+                         : "")
                 .padding(.trailing, 2)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: entry.text)

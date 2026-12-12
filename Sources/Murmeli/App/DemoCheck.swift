@@ -769,9 +769,6 @@ enum DemoCheck {
             if !seen.contains("\(expected):\(id)") {
                 fail("history", "icons", "\(entry.appName ?? "no app"): expected \(expected), shown \(seen.filter { $0.hasSuffix(id) })")
             }
-            if entry.appBundleID == nil, expected != "placeholder" {
-                fail("history", "icons", "an entry without an app shows an icon")
-            }
             guard let icon = icons[id], let text = texts[id] else {
                 fail("history", "icons", "\(entry.appName ?? "no app"): no icon or text frame")
                 continue

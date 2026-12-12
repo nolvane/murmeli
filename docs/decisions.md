@@ -79,9 +79,9 @@ shows all of them with search. Each entry stores the date, the text and the app 
 
 → D-42: voice notes are a second place: files in the notes folder you chose, kept until you delete them.
 
-→ D-85: each entry also stores the app's bundle identifier, for its icon.
 → D-54: the history window became the History section of the main window.
 → D-55: "Export history…" makes a third, user-made copy outside this rule, on request only.
+→ D-85: each entry also stores the app's bundle identifier, for its icon.
 
 ## D-11: Spoken languages limit the alphabet, not the language
 Parakeet TDT v3 picks the language itself, and FluidAudio's language hint only filters tokens by
@@ -1602,4 +1602,5 @@ through a main menu.
   and the export (D-55) leave the identifier out.
 - The row shows the app's icon at 22 pt, level with the first line; a missing identifier or an app that is no longer
   installed gets the system's generic app icon, the fallback Settings → Rewriting already uses, so rows stay aligned.
-  `AppIcons` looks each app up once, also a missing one, so a long history (D-67) doesn't ask again per row.
+  `AppIcons` looks each app up once, also a missing one, so a long history (D-67) doesn't ask again per row; the
+  cache empties when any app launches, so an app installed since shows its icon.

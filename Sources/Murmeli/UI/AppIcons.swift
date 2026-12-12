@@ -6,11 +6,18 @@ import AppKit
 @MainActor
 enum AppIcons {
     /// Found icons, and `nil` for apps that aren't installed, so a long history doesn't ask again for every row.
+    /// Emptied whenever an app launches, so an app installed or moved since shows its icon.
     private static var cache: [String: NSImage?] = [:]
+    private static var observer: NSObjectProtocol?
 
     /// The app's own icon, `nil` when the identifier is missing or no such app is installed.
     static func installedIcon(for bundleID: String?) -> NSImage? {
         guard let bundleID, !bundleID.isEmpty else { return nil }
+        if observer == nil {
+            observer = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+            ) { _ in MainActor.assumeIsolated { cache = [:] } }
+        }
         if let cached = cache[bundleID] { return cached }
         let icon = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
             .map { NSWorkspace.shared.icon(forFile: $0.path) }
@@ -23,5 +30,6 @@ enum AppIcons {
         installedIcon(for: bundleID) ?? placeholder
     }
 
-    static var placeholder: NSImage { NSWorkspace.shared.icon(for: .application) }
+    /// Made once, so rows without an app don't ask for it on every redraw.
+    static let placeholder: NSImage = NSWorkspace.shared.icon(for: .application)
 }

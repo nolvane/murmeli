@@ -107,7 +107,8 @@ Do not open a public issue for security problems.
   password apps are never read. Logs hold the number of characters only.
 - History: each kept dictation is stored with its date, its text, and the name and bundle identifier of the app it
   went to (the identifier only to show that app's icon in the history, #162), in
-  `~/Library/Application Support/Murmeli/History/History.json`, on this Mac only and out of Time Machine. Search
+  `~/Library/Application Support/Murmeli/History/History.json`, readable only by you, on this Mac only and out of
+  Time Machine. Search
   and "Export history…" leave the bundle identifier out.
 - Export history (only when you choose it): "Export history…" writes every kept dictation, with its date,
   time and app, into one Markdown file where you save it, readable only by your user account. That file is
