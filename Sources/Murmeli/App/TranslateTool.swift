@@ -48,10 +48,15 @@ enum TranslateTool {
             printError("Bad input line: \(error)")
             return 1
         }
-        var missing: Set<String> = []
-        for pair in Set(items.map { "\($0.language)>\($0.target)" }) {
-            let parts = pair.split(separator: ">").map(String.init)
-            if await !AppleTranslator.missing(sources: [parts[0]], target: parts[1]).isEmpty { missing.insert(pair) }
+        var missing: Set<String> = Set(items.map { "\($0.language)>\($0.target)" })
+        // macOS sometimes reports an installed pair as only supported while the Mac is short of memory (seen in Local
+        // CI while a large model ran): ask up to three times, three seconds apart, before calling a pair missing.
+        for attempt in 1...3 where !missing.isEmpty {
+            if attempt > 1 { try? await Task.sleep(for: .seconds(3)) }
+            for pair in missing {
+                let parts = pair.split(separator: ">").map(String.init)
+                if await AppleTranslator.missing(sources: [parts[0]], target: parts[1]).isEmpty { missing.remove(pair) }
+            }
         }
         if !missing.isEmpty {
             printError("These language pairs aren't installed on this Mac: \(missing.sorted().joined(separator: ", ")). "
