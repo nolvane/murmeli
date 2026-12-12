@@ -33,13 +33,18 @@ public struct DictationHistory: Codable, Equatable, Sendable {
         public let appName: String?
         /// A snippet (#108, D-56): pasted again exactly as written. Absent in other entries and older files.
         public let verbatim: Bool?
+        /// The app's bundle identifier, for its icon in the history (#162, D-85). Absent in older files and when the
+        /// app isn't known; never searched or exported.
+        public let appBundleID: String?
 
-        public init(id: UUID = UUID(), date: Date, text: String, appName: String?, verbatim: Bool = false) {
+        public init(id: UUID = UUID(), date: Date, text: String, appName: String?, verbatim: Bool = false,
+                    appBundleID: String? = nil) {
             self.id = id
             self.date = date
             self.text = text
             self.appName = appName
             self.verbatim = verbatim ? true : nil
+            self.appBundleID = appBundleID
         }
 
         /// The text on one line, shortened at a word boundary to about `maxLength` characters.
@@ -63,12 +68,12 @@ public struct DictationHistory: Codable, Equatable, Sendable {
     /// Adds a dictation unless the history is off or the text is empty, then drops what is too old.
     /// Returns the new entry's ID, `nil` when nothing was added.
     @discardableResult
-    public mutating func add(_ text: String, appName: String? = nil, verbatim: Bool = false, at date: Date = Date(),
-                             retention: HistoryRetention) -> Entry.ID? {
+    public mutating func add(_ text: String, appName: String? = nil, appBundleID: String? = nil, verbatim: Bool = false,
+                             at date: Date = Date(), retention: HistoryRetention) -> Entry.ID? {
         var added: Entry.ID?
         if retention != .off, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let index = entries.firstIndex { $0.date <= date } ?? entries.count
-            let entry = Entry(date: date, text: text, appName: appName, verbatim: verbatim)
+            let entry = Entry(date: date, text: text, appName: appName, verbatim: verbatim, appBundleID: appBundleID)
             entries.insert(entry, at: index)
             added = entry.id
         }

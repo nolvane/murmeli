@@ -54,7 +54,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
   again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
-  it, or not at all); it stays on your Mac and out of backups. "Export history…" saves a copy as one Markdown
+  it, or not at all); it stays on your Mac and out of backups. Each entry shows the icon of the app it went to, so
+  it keeps that app's name and bundle identifier with the text. "Export history…" saves a copy as one Markdown
   file where you choose; that copy is yours to keep and is not deleted with the history.
 - **Statistics**: words dictated, speaking speed and time saved in the last 30 days, and days in a
   row, at the top of the menu bar menu. In the main window, which day with Murmeli it is, your current and

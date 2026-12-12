@@ -380,7 +380,8 @@ enum DemoMode {
         return DictationHistory(entries: (0..<count).map { index in
             let sample = texts[index % texts.count]
             return .init(date: now.addingTimeInterval(-Double(index) * 20 * 60),
-                         text: "\(index + 1). \(sample.text)", appName: sample.appName)
+                         text: "\(index + 1). \(sample.text)", appName: sample.appName,
+                         appBundleID: sample.appBundleID)
         })
     }
 
@@ -389,11 +390,12 @@ enum DemoMode {
         return DictationHistory(entries: [
             .init(date: now.addingTimeInterval(-4 * 60),
                   text: "Danke für die Unterlagen. Ich schaue sie mir bis Freitag an und melde mich dann.",
-                  appName: "Mail"),
-            .init(date: now.addingTimeInterval(-52 * 60), text: "Brot, Milch, Äpfel und Kaffee", appName: "Notes"),
+                  appName: "Mail", appBundleID: "com.apple.mail"),
+            .init(date: now.addingTimeInterval(-52 * 60), text: "Brot, Milch, Äpfel und Kaffee", appName: "Notes",
+                  appBundleID: "com.apple.Notes"),
             .init(date: now.addingTimeInterval(-3 * 3600),
                   text: "Können wir das Meeting auf 15 Uhr verschieben? Vorher habe ich noch einen Termin.",
-                  appName: "Slack"),
+                  appName: "Slack", appBundleID: "com.tinyspeck.slackmacgap"),
             .init(date: now.addingTimeInterval(-26 * 3600),
                   text: "Bitte die neue Version vor dem Release noch einmal auf allen Geräten testen.", appName: nil),
         ])

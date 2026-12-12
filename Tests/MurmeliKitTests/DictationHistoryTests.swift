@@ -111,4 +111,39 @@ struct DictationHistoryTests {
         let decoded = try JSONDecoder().decode(DictationHistory.self, from: JSONEncoder().encode(history))
         #expect(decoded == history)
     }
+
+    @Test("Keeps the app's bundle identifier for its icon (#162), in a round trip")
+    func bundleID() throws {
+        var history = DictationHistory()
+        history.add("Hallo", appName: "Mail", appBundleID: "com.apple.mail", at: hours(0), retention: .week)
+        #expect(history.entries.first?.appBundleID == "com.apple.mail")
+        let decoded = try JSONDecoder().decode(DictationHistory.self, from: JSONEncoder().encode(history))
+        #expect(decoded.entries.first?.appBundleID == "com.apple.mail")
+    }
+
+    @Test("A history file from before #162 opens with every entry and no bundle identifier")
+    func olderFile() throws {
+        let json = """
+        {"entries":[{"id":"7F9619FF-8B86-D011-B42D-00C04FC964FF","date":10,"text":"Neu","appName":null,"verbatim":true},
+        {"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"text":"Alt","appName":"Notes"}]}
+        """
+        let history = try JSONDecoder().decode(DictationHistory.self, from: Data(json.utf8))
+        #expect(history.entries.map(\.text) == ["Neu", "Alt"])
+        #expect(history.entries.map(\.appName) == [nil, "Notes"])
+        #expect(history.entries.allSatisfy { $0.appBundleID == nil })
+    }
+
+    @Test("Search and export leave the bundle identifier out (#162)")
+    func bundleIDNotSearchedOrExported() {
+        var history = DictationHistory()
+        history.add("Hallo", appName: "Mail", appBundleID: "com.apple.mail", at: hours(0), retention: .week)
+        #expect(history.matching("com.apple").isEmpty)
+        #expect(history.matching("Mail").count == 1)
+        let withID = HistoryExport.markdown(history.entries, title: "History", locale: Locale(identifier: "en"))
+        var plain = DictationHistory()
+        plain.add("Hallo", appName: "Mail", at: hours(0), retention: .week)
+        let without = HistoryExport.markdown(plain.entries, title: "History", locale: Locale(identifier: "en"))
+        #expect(withID == without)
+        #expect(!withID.contains("com.apple"))
+    }
 }

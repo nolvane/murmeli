@@ -90,7 +90,10 @@ toolbar that stays in every section, and `ContentUnavailableView` for empty stat
 "Export history…" (`square.and.arrow.up`) next to "Clear history…" (#113), both off while the history is empty.
 Departure (#135, D-67): the history and the notes list are not SwiftUI `List`s, which warn from about 400 rows. The
 notes are an AppKit table in the inset style; the history is a lazy stack drawn like the inset list, its day headers
-pinned on the list's background.
+pinned on the list's background. Each history row (#162, D-85) starts with the icon of the app the dictation went
+to, 22 pt, level with the first line of text and 12 pt before it; an entry whose app is unknown, older than #162 or
+no longer installed shows the system's generic app icon in the same place, so every row's text starts at the same
+position. The icon is hidden from VoiceOver, which reads the app's name in the details line.
 4.3. Lists with more than one value per row are standard tables (`Table`, bordered, alternating rows): the
 dictionary's words and replacements with how often and when last they were used (#109), sorted by a click on a column
 title, numbers right-aligned, "Never" in secondary text. The snippets (#108) are a table of the phrase and the text's
