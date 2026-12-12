@@ -111,8 +111,8 @@ final class AppSettings: ObservableObject {
     }
     /// Boost special words of the window you dictate into (#37, beta). Off by default, also after an update.
     @Published var useScreenWords: Bool { didSet { defaults.set(useScreenWords, forKey: Key.screenWords) } }
-    /// Add words you correct twice right after dictating to the dictionary (#77, D-41, D-49). Off by default,
-    /// also after an update.
+    /// Add words you correct twice right after dictating to the dictionary (#77, D-41). On by default (#182, D-90);
+    /// a choice you made stays.
     @Published var learnFromCorrections: Bool {
         didSet { defaults.set(learnFromCorrections, forKey: Key.learnFromCorrections) }
     }
@@ -195,7 +195,7 @@ final class AppSettings: ObservableObject {
         if languages.save { defaults.set(languages.value, forKey: Key.spokenLanguages) }
         dictionaryFolder = defaults.string(forKey: Key.dictionaryFolder)
         useScreenWords = defaults.object(forKey: Key.screenWords) as? Bool ?? false
-        learnFromCorrections = defaults.object(forKey: Key.learnFromCorrections) as? Bool ?? false
+        learnFromCorrections = defaults.object(forKey: Key.learnFromCorrections) as? Bool ?? true
         rewriteByApp = defaults.object(forKey: Key.rewriteByApp) as? Bool ?? false
         appTemplates = AppTemplates.decode(defaults.data(forKey: Key.appTemplates))
         websiteTemplates = WebsiteTemplates.decode(defaults.data(forKey: Key.websiteTemplates))

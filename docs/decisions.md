@@ -705,7 +705,7 @@ a page that can't be read after the key press doesn't count as another website. 
 0.5 s. Known limits: an app that registers for web links but is no browser counts as one, which matters only
 if it also shows a web page with an http address; the list of browsers is read once per launch.
 
-## D-41: Words from corrections: a word corrected twice goes into the dictionary (#77)
+## D-41: Words from corrections: a word corrected twice goes into the dictionary (#77) → D-90: on by default
 With "Add words from my corrections" on (Settings → Dictionary, off by default; no longer a beta, D-49), a word or short
 name you correct by hand right after a dictation is added to the dictionary the second time the same
 correction is seen, marked with ✨ and removable with one click (owner's decisions 2026-12-06: automatic
@@ -907,7 +907,7 @@ pasted any more, two false alarms pass. The four changed facts of D-45 are still
 The feature itself (#78) is not built; the owner decides on these results. Report:
 `docs/model-test-2026-12-edit.md`, section 5.
 
-## D-49: Words from corrections is no longer a beta; muting while dictating is on by default (owner's decision 2026-12-08)
+## D-49: Words from corrections is no longer a beta; muting while dictating is on by default (owner's decision 2026-12-08) → D-90: words from corrections on by default
 "Add words from my corrections" (D-41, #77) loses its Beta tag and stays off by default. "Mute sound while
 dictating" (D-37, #74) is on by default: a key never set reads as on, so it is on after the update for everyone
 who never changed it, and a choice made earlier stays. `demo check` checks both defaults and which settings show the
@@ -1013,7 +1013,7 @@ reached or a failed read loses nothing. Only keys, counts and
 dates are stored, never dictated text (CLAUDE.md, statistics). `scripts/test-dictionary-folder.sh` checks the count
 of an applied replacement and that an unreachable folder keeps the counters.
 
-## D-54: A main window with history, notes and statistics; Settings stay their own window (#118)
+## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page
 The owner decided on 2026-12-10 (taking the triage's recommendations): "Open Murmeli…" in the menu bar menu opens
 one window with a sidebar of History, Notes and Statistics; the settings stay their own window (the Mac's convention,
 and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
@@ -1042,7 +1042,7 @@ Rejected: settings inside the main window (a split into three issues, touching D
 settings check). `demo check` opens every section in five languages with sample data, the notes states, a saved note
 and 400 notes, and checks the toolbar, the stored section and the window size.
 
-## D-55: Export history to one Markdown file you choose (#113)
+## D-55: Export history to one Markdown file you choose (#113) → D-90: only in the History section
 The owner decided on 2026-12-10 (taking the triage's recommendations): "Export history…" in the History section's
 toolbar and in Settings → History writes every kept dictation into one Markdown file, and the save dialog says that
 the file is a copy Murmeli does not delete when the history's time is up. An export instead of live files: live files
@@ -1680,3 +1680,22 @@ for them, or reverses who does what ("ich nehme die Reparatur vor", "ship your o
 serious error), so part 2, reading the selection in the app, is not built and nothing in the app changes. The checks
 apply only when a message is given, which only the model test does.
 
+## D-90: Settings open on General, no History page, wheel scrolling, words from corrections on (#182)
+The owner's test of build 104: Settings opened on About, Settings → History only held a button to the history, a
+settings page scrolled only by dragging its scroll bar, and words from corrections should be on.
+- Settings open on General whenever the window opens from closed; an open window keeps its page; "About Murmeli" still
+  opens About. The page used last is no longer stored (replaces that part of #157's window; the old `settings.lastPane`
+  value stays unused in the defaults).
+- The History settings page goes. "Keep dictations" is a pop-up menu at the bottom of the main window's History section
+  (D-54, D-55); Export and Clear stay in its toolbar. The off state no longer sends you to Settings.
+- Wheel and trackpad: each page's grouped form is a scroll view of its own, as tall as its content, inside the page's
+  `PaneScrollView` (D-50), and it kept the wheel events it couldn't use. `SettingsWindow.sendEvent` decides at the start
+  of a gesture where it goes: a list that can still scroll that way keeps it, otherwise the page scrolls; the rest of
+  the gesture, momentum included, goes the same way. Rejected: every form scrolling itself (as the main window's
+  sections do), which would drop D-50's page container and its checks; #181 rebuilds these pages and may replace the
+  routing then. `demo check` sends a wheel event through the window on every tall page.
+- Words from corrections (D-41) is on by default; D-49's "off by default" no longer holds for it. A stored choice, on
+  or off, stays. What it reads and keeps is unchanged; SECURITY.md and the README say it is on by default.
+- Settings sync (D-80) keeps the change time of each synced setting. A test build that synced words from corrections
+  as off before this change keeps off until it is changed again, and a newer off from another Mac turns it off; no
+  released version had the switch, so only test builds see this.

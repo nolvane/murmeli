@@ -34,7 +34,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Words on screen** (beta, off unless you turn it on): names and terms in the windows on your
   screen are recognized the way they are written there. They are read while you speak, never from
   password fields or known password apps, and never saved.
-- **Words from corrections** (off unless you turn it on): a name you correct by hand twice right
+- **Words from corrections** (on by default): a name you correct by hand twice right
   after dictating it goes into your dictionary by itself, marked so you can remove it with one click.
 - **Rewrite by app** (beta, off unless you turn it on): rules like "Mail: formal", "Messages:
   informal" or, for a website in your browser, "mail.google.com: formal" rewrite what you dictate there
@@ -53,7 +53,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   Dock icon, ⌘Tab and menus at the top of the screen (Edit with copy, paste and undo, Window), and they go away
   when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
-  again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
+  again that ended up in the wrong place. You choose how long it is kept at the bottom of the History section (7 days unless you change
   it, or not at all); it stays on your Mac and out of backups. Each entry shows the icon of the app it went to, so
   it keeps that app's name and bundle identifier with the text. "Export history…" saves a copy as one Markdown
   file where you choose; that copy is yours to keep and is not deleted with the history.
@@ -241,7 +241,7 @@ keyword model (~100 MB) is downloaded once when you turn it on.
 
 ### Words from corrections
 
-Turn on Add words from my corrections in Settings → Dictation (off by default). After a dictation
+Add words from my corrections in Settings → Dictation is on by default; turn it off there. After a dictation
 is pasted, Murmeli watches the field until you leave it, leave the app or start the next dictation, at
 most a minute. It reads up to 1,500 characters on each side of the cursor before the paste and the same
 stretch at the end, through Accessibility. When you replaced one word or a short name of up to three
@@ -262,8 +262,8 @@ the pairs seen once; the added words stay in your dictionary.
 
 ## Settings
 
-The settings window has six panes: General, Dictation, Languages, Rewriting, History and About.
-The dictionary and the statistics are in the main window (see [Main window](#main-window)).
+The settings window has five panes: General, Dictation, Languages, Rewriting and About; it opens on General.
+The history, the dictionary and the statistics are in the main window (see [Main window](#main-window)).
 The settings with more behind them (words and names, words on screen, words from corrections,
 rewriting, your languages, filler words and self-corrections) have an info button that explains them and links to their section here.
 
@@ -283,12 +283,10 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Open at login | Starts Murmeli when you log in |
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
-| Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
-| Add words from my corrections | Off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
+| Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Folder (Sync between Macs) | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
-| Show history, Export history, Clear history | Opens the history in the main window, saves every kept dictation as one Markdown file where you choose (a copy the history's retention never deletes), or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
 

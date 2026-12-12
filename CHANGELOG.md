@@ -37,7 +37,7 @@ All notable changes to Murmeli are listed here. The format follows
 - Snippets: store a text such as your email address or signature with a phrase in the dictionary, and say
   the phrase on its own to paste the text exactly as written, with its line breaks; `{date}` and `{time}` are filled
   in. Inside a sentence the phrase stays as you said it (#108).
-- Export history: "Export history…" in the History section and in Settings → History saves every kept dictation,
+- Export history: "Export history…" in the History section saves every kept dictation,
   grouped by day with time and app, as one Markdown file where you choose. The file is a copy that the history's
   retention never deletes (#113).
 - A main window: "Open Murmeli…" in the menu bar menu opens your history, your voice notes and your statistics in
@@ -66,7 +66,7 @@ All notable changes to Murmeli are listed here. The format follows
   a short title. With rewriting on, the language model on your Mac writes the title and can rewrite notes in a
   style set in Settings → Rewriting; otherwise the title is the first words. Nothing is pasted and notes
   don't go to the history; the menu has Open last note and Show notes folder (#85).
-- Words from corrections (off by default, Settings → Dictation): a word or short name you correct
+- Words from corrections (on by default, Settings → Dictation, #182): a word or short name you correct
   by hand twice right after dictating it goes into your dictionary by itself, marked ✨ with a button that
   removes it; the menu says how many were added. Only the word pairs are kept, for 30 days; the text of
   the field is read through Accessibility, kept in memory and never stored, and never from password fields
@@ -102,6 +102,10 @@ All notable changes to Murmeli are listed here. The format follows
   in Settings → About. A choice you made earlier stays (#82).
 
 ### Fixed
+- Settings open on General instead of the page shown last, and scroll with the mouse wheel and the trackpad
+  anywhere on a page, not only by dragging the scroll bar (#182).
+- How long dictations are kept is chosen at the bottom of the History section in the main window; Settings no longer
+  have a History page that only sent you there (#182).
 - English terms in short German dictations come out in English when English is one of your languages ("History als
   File" no longer becomes "History als Pfeil"); one or two words such as "Ja" stay as before (#114).
 - A long history or notes list (400 entries and more) opens without macOS's warning about a reentrant table operation, which a later macOS would turn into a crash (#135).

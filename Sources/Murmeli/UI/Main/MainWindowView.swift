@@ -124,8 +124,7 @@ struct MainWindowView: View {
     private var detail: some View {
         switch model.section ?? .history {
         case .history:
-            HistoryView(history: history, settings: settings, copy: copy,
-                        openSettings: { openSettings(.history) })
+            HistoryView(history: history, settings: settings, copy: copy)
         case .notes:
             NotesView(notes: notes, openSettings: { openSettings(.dictation) })
         case .dictionary:

@@ -114,7 +114,7 @@ Do not open a public issue for security problems.
   time and app, into one Markdown file where you save it, readable only by your user account. That file is
   a copy: the history's retention and "Clear history" never delete it, and iCloud and Time Machine treat it
   like any file in that folder. Nothing is exported by itself and nothing is sent.
-- Words from corrections (off by default): after a dictation is pasted, Murmeli reads up to
+- Words from corrections (on by default, off in Settings → Dictation): after a dictation is pasted, Murmeli reads up to
   1,500 characters on each side of the cursor of that field through Accessibility, before the paste
   and once more when you leave the field, the app or start the next dictation (at most a minute
   later), to find one word or short name you corrected by hand. That text stays in memory for the

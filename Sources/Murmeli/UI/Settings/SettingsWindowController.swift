@@ -2,8 +2,8 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// The settings window (#157, D-70): a sidebar of panes and one page per pane, each with its title. It opens
-/// again on the pane you used last.
+/// The settings window (#157, D-70): a sidebar of panes and one page per pane, each with its title. It opens on
+/// General, or on the pane asked for (#182, D-90).
 ///
 /// D-50: the window is never taller than the screen it is on, and every page scrolls in its own scroll view,
 /// starting at its top. The window keeps one size while you switch (a sidebar window doesn't change height per
@@ -12,8 +12,8 @@ import SwiftUI
 final class SettingsWindowController: NSObject {
 
     enum Pane: String, CaseIterable, Identifiable {
-        // Dictionary moved to the main window (#169, D-86); a stored "dictionary" opens General.
-        case general, dictation, languages, rewriting, history, about
+        // Dictionary (#169, D-86) and History (#182, D-90) are in the main window.
+        case general, dictation, languages, rewriting, about
 
         var id: String { rawValue }
 
@@ -23,7 +23,6 @@ final class SettingsWindowController: NSObject {
             case .dictation: return String(localized: "Dictation")
             case .languages: return String(localized: "Languages")
             case .rewriting: return String(localized: "Rewriting")
-            case .history: return String(localized: "History")
             case .about: return String(localized: "About")
             }
         }
@@ -34,7 +33,6 @@ final class SettingsWindowController: NSObject {
             case .dictation: return "mic"
             case .languages: return "globe"
             case .rewriting: return "wand.and.stars"
-            case .history: return "clock.arrow.circlepath"
             case .about: return "info.circle"
             }
         }
@@ -47,12 +45,9 @@ final class SettingsWindowController: NSObject {
     static var heightLimitForChecks: CGFloat?
     /// The window's content height when the screen has room for it.
     static let preferredHeight: CGFloat = 640
-    private let defaults: UserDefaults
     private let makePane: (Pane) -> AnyView
-    static let lastPaneKey = "settings.lastPane"
 
-    init(defaults: UserDefaults = .standard, makePane: @escaping (Pane) -> AnyView) {
-        self.defaults = defaults
+    init(makePane: @escaping (Pane) -> AnyView) {
         self.makePane = makePane
         super.init()
         sidebar.onSelect = { [weak self] pane in self?.select(pane) }
@@ -73,7 +68,15 @@ final class SettingsWindowController: NSObject {
     func show(_ pane: Pane?, activating: Bool) {
         let opening = window == nil
         if opening { build() }
-        if let pane { select(pane) }
+        // D-90: a window opened from closed starts on General; an open one (also minimized, or with the app hidden)
+        // keeps its page unless one is asked for.
+        let closed = opening || (window as? SettingsWindow)?.isClosed == true
+        if let pane {
+            select(pane)
+        } else if closed {
+            select(.general)
+        }
+        (window as? SettingsWindow)?.isClosed = false
         if let window {
             if window.isMiniaturized { window.deminiaturize(nil) }
             AppPresence.shared?.shown(window)
@@ -97,22 +100,6 @@ final class SettingsWindowController: NSObject {
     /// The pane selected in the sidebar, for `demo check`.
     var selectedPane: Pane? { sidebar.selection }
 
-    /// The order before the statistics pane, when the last pane was stored as its index. A stored "statistics"
-    /// (the pane moved to the main window, #118, D-54) opens General.
-    /// Dictionary (index 3) moved to the main window (#169): it opens General.
-    private static let paneOrderBeforeStatistics: [Pane] = [.general, .dictation, .languages, .general, .history, .about]
-
-    /// The pane you used last, stored by name. Older versions stored its index in the old order; that
-    /// integer is still read so an update opens the same pane (`string(forKey:)` would turn it into "2").
-    private var lastPane: Pane {
-        switch defaults.object(forKey: Self.lastPaneKey) {
-        case let name as String: return Pane(rawValue: name) ?? .general
-        case let index as Int where Self.paneOrderBeforeStatistics.indices.contains(index):
-            return Self.paneOrderBeforeStatistics[index]
-        default: return .general
-        }
-    }
-
     private func build() {
         let heights = PageHeights()
         let pages = PageContainer(heights: heights, pages: Pane.allCases.enumerated().map { index, pane in
@@ -133,10 +120,11 @@ final class SettingsWindowController: NSObject {
         split.addSplitViewItem(pageItem)
 
         let width = DesignScale.sidebarWidth + split.splitView.dividerThickness + SettingsPageWidth.value
-        let window = NSWindow(
+        let window = SettingsWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: Self.preferredHeight),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.contentViewController = split
+        window.shownPage = { [weak pages] in pages?.shown }
         window.setContentSize(NSSize(width: width, height: Self.preferredHeight))
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
@@ -151,14 +139,12 @@ final class SettingsWindowController: NSObject {
 
         self.pages = pages
         self.window = window
-        select(lastPane)
         window.center()
     }
 
     private func select(_ pane: Pane) {
         guard let pages, let index = Pane.allCases.firstIndex(of: pane) else { return }
         if sidebar.selection != pane { sidebar.selection = pane }
-        defaults.set(pane.rawValue, forKey: Self.lastPaneKey)
         pages.show(index)
     }
 }
@@ -401,6 +387,72 @@ final class PaneScrollView: NSScrollView {
         let most = max(0, (documentView?.frame.height ?? 0) - contentView.bounds.height)
         contentView.scroll(to: NSPoint(x: 0, y: most))
         reflectScrolledClipView(contentView)
+    }
+}
+
+/// The settings window. Each page's grouped form is a scroll view of its own, as tall as its content, inside the
+/// page's `PaneScrollView` (D-50); it can't scroll and keeps the mouse wheel and trackpad events it gets. So the
+/// window decides where a scroll gesture goes when it starts: a list that can still scroll that way keeps it, as
+/// usual; otherwise the page scrolls. The rest of the gesture, momentum included, goes the same way (#182, D-90).
+final class SettingsWindow: NSWindow {
+    /// The page shown.
+    var shownPage: () -> PaneScrollView? = { nil }
+    /// Closed by you since it was last shown; a minimized window or a hidden app doesn't count.
+    var isClosed = false
+
+    override func close() {
+        isClosed = true
+        super.close()
+    }
+    /// Where the current gesture goes: a list on the page, the page, or nil for the usual way.
+    private weak var gestureTarget: NSScrollView?
+    /// A gesture started but its direction isn't known yet (a trackpad's first events may not move).
+    private var deciding = false
+
+    override func sendEvent(_ event: NSEvent) {
+        guard event.type == .scrollWheel else { return super.sendEvent(event) }
+        let starts = event.phase.contains(.began) || event.phase.contains(.mayBegin)
+            || (event.phase.isEmpty && event.momentumPhase.isEmpty)
+        if starts {
+            gestureTarget = nil
+            deciding = true
+        }
+        if deciding, event.scrollingDeltaY != 0 {
+            gestureTarget = target(for: event)
+            deciding = false
+        }
+        if let gestureTarget { gestureTarget.scrollWheel(with: event) } else { super.sendEvent(event) }
+    }
+
+    /// A scroll view on the page under the pointer that can still scroll in the gesture's direction, else the page.
+    private func target(for event: NSEvent) -> NSScrollView? {
+        // An event made outside a window (a synthetic one) carries its location on the screen.
+        let point = event.window == nil ? convertPoint(fromScreen: event.locationInWindow) : event.locationInWindow
+        guard let page = shownPage(), let document = page.documentView,
+              page.convert(page.bounds, to: nil).contains(point) else { return nil }
+        // The innermost first: a list inside the form comes after the form in the search.
+        if let list = Self.scrollViews(in: document).reversed().first(where: {
+            !$0.isHiddenOrHasHiddenAncestor && $0.convert($0.bounds, to: nil).contains(point)
+                && Self.canScroll($0, deltaY: event.scrollingDeltaY)
+        }) { return list }
+        return page.scrolls ? page : nil
+    }
+
+    /// Every scroll view inside a view, found by frame rather than by hit testing, which SwiftUI may answer with a
+    /// view above the list.
+    private static func scrollViews(in view: NSView) -> [NSScrollView] {
+        view.subviews.flatMap { sub in ((sub as? NSScrollView).map { [$0] } ?? []) + scrollViews(in: sub) }
+    }
+
+    /// Whether a scroll view can move further that way: up for a positive delta, down for a negative one.
+    private static func canScroll(_ scroller: NSScrollView, deltaY: CGFloat) -> Bool {
+        guard let document = scroller.documentView else { return false }
+        let visible = scroller.documentVisibleRect
+        let height = document.frame.height
+        guard height > visible.height + 0.5 else { return false }
+        let atTop = document.isFlipped ? visible.minY < 0.5 : visible.maxY > height - 0.5
+        let atBottom = document.isFlipped ? visible.maxY > height - 0.5 : visible.minY < 0.5
+        return deltaY > 0 ? !atTop : !atBottom
     }
 }
 
