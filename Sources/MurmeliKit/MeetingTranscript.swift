@@ -13,11 +13,14 @@ public struct MeetingTranscript: Equatable, Sendable {
         /// Seconds from the start of the recording, pauses left out.
         public var start: Double
         public var text: String
+        /// Which of the others spoke, from 1, once speaker separation ran at Stop (#112, part 3); nil before.
+        public var speaker: Int?
 
-        public init(source: Source, start: Double, text: String) {
+        public init(source: Source, start: Double, text: String, speaker: Int? = nil) {
             self.source = source
             self.start = start
             self.text = text
+            self.speaker = speaker
         }
     }
 
@@ -51,6 +54,17 @@ public struct MeetingTranscript: Equatable, Sendable {
 
     public var isEmpty: Bool { pieces.isEmpty }
 
+    /// Replaces what the others said with the pieces transcribed per speaker after the meeting (#112, part 3).
+    public mutating func replaceOthers(with others: [Piece]) {
+        pieces.removeAll { $0.source == .others }
+        for piece in others { add(piece) }
+    }
+
+    /// The speakers found among the others, in order.
+    public var speakers: [Int] {
+        Array(Set(pieces.compactMap(\.speaker))).sorted()
+    }
+
     /// `h:mm:ss` from the start, or `m:ss` under an hour.
     public static func clock(_ seconds: Double) -> String {
         let total = max(0, Int(seconds.rounded(.down)))
@@ -61,21 +75,23 @@ public struct MeetingTranscript: Equatable, Sendable {
     /// The Markdown file: a heading with the date, then one paragraph per turn. Consecutive pieces of one source
     /// make one turn, so a long answer cut at its pauses reads as one paragraph. `names` labels the sources in the
     /// app's language ("Me", "Others").
-    public func markdown(names: [Source: String], heading: String) -> String {
+    /// `speakerName` labels each of the others once they were told apart (#112, part 3).
+    public func markdown(names: [Source: String], heading: String,
+                         speakerName: (Int) -> String = { "Speaker \($0)" }) -> String {
         var lines = ["# \(heading)", ""]
-        var current: (source: Source, start: Double, texts: [String])?
+        var current: (source: Source, speaker: Int?, start: Double, texts: [String])?
         func flush() {
             guard let turn = current else { return }
-            lines.append("**\(names[turn.source] ?? turn.source.rawValue)** (\(Self.clock(turn.start))): "
-                         + turn.texts.joined(separator: " "))
+            let name = turn.speaker.map(speakerName) ?? names[turn.source] ?? turn.source.rawValue
+            lines.append("**\(name)** (\(Self.clock(turn.start))): " + turn.texts.joined(separator: " "))
             lines.append("")
         }
         for piece in pieces {
-            if current?.source == piece.source {
+            if current?.source == piece.source, current?.speaker == piece.speaker {
                 current?.texts.append(piece.text)
             } else {
                 flush()
-                current = (piece.source, piece.start, [piece.text])
+                current = (piece.source, piece.speaker, piece.start, [piece.text])
             }
         }
         flush()

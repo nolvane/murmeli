@@ -359,8 +359,15 @@ takes only seconds and a crash loses at most what wasn't transcribed yet (when t
 says so and offers Copy transcript). Locking the screen or two hours stop and save the
 meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's
 calls can't be told apart from other apps' web views, so record a browser call in another browser or the call's app. Dictation waits while a meeting records. The sound is never written to
-disk or sent anywhere, and the transcript does not go to the history or the statistics. Telling who among the
-others spoke, and a summary, come in later versions.
+disk or sent anywhere, and the transcript does not go to the history or the statistics.
+
+On macOS 15 or later, turn on Tell the other speakers apart on the reminder to tell who among the others spoke. The first time, Murmeli
+downloads a speaker model (about 35 MB, pyannote community-1 through FluidAudio). The app's sound is then kept in
+memory until Stop (about 115 MB an hour), where it is told apart by speaker and each turn transcribed again: an hour
+takes about half a minute on an Apple Silicon Mac, with about 750 MB of memory for that moment. The transcript then names Speaker 1, Speaker 2 and so on instead
+of Others; Name speakers… in the bar after the meeting puts names in their place. With one speaker, when it would
+lose words the live transcript had, or when it fails, the transcript keeps Others. A note you edited before naming
+the speakers is never overwritten. A summary comes in a later version.
 
 ## Translation
 

@@ -20,6 +20,14 @@ Do not open a public issue for security problems.
   name; it is not added to the history or the statistics. Locking the screen, switching users or two hours stop
   and save the meeting. Dictation is paused while a meeting records. Logs hold only the length, never what was
   said. Recording other people may require their consent where you are; Murmeli reminds you, the decision is yours.
+- Telling the others in a meeting apart (Tell the other speakers apart on the reminder, macOS 15 or later, off until you
+  turn it on):
+  turning it on downloads a speaker model (about 35 MB) from Hugging Face once, into Murmeli's Models folder. While
+  such a meeting records, the app's sound is kept in memory for the whole meeting (about 115 MB an hour), never
+  written to disk or sent; at Stop it is told apart by speaker and transcribed again on your Mac (using up to about
+  three times that memory for a moment), then dropped, also when the meeting ends in an error. The
+  transcript names them Speaker 1, Speaker 2 and so on, or the names you type after the meeting. Logs hold only how
+  many speakers and turns were found.
 - Transcribing a file (Transcribe file…, Finder's Transcribe with Murmeli, Open With or a drop on the menu bar
   icon): Murmeli reads the audio or video file you chose on your Mac, about a minute at a time, and never changes
   it, writes a copy of its audio or sends it anywhere. The transcript stays in its window until you copy it or save
@@ -33,7 +41,8 @@ Do not open a public issue for security problems.
   updates. With the translate shortcut (macOS 26 or later), "Download…" in Settings → Dictation asks macOS to
   download its translation languages; macOS does that, not Murmeli. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked
-  against its checksum) only after you turn on rewriting by app and confirm the download. The update
+  against its checksum) only after you turn on rewriting by app and confirm the download; the speaker model (about
+  35 MB) only after you turn on Tell the other speakers apart for meetings. The update
   check runs once a day (on by default; turn it off in Settings → About), or when you choose Check
   for updates…. GitHub sees your IP
   address and the version you use. Updates are installed only when their signature checks out. A

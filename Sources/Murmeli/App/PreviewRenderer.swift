@@ -334,6 +334,27 @@ enum PreviewRenderer {
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
 
+        // Speaker separation (#112, part 3, D-83): the reminder with an app and the switch, then the bar after the
+        // meeting and its naming card.
+        meetings.showForPreview(choices: [MeetingAppChoice(bundleID: "com.example.calls", name: "Calls", playsSound: true)])
+        let speakersReminder = MeetingReminderCard(controller: meetings).padding(16).background(backdrop)
+        render(speakersReminder, size: NSHostingView(rootView: speakersReminder).fittingSize,
+               to: folder.appendingPathComponent("meeting-reminder-speakers.png"))
+        let told = MeetingSession(
+            appName: "Calls", appBundleID: "com.example.calls", microphone: Silent(), app: Silent(),
+            transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
+            names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+        told.showFinishedForPreview(others: [.init(source: .others, start: 0, text: "Hello.", speaker: 1),
+                                             .init(source: .others, start: 4, text: "Hi.", speaker: 2)],
+                                    file: folder.appendingPathComponent("meeting.md"))
+        meetings.present(told)
+        for (name, naming) in [("meeting-saved-speakers", false), ("meeting-naming", true)] {
+            meetings.showForPreview(naming: naming)
+            let bar = MeetingSessionBar(session: told, controller: meetings).padding(16).background(backdrop)
+            render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
+        meetings.cancel()
+
         print("Wrote previews to \(folder.path)")
         return 0
     }

@@ -57,6 +57,10 @@ final class MeetingSession: ObservableObject {
         case piecesFailed
         /// The file could not be written yet; Murmeli keeps trying with every piece.
         case notSaved
+        /// The others couldn't be told apart; the transcript keeps "Others".
+        case speakersFailed
+        /// The names could not be written: the file changed since, or the write failed.
+        case namesNotSaved
         case stopped(StopReason)
     }
 
@@ -83,6 +87,15 @@ final class MeetingSession: ObservableObject {
     private let fileTitle: (String?) -> String
     private let maximumSeconds: Double
     private let silenceHintSeconds: Double
+    /// Tells the others apart at Stop (#112, part 3, D-83); nil when speaker separation is off.
+    private let separate: (([Float]) async throws -> [MeetingSpeakers.Turn])?
+    /// The others' sound of the whole meeting, kept in memory (16-bit) only for `separate`, emptied after it.
+    private var othersAudio: [Int16] = []
+    private var separated = false
+    /// Telling the others apart after Stop.
+    @Published private(set) var separating = false
+    /// Names typed for the others' speakers after the meeting.
+    @Published private(set) var speakerNames: [Int: String] = [:]
     private var cutters: [MeetingTranscript.Source: PieceCutter]
     /// Seconds already cut into pieces per source, so each piece knows when it started.
     private var cutSeconds: [MeetingTranscript.Source: Double] = [.me: 0, .others: 0]
@@ -104,7 +117,8 @@ final class MeetingSession: ObservableObject {
          writer: MeetingFileWriting, names: [MeetingTranscript.Source: String],
          heading: @escaping (String?) -> String, fileTitle: @escaping (String?) -> String,
          started: Date = Date(), maximumSeconds: Double = MeetingTranscript.maximumSeconds,
-         silenceHintSeconds: Double = 30) {
+         silenceHintSeconds: Double = 30, separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? = nil) {
+        self.separate = app == nil ? nil : separate
         self.appName = appName
         self.appBundleID = appBundleID
         self.microphone = microphone
@@ -163,7 +177,36 @@ final class MeetingSession: ObservableObject {
     /// Recording, paused or still saving: quitting waits for it.
     var isBusy: Bool { isActive || phase == .finishing }
     /// The transcript as it would be written, for Copy when the file can't be.
-    var markdown: String { transcript.markdown(names: names, heading: heading(recordedApp ? appName : nil)) }
+    var markdown: String {
+        transcript.markdown(names: names, heading: heading(recordedApp ? appName : nil), speakerName: speakerName)
+    }
+
+    /// The others' speakers found after the meeting, from 1.
+    var speakers: [Int] { transcript.speakers }
+
+    func speakerName(_ number: Int) -> String {
+        speakerNames[number] ?? String(localized: "Speaker \(number)")
+    }
+
+    /// For `render-previews` only: the bar after a meeting whose others were told apart.
+    func showFinishedForPreview(others: [MeetingTranscript.Piece], file: URL) {
+        transcript.replaceOthers(with: others)
+        fileURL = file
+        phase = .finished(file)
+    }
+
+    /// Names the others' speakers in the file; a blank name keeps the number. A file changed since Murmeli wrote it
+    /// (opened and edited meanwhile) is left alone and the bar says so, so no edit is lost.
+    func rename(_ typed: [Int: String]) {
+        guard case .finished = phase, let fileURL else { return }
+        let onDisk = try? String(contentsOf: fileURL, encoding: .utf8)
+        guard onDisk == lastWritten else {
+            if !notices.contains(.namesNotSaved) { notices.append(.namesNotSaved) }
+            return
+        }
+        speakerNames = typed.compactMapValues(MeetingSpeakers.cleanName)
+        write()
+    }
 
     /// Pausing stops both sources, so nothing is captured, not even into memory, until Resume.
     func pause() {
@@ -196,7 +239,9 @@ final class MeetingSession: ObservableObject {
     }
 
     /// Stops recording; the last pieces are transcribed and the file is written in the background.
-    func stop(_ reason: StopReason = .user) {
+    /// `separating: false` skips speaker separation (quitting: the live transcript is saved within seconds).
+    func stop(_ reason: StopReason = .user, separating allowSeparation: Bool = true) {
+        if !allowSeparation { separated = true; othersAudio = [] }
         guard isActive else { return }
         // The sources stop first, so the last moment before Stop is drained too.
         microphone.stop()
@@ -249,6 +294,7 @@ final class MeetingSession: ObservableObject {
         level = max(Self.level(mine), Self.level(theirs))
         for piece in cutters[.me, default: PieceCutter()].add(mine) { enqueue(.me, piece) }
         if app != nil {
+            if separate != nil { keepOthers(theirs) }
             for piece in cutters[.others, default: PieceCutter()].add(theirs) { enqueue(.others, piece) }
             if let app, !app.hasHeardSound, elapsed >= silenceHintSeconds,
                !notices.contains(where: { if case .noAppSound = $0 { true } else { false } }) {
@@ -287,6 +333,64 @@ final class MeetingSession: ObservableObject {
             transcribing = false
             transcribeNext()
         }
+    }
+
+    /// Appends to the kept sound; `append(contentsOf:)` grows the buffer geometrically, so a tick never copies the
+    /// whole meeting.
+    private func keepOthers(_ samples: [Float]) {
+        othersAudio.append(contentsOf: samples.lazy.map { Int16(max(-1, min(1, $0)) * 32_767) })
+    }
+
+    /// After the live transcript is written: the others' sound is told apart by speaker and each turn transcribed
+    /// again, replacing "Others". With one speaker, no sound, clearly fewer words than live, or a failure, "Others"
+    /// stays as it was.
+    private func separateSpeakers(_ separate: @escaping ([Float]) async throws -> [MeetingSpeakers.Turn]) {
+        let kept = othersAudio
+        othersAudio = []
+        let live = transcript.pieces.filter { $0.source == .others }
+        guard kept.count >= 16_000, !live.isEmpty else {
+            finish()
+            return
+        }
+        separating = true
+        let transcribe = transcribe
+        Task { @MainActor in
+            do {
+                // Converted off the main thread: an hour is 57 million samples.
+                let audio = await Task.detached(priority: .userInitiated) { kept.map { Float($0) / 32_767 } }.value
+                let turns = try await separate(audio)
+                let pieces = try await Self.transcribeTurns(turns, of: audio, transcribe: transcribe)
+                if Set(pieces.map(\.speaker)).count >= 2,
+                   MeetingSpeakers.keepsEnough(separated: pieces.map(\.text), live: live.map(\.text)) {
+                    transcript.replaceOthers(with: pieces)
+                } else if !pieces.isEmpty {
+                    Log.app.info("Speakers not used: \(Set(pieces.map(\.speaker)).count, privacy: .public) speakers, fewer words than live")
+                }
+            } catch {
+                notices.append(.speakersFailed)
+                Log.app.error("Speaker separation failed: \(error.localizedDescription, privacy: .public)")
+            }
+            separating = false
+            finish()
+        }
+    }
+
+    /// Each turn of the others' sound transcribed on its own, labeled with its speaker; empty with fewer than two
+    /// speakers, since one speaker reads better as "Others". Also used by `Murmeli meeting-speakers`.
+    static func transcribeTurns(_ turns: [MeetingSpeakers.Turn], of audio: [Float],
+                                transcribe: ([Float]) async throws -> String) async throws -> [MeetingTranscript.Piece] {
+        guard Set(turns.map(\.speaker)).count >= 2 else { return [] }
+        var pieces: [MeetingTranscript.Piece] = []
+        for (index, turn) in turns.enumerated() {
+            let previousEnd = index > 0 ? turns[index - 1].end : 0
+            let nextStart = index + 1 < turns.count ? turns[index + 1].start : .infinity
+            for piece in MeetingSpeakers.pieces(of: turn, previousEnd: previousEnd, nextStart: nextStart, in: audio)
+            where level(piece.samples) > 0.02 {
+                let text = try await transcribe(FileTranscription.padded(piece.samples))
+                pieces.append(.init(source: .others, start: piece.start, text: text, speaker: turn.speaker))
+            }
+        }
+        return pieces
     }
 
     func appQuit(bundleID: String?) {
@@ -330,7 +434,12 @@ final class MeetingSession: ObservableObject {
                     end(.failed(String(localized: "The meeting's transcript could not be saved in the notes folder. Copy it before you close this.")))
                     return
                 }
-                if !notices.contains(.notSaved) { notices.append(.notSaved) }
+                if case .finished = phase {
+                    // Names written after the meeting: nothing retries, so say it once.
+                    if !notices.contains(.namesNotSaved) { notices.append(.namesNotSaved) }
+                } else if !notices.contains(.notSaved) {
+                    notices.append(.notSaved)
+                }
             }
             writing = nil
             if pendingWrite {
@@ -346,6 +455,12 @@ final class MeetingSession: ObservableObject {
         guard phase == .finishing else { return }
         // A write under way calls this again when it ends.
         if writing != nil || pendingWrite { return }
+        if separating { return }
+        if let separate, !separated {
+            separated = true
+            separateSpeakers(separate)
+            return
+        }
         if !transcript.isEmpty, lastWritten != markdown {
             write()
             return
@@ -358,6 +473,8 @@ final class MeetingSession: ObservableObject {
     }
 
     private func end(_ phase: Phase) {
+        // The kept sound never outlives the meeting, also when it ends failed before separation.
+        othersAudio = []
         self.phase = phase
         finishWaiters.forEach { $0.resume() }
         finishWaiters = []

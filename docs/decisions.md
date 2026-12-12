@@ -1561,3 +1561,33 @@ through a main menu.
   "Others" (part 3, D-81) and the summary (part 4) come later.
 - Checked by `demo check` with stand-in sources and `scripts/test-meeting.sh` (release) with a real tap on a
   player; a real call is a hand check.
+
+## D-83: Telling the others in a meeting apart (#112, part 3)
+- Speaker separation is FluidAudio's offline pipeline (pyannote community-1 segmentation and embeddings, VBx
+  clustering), chosen in D-81 by its worst case. FluidAudio is built with `traits: ["Diarizer"]`; the model (about
+  35 MB, CC BY 4.0, credited in `THIRD_PARTY_NOTICES.md` as D-17 asks) downloads into Murmeli's Models folder only after
+  the reminder's "Tell the other speakers apart" is turned on; the caption names the size first, so turning it on is
+  the confirmation. The setting stays on this Mac and is not synced (each Mac downloads its own model).
+- It runs at Stop, not while recording: the offline pipeline needs the whole meeting to keep a speaker's number from
+  start to end. So with it on, the app's sound is kept in memory as 16-bit samples for the whole meeting (about 115 MB
+  an hour, 230 MB at the two-hour limit), never written, and dropped when the meeting ends, also when it fails. It is
+  appended in growing blocks, and converted for the model off the main thread. The live transcript with "Others" is
+  written first as before, so a crash or a quit during separation still leaves it.
+- Offered from macOS 15 only: FluidAudio's manager names a Core ML bug in macOS 14 that can crash the offline
+  pipeline, and a crash would end a running meeting.
+- The model's segments become turns (`MeetingSpeakers`, MurmeliKit): exclusive segments from the model, numbered by who
+  spoke first, a speaker's segments joined across pauses of up to 1 s, overlaps clipped so nothing is transcribed
+  twice, segments under 0.3 s dropped. Each turn is padded by 0.15 s (never into a neighbour), cut at pauses into
+  pieces of at most 30 s like a file, transcribed again, and replaces "Others" with "Speaker 1", "Speaker 2". With one
+  speaker, no turns, clearly fewer words than the live transcript (under 85 %: the model misses short remarks) or a
+  failure, "Others" stays, and a failure says so in the bar. The model never downloads at Stop, and quitting skips
+  the separation, so the saved live transcript is not held up.
+- Names: "Name speakers…" after the meeting writes typed names in place of the numbers, cleaned to one line without
+  Markdown signs and at most 40 characters; a blank name keeps the number. A note changed since Murmeli wrote it is
+  never overwritten; the bar says to rename in the note instead.
+- Measured with `Murmeli meeting-speakers` on part 1's synthetic meetings on 2026-12-12: a 59-minute German meeting
+  is separated in 9.5 s and all of it, separation and transcription, takes 26.7 s in a release build, with 730 MB at
+  its peak (the kept sound, its 32-bit copy for the model, the models and the speech model); the 9-minute English one finds the four speakers. Speaker errors as measured in D-81 (11 to 18 % with the
+  collar) stay; turns cut at a speaker change can start in the wrong speaker's turn.
+- Checked by `demo check` with a stand-in separator (two speakers, names, a failure, one speaker); the real model is
+  a model test by hand, not in Local CI, like the rewriting model's.
