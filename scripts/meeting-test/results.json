@@ -1,0 +1,752 @@
+{
+  "de-10": {
+    "ls-eend": {
+      "confusion": 0.3324,
+      "der": 0.5033,
+      "der_collar_025": 0.4349,
+      "exit": 0,
+      "false_alarm": 0.0632,
+      "memory_mb": 128,
+      "missed": 0.1078,
+      "seconds": 1.5,
+      "speakers": 3
+    },
+    "minutes_of_speech": 9.1,
+    "nemotron3-offline": {
+      "confusion": 0.1454,
+      "der": 0.2548,
+      "der_collar_025": 0.2209,
+      "exit": 0,
+      "false_alarm": 0.0025,
+      "memory_mb": 153,
+      "missed": 0.1069,
+      "seconds": 0.7,
+      "speakers": 3
+    },
+    "pyannote-offline": {
+      "confusion": 0.0798,
+      "der": 0.1945,
+      "der_collar_025": 0.1508,
+      "exit": 0,
+      "false_alarm": 0.0041,
+      "memory_mb": 325,
+      "missed": 0.1106,
+      "seconds": 1.8,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.3067,
+      "der": 0.4631,
+      "der_collar_025": 0.4303,
+      "exit": 0,
+      "false_alarm": 0.0079,
+      "memory_mb": 316,
+      "missed": 0.1484,
+      "seconds": 3.3,
+      "speakers": 3
+    },
+    "sortformer": {
+      "confusion": 0.1852,
+      "der": 0.3919,
+      "der_collar_025": 0.3664,
+      "exit": 0,
+      "false_alarm": 0.002,
+      "memory_mb": 365,
+      "missed": 0.2047,
+      "seconds": 35.3,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.5079,
+      "der": 0.5857,
+      "der_collar_025": 0.5578,
+      "exit": 0,
+      "false_alarm": 0.0117,
+      "memory_mb": 156,
+      "missed": 0.0662,
+      "seconds": 0.8,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 167,
+      "seconds": 1.2,
+      "wer": 0.0387
+    }
+  },
+  "de-59": {
+    "ls-eend": {
+      "confusion": 0.4002,
+      "der": 0.5459,
+      "der_collar_025": 0.4764,
+      "exit": 0,
+      "false_alarm": 0.0668,
+      "memory_mb": 452,
+      "missed": 0.0789,
+      "seconds": 8.5,
+      "speakers": 3
+    },
+    "minutes_of_speech": 54.5,
+    "nemotron3-offline": {
+      "confusion": 0.1467,
+      "der": 0.2748,
+      "der_collar_025": 0.2421,
+      "exit": 0,
+      "false_alarm": 0.0025,
+      "memory_mb": 681,
+      "missed": 0.1256,
+      "seconds": 4.0,
+      "speakers": 3
+    },
+    "pyannote-offline": {
+      "confusion": 0.0866,
+      "der": 0.1999,
+      "der_collar_025": 0.1566,
+      "exit": 0,
+      "false_alarm": 0.0049,
+      "memory_mb": 534,
+      "missed": 0.1084,
+      "seconds": 9.7,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.1995,
+      "der": 0.3524,
+      "der_collar_025": 0.3122,
+      "exit": 0,
+      "false_alarm": 0.0075,
+      "memory_mb": 1286,
+      "missed": 0.1455,
+      "seconds": 18.4,
+      "speakers": 3
+    },
+    "sortformer": {
+      "confusion": 0.0556,
+      "der": 0.1415,
+      "der_collar_025": 0.1053,
+      "exit": 0,
+      "false_alarm": 0.0048,
+      "memory_mb": 870,
+      "missed": 0.081,
+      "seconds": 212.5,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.64,
+      "der": 0.7106,
+      "der_collar_025": 0.6891,
+      "exit": 0,
+      "false_alarm": 0.0092,
+      "memory_mb": 662,
+      "missed": 0.0613,
+      "seconds": 4.3,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 349,
+      "seconds": 5.6,
+      "wer": 0.0379
+    }
+  },
+  "en-53": {
+    "ls-eend": {
+      "confusion": 0.4197,
+      "der": 0.4951,
+      "der_collar_025": 0.4266,
+      "exit": 0,
+      "false_alarm": 0.0581,
+      "memory_mb": 414,
+      "missed": 0.0173,
+      "seconds": 8.1,
+      "speakers": 2
+    },
+    "minutes_of_speech": 49.0,
+    "nemotron3-offline": {
+      "confusion": 0.1861,
+      "der": 0.3003,
+      "der_collar_025": 0.2603,
+      "exit": 0,
+      "false_alarm": 0.0087,
+      "memory_mb": 620,
+      "missed": 0.1056,
+      "seconds": 3.6,
+      "speakers": 3
+    },
+    "pyannote-offline": {
+      "confusion": 0.0816,
+      "der": 0.2324,
+      "der_collar_025": 0.1813,
+      "exit": 0,
+      "false_alarm": 0.0058,
+      "memory_mb": 524,
+      "missed": 0.145,
+      "seconds": 9.0,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.1816,
+      "der": 0.3703,
+      "der_collar_025": 0.3211,
+      "exit": 0,
+      "false_alarm": 0.0096,
+      "memory_mb": 1179,
+      "missed": 0.1792,
+      "seconds": 16.6,
+      "speakers": 3
+    },
+    "sortformer": {
+      "confusion": 0.0045,
+      "der": 0.0863,
+      "der_collar_025": 0.0355,
+      "exit": 0,
+      "false_alarm": 0.0155,
+      "memory_mb": 813,
+      "missed": 0.0664,
+      "seconds": 191.9,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.5766,
+      "der": 0.6598,
+      "der_collar_025": 0.6337,
+      "exit": 0,
+      "false_alarm": 0.0136,
+      "memory_mb": 605,
+      "missed": 0.0696,
+      "seconds": 3.8,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 327,
+      "seconds": 4.9,
+      "wer": 0.0559
+    }
+  },
+  "en-9": {
+    "ls-eend": {
+      "confusion": 0.4127,
+      "der": 0.4752,
+      "der_collar_025": 0.4264,
+      "exit": 0,
+      "false_alarm": 0.0351,
+      "memory_mb": 121,
+      "missed": 0.0274,
+      "seconds": 1.5,
+      "speakers": 2
+    },
+    "minutes_of_speech": 8.2,
+    "nemotron3-offline": {
+      "confusion": 0.1512,
+      "der": 0.2626,
+      "der_collar_025": 0.2202,
+      "exit": 0,
+      "false_alarm": 0.0076,
+      "memory_mb": 143,
+      "missed": 0.1037,
+      "seconds": 0.7,
+      "speakers": 3
+    },
+    "pyannote-offline": {
+      "confusion": 0.0828,
+      "der": 0.2313,
+      "der_collar_025": 0.1818,
+      "exit": 0,
+      "false_alarm": 0.0053,
+      "memory_mb": 322,
+      "missed": 0.1432,
+      "seconds": 1.6,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.1773,
+      "der": 0.3603,
+      "der_collar_025": 0.3135,
+      "exit": 0,
+      "false_alarm": 0.0087,
+      "memory_mb": 300,
+      "missed": 0.1744,
+      "seconds": 3.2,
+      "speakers": 3
+    },
+    "sortformer": {
+      "confusion": 0.0269,
+      "der": 0.1118,
+      "der_collar_025": 0.064,
+      "exit": 0,
+      "false_alarm": 0.0175,
+      "memory_mb": 356,
+      "missed": 0.0673,
+      "seconds": 32.5,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.4838,
+      "der": 0.563,
+      "der_collar_025": 0.5363,
+      "exit": 0,
+      "false_alarm": 0.0132,
+      "memory_mb": 147,
+      "missed": 0.066,
+      "seconds": 0.8,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 164,
+      "seconds": 1.1,
+      "wer": 0.0507
+    }
+  },
+  "es-46": {
+    "ls-eend": {
+      "confusion": 0.5059,
+      "der": 0.6005,
+      "der_collar_025": 0.5087,
+      "exit": 0,
+      "false_alarm": 0.086,
+      "memory_mb": 366,
+      "missed": 0.0086,
+      "seconds": 6.8,
+      "speakers": 3
+    },
+    "minutes_of_speech": 42.3,
+    "nemotron3-offline": {
+      "confusion": 0.0,
+      "der": 0.1124,
+      "der_collar_025": 0.0689,
+      "exit": 0,
+      "false_alarm": 0.0037,
+      "memory_mb": 540,
+      "missed": 0.1087,
+      "seconds": 3.1,
+      "speakers": 4
+    },
+    "pyannote-offline": {
+      "confusion": 0.0623,
+      "der": 0.1928,
+      "der_collar_025": 0.142,
+      "exit": 0,
+      "false_alarm": 0.007,
+      "memory_mb": 492,
+      "missed": 0.1235,
+      "seconds": 7.8,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.1839,
+      "der": 0.3443,
+      "der_collar_025": 0.2968,
+      "exit": 0,
+      "false_alarm": 0.0114,
+      "memory_mb": 1038,
+      "missed": 0.1489,
+      "seconds": 15.3,
+      "speakers": 3
+    },
+    "sortformer": {
+      "confusion": 0.0021,
+      "der": 0.0811,
+      "der_collar_025": 0.0283,
+      "exit": 0,
+      "false_alarm": 0.015,
+      "memory_mb": 737,
+      "missed": 0.064,
+      "seconds": 169.8,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.5799,
+      "der": 0.6583,
+      "der_collar_025": 0.628,
+      "exit": 0,
+      "false_alarm": 0.0186,
+      "memory_mb": 529,
+      "missed": 0.0599,
+      "seconds": 3.3,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 307,
+      "seconds": 4.5,
+      "wer": 0.0406
+    }
+  },
+  "es-8": {
+    "ls-eend": {
+      "confusion": 0.5041,
+      "der": 0.5888,
+      "der_collar_025": 0.5129,
+      "exit": 0,
+      "false_alarm": 0.0678,
+      "memory_mb": 113,
+      "missed": 0.0169,
+      "seconds": 1.1,
+      "speakers": 2
+    },
+    "minutes_of_speech": 7.0,
+    "nemotron3-offline": {
+      "confusion": 0.0,
+      "der": 0.1124,
+      "der_collar_025": 0.0689,
+      "exit": 0,
+      "false_alarm": 0.0037,
+      "memory_mb": 132,
+      "missed": 0.1088,
+      "seconds": 0.6,
+      "speakers": 4
+    },
+    "pyannote-offline": {
+      "confusion": 0.0546,
+      "der": 0.1835,
+      "der_collar_025": 0.1317,
+      "exit": 0,
+      "false_alarm": 0.0066,
+      "memory_mb": 316,
+      "missed": 0.1222,
+      "seconds": 1.4,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.1878,
+      "der": 0.3482,
+      "der_collar_025": 0.3008,
+      "exit": 0,
+      "false_alarm": 0.0113,
+      "memory_mb": 276,
+      "missed": 0.1491,
+      "seconds": 2.8,
+      "speakers": 3
+    },
+    "sortformer": {
+      "confusion": 0.0124,
+      "der": 0.0903,
+      "der_collar_025": 0.04,
+      "exit": 0,
+      "false_alarm": 0.0136,
+      "memory_mb": 343,
+      "missed": 0.0643,
+      "seconds": 27.6,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.4547,
+      "der": 0.5335,
+      "der_collar_025": 0.4971,
+      "exit": 0,
+      "false_alarm": 0.0224,
+      "memory_mb": 134,
+      "missed": 0.0564,
+      "seconds": 0.7,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 162,
+      "seconds": 0.9,
+      "wer": 0.0352
+    }
+  },
+  "fr-48": {
+    "ls-eend": {
+      "confusion": 0.3768,
+      "der": 0.4603,
+      "der_collar_025": 0.374,
+      "exit": 0,
+      "false_alarm": 0.0669,
+      "memory_mb": 377,
+      "missed": 0.0166,
+      "seconds": 6.9,
+      "speakers": 2
+    },
+    "minutes_of_speech": 43.6,
+    "nemotron3-offline": {
+      "confusion": 0.0147,
+      "der": 0.1411,
+      "der_collar_025": 0.096,
+      "exit": 0,
+      "false_alarm": 0.0035,
+      "memory_mb": 558,
+      "missed": 0.123,
+      "seconds": 3.2,
+      "speakers": 4
+    },
+    "pyannote-offline": {
+      "confusion": 0.0825,
+      "der": 0.2234,
+      "der_collar_025": 0.1703,
+      "exit": 0,
+      "false_alarm": 0.0064,
+      "memory_mb": 539,
+      "missed": 0.1346,
+      "seconds": 8.9,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.2912,
+      "der": 0.4787,
+      "der_collar_025": 0.4354,
+      "exit": 0,
+      "false_alarm": 0.0107,
+      "memory_mb": 1070,
+      "missed": 0.1768,
+      "seconds": 16.4,
+      "speakers": 2
+    },
+    "sortformer": {
+      "confusion": 0.0019,
+      "der": 0.0834,
+      "der_collar_025": 0.034,
+      "exit": 0,
+      "false_alarm": 0.0125,
+      "memory_mb": 756,
+      "missed": 0.069,
+      "seconds": 177.1,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.6158,
+      "der": 0.6943,
+      "der_collar_025": 0.6638,
+      "exit": 0,
+      "false_alarm": 0.0175,
+      "memory_mb": 546,
+      "missed": 0.061,
+      "seconds": 3.4,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 319,
+      "seconds": 5.1,
+      "wer": 0.092
+    }
+  },
+  "fr-8": {
+    "ls-eend": {
+      "confusion": 0.3684,
+      "der": 0.4426,
+      "der_collar_025": 0.3735,
+      "exit": 0,
+      "false_alarm": 0.0473,
+      "memory_mb": 115,
+      "missed": 0.0269,
+      "seconds": 1.2,
+      "speakers": 2
+    },
+    "minutes_of_speech": 7.3,
+    "nemotron3-offline": {
+      "confusion": 0.0822,
+      "der": 0.2178,
+      "der_collar_025": 0.1765,
+      "exit": 0,
+      "false_alarm": 0.0032,
+      "memory_mb": 133,
+      "missed": 0.1324,
+      "seconds": 0.6,
+      "speakers": 4
+    },
+    "pyannote-offline": {
+      "confusion": 0.0907,
+      "der": 0.2306,
+      "der_collar_025": 0.1783,
+      "exit": 0,
+      "false_alarm": 0.0059,
+      "memory_mb": 320,
+      "missed": 0.1339,
+      "seconds": 1.5,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.3194,
+      "der": 0.5083,
+      "der_collar_025": 0.4651,
+      "exit": 0,
+      "false_alarm": 0.0108,
+      "memory_mb": 280,
+      "missed": 0.178,
+      "seconds": 2.8,
+      "speakers": 2
+    },
+    "sortformer": {
+      "confusion": 0.0113,
+      "der": 0.0911,
+      "der_collar_025": 0.0412,
+      "exit": 0,
+      "false_alarm": 0.0137,
+      "memory_mb": 346,
+      "missed": 0.0662,
+      "seconds": 29.0,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.4644,
+      "der": 0.5397,
+      "der_collar_025": 0.502,
+      "exit": 0,
+      "false_alarm": 0.0145,
+      "memory_mb": 137,
+      "missed": 0.0608,
+      "seconds": 0.7,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 163,
+      "seconds": 1.0,
+      "wer": 0.0949
+    }
+  },
+  "it-52": {
+    "ls-eend": {
+      "confusion": 0.4618,
+      "der": 0.6051,
+      "der_collar_025": 0.5223,
+      "exit": 0,
+      "false_alarm": 0.0904,
+      "memory_mb": 403,
+      "missed": 0.0529,
+      "seconds": 7.5,
+      "speakers": 3
+    },
+    "minutes_of_speech": 47.9,
+    "nemotron3-offline": {
+      "confusion": 0.1205,
+      "der": 0.2551,
+      "der_collar_025": 0.2216,
+      "exit": 0,
+      "false_alarm": 0.0019,
+      "memory_mb": 601,
+      "missed": 0.1327,
+      "seconds": 3.5,
+      "speakers": 3
+    },
+    "pyannote-offline": {
+      "confusion": 0.0634,
+      "der": 0.157,
+      "der_collar_025": 0.1096,
+      "exit": 0,
+      "false_alarm": 0.0048,
+      "memory_mb": 510,
+      "missed": 0.0888,
+      "seconds": 9.3,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.2701,
+      "der": 0.4008,
+      "der_collar_025": 0.3591,
+      "exit": 0,
+      "false_alarm": 0.0083,
+      "memory_mb": 1145,
+      "missed": 0.1224,
+      "seconds": 17.1,
+      "speakers": 3
+    },
+    "sortformer": {
+      "confusion": 0.0186,
+      "der": 0.0719,
+      "der_collar_025": 0.0316,
+      "exit": 0,
+      "false_alarm": 0.0072,
+      "memory_mb": 795,
+      "missed": 0.0461,
+      "seconds": 188.3,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.6172,
+      "der": 0.6824,
+      "der_collar_025": 0.66,
+      "exit": 0,
+      "false_alarm": 0.0096,
+      "memory_mb": 586,
+      "missed": 0.0556,
+      "seconds": 3.7,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 329,
+      "seconds": 5.2,
+      "wer": 0.04
+    }
+  },
+  "it-9": {
+    "ls-eend": {
+      "confusion": 0.3944,
+      "der": 0.471,
+      "der_collar_025": 0.3963,
+      "exit": 0,
+      "false_alarm": 0.0612,
+      "memory_mb": 119,
+      "missed": 0.0154,
+      "seconds": 1.3,
+      "speakers": 3
+    },
+    "minutes_of_speech": 8.0,
+    "nemotron3-offline": {
+      "confusion": 0.1471,
+      "der": 0.2548,
+      "der_collar_025": 0.2212,
+      "exit": 0,
+      "false_alarm": 0.0019,
+      "memory_mb": 141,
+      "missed": 0.1058,
+      "seconds": 0.7,
+      "speakers": 3
+    },
+    "pyannote-offline": {
+      "confusion": 0.0757,
+      "der": 0.1705,
+      "der_collar_025": 0.1227,
+      "exit": 0,
+      "false_alarm": 0.0049,
+      "memory_mb": 321,
+      "missed": 0.0899,
+      "seconds": 1.7,
+      "speakers": 4
+    },
+    "pyannote-streaming": {
+      "confusion": 0.29,
+      "der": 0.4231,
+      "der_collar_025": 0.3828,
+      "exit": 0,
+      "false_alarm": 0.0088,
+      "memory_mb": 292,
+      "missed": 0.1243,
+      "seconds": 3.1,
+      "speakers": 3
+    },
+    "sortformer": {
+      "confusion": 0.1115,
+      "der": 0.161,
+      "der_collar_025": 0.1231,
+      "exit": 0,
+      "false_alarm": 0.0066,
+      "memory_mb": 354,
+      "missed": 0.0429,
+      "seconds": 32.0,
+      "speakers": 4
+    },
+    "sortformer-offline": {
+      "confusion": 0.4491,
+      "der": 0.5134,
+      "der_collar_025": 0.4885,
+      "exit": 0,
+      "false_alarm": 0.0096,
+      "memory_mb": 144,
+      "missed": 0.0547,
+      "seconds": 0.7,
+      "speakers": 4
+    },
+    "transcription": {
+      "exit": 0,
+      "memory_mb": 162,
+      "seconds": 0.9,
+      "wer": 0.0433
+    }
+  }
+}

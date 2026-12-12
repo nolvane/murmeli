@@ -1516,3 +1516,16 @@ through a main menu.
 - Rewriting turned on through sync starts no download; the Rewriting pane shows "Not downloaded" as before. The app
   language from another Mac applies at the next start, as when changed here.
 
+
+## D-81: Meetings measured before they are built (#112)
+- Meetings are built in parts (#112, the owner's OK on 2026-12-12): measurements, then two sources "Me" and
+  "Others", speaker separation, a summary, and later names and slides. Part 1 measures and changes no app code:
+  `docs/meeting-test.md`, made with `scripts/meeting-test/` on synthetic meetings spoken by macOS voices.
+- Transcription needs no new work for length: about 5 s and 350 MB for close to an hour with the existing pipeline.
+- Speaker separation for part 3: FluidAudio's pyannote offline pipeline (community-1, CC-BY-4.0), run on the
+  "Others" stream when a meeting stops. Its worst meeting (18 % error with a 0.25 s collar, 23 % without) beats
+  streaming Sortformer's (37 %, 39 %), which is better by the median but is built for at most four speakers. Decided by the worst case, as the owner's rule asks.
+- The diarizers' licences were read on their model cards (CC-BY-4.0, MIT, OpenMDW-1.1) and allow this use; the one
+  part 3 ships gets its credit in `THIRD_PARTY_NOTICES.md` and a line in D-17.
+- Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
+  recording (part 2).
