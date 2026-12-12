@@ -4,7 +4,7 @@
 # check. Invented messages in German, French, Italian and English, with traps: a message that asks the model to do
 # something, numbers to take over right, a message in another language, a long one. Reports counts, reasons, times
 # and every result for reading; fails only when results are missing. Not part of Local CI: the feature is not built
-# (D-30).
+# (D-30). Since D-89, 48 lines and two checks for replies (sender role, the message's language).
 # Needs build/Murmeli.app (scripts/build-app.sh) and the rewriting model; the first run downloads it (2.7 GB).
 # MURMELI_REWRITE_MODEL=<file.gguf> uses another copy of the same file instead.
 set -euo pipefail
