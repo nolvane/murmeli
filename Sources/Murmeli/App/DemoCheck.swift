@@ -270,6 +270,17 @@ enum DemoCheck {
             if !shown.isAtTop { fail("settings", "small screen", "\(pane.rawValue): the pane does not start at its top") }
             if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
         }
+        // The dictionary's Change… (#169) shows General at its end, where Sync between Macs is.
+        controller.showDictionaryFolder(activating: false)
+        await pause(0.7)
+        if let page = controller.shownPage, page.scrolls {
+            let most = max(0, (page.documentView?.frame.height ?? 0) - page.contentView.bounds.height)
+            if controller.selectedPane != .general || abs(page.contentView.bounds.minY - most) > 2 {
+                fail("settings", "small screen", "the dictionary's folder link did not show General's sync section")
+            }
+        } else {
+            fail("settings", "small screen", "General does not scroll on a 600 pt screen")
+        }
         controller.window?.close()
     }
 
@@ -914,8 +925,10 @@ enum DemoCheck {
         history.showForPreview(sampleHistory)
         var opened: [URL] = []
         var revealed: [URL] = []
+        var folderSettingsOpened = 0
         let main = DemoMode.sampleMainWindow(settings: settings, defaults: defaults, history: history, section: nil,
-                                             open: { opened.append($0) }, reveal: { revealed.append($0) })
+                                             open: { opened.append($0) }, reveal: { revealed.append($0) },
+                                             openFolderSettings: { folderSettingsOpened += 1 })
         DemoMode.keepAlive.append(history)
         let controller = main.controller
         if main.model.section != .history { fail("main", "first open", "opened at \(String(describing: main.model.section)), expected History") }
@@ -1068,8 +1081,28 @@ enum DemoCheck {
         if dictionaryHelp != [HelpTopic.wordsAndNames.rawValue, HelpTopic.snippets.rawValue] {
             fail("main", "dictionary", "info buttons \(dictionaryHelp.sorted()), expected wordsAndNames and snippets")
         }
-        if controller.window.flatMap({ Self.firstTable(in: $0.contentView!) }) == nil {
-            fail("main", "dictionary", "no words table")
+        // The sidebar is a table too: the words, replacements and snippets make three more.
+        let tables = Self.views(of: NSTableView.self, in: controller.window?.contentView).count
+        if tables < 4 { fail("main", "dictionary", "\(tables) tables, expected the sidebar and three lists") }
+        // Change… opens Settings → General's sync section (#169), where the folder is chosen. The form is scrolled to
+        // its end first, where the folder line is.
+        if let form = Self.views(of: NSScrollView.self, in: controller.window?.contentView)
+            .max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }) {
+            let most = max(0, (form.documentView?.frame.height ?? 0) - form.contentView.bounds.height)
+            form.contentView.scroll(to: NSPoint(x: 0, y: most))
+            form.reflectScrolledClipView(form.contentView)
+            await pause(0.4)
+        }
+        if let window = controller.window, let frame = UIProbe.frames["dictionary.changeFolder"]?[""] {
+            if frame.midY < window.frame.height {
+                click(window, at: NSPoint(x: frame.midX, y: window.frame.height - frame.midY))
+                await pause(0.3)
+                if folderSettingsOpened != 1 { fail("main", "dictionary", "Change… opened nothing") }
+            } else {
+                fail("main", "dictionary", "Change… is not in view after scrolling to the end")
+            }
+        } else {
+            fail("main", "dictionary", "no frame for Change…")
         }
         if searchFields() != 0 { fail("main", "dictionary", "the history's search field stayed in the toolbar") }
         if MainWindowModel(defaults: defaults).section != .dictionary { fail("main", "last section", "Dictionary was not kept") }

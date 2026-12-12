@@ -252,7 +252,7 @@ count. The second time the same correction is seen, the right spelling goes into
 as a word when the two spellings are at least 70 % alike or the wrong one is an ordinary word, else as a
 replacement. Added entries carry a ✨ mark in the main window's Dictionary, with a button that removes them;
 a removed word is not added again for 30 days. The menu says how many words were added since you last
-opened the pane.
+opened the dictionary; the line opens it.
 
 The field's text stays in memory for that watch only and is never stored, logged or sent. Only word
 pairs seen once, the words you removed and which entries Murmeli added are kept, in `Corrections.json`

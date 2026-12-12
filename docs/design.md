@@ -79,8 +79,8 @@ the grouped form does for free (light and dark, Increase Contrast, VoiceOver, ke
 the app's accent color in `Resources/Assets.xcassets` named in Info.plist (`NSAccentColorName`): toggles, the selected
 sidebar row, default buttons and focus rings show it while the person keeps the default accent, and their own color
 when they picked one in System Settings.
-4.1.4. Settings → General has a "Sync between Macs" section (#121, D-80): the folder as secondary text, one switch,
-disabled without a chosen folder with one line saying where to choose it, and a footer listing what syncs and what
+4.1.4. Settings → General has a "Sync between Macs" section (#121, D-80): the folder as secondary text, Choose folder… and Use default folder on one row (#169), one switch,
+disabled without a chosen folder with one line asking to choose one first, and a footer listing what syncs and what
 stays. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge
 and Show in Finder buttons.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);

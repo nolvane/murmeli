@@ -287,6 +287,7 @@ sync; a file iCloud has not downloaded yet is asked for and loaded on a later re
 the menu bar waits. A folder that can't be reached keeps the last loaded dictionary (at launch the local
 one) and gets no template. The file's date is read from the file a link points to, so a symlinked
 dictionary also reloads when its target changes (D-18).
+→ D-86: the folder is chosen in Settings → General → Sync between Macs since the dictionary moved to the main window.
 
 ## D-26: Check for a microphone before a dictation starts
 Before the pill and the start sound, Murmeli asks Core Audio which input it would record from
@@ -305,6 +306,7 @@ owner's decision on #37), a dictation reads the windows on screen through Access
 on, on a background queue, and boosts their special words for that dictation only. Until #104 only the
 focused window of the front app was read; since then the other visible windows are read too (owner's
 decision on #104: words are taken from the whole screen).
+→ D-86: the switch is in Settings → Dictation → Words.
 
 - **Reading**: breadth-first over the window's elements (values, titles, descriptions), within 0.3 s,
   1500 elements and 100,000 characters, 0.05 s per element. Secure text fields and everything inside them
@@ -736,6 +738,7 @@ counts and "Word added from corrections". Turning it off forgets the pairs seen 
 words. Known limits: apps that don't report their field's text through Accessibility (some Electron apps)
 learn nothing; a correction combined with another change inside the same dictation is missed; an edit
 before the read stretch that shifts it hides a correction.
+→ D-86: the switch is in Settings → Dictation → Words; the marks are in the main window's Dictionary.
 
 ## D-42: Voice notes: a fourth shortcut saves what you say as a Markdown file (#85)
 A shortcut for voice notes (Settings → Dictation, off until you set it, ⌥⇧N suggested; a combination or a single
@@ -1500,6 +1503,7 @@ through a main menu.
   and the folders stay on each Mac (1A); a setting changed on two Macs keeps the newer change without a note, while
   rules merge entry by entry (2A); a dictionary copy kept by a sync tool shows a notice with Merge and Show in Finder
   (3B); the section is in General, the folder is still chosen in Dictionary, which General names (4A).
+  → D-86 (#169): the folder is now chosen in that section, and the dictionary moved to the main window.
 - Each Mac writes only its own file, `Murmeli Settings <random ID>.json` (`SettingsSync` in MurmeliKit,
   `SettingsSyncer`), so a sync tool never has to choose between two versions of one file and never makes a conflict
   copy of it. Every value and every rule carries the time it was changed on the Mac that changed it, kept to fractions

@@ -22,7 +22,7 @@ All notable changes to Murmeli are listed here. The format follows
   General can sync your settings through it too; a dictionary copy a sync tool kept is merged on request (#121).
 - Read aloud: a shortcut (off until you set it, ⌥⇧S suggested) reads the text you selected in any app with macOS's
   own voices, in the text's language; press it again or Esc to stop. Password fields and apps are never read (#132).
-- Vocabulary packs: the box button next to Words and names in Settings → Dictionary adds "Developer terms", 126 English names of tools, languages and
+- Vocabulary packs: the box button next to Words and names in the dictionary adds "Developer terms", 126 English names of tools, languages and
   formats that Murmeli then listens for and spells as written, without putting them in your word list (#110).
 - Clean-up: an English "like" or "you know" between commas, "So," at the start of a sentence ("Also," outside English) and a small word said twice ("the the", "ist ist") are removed (#123).
 - Numbered lists: say "numbered list" on its own, then "first", "second" … before each item, for one line per item; with rewriting on, a rewrite that loses the lines is not used (#120).
@@ -31,10 +31,10 @@ All notable changes to Murmeli are listed here. The format follows
 - Rewriting, developer style: a file name said without "dot" ("open main ts") is written as the file name (#122).
 - Rewriting, developer style in AI editors: file names and paths come out as file references ("check @main.ts";
   "#main.ts" in VS Code), except inside a spoken command (#140).
-- Dictionary import and export: "Export…" in Settings → Dictionary saves your words, replacements and snippets as
+- Dictionary import and export: "Export…" in the dictionary saves your words, replacements and snippets as
   one text file in the dictionary's format, "Import…" adds the entries of such a file that your dictionary doesn't
   have yet, after showing how many are new and how many already there (#110).
-- Snippets: store a text such as your email address or signature with a phrase in Settings → Dictionary, and say
+- Snippets: store a text such as your email address or signature with a phrase in the dictionary, and say
   the phrase on its own to paste the text exactly as written, with its line breaks; `{date}` and `{time}` are filled
   in. Inside a sentence the phrase stays as you said it (#108).
 - Export history: "Export history…" in the History section and in Settings → History saves every kept dictation,
@@ -43,7 +43,7 @@ All notable changes to Murmeli are listed here. The format follows
 - A main window: "Open Murmeli…" in the menu bar menu opens your history, your voice notes and your statistics in
   one window with a sidebar. Double-click a note to open it. The history window and the Statistics pane in Settings
   are now sections of it; Settings stay their own window and Murmeli stays a menu bar app (#118).
-- Settings → Dictionary shows how often each word came out in a dictation and each replacement was applied,
+- The dictionary shows how often each word came out in a dictation and each replacement was applied,
   and when last; click a column title to sort. Only counts and dates are kept, on this Mac; Reset statistics
   clears them too (#109).
 - Words on screen (beta) reads the whole screen: besides the window you dictate into, the other windows you
@@ -66,7 +66,7 @@ All notable changes to Murmeli are listed here. The format follows
   a short title. With rewriting on, the language model on your Mac writes the title and can rewrite notes in a
   style set in Settings → Rewriting; otherwise the title is the first words. Nothing is pasted and notes
   don't go to the history; the menu has Open last note and Show notes folder (#85).
-- Words from corrections (off by default, Settings → Dictionary): a word or short name you correct
+- Words from corrections (off by default, Settings → Dictation): a word or short name you correct
   by hand twice right after dictating it goes into your dictionary by itself, marked ✨ with a button that
   removes it; the menu says how many were added. Only the word pairs are kept, for 30 days; the text of
   the field is read through Accessibility, kept in memory and never stored, and never from password fields

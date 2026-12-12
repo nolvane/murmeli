@@ -154,7 +154,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             MainWindowView(model: mainModel, history: history, settings: settings, stats: stats, notes: notesList,
                            dictionaryStore: dictionaryStore, corrections: corrections,
                            copy: { [unowned self] text in dictation.copy(text, confirm: false) },
-                           openSettings: { [unowned self] pane in settingsWindow.show(pane) })
+                           openSettings: { [unowned self] pane in settingsWindow.show(pane) },
+                           openFolderSettings: { [unowned self] in settingsWindow.showDictionaryFolder() })
         }
         // An unsaved note asks before the window closes (#147, AC10).
         mainWindow.shouldClose = { notesList.detail.mayLeave() }
@@ -164,7 +165,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             openSettings: { [unowned self] in settingsWindow.show() },
             openHistory: { [unowned self] in showMain(.history) },
             openMain: { [unowned self] in showMain() },
-            corrections: corrections, openDictionaryWindow: { [unowned self] in showMain(.dictionary) },
+            corrections: corrections, openDictionaryWindow: { [unowned self] in
+                showMain(.dictionary)
+                // The section may already be shown, so its appearing doesn't mark the added words seen (#169, AC4).
+                if mainModel.section == .dictionary { corrections.markSeen() }
+            },
             notes: notes)
 
         let fileWindows = FileTranscriptWindows(engine: engine) { [unowned self] in

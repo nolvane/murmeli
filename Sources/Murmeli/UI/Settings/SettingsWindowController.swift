@@ -62,6 +62,13 @@ final class SettingsWindowController: NSObject {
         show(pane, activating: true)
     }
 
+    /// Settings → General scrolled to Sync between Macs, where the dictionary's folder is chosen (#169, D-86).
+    func showDictionaryFolder(activating: Bool = true) {
+        show(.general, activating: activating)
+        // After the page's layout, which scrolls a newly shown page to its top.
+        DispatchQueue.main.async { [weak self] in self?.shownPage?.scrollToEnd() }
+    }
+
     /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
     func show(_ pane: Pane?, activating: Bool) {
         let opening = window == nil
@@ -386,6 +393,13 @@ final class PaneScrollView: NSScrollView {
 
     func scrollToTop() {
         contentView.scroll(to: .zero)
+        reflectScrolledClipView(contentView)
+    }
+
+    /// Shows the page's last sections, for a link to a section near the end (#169: Sync between Macs).
+    func scrollToEnd() {
+        let most = max(0, (documentView?.frame.height ?? 0) - contentView.bounds.height)
+        contentView.scroll(to: NSPoint(x: 0, y: most))
         reflectScrolledClipView(contentView)
     }
 }

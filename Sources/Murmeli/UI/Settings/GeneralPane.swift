@@ -121,6 +121,14 @@ struct SyncSection: View {
                 }
                 Spacer()
             }
+            // On one row, not the section, whose modifiers would go to each of its rows.
+            .alert(String(localized: "Could not change the dictionary"), isPresented: Binding(
+                get: { failure != nil }, set: { if !$0 { failure = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure ?? "")
+            }
             Toggle("Sync settings through this folder", isOn: Binding(
                 get: { settings.syncSettings && sync.folder != nil },
                 set: { settings.syncSettings = $0 }))
@@ -141,13 +149,6 @@ struct SyncSection: View {
         } footer: {
             Text("The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.")
                 .settingsFootnote()
-        }
-        .alert(String(localized: "Could not change the dictionary"), isPresented: Binding(
-            get: { failure != nil }, set: { if !$0 { failure = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(failure ?? "")
         }
     }
 

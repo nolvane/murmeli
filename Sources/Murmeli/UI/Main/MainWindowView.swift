@@ -65,6 +65,8 @@ struct MainWindowView: View {
     let copy: (String) -> Void
     /// Opens the settings window, at a pane when one is given.
     let openSettings: (SettingsWindowController.Pane?) -> Void
+    /// Opens Settings → General at Sync between Macs, where the dictionary's folder is chosen (#169).
+    var openFolderSettings: () -> Void = {}
 
     static let size = NSSize(width: 820, height: 620)
     static let minimumSize = NSSize(width: 720, height: 420)
@@ -128,7 +130,7 @@ struct MainWindowView: View {
             NotesView(notes: notes, openSettings: { openSettings(.dictation) })
         case .dictionary:
             DictionaryPane(settings: settings, dictionaryStore: dictionaryStore, corrections: corrections, stats: stats,
-                           openFolderSettings: { openSettings(.general) })
+                           openFolderSettings: openFolderSettings)
                 .uiProbe("main.dictionary")
         case .statistics:
             StatisticsPane(settings: settings, stats: stats)

@@ -204,6 +204,7 @@ struct DictionaryPane: View {
                         // The folder is chosen in Settings → General, next to settings sync (#169, #121).
                         Button("Change…") { openFolderSettings() }
                             .uiProbe("dictionary.changeFolder")
+                            .uiProbeFrame("dictionary.changeFolder", item: "")
                     }
                 }
                 ForEach(dictionaryStore.copies, id: \.self) { copy in

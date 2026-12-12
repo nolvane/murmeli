@@ -327,7 +327,8 @@ enum DemoMode {
 
     static func sampleMainWindow(settings: AppSettings, defaults: UserDefaults, history: HistoryStore,
                                  section: MainSection? = nil, open: @escaping (URL) -> Void = { _ in },
-                                 reveal: @escaping (URL) -> Void = { _ in }) -> SampleMain {
+                                 reveal: @escaping (URL) -> Void = { _ in },
+                                 openFolderSettings: @escaping () -> Void = {}) -> SampleMain {
         let stats = StatsStore(defaults: defaults)
         stats.showForPreview(PreviewRenderer.yearOfStats())
         let folder = FileManager.default.temporaryDirectory
@@ -346,7 +347,7 @@ enum DemoMode {
         ) {
             MainWindowView(model: model, history: history, settings: settings, stats: stats, notes: notes,
                            dictionaryStore: dictionaryStore, corrections: corrections,
-                           copy: { _ in }, openSettings: { _ in })
+                           copy: { _ in }, openSettings: { _ in }, openFolderSettings: openFolderSettings)
         }
         keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller] as [AnyObject])
         return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder,
