@@ -1680,3 +1680,19 @@ for them, or reverses who does what ("ich nehme die Reparatur vor", "ship your o
 serious error), so part 2, reading the selection in the app, is not built and nothing in the app changes. The checks
 apply only when a message is given, which only the model test does.
 
+## D-90: Settings open on General, no History page, wheel scrolling, words from corrections on (#182)
+The owner's test of build 104: Settings opened on About, Settings → History only held a button to the history, a
+settings page scrolled only by dragging its scroll bar, and words from corrections should be on.
+- Settings open on General whenever the window opens from closed; an open window keeps its page; "About Murmeli" still
+  opens About. The page used last is no longer stored (replaces that part of #157's window; the old `settings.lastPane`
+  value stays unused in the defaults).
+- The History settings page goes. "Keep dictations" is a pop-up menu at the bottom of the main window's History section
+  (D-54, D-55); Export and Clear stay in its toolbar. The off state no longer sends you to Settings.
+- Wheel and trackpad: each page's grouped form is a scroll view of its own, as tall as its content, inside the page's
+  `PaneScrollView` (D-50), and it kept the wheel events it couldn't use. `SettingsWindow.sendEvent` decides at the start
+  of a gesture where it goes: a list that can still scroll that way keeps it, otherwise the page scrolls; the rest of
+  the gesture, momentum included, goes the same way. Rejected: every form scrolling itself (as the main window's
+  sections do), which would drop D-50's page container and its checks; #181 rebuilds these pages and may replace the
+  routing then. `demo check` sends a wheel event through the window on every tall page.
+- Words from corrections (D-41) is on by default; D-49's "off by default" no longer holds for it. A stored choice, on
+  or off, stays. What it reads and keeps is unchanged; SECURITY.md and the README say it is on by default.

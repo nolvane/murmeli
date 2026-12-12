@@ -61,7 +61,7 @@ enum DemoMode {
                 title: String(localized: "History"), size: NSSize(width: 520, height: 560),
                 minimumSize: NSSize(width: 460, height: 360)
             ) {
-                HistoryView(history: history, settings: settings, copy: { _ in }, openSettings: {})
+                HistoryView(history: history, settings: settings, copy: { _ in })
             }
             controller.show()
             keepAlive.append(controller)
@@ -74,7 +74,7 @@ enum DemoMode {
         } else if target == "settings-small" {
             // The longest pane, Rewriting, on a screen 600 points tall (D-50), saved as an image to look at.
             SettingsWindowController.heightLimitForChecks = 600
-            let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
+            let controller = SettingsWindowController(makePane: samplePanes(settings: settings, history: history))
             controller.show(.rewriting, activating: false)
             keepAlive.append(controller)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
@@ -90,7 +90,7 @@ enum DemoMode {
             }
         } else if target.hasPrefix("settings"),
                   let pane = SettingsWindowController.Pane(rawValue: String(target.dropFirst("settings-".count))) {
-            let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
+            let controller = SettingsWindowController(makePane: samplePanes(settings: settings, history: history))
             controller.show(pane)
             keepAlive.append(controller)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { report(controller.window) }
@@ -244,7 +244,6 @@ enum DemoMode {
                                                                        dictionaryStore: dictionaryStore)))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
             case .rewriting: AnyView(RewritingPane(settings: settings, model: rewriteModel, unloadModel: {}))
-            case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
             case .about: AnyView(AboutPane(updater: updater, showTutorial: {}))
             }
         }

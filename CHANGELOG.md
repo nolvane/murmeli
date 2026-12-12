@@ -102,6 +102,11 @@ All notable changes to Murmeli are listed here. The format follows
   in Settings → About. A choice you made earlier stays (#82).
 
 ### Fixed
+- Settings open on General instead of the page shown last, and scroll with the mouse wheel and the trackpad
+  anywhere on a page, not only by dragging the scroll bar (#182).
+- How long dictations are kept is chosen at the bottom of the History section in the main window; Settings no longer
+  have a History page that only sent you there (#182).
+- Words from corrections is on by default (#182).
 - English terms in short German dictations come out in English when English is one of your languages ("History als
   File" no longer becomes "History als Pfeil"); one or two words such as "Ja" stay as before (#114).
 - A long history or notes list (400 entries and more) opens without macOS's warning about a reentrant table operation, which a later macOS would turn into a crash (#135).

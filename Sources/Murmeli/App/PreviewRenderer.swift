@@ -119,13 +119,13 @@ enum PreviewRenderer {
             .init(date: now.addingTimeInterval(-26 * 3600),
                   text: "Bitte die neue Version vor dem Release noch einmal auf allen Geräten testen.", appName: nil),
         ]))
-        let historyView = HistoryView(history: history, settings: appSettings, copy: { _ in }, openSettings: {})
+        let historyView = HistoryView(history: history, settings: appSettings, copy: { _ in })
             .background(Color(nsColor: .windowBackgroundColor))
         render(historyView, size: NSSize(width: 520, height: 560), to: folder.appendingPathComponent("history.png"))
         // The empty history with the marmot's line mark (#130), light and dark.
         let emptyHistory = HistoryStore(retention: .week, directory: nil)
         for (name, scheme) in [("history-empty", ColorScheme.light), ("history-empty-dark", .dark)] {
-            render(HistoryView(history: emptyHistory, settings: appSettings, copy: { _ in }, openSettings: {})
+            render(HistoryView(history: emptyHistory, settings: appSettings, copy: { _ in })
                     .background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme),
                    size: NSSize(width: 520, height: 400), to: folder.appendingPathComponent("\(name).png"))
         }
@@ -163,8 +163,6 @@ enum PreviewRenderer {
                 settings: appSettings, dictionaryStore: dictionaryStore,
                 corrections: .throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")]),
                 stats: usageStats, fillsWindow: false))),
-            ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history,
-                                                     openHistory: {}))),
             ("settings-about", AnyView(AboutPane(updater: Updater(preview: true), showTutorial: {}))),
         ]
         // The speech model's files deleted while Murmeli runs (#83).

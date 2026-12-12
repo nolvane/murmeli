@@ -59,7 +59,7 @@ enum DemoCheck {
         defer { AppPresence.shared = previous }
         let main = HostingWindowController(title: "Main", size: NSSize(width: 400, height: 300),
                                            minimumSize: NSSize(width: 300, height: 200)) { Text(verbatim: "main") }
-        let settings = SettingsWindowController(defaults: defaults, makePane: makePane)
+        let settings = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(contentsOf: [main, settings] as [AnyObject])
         main.show(activating: false)
         settings.show(.general, activating: false)
@@ -122,16 +122,16 @@ enum DemoCheck {
         if submenus.count == 3, NSApp.windowsMenu !== submenus[2] { fail("presence", "menus", "the Window menu does not list the windows") }
     }
 
-    /// Settings never set read as their defaults (D-49): muting while dictating on, words from corrections off.
+    /// Settings never set read as their defaults (D-49, D-90): muting while dictating on, words from corrections on.
     private static func checkDefaults() {
         let fresh = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.defaults"))
         if !fresh.muteWhileDictating { fail("settings", "defaults", "mute sound while dictating is off, expected on") }
-        if fresh.learnFromCorrections { fail("settings", "defaults", "words from corrections is on, expected off") }
+        if !fresh.learnFromCorrections { fail("settings", "defaults", "words from corrections is off, expected on (D-90)") }
     }
 
     private static func checkPanes(defaults: UserDefaults,
                                    makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
-        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        let controller = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(controller)
         for pane in SettingsWindowController.Pane.allCases {
             UIProbe.reset()
@@ -204,10 +204,6 @@ enum DemoCheck {
             if pane == .dictation, UIProbe.count("notes.folder") != 1 {
                 fail("settings", pane.rawValue, "the notes folder appeared \(UIProbe.count("notes.folder")) times, expected once")
             }
-            // Export history (#113): on, as the sample history has dictations.
-            if pane == .history, UIProbe.seen[HistoryView.exportIdentifier] != ["enabled"] {
-                fail("settings", pane.rawValue, "export button \(UIProbe.seen[HistoryView.exportIdentifier]?.sorted() ?? []), expected enabled")
-            }
             // Mute sound while dictating (#74).
             if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
                 fail("settings", pane.rawValue, "the mute switch appeared \(UIProbe.count("dictation.mute")) times, expected once")
@@ -251,7 +247,7 @@ enum DemoCheck {
         let limit: CGFloat = 600
         SettingsWindowController.heightLimitForChecks = limit
         defer { SettingsWindowController.heightLimitForChecks = nil }
-        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        let controller = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(controller)
         for pane in [SettingsWindowController.Pane.dictation, .general, .rewriting] {
             controller.show(pane, activating: false)
@@ -268,6 +264,13 @@ enum DemoCheck {
             }
             if needed > limit + 1, !shown.scrolls { fail("settings", "small screen", "\(pane.rawValue): the pane does not scroll") }
             if !shown.isAtTop { fail("settings", "small screen", "\(pane.rawValue): the pane does not start at its top") }
+            // The mouse wheel over the form scrolls the page (#182, D-90), as the scroll bar does.
+            if shown.scrolls {
+                scrollWheel(window, at: NSPoint(x: content.frame.width * 0.7, y: content.frame.height / 2))
+                await pause(0.3)
+                if shown.isAtTop { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over the page did not scroll it") }
+                shown.scrollToTop()
+            }
             if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
         }
         // The dictionary's Change… (#169) shows General at its end, where Sync between Macs is.
@@ -293,6 +296,18 @@ enum DemoCheck {
         page.contentView.scroll(to: NSPoint(x: 0, y: offset))
         page.reflectScrolledClipView(page.contentView)
         return page.contentView.bounds.minY
+    }
+
+    /// One mouse wheel step down at a point in the window, sent through the window as a real wheel event is.
+    private static func scrollWheel(_ window: NSWindow, at point: NSPoint) {
+        guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -60, wheel2: 0, wheel3: 0)
+        else { return }
+        let screenPoint = window.convertPoint(toScreen: point)
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        cg.location = CGPoint(x: screenPoint.x, y: primaryHeight - screenPoint.y)
+        cg.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
+        cg.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
+        if let event = NSEvent(cgEvent: cg) { window.sendEvent(event) }
     }
 
     private static func click(_ window: NSWindow, at point: NSPoint) {
@@ -345,7 +360,7 @@ enum DemoCheck {
     /// selecting a row, after changing a style and scrolled to the end of the list.
     private static func checkRewritingStyles(settings: AppSettings, defaults: UserDefaults,
                                              makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
-        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        let controller = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(controller)
         UIProbe.reset()
         controller.show(.rewriting, activating: false)
@@ -427,7 +442,7 @@ enum DemoCheck {
     /// second click and after scrolling a page down and coming back to it.
     private static func checkSwitching(settings: AppSettings, defaults: UserDefaults,
                                        makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
-        let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
+        let controller = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(controller)
         controller.show(.general, activating: false)
         await pause(0.7)
@@ -444,7 +459,7 @@ enum DemoCheck {
             page.reflectScrolledClipView(page.contentView)
         }
         let steps: [(SettingsWindowController.Pane, Double)] = [
-            (.dictation, 0.4), (.languages, 0.4), (.about, 0.4), (.history, 0.05), (.languages, 0.4), (.rewriting, 0.4),
+            (.dictation, 0.4), (.languages, 0.4), (.about, 0.4), (.languages, 0.4), (.rewriting, 0.4),
             (.dictation, 0.4), (.general, 0.4),
         ]
         for (pane, wait) in steps {
@@ -492,7 +507,7 @@ enum DemoCheck {
         for granted in [false, true] {
             UIProbe.reset()
             let permissions = Permissions(preview: granted ? .authorized : .notDetermined, accessibility: granted)
-            let controller = SettingsWindowController(defaults: defaults) { _ in
+            let controller = SettingsWindowController { _ in
                 AnyView(GeneralPane(settings: settings, permissions: permissions))
             }
             DemoMode.keepAlive.append(contentsOf: [permissions, controller] as [AnyObject])
@@ -509,7 +524,7 @@ enum DemoCheck {
 
         // An open settings window comes back to the front after the grant; a closed one stays closed.
         let permissions = Permissions(preview: .authorized, accessibility: false)
-        let controller = SettingsWindowController(defaults: defaults) { _ in
+        let controller = SettingsWindowController { _ in
             AnyView(GeneralPane(settings: settings, permissions: permissions))
         }
         permissions.onAccessibilityGranted = { controller.accessibilityWasGranted() }
@@ -685,7 +700,7 @@ enum DemoCheck {
         settings.toggle = .defaultToggle
 
         // Settings → About opens the tutorial: only "How to dictate" and "You're all set".
-        let aboutController = SettingsWindowController(defaults: defaults, makePane: makePane)
+        let aboutController = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(aboutController)
         UIProbe.reset()
         aboutController.show(.about, activating: false)
@@ -820,7 +835,7 @@ enum DemoCheck {
                 title: String(localized: "History"), size: NSSize(width: 520, height: 560),
                 minimumSize: NSSize(width: 460, height: 360)
             ) {
-                HistoryView(history: store, settings: settings, copy: { _ in }, openSettings: {},
+                HistoryView(history: store, settings: settings, copy: { _ in },
                             initialQuery: item.query, export: { exported = $0 })
             }
             DemoMode.keepAlive.append(contentsOf: [store, controller] as [AnyObject])
@@ -834,6 +849,15 @@ enum DemoCheck {
                 fail("history", item.name, "expected \"\(item.identifier)\", shown: \(UIProbe.seen.keys.sorted())")
             }
             if item.name == "entries" { checkHistoryIcons(item.history) }
+            // Keep dictations sits in the History section's bottom bar (#182, D-90), showing the stored choice; the off
+            // state no longer sends you to Settings.
+            if UIProbe.seen[HistoryView.retentionIdentifier] != [item.retention.rawValue] {
+                fail("history", item.name, "keep dictations \(UIProbe.seen[HistoryView.retentionIdentifier]?.sorted() ?? []), expected \(item.retention.rawValue)")
+            }
+            if let content = controller.window?.contentView,
+               allButtons(in: content).contains(where: { $0.title == String(localized: "Open Settings") }) {
+                fail("history", item.name, "a button still sends you to Settings")
+            }
             // "Export history…" (#113): on with dictations, off without; it hands over every dictation, also
             // while a search is typed.
             let state = item.history.entries.isEmpty ? "disabled" : "enabled"
@@ -1125,19 +1149,41 @@ enum DemoCheck {
         if MainWindowModel(defaults: defaults).section != .statistics { fail("main", "last section", "Statistics was not kept") }
         if SettingsWindowController.Pane(rawValue: "statistics") != nil { fail("settings", "statistics", "Settings still have a Statistics pane") }
         if SettingsWindowController.Pane(rawValue: "dictionary") != nil { fail("settings", "dictionary", "Settings still have a Dictionary pane") }
-        // A last pane stored as "dictionary", or as its old index, opens General (#169, AC7).
-        for stored in ["dictionary", 3] as [Any] {
-            let old = ThrowawayDefaults.make(prefix: "murmeli.check.lastpane")
-            old.set(stored, forKey: SettingsWindowController.lastPaneKey)
-            let settingsWindow = SettingsWindowController(defaults: old, makePane: { _ in AnyView(EmptyView()) })
-            DemoMode.keepAlive.append(settingsWindow)
-            settingsWindow.show(nil, activating: false)
-            await pause(0.3)
-            if settingsWindow.selectedPane != .general {
-                fail("settings", "last pane", "stored \(stored) opened \(settingsWindow.selectedPane?.rawValue ?? "none"), expected General")
-            }
-            settingsWindow.window?.close()
+        if SettingsWindowController.Pane(rawValue: "history") != nil { fail("settings", "history", "Settings still have a History pane") }
+        await checkFirstPage()
+    }
+
+    /// Settings opens on General whenever its window opens from closed, also after About was shown; an open window
+    /// keeps its page; "About Murmeli" still opens About (#182, D-90).
+    private static func checkFirstPage() async {
+        let settingsWindow = SettingsWindowController(makePane: { _ in AnyView(EmptyView()) })
+        DemoMode.keepAlive.append(settingsWindow)
+        if settingsWindow.sidebarPanes != [.general, .dictation, .languages, .rewriting, .about] {
+            fail("settings", "sidebar", "lists \(settingsWindow.sidebarPanes.map(\.rawValue)), expected General to About without History")
         }
+        settingsWindow.show(.about, activating: false)
+        await pause(0.3)
+        if settingsWindow.selectedPane != .about { fail("settings", "first page", "About Murmeli opened \(settingsWindow.selectedPane?.rawValue ?? "none")") }
+        settingsWindow.window?.close()
+        await pause(0.2)
+        settingsWindow.show(nil, activating: false)
+        await pause(0.3)
+        if settingsWindow.selectedPane != .general {
+            fail("settings", "first page", "opened again on \(settingsWindow.selectedPane?.rawValue ?? "none"), expected General")
+        }
+        settingsWindow.show(.rewriting, activating: false)
+        await pause(0.2)
+        settingsWindow.show(nil, activating: false)
+        await pause(0.2)
+        if settingsWindow.selectedPane != .rewriting {
+            fail("settings", "first page", "Settings… on the open window switched to \(settingsWindow.selectedPane?.rawValue ?? "none")")
+        }
+        settingsWindow.window?.close()
+    }
+
+    /// Every button in a view and the views inside it.
+    private static func allButtons(in view: NSView) -> [NSButton] {
+        ((view as? NSButton).map { [$0] } ?? []) + view.subviews.flatMap { allButtons(in: $0) }
     }
 
     // MARK: - Dictionary tables (#109)
@@ -1801,7 +1847,7 @@ enum DemoCheck {
         for filesDeleted in [false, true] {
             let engine = TranscriptionEngine()
             engine.showStateForPreview(.ready, filesDeleted: filesDeleted)
-            let controller = SettingsWindowController(defaults: defaults) { _ in
+            let controller = SettingsWindowController { _ in
                 AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
             }
             DemoMode.keepAlive.append(contentsOf: [engine, controller] as [AnyObject])

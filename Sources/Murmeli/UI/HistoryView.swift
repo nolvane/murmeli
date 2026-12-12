@@ -7,7 +7,6 @@ struct HistoryView: View {
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: AppSettings
     let copy: (String) -> Void
-    let openSettings: () -> Void
     /// "Export history…" (#113, D-55); replaced in `demo check`.
     let export: @MainActor ([DictationHistory.Entry]) -> Void
 
@@ -15,13 +14,11 @@ struct HistoryView: View {
     @State private var copiedID: DictationHistory.Entry.ID?
     @State private var confirmingClear = false
 
-    init(history: HistoryStore, settings: AppSettings, copy: @escaping (String) -> Void,
-         openSettings: @escaping () -> Void, initialQuery: String = "",
+    init(history: HistoryStore, settings: AppSettings, copy: @escaping (String) -> Void, initialQuery: String = "",
          export: @escaping @MainActor ([DictationHistory.Entry]) -> Void = { HistoryExporter.export($0) }) {
         self.history = history
         self.settings = settings
         self.copy = copy
-        self.openSettings = openSettings
         self.export = export
         _query = State(initialValue: initialQuery)
     }
@@ -31,13 +28,16 @@ struct HistoryView: View {
             content
             Divider()
 
+            // How long dictations are kept, here rather than in Settings (#182, D-90).
             HStack {
-                Text(retentionSummary)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Picker("Keep dictations", selection: $settings.historyRetention) {
+                    ForEach(HistoryRetention.allCases, id: \.self) { retention in
+                        Text(verbatim: retention.label).tag(retention)
+                    }
+                }
+                .fixedSize()
+                .uiProbe(Self.retentionIdentifier, item: settings.historyRetention.rawValue)
                 Spacer()
-                Button("Change…", action: openSettings)
-                    .buttonStyle(.link)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
@@ -83,6 +83,7 @@ struct HistoryView: View {
     static let offIdentifier = "history.off"
     static let noMatchIdentifier = "history.noMatch"
     static let exportIdentifier = "history.export"
+    static let retentionIdentifier = "history.retention"
 
     // MARK: - List
 
@@ -94,9 +95,7 @@ struct HistoryView: View {
                 ContentUnavailableView {
                     Label("The history is off", systemImage: "clock.badge.xmark")
                 } description: {
-                    Text("Turn it on in Settings to keep your recent dictations.")
-                } actions: {
-                    Button("Open Settings", action: openSettings)
+                    Text("Choose how long to keep your dictations below. They stay on this Mac and are left out of backups.")
                 }
                 .frame(maxHeight: .infinity)
                 .uiProbe(Self.offIdentifier)
@@ -202,14 +201,6 @@ struct HistoryView: View {
         withAnimation(.snappy) { copiedID = entry.id }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             if copiedID == entry.id { withAnimation(.snappy) { copiedID = nil } }
-        }
-    }
-
-    private var retentionSummary: String {
-        switch settings.historyRetention {
-        case .off: return String(localized: "The history is off.")
-        case .forever: return String(localized: "Dictations are kept until you delete them.")
-        default: return String(localized: "Dictations are kept for \(settings.historyRetention.label).")
         }
     }
 

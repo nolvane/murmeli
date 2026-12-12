@@ -113,9 +113,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             case .rewriting:
                 AnyView(RewritingPane(settings: settings, model: rewriteModel,
                                       unloadModel: { [unowned self] in rewriter.unload() }))
-            case .history:
-                AnyView(HistoryPane(settings: settings, history: history,
-                                    openHistory: { [unowned self] in showMain(.history) }))
             case .about:
                 AnyView(AboutPane(updater: updater, showTutorial: { [unowned self] in showSetup(.tutorial) }))
             }
