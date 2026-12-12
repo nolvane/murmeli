@@ -83,6 +83,9 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- The dictation pill is calmer: a soft pink light with a halo that grows with your voice instead of the red light, and
+  while rewriting an indigo light with a sparkle and a colored glow turning around the pill, without the style name
+  (#161).
 - The dictionary moved from Settings into the main window, next to the history: Open dictionary… in the menu opens it
   there. Words on screen and words from corrections are now in Settings → Dictation, and the dictionary's folder is
   chosen in Settings → General → Sync between Macs (#169).

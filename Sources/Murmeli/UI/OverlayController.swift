@@ -32,10 +32,10 @@ final class OverlayController {
         show(.transcribing)
     }
 
-    /// The text is being rewritten (#38): the style's name in the pill, and the cleaned text above it when
-    /// live preview is on (empty otherwise).
+    /// The text is being rewritten (#38): the indigo light with its sparkle and the glow, no style name (#161), and
+    /// the cleaned text above it when live preview is on (empty otherwise).
     func showRewriting(style: RewriteStyle, text: String) {
-        showRewriting(label: style.title, text: text)
+        showRewriting(label: "", text: text)
     }
 
     /// The pill while the model or a translation works; a translation shows its language (#65).

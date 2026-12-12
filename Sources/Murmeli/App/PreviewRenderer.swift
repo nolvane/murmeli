@@ -24,7 +24,7 @@ enum PreviewRenderer {
             ("overlay-note", .listening, "Garage anrufen wegen der Winterreifen"),
             ("overlay-note-saved", .message(String(localized: "Saved to \("Murmeli Notes")"), symbol: "note.text"), ""),
             ("overlay-transcribing", .transcribing, ""),
-            ("overlay-rewriting", .rewriting(RewriteStyle.formal.title),
+            ("overlay-rewriting", .rewriting(""),
              "Können Sie mir bitte den Bericht bis Freitag schicken?"),
             ("overlay-translating", .rewriting(TranslationPair.name("en")),
              "Können Sie mir bitte den Bericht bis Freitag schicken?"),

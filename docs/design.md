@@ -45,12 +45,20 @@ model can't be used. The badge's gap may trim the feet of the whistle bars; the 
 3.1. Liquid Glass on macOS 26 and later (`glassEffect`), a regular material with a thin border and a soft shadow
 before. Both follow Reduce Transparency through the system.
 3.2. Colors (`OverlayPalette` in `Sources/Murmeli/UI/OverlayView.swift`): the waveform runs from pink through indigo
-to cyan; red marks recording, green marks done. Pink also sweeps over the text while rewriting. These are the
-only accent colors; the text itself is `.primary`.
+to cyan; green marks done. Pink also sweeps over the text while rewriting. These are the only accent colors; the
+text itself is `.primary`. Red stays in the menu bar's dot (and the meeting bar's Stop), not in the pill (#161, D-87).
+3.2.1. Listening (#161, D-87): a soft circle in the waveform pink at 16 % with a pink microphone (a note symbol for a
+voice note), and a pink halo at 40 % that grows with the voice; with Increase Contrast 32 % and 70 %. No red: it read
+as an alarm while you talk.
+3.2.2. Rewriting (#161, D-87): the light is indigo with one four-pointed sparkle (`sparkle`), no app or style name,
+and the waveform keeps its full 124 pt. A soft ring in the waveform colors (pink, indigo, cyan, 6 pt, blurred 6 pt,
+75 %) turns once around the pill every 3 s, at the pill's edge so the see-through glass stays calm; it fades in and
+out with the state and stands still with Reduce Motion. A translation (#65) still says its language next to a
+shorter wave, because that is what it does, not who it is for.
 3.3. Text: 14 pt medium for the live text, at most two lines, cut at the start so the newest words show; 13 pt
 for labels.
-3.4. Motion: springs for changes of state; with Reduce Motion a fade of 0.2 s instead, and no shimmer or moving
-waveform (`model.reduceMotion`).
+3.4. Motion: springs for changes of state; with Reduce Motion a fade of 0.2 s instead, and no shimmer, moving
+waveform, turning glow or growing halo (`model.reduceMotion`).
 3.5. Reading aloud (#132, D-72) uses the message state with a speaker symbol and "Reading aloud · Esc to stop", shown
 until the reading ends; no new color.
 3.6. Sounds: Murmeli's own sounds, made in code (`MarmotSounds`, #150, D-77): a short, soft click (1.2 kHz, 0.04 s) when a
