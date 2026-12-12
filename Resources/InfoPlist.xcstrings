@@ -9,31 +9,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli listens only while you hold or toggle your dictation shortcut. Audio is transcribed on this Mac and never sent anywhere."
+            "value": "Murmeli listens only while you hold or toggle your dictation shortcut, or while you record a meeting. Audio is transcribed on this Mac and never sent anywhere."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli hört nur zu, solange du dein Tastenkürzel zum Diktieren hältst oder eingeschaltet hast. Das Audio wird auf diesem Mac transkribiert und nirgendwohin gesendet."
+            "value": "Murmeli hört nur zu, solange du dein Tastenkürzel zum Diktieren hältst oder eingeschaltet hast, oder während du eine Besprechung aufnimmst. Das Audio wird auf diesem Mac transkribiert und nirgendwohin gesendet."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli n'écoute que lorsque vous maintenez ou activez votre raccourci de dictée. L'audio est transcrit sur ce Mac et n'est jamais envoyé ailleurs."
+            "value": "Murmeli n'écoute que lorsque vous maintenez ou activez votre raccourci de dictée, ou pendant que vous enregistrez une réunion. L'audio est transcrit sur ce Mac et n'est jamais envoyé ailleurs."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli ascolta solo mentre tieni premuta o attivi la scorciatoia di dettatura. L'audio viene trascritto su questo Mac e non viene mai inviato altrove."
+            "value": "Murmeli ascolta solo mentre tieni premuta o attivi la scorciatoia di dettatura, o mentre registri una riunione. L'audio viene trascritto su questo Mac e non viene mai inviato altrove."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Murmeli solo escucha mientras mantienes pulsado o activas tu atajo de dictado. El audio se transcribe en este Mac y nunca se envía a ningún sitio."
+            "value": "Murmeli solo escucha mientras mantienes pulsado o activas tu atajo de dictado, o mientras grabas una reunión. El audio se transcribe en este Mac y nunca se envía a ningún sitio."
           }
         }
       }
@@ -204,6 +204,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archivo de audio o vídeo"
+          }
+        }
+      }
+    },
+    "NSAudioCaptureUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you record a meeting, Murmeli records the sound of the meeting app you choose, to transcribe what the others say. It is transcribed on this Mac and never saved or sent anywhere."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du eine Besprechung aufnimmst, nimmt Murmeli den Ton der gewählten App auf, um zu transkribieren, was die anderen sagen. Er wird auf diesem Mac transkribiert und nie gespeichert oder irgendwohin gesendet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lorsque vous enregistrez une réunion, Murmeli enregistre le son de l'app de réunion choisie pour transcrire ce que disent les autres. Il est transcrit sur ce Mac et n'est jamais conservé ni envoyé ailleurs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando registri una riunione, Murmeli registra l'audio dell'app scelta per trascrivere ciò che dicono gli altri. Viene trascritto su questo Mac e non viene mai salvato né inviato altrove."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando grabas una reunión, Murmeli graba el sonido de la app de reunión que elijas para transcribir lo que dicen los demás. Se transcribe en este Mac y nunca se guarda ni se envía a ningún sitio."
           }
         }
       }

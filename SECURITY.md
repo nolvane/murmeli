@@ -10,6 +10,15 @@ Do not open a public issue for security problems.
   It is never written to disk or sent anywhere. Locking the screen or switching to another user
   cancels a dictation. After you let go, the microphone listens for another quarter of a second, so
   the last word is not cut off.
+- Recording a meeting (Record meeting… in the menu, #112): nothing records until you click Start recording on the
+  reminder shown before every meeting. Murmeli then records your microphone (as "Me", with macOS's echo
+  cancellation) and, on macOS 14.2 or later, the sound of the one app you chose (as "Others", through a Core
+  Audio process tap; macOS asks once for the system audio recording permission). Both stay in memory a few seconds
+  at a time, are transcribed on your Mac and are never written to disk or sent anywhere. Only the transcript text
+  is written, while the meeting runs, to a Markdown file in your notes folder, named with the date and the app's
+  name; it is not added to the history or the statistics. Locking the screen, switching users or two hours stop
+  and save the meeting. Dictation is paused while a meeting records. Logs hold only the length, never what was
+  said. Recording other people may require their consent where you are; Murmeli reminds you, the decision is yours.
 - Transcribing a file (Transcribe file…, Finder's Transcribe with Murmeli, Open With or a drop on the menu bar
   icon): Murmeli reads the audio or video file you chose on your Mac, about a minute at a time, and never changes
   it, writes a copy of its audio or sends it anywhere. The transcript stays in its window until you copy it or save

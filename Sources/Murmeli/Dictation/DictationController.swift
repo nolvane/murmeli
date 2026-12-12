@@ -105,6 +105,8 @@ final class DictationController: ObservableObject {
     private let muter: OutputMuter?
     /// Reads the selected text aloud (#132, D-72).
     private let speaker = SelectionSpeaker()
+    /// Whether a meeting is recording (#112), set by the app.
+    var isMeetingRecording: () -> Bool = { false }
     /// A press of the read-aloud shortcut still reading the selection, so a second press can't start another.
     private var readingStarts = false
     /// The release while the microphone still listens for the tail (#74): the phase is already
@@ -281,6 +283,12 @@ final class DictationController: ObservableObject {
     private func start(_ mode: Mode) {
         // A dictation stops the reading first, so the microphone never hears the voice (#132).
         if speaker.isReading { speaker.stop() }
+        // A meeting records the microphone (#112, D-82): dictation waits until it ends.
+        if isMeetingRecording() {
+            overlay.showMessage(String(localized: "A meeting is being recorded. Dictation works again after it."),
+                                symbol: "person.2")
+            return
+        }
         guard engine.isReady else {
             showModelNotReady()
             return

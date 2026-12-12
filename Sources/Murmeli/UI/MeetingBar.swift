@@ -1,0 +1,470 @@
+import AppKit
+import AVFoundation
+import Combine
+import MurmeliKit
+import SwiftUI
+
+/// Recording a meeting (#112, part 2, D-82): the reminder before every start, then a small floating bar while it
+/// records (the design system's MeetingBar, `docs/design.md` 4.6). The bar never takes focus from the meeting app.
+@MainActor
+final class MeetingController: ObservableObject {
+    enum Stage {
+        case hidden
+        /// The reminder card with the app picker, before every start.
+        case reminder
+        case session(MeetingSession)
+    }
+
+    @Published private(set) var stage: Stage = .hidden
+    @Published private(set) var choices: [MeetingAppChoice] = []
+    /// The chosen app's bundle ID; nil records your microphone only.
+    @Published var selection: String?
+    @Published private(set) var startError: String?
+    @Published private(set) var levels: [CGFloat] = Array(repeating: 0, count: 12)
+
+    /// Recording another app's sound needs macOS 14.2 (Core Audio process taps).
+    let canTapApps: Bool
+    private let engine: TranscriptionEngine
+    private let settings: AppSettings
+    private let notes: NoteStore
+    private let cleanup: () -> FileTranscriber.Cleanup
+    private var panel: NSPanel?
+    private var cancellables: Set<AnyCancellable> = []
+    private var hideTask: Task<Void, Never>?
+
+    init(engine: TranscriptionEngine, settings: AppSettings, notes: NoteStore,
+         cleanup: @escaping () -> FileTranscriber.Cleanup) {
+        self.engine = engine
+        self.settings = settings
+        self.notes = notes
+        self.cleanup = cleanup
+        if #available(macOS 14.2, *) { canTapApps = true } else { canTapApps = false }
+    }
+
+    /// A meeting is recording or paused: dictation waits until it ends.
+    var isRecording: Bool {
+        if case .session(let session) = stage { return session.isActive }
+        return false
+    }
+
+    /// The menu item: shows the reminder, or stops the meeting under way.
+    func toggle() {
+        if case .session(let session) = stage, session.isActive {
+            session.stop()
+        } else {
+            showReminder()
+        }
+    }
+
+    /// Quitting: stops the meeting and waits for its file, at most 15 s, so quitting never hangs.
+    func stopForQuit() async {
+        guard case .session(let session) = stage, session.isActive else { return }
+        session.stop()
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await session.finished() }
+            group.addTask { try? await Task.sleep(for: .seconds(15)) }
+            await group.next()
+            group.cancelAll()
+        }
+    }
+
+    func showReminder() {
+        hideTask?.cancel()
+        choices = canTapApps ? MeetingAppChoice.running() : []
+        if selection == nil || !choices.contains(where: { $0.bundleID == selection }) {
+            selection = choices.first(where: \.playsSound)?.bundleID
+        }
+        startError = nil
+        stage = .reminder
+        show()
+    }
+
+    func cancel() {
+        stage = .hidden
+        panel?.orderOut(nil)
+    }
+
+    /// "Start recording" on the reminder: only now does anything record.
+    func start() {
+        let chosen = choices.first { $0.bundleID == selection }
+        var app: AppAudioTap?
+        var reason: String?
+        if !canTapApps {
+            reason = AppAudioTapError.unsupportedSystem.localizedDescription
+        } else if let chosen {
+            do { app = try AppAudioTap(bundleID: chosen.bundleID) } catch { reason = error.localizedDescription }
+        }
+        let engine = engine
+        let cleanup = cleanup
+        let session = MeetingSession(
+            appName: chosen?.name, appBundleID: chosen?.bundleID,
+            microphone: MeetingMicrophone(deviceUID: settings.microphoneUID), app: app, microphoneOnlyReason: reason,
+            transcribe: { samples in try await Self.transcribe(samples, engine: engine, cleanup: cleanup()) },
+            writer: MeetingNoteWriter(folder: notes.folder, createFolder: notes.usesDefaultFolder),
+            names: Self.sourceNames, heading: Self.heading(appName: app == nil ? nil : chosen?.name, date: Date()),
+            fileTitle: Self.fileTitle(appName: app == nil ? nil : chosen?.name))
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: break
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { _ in }
+            startError = String(localized: "Allow Murmeli to use the microphone, then start again.")
+            return
+        default:
+            startError = String(localized: "Murmeli has no access to the microphone. Allow it under Privacy & Security → Microphone in System Settings.")
+            return
+        }
+        do {
+            try session.start()
+        } catch {
+            startError = error.localizedDescription
+            return
+        }
+        present(session)
+        if settings.playSounds { Sounds.playStart() }
+    }
+
+    /// Shows the bar for a session that has started.
+    func present(_ session: MeetingSession) {
+        stage = .session(session)
+        session.$level
+            .sink { [weak self] level in
+                guard let self else { return }
+                levels.removeFirst()
+                levels.append(CGFloat(level))
+            }
+            .store(in: &cancellables)
+        session.$phase
+            .sink { [weak self] phase in
+                guard let self else { return }
+                if case .finished(let url) = phase, let url { notes.saved(url) }
+                if case .finished = phase { hideLater() }
+                if phase == .finishing, settings.playSounds { Sounds.playStop() }
+            }
+            .store(in: &cancellables)
+        show()
+    }
+
+    func close() {
+        if case .session(let session) = stage, session.isActive { return }
+        cancel()
+    }
+
+    func openFile() {
+        if case .session(let session) = stage, let url = session.fileURL { NSWorkspace.shared.open(url) }
+    }
+
+    /// System Settings at the system audio recording permission.
+    func openSoundPermission() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    static var sourceNames: [MeetingTranscript.Source: String] {
+        [.me: String(localized: "Me"), .others: String(localized: "Others")]
+    }
+
+    /// The file's title after the date, never anything said in the meeting.
+    static func fileTitle(appName: String?) -> String {
+        if let appName { return String(localized: "Meeting \(appName)") }
+        return String(localized: "Meeting")
+    }
+
+    static func heading(appName: String?, date: Date) -> String {
+        let when = date.formatted(date: .long, time: .shortened)
+        if let appName { return String(localized: "Meeting in \(appName), \(when)") }
+        return String(localized: "Meeting, \(when)")
+    }
+
+    /// One piece through the speech model, cleaned up like a dictation; waits while the model loads.
+    private static func transcribe(_ samples: [Float], engine: TranscriptionEngine,
+                                   cleanup: FileTranscriber.Cleanup) async throws -> String {
+        if !engine.isReady {
+            for await state in engine.$state.values {
+                if state == .ready { break }
+                if case .failed = state { throw CancellationError() }
+            }
+        }
+        let raw = try await engine.transcribe(samples, boost: !cleanup.dictionary.boostTerms.isEmpty,
+                                              script: SpeechLanguages.commonScript(of: cleanup.languages))
+        return await Task.detached { FileTranscriber.clean(raw, cleanup) }.value
+    }
+
+    private func hideLater() {
+        hideTask?.cancel()
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            guard !Task.isCancelled else { return }
+            self?.close()
+        }
+    }
+
+    // MARK: - The panel
+
+    private func show() {
+        let panel = panel ?? makePanel()
+        self.panel = panel
+        if !panel.isVisible { position(panel) }
+        panel.orderFrontRegardless()
+    }
+
+    private func makePanel() -> NSPanel {
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 220),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isFloatingPanel = true
+        panel.level = .floating
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = false
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.isMovableByWindowBackground = true
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        let host = NSHostingView(rootView: MeetingBarView(controller: self))
+        host.sizingOptions = [.preferredContentSize]
+        panel.contentView = host
+        return panel
+    }
+
+    /// Top centre of the screen the pointer is on, below the menu bar, where a call's own controls rarely are.
+    private func position(_ panel: NSPanel) {
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        guard let frame = screen?.visibleFrame else { return }
+        let size = panel.frame.size
+        panel.setFrameOrigin(NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height - 12))
+    }
+}
+
+// MARK: - Views
+
+struct MeetingBarView: View {
+    @ObservedObject var controller: MeetingController
+
+    var body: some View {
+        Group {
+            switch controller.stage {
+            case .hidden: EmptyView()
+            case .reminder: MeetingReminderCard(controller: controller)
+            case .session(let session): MeetingSessionBar(session: session, controller: controller)
+            }
+        }
+        .padding(16)
+        .fixedSize()
+    }
+}
+
+/// Liquid Glass on macOS 26 and later, a frosted material before, as the dictation pill does.
+private struct MeetingGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content
+                .background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 1))
+                .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+        }
+    }
+}
+
+/// "Let everyone know you are recording": before every start, nothing records until "Start recording".
+struct MeetingReminderCard: View {
+    @ObservedObject var controller: MeetingController
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            MarmotFigure()
+                .frame(width: 32, height: 36)
+                .padding(4)
+                .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Let everyone know you are recording")
+                    .font(.headline)
+                Text("Murmeli records and transcribes this meeting. Tell the others before you start; in some places everyone has to agree first.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Picker("Record", selection: $controller.selection) {
+                    ForEach(controller.choices) { choice in
+                        Text(choice.name).tag(Optional(choice.bundleID))
+                    }
+                    if !controller.choices.isEmpty { Divider() }
+                    Text("Only my microphone").tag(String?.none)
+                }
+                .fixedSize()
+                Text(footnote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let error = controller.startError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Spacer()
+                    Button("Cancel") { controller.cancel() }
+                        .keyboardShortcut(.cancelAction)
+                    Button("Start recording") { controller.start() }
+                        .keyboardShortcut(.defaultAction)
+                        .buttonStyle(.borderedProminent)
+                }
+                .padding(.top, 4)
+            }
+            .frame(width: 330, alignment: .leading)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 20)))
+    }
+
+    private var footnote: LocalizedStringKey {
+        if !controller.canTapApps {
+            return "Recording another app's sound needs macOS 14.2 or later. Only your microphone is recorded."
+        }
+        if controller.selection == nil {
+            return "Your microphone is recorded as Me. Choose the call's app to record the others too."
+        }
+        return "Your microphone is recorded as Me, the app's sound as Others. The transcript goes to your notes folder."
+    }
+}
+
+/// The bar while a meeting records: the marmot on a neutral circle (never red), the clock, the waveform, pause and
+/// stop; after Stop, saving and then the saved file.
+struct MeetingSessionBar: View {
+    @ObservedObject var session: MeetingSession
+    @ObservedObject var controller: MeetingController
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                MarmotFigure()
+                    .frame(width: 22, height: 24)
+                    .frame(width: 32, height: 32)
+                    .background(Color.secondary.opacity(0.16), in: Circle())
+                content
+            }
+            .padding(.leading, 8)
+            .padding(.trailing, 10)
+            .frame(height: 52)
+            .modifier(MeetingGlass(shape: Capsule()))
+            ForEach(session.notices, id: \.self) { notice in
+                MeetingNoticeView(notice: notice, controller: controller)
+            }
+        }
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch session.phase {
+        case .recording, .paused:
+            Text(MeetingTranscript.clock(session.elapsed))
+                .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                .accessibilityLabel(Text("Recording time"))
+            MeetingLevels(levels: controller.levels, still: session.phase == .paused)
+                .frame(width: 110, height: 26)
+            if session.phase == .paused {
+                roundButton("play.fill", label: "Resume") { session.resume() }
+            } else {
+                roundButton("pause.fill", label: "Pause") { session.pause() }
+            }
+            // The design system's state-recording red marks Stop only; the marmot stays neutral.
+            roundButton("stop.fill", label: "Stop", tint: OverlayPalette.recording) { session.stop() }
+        case .finishing:
+            ProgressView().controlSize(.small)
+            Text("Saving the transcript…").font(.callout.weight(.medium))
+        case .finished(let url):
+            Text(url == nil ? "Nothing was said." : "Transcript saved in your notes.")
+                .font(.callout.weight(.medium))
+            if url != nil {
+                Button("Open") { controller.openFile() }
+            }
+            roundButton("xmark", label: "Close") { controller.close() }
+        case .failed(let message):
+            Text(message).font(.callout).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 280)
+            roundButton("xmark", label: "Close") { controller.close() }
+        }
+    }
+
+    private func roundButton(_ symbol: String, label: LocalizedStringKey, tint: Color? = nil,
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(tint == nil ? Color.primary : Color.white)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(tint ?? Color.secondary.opacity(0.18)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
+        .help(Text(label))
+    }
+}
+
+/// A line under the bar: only the microphone, the app quit, no sound from the app, or why it stopped.
+struct MeetingNoticeView: View {
+    let notice: MeetingSession.Notice
+    @ObservedObject var controller: MeetingController
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(text).font(.caption).fixedSize(horizontal: false, vertical: true)
+            if case .noAppSound = notice {
+                Button("Open System Settings") { controller.openSoundPermission() }
+                    .controlSize(.small)
+            }
+        }
+        .frame(maxWidth: 340)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 14)))
+    }
+
+    private var text: String {
+        switch notice {
+        case .microphoneOnly(let reason): reason
+        case .appQuit(let app):
+            String(localized: "\(app) quit, so its sound is no longer recorded. Your microphone still is.")
+        case .noAppSound(let app):
+            String(localized: "No sound from \(app) yet. If the call is running, allow Murmeli under Privacy & Security → Screen & System Audio Recording.")
+        case .stopped(.limit):
+            String(localized: "The meeting reached two hours, so it stopped and was saved.")
+        case .stopped(.screenLocked):
+            String(localized: "The screen locked, so the meeting stopped and was saved.")
+        case .stopped(.user): ""
+        }
+    }
+}
+
+/// The level of the last few seconds as bars in the pill's gradient; still while paused.
+struct MeetingLevels: View {
+    let levels: [CGFloat]
+    let still: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let count = levels.count
+            let spacing: CGFloat = 3
+            let width = (size.width - spacing * CGFloat(count - 1)) / CGFloat(count)
+            var path = Path()
+            for (index, level) in levels.enumerated() {
+                let height = max(4, (still ? 0 : level) * size.height)
+                path.addRoundedRect(in: CGRect(x: CGFloat(index) * (width + spacing), y: (size.height - height) / 2,
+                                               width: width, height: height),
+                                    cornerSize: CGSize(width: width / 2, height: width / 2))
+            }
+            context.fill(path, with: .linearGradient(
+                Gradient(colors: [OverlayPalette.pink, OverlayPalette.indigo, OverlayPalette.cyan]),
+                startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
+        }
+        .opacity(still ? 0.5 : 1)
+        .accessibilityHidden(true)
+    }
+}

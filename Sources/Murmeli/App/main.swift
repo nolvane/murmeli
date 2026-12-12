@@ -29,6 +29,11 @@ if arguments.first == "render-previews" {
         FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
         exit(1)
     }
+} else if arguments.first == "meeting-tap" {
+    Task { @MainActor in
+        exit(await MeetingTapTool.run(arguments))
+    }
+    RunLoop.main.run()
 } else if arguments.first == "transcribe" {
     Task { @MainActor in
         exit(await CommandLineTool.run(arguments))

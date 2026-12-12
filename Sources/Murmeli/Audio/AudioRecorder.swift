@@ -35,6 +35,9 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     var onLevel: ((Float) -> Void)?
     /// The input device disappeared or changed while recording.
     var onInterrupted: (() -> Void)?
+    /// A meeting (#112, D-82) turns on macOS's echo cancellation, so the others' voices from the Mac's speakers are
+    /// not heard a second time as yours. Set before `start`; dictation leaves it off.
+    var cancelsEcho = false
 
     private let targetFormat = AVAudioFormat(
         commonFormat: .pcmFormatFloat32, sampleRate: AudioRecorder.sampleRate, channels: 1, interleaved: false)!
@@ -69,6 +72,16 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
             }
         }
 
+        if cancelsEcho {
+            do {
+                try input.setVoiceProcessingEnabled(true)
+                // The meeting app keeps its volume: no ducking of other audio.
+                input.voiceProcessingOtherAudioDuckingConfiguration =
+                    AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
+            } catch {
+                Log.audio.error("Echo cancellation unavailable: \(error.localizedDescription, privacy: .public)")
+            }
+        }
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw RecorderError.noInputDevice }
         guard let converter = AVAudioConverter(from: format, to: targetFormat) else {
@@ -115,6 +128,15 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
         engine = nil
         converter = nil
         return snapshot()
+    }
+
+    /// The audio captured since the last call, removed from here, so a long meeting never holds more than a few
+    /// seconds of the microphone (#112).
+    func drain() -> [Float] {
+        lock.lock(); defer { lock.unlock() }
+        let out = samples
+        samples.removeAll(keepingCapacity: true)
+        return out
     }
 
     /// A copy of the audio captured so far, while recording continues.

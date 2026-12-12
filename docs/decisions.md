@@ -1529,3 +1529,27 @@ through a main menu.
   part 3 ships gets its credit in `THIRD_PARTY_NOTICES.md` and a line in D-17.
 - Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
   recording (part 2).
+
+## D-82: Recording a meeting with two sources (#112, part 2)
+- Record meeting… in the menu shows a reminder before every meeting (the triage's recommendation A on the
+  consent question, the owner's design in the design system's MeetingBar): nothing records until Start recording.
+  The reminder only reminds; whether others must agree is the user's to know, and a question for a professional
+  before a release (D-81).
+- Two sources, no new model: the microphone as "Me", with macOS's voice processing for echo cancellation (other
+  audio not ducked), and on macOS 14.2 or later the chosen app's sound as "Others" through a Core Audio process tap
+  (`AppAudioTap`), its helper processes included (`MeetingApps`; Safari plays through WebKit's). The tap needs
+  `NSAudioCaptureUsageDescription` and the system audio recording permission; macOS gives only silence without
+  it, so after 30 s of exact silence the bar says where to allow it. On older macOS, or when the tap fails, only
+  the microphone records and the bar says why.
+- Both streams are drained every half second, cut at pauses into pieces of at most 30 s (`PieceCutter`, as for
+  files, D-78), transcribed while the meeting runs with the dictation clean-up, and written as Markdown into the
+  notes folder (recommendation A on where to keep it): created like a voice note, never over another file
+  (D-42), then replaced with the longer transcript. So Stop takes seconds and a crash loses at most a piece.
+  The meeting's file is the one note Murmeli changes after making it, and only while that meeting runs.
+- Two hours at most (recommendation B), then it stops and saves; a screen lock, a user switch and quitting stop
+  and save too (quitting waits up to 15 s). Dictation waits while a meeting records, so one microphone serves one
+  thing. The app quitting stops "Others" and keeps "Me".
+- Audio is never written; only the text is. Logs hold the length, never what was said. Speaker separation inside
+  "Others" (part 3, D-81) and the summary (part 4) come later.
+- Checked by `demo check` with stand-in sources and `scripts/test-meeting.sh` (release) with a real tap on a
+  player; a real call is a hand check.

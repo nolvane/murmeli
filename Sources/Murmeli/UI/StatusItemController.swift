@@ -25,6 +25,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// "Transcribe file…" and files dropped on the icon (#117, D-78).
     var chooseFiles: () -> Void = {}
     var transcribeFiles: ([URL]) -> Void = { _ in }
+    /// "Record meeting…" and "Stop meeting" (#112, D-82).
+    var isMeetingRecording: () -> Bool = { false }
+    var toggleMeeting: () -> Void = {}
     private var cancellables: Set<AnyCancellable> = []
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictation: DictationController,
@@ -286,6 +289,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(folder)
         }
 
+        let meeting = NSMenuItem(
+            title: isMeetingRecording() ? String(localized: "Stop meeting") : String(localized: "Record meeting…"),
+            action: #selector(toggleMeetingRecording), keyEquivalent: "")
+        meeting.target = self
+        menu.addItem(meeting)
+
         let transcribe = NSMenuItem(title: String(localized: "Transcribe file…"), action: #selector(chooseFilesToTranscribe),
                                     keyEquivalent: "")
         transcribe.target = self
@@ -411,6 +420,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func openLastNote() { notes?.openLast() }
     @objc private func showNotesFolder() { notes?.showFolder() }
     @objc private func chooseFilesToTranscribe() { chooseFiles() }
+    @objc private func toggleMeetingRecording() { toggleMeeting() }
 
     @objc private func registerForDrops() {
         guard let window = statusItem.button?.window else { return }

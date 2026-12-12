@@ -63,6 +63,10 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - `Murmeli sounds <folder>` writes Murmeli's own sounds as WAV files to listen to (#150, D-77).
 - `scripts/meeting-test/` speaks synthetic meetings with macOS voices and measures transcription and speaker
   separation on them (#112, D-81, `docs/meeting-test.md`); a measurement, not in Local CI.
+- `Murmeli meeting-tap <bundle ID or pid:N> <seconds>` records an app's sound through the meeting's process tap and
+  prints it transcribed (#112, D-82, `scripts/test-meeting.sh` in Local CI release).
+- Meetings (#112, D-82): the microphone and one app's sound stay in memory a few seconds at a time; only the
+  transcript text is written, into the notes folder, while the meeting runs. A reminder comes before every start.
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language.
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it
@@ -117,7 +121,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     `scripts/test-dictionary-folder.sh` (#96, D-43): the dictionary in a chosen folder, adopted, edited and
     reloaded, and a folder that is gone. Then `scripts/test-lock-wake-mic.sh` (#98, D-43): a screen lock during a
     hold, a wake after a lost release, and no microphone. Then `scripts/test-read-aloud.sh` (#132, D-72): selected
-    text read silently, stopped by a second press and Esc, nothing selected, and a dictation while reading. Then `scripts/test-update.sh` (#97, D-43): "Murmeli
+    text read silently, stopped by a second press and Esc, nothing selected, and a dictation while reading. Then `scripts/test-meeting.sh` (#112, D-82): the test build records a player's sound
+    through the process tap and transcribes it (needs the system audio permission once). Then `scripts/test-update.sh` (#97, D-43): "Murmeli
     Update Test" 0.0.1 updates to 0.0.2 through Sparkle from a feed on 127.0.0.1 signed with a key made for the
     run, and refuses a feed signed with another key. The checks share
     `scripts/test-session.sh`, the rewriting ones also `scripts/test-stand-ins.sh`.
