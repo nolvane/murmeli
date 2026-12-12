@@ -82,7 +82,8 @@ def main():
         missed += max(0, len(r) - len(hyp[i]))
         false_alarm += max(0, len(hyp[i]) - len(r))
         confusion += min(len(r), len(hyp[i])) - len(r & h)
-    der = (missed + false_alarm + confusion) / total if total else 0
+    total = max(total, 1)
+    der = (missed + false_alarm + confusion) / total
     print(json.dumps({"der": round(der, 4), "missed": round(missed / total, 4), "false_alarm": round(false_alarm / total, 4),
                       "confusion": round(confusion / total, 4), "reference_speakers": len(ref_speakers),
                       "hypothesis_speakers": len(hyp_speakers), "collar": collar}))

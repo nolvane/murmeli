@@ -107,7 +107,7 @@ def main():
             seconds = time.monotonic() - start
         match = re.search(r"(\d+)\s+maximum resident set size", open(log, errors="replace").read())
         entry["transcription"] = {"seconds": round(seconds, 1), "memory_mb": round(int(match.group(1)) / 1_048_576) if match else None,
-                                  "exit": code, "wer": round(wer(open(os.path.join(audio, name + ".txt")).read(), open(transcript).read()), 4)}
+                                  "exit": code, "wer": None if code != 0 else round(wer(open(os.path.join(audio, name + ".txt")).read(), open(transcript).read()), 4)}
         print(name, "transcription", entry["transcription"], flush=True)
 
         for diarizer, (template, kind) in DIARIZERS.items():

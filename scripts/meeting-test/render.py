@@ -20,7 +20,7 @@ def main():
     print("|---|---|---|---|---|")
     for name in names(results):
         t = results[name]["transcription"]
-        print(f"| {name} | {results[name]['minutes_of_speech']} min | {t['seconds']} s | {t['memory_mb']} MB | {t['wer'] * 100:.1f} % |")
+        print(f"| {name} | {results[name]['minutes_of_speech']} min | {t['seconds']} s | {t['memory_mb']} MB | {'failed' if t['wer'] is None else f"{t['wer'] * 100:.1f} %"} |")
     print()
     print("| Meeting | " + " | ".join(DIARIZERS) + " |")
     print("|---|" + "---|" * len(DIARIZERS))

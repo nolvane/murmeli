@@ -25,8 +25,7 @@ punctuation.
 1.3. Speaker separation: the six diarizers of FluidAudio's command-line tool (the version Murmeli builds with),
 each on the whole file. Diarization error rate (missed speech, false alarm and wrong speaker, over the speech time)
 against the reference turns, with the best mapping of speakers, given with a 0.25 s collar and, in brackets,
-without one (`der.py`). Peak memory from `/usr/bin/time -l`. The first run of each model includes its download and
-Core ML compile; the other runs don't.
+without one (`der.py`). Peak memory from `/usr/bin/time -l`. The models were downloaded and compiled before these runs.
 
 ## 2. Transcription
 
@@ -43,8 +42,9 @@ Core ML compile; the other runs don't.
 | es-8 | 7.0 min | 0.9 s | 162 MB | 3.5 % |
 | es-46 | 42.3 min | 4.5 s | 307 MB | 4.1 % |
 
-2.1. Close to an hour of meeting is transcribed in about 5 s with about 350 MB at its peak; the word error rate is 4 to
-6 % in English, German, Italian and Spanish and about 9 % in French. Time and memory are no reason to transcribe in
+2.1. Close to an hour of meeting is transcribed in about 5 s with about 350 MB at its peak; the word error rate is 3.5 to
+5.6 % in English, German, Italian and Spanish and about 9 % in French. It is an upper bound: a number the
+transcript writes another way than the script ("18,400" for "18400") counts as an error. Time and memory are no reason to transcribe in
 windows; windows matter only so a crash loses little and Stop is quick (part 2).
 
 ## 3. Speaker separation
@@ -64,18 +64,20 @@ Each cell: error rate with a 0.25 s collar (without collar), speakers found (fou
 | es-8 | 4 % (9 %), 4 spk, 27.6 s, 343 MB | 13 % (18 %), 4 spk, 1.4 s, 316 MB | 7 % (11 %), 4 spk, 0.6 s, 132 MB | 30 % (35 %), 3 spk, 2.8 s, 276 MB | 51 % (59 %), 2 spk, 1.1 s, 113 MB | 50 % (53 %), 4 spk, 0.7 s, 134 MB |
 | es-46 | 3 % (8 %), 4 spk, 169.8 s, 737 MB | 14 % (19 %), 4 spk, 7.8 s, 492 MB | 7 % (11 %), 4 spk, 3.1 s, 540 MB | 30 % (34 %), 3 spk, 15.3 s, 1038 MB | 51 % (60 %), 3 spk, 6.8 s, 366 MB | 63 % (66 %), 4 spk, 3.3 s, 529 MB |
 
-3.1. By the median, streaming Sortformer is best (4 %), but its worst meeting is 37 % (de-10), it finds at most
-four speakers and takes about 3.5 minutes per hour of audio.
+3.1. By the median, streaming Sortformer is best (4 %), but its worst meeting is 37 % (de-10), it takes about 3.5
+minutes per hour of audio, and it is built for at most four speakers (its model card; every test meeting had four).
 
 3.2. The pyannote offline pipeline (community-1, VBx clustering) is the steadiest: 11 to 18 % on every meeting,
-always four speakers, about 10 s and 550 MB per hour, and no fixed speaker limit.
+always four speakers found, about 10 s and 540 MB per hour. It clusters any number of speakers by design; this
+test had four, so more is not measured.
 
-3.3. Nemotron 3 (offline) is fastest but often merges two voices into one (three speakers found in six of ten
-meetings). Streaming pyannote, LS-EEND and offline Sortformer miss speakers or confuse them in a third or more of
-the time.
+3.3. Nemotron 3 (offline) is among the fastest but found only three of the four speakers in six of ten meetings.
+Streaming pyannote (30 to 47 %), LS-EEND (37 to 52 %) and offline Sortformer (49 to 69 %) get far more of the time
+wrong.
 
 3.4. Recommendation for part 3: the pyannote offline pipeline, run on the "Others" stream when a meeting stops,
-because its worst case (18 %) is far better than Sortformer's (37 %) and it has no four-speaker limit. Streaming
+because its worst case (18 % with the collar, 23 % without) is far better than Sortformer's (37 %, 39 %) and it is not
+built for a fixed number of speakers. Streaming
 Sortformer stays the candidate for live speaker labels, if that is ever wanted.
 
 ## 4. Licences

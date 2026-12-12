@@ -1523,8 +1523,8 @@ through a main menu.
   `docs/meeting-test.md`, made with `scripts/meeting-test/` on synthetic meetings spoken by macOS voices.
 - Transcription needs no new work for length: about 5 s and 350 MB for close to an hour with the existing pipeline.
 - Speaker separation for part 3: FluidAudio's pyannote offline pipeline (community-1, CC-BY-4.0), run on the
-  "Others" stream when a meeting stops. Its worst meeting (18 % error) beats streaming Sortformer's (37 %), which is
-  better by the median but finds at most four speakers. Decided by the worst case, as the owner's rule asks.
+  "Others" stream when a meeting stops. Its worst meeting (18 % error with a 0.25 s collar, 23 % without) beats
+  streaming Sortformer's (37 %, 39 %), which is better by the median but is built for at most four speakers. Decided by the worst case, as the owner's rule asks.
 - The diarizers' licences were read on their model cards (CC-BY-4.0, MIT, OpenMDW-1.1) and allow this use; the one
   part 3 ships gets its credit in `THIRD_PARTY_NOTICES.md` and a line in D-17.
 - Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
