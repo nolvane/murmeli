@@ -2126,6 +2126,16 @@ enum DemoCheck {
         if !file(two).contains("**Anna** (0:00): Their words.") || !file(two).contains(speaker2) {
             fail("meeting", "names", "rename not written: \(file(two).replacingOccurrences(of: "\n", with: " | "))")
         }
+        // A note edited meanwhile is never overwritten by names.
+        if let url = two.fileURL {
+            let edited = file(two) + "\nMy own line.\n"
+            try? edited.write(to: url, atomically: true, encoding: .utf8)
+            two.rename([1: "Bea"])
+            await pause(0.5)
+            if file(two) != edited || !two.notices.contains(.namesNotSaved) {
+                fail("meeting", "names", "an edited note was overwritten or not reported: \(two.notices)")
+            }
+        }
 
         // A separator that fails keeps Others and says so; one speaker keeps Others; no app means no separation.
         struct SeparatorDown: Error {}

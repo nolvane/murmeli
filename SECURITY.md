@@ -20,10 +20,12 @@ Do not open a public issue for security problems.
   name; it is not added to the history or the statistics. Locking the screen, switching users or two hours stop
   and save the meeting. Dictation is paused while a meeting records. Logs hold only the length, never what was
   said. Recording other people may require their consent where you are; Murmeli reminds you, the decision is yours.
-- Telling the others in a meeting apart (Tell the other speakers apart on the reminder, off until you turn it on):
+- Telling the others in a meeting apart (Tell the other speakers apart on the reminder, macOS 15 or later, off until you
+  turn it on):
   turning it on downloads a speaker model (about 35 MB) from Hugging Face once, into Murmeli's Models folder. While
   such a meeting records, the app's sound is kept in memory for the whole meeting (about 115 MB an hour), never
-  written to disk or sent; at Stop it is told apart by speaker and transcribed again on your Mac, then dropped. The
+  written to disk or sent; at Stop it is told apart by speaker and transcribed again on your Mac (using up to about
+  three times that memory for a moment), then dropped, also when the meeting ends in an error. The
   transcript names them Speaker 1, Speaker 2 and so on, or the names you type after the meeting. Logs hold only how
   many speakers and turns were found.
 - Transcribing a file (Transcribe file…, Finder's Transcribe with Murmeli, Open With or a drop on the menu bar

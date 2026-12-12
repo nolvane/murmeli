@@ -130,7 +130,7 @@ after 20 s; a failure says why, with Copy transcript and Close.
 4.6.1. Departures, kept: the reminder card has the app pop-up and a caption the design's card doesn't show, because
 the app has to be chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.
-4.6.2. Speakers (#112, D-83): below the Record pop-up, a standard checkbox "Tell the other speakers apart" with a
+4.6.2. Speakers (#112, D-83): below the Record pop-up, on macOS 15 or later, a standard checkbox "Tell the other speakers apart" with a
 caption in small secondary text that says the model's size before it downloads, then its state. After Stop the capsule
 says "Telling the speakers apart…" with a small spinner; when the transcript has speakers, the saved capsule adds
 "Name speakers…" next to Open. That opens a card in glass (16 pt corners) under the bar: "Who spoke?" as the headline,

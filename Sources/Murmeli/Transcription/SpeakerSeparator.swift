@@ -24,6 +24,18 @@ final class SpeakerSeparator: ObservableObject {
         state = Self.isDownloaded ? .ready : .notDownloaded
     }
 
+    /// macOS 14 has a Core ML bug that can crash the offline pipeline (named in FluidAudio's own manager, fixed in
+    /// macOS 15), and a crash would end the meeting: the switch is offered from macOS 15 on.
+    static var isSupported: Bool {
+        if #available(macOS 15, *) { return true }
+        return false
+    }
+
+    enum SeparatorError: LocalizedError {
+        case notDownloaded
+        var errorDescription: String? { "The speaker model is not downloaded." }
+    }
+
     static var directory: URL { TranscriptionEngine.modelsDirectory }
 
     static var isDownloaded: Bool {
@@ -40,7 +52,11 @@ final class SpeakerSeparator: ObservableObject {
         if let preparing { return try await preparing.value }
         if !Self.isDownloaded { state = .downloading }
         let task = Task { @MainActor in
-            let manager = OfflineDiarizerManager(config: .default)
+            // Exclusive segments: where two speak at once, one of them gets the moment, so nothing is transcribed
+            // twice (`MeetingSpeakers.turns` also clips what overlaps).
+            var config = OfflineDiarizerConfig.default
+            config.postProcessing.exclusiveSegments = true
+            let manager = OfflineDiarizerManager(config: config)
             try await manager.prepareModels(directory: Self.directory)
             self.manager = manager
         }
@@ -58,7 +74,9 @@ final class SpeakerSeparator: ObservableObject {
     }
 
     /// The turns of each speaker in 16 kHz mono sound, numbered by who spoke first.
+    /// Never downloads at Stop: a model that isn't on disk by then fails the separation, and "Others" stays.
     func separate(_ samples: [Float]) async throws -> [MeetingSpeakers.Turn] {
+        if manager == nil, preparing == nil, !Self.isDownloaded { throw SeparatorError.notDownloaded }
         try await prepare()
         guard let manager else { return [] }
         let result = try await manager.process(audio: samples)

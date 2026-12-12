@@ -19,12 +19,11 @@ public enum MeetingSpeakers {
     }
 
     /// Turns from the model's segments (any speaker IDs): sorted, numbered 1, 2, … by first appearance, a speaker's
-    /// segments joined across gaps of at most `joinGap` seconds, and cut so none is longer than `maxSeconds`, the
-    /// most the speech model takes at once. Segments shorter than `minimumSeconds` are dropped: too short to say
-    /// anything, and the model's most common mistake.
+    /// segments joined across gaps of at most `joinGap` seconds, and never overlapping: where two speakers overlap,
+    /// the later one starts when the earlier one ends, so no speech is transcribed twice. Segments shorter than
+    /// `minimumSeconds` are dropped: too short to say anything, and the model's most common mistake.
     public static func turns<ID: Hashable>(_ segments: [(id: ID, start: Double, end: Double)],
-                                           joinGap: Double = 1.0, maxSeconds: Double = 30,
-                                           minimumSeconds: Double = 0.3) -> [Turn] {
+                                           joinGap: Double = 1.0, minimumSeconds: Double = 0.3) -> [Turn] {
         let sorted = segments.filter { $0.end - $0.start >= minimumSeconds }.sorted { $0.start < $1.start }
         var numbers: [ID: Int] = [:]
         var joined: [Turn] = []
@@ -36,22 +35,49 @@ public enum MeetingSpeakers {
                 speaker = numbers.count + 1
                 numbers[segment.id] = speaker
             }
-            if let last = joined.last, last.speaker == speaker, segment.start - last.end <= joinGap {
-                joined[joined.count - 1].end = max(last.end, segment.end)
-            } else {
-                joined.append(Turn(speaker: speaker, start: segment.start, end: segment.end))
+            var start = segment.start
+            if let last = joined.last {
+                if last.speaker == speaker, start - last.end <= joinGap {
+                    joined[joined.count - 1].end = max(last.end, segment.end)
+                    continue
+                }
+                // Overlap with another speaker's turn: this one begins where that one ends.
+                start = max(start, last.end)
             }
+            guard segment.end - start >= minimumSeconds else { continue }
+            joined.append(Turn(speaker: speaker, start: start, end: segment.end))
         }
-        var turns: [Turn] = []
-        for turn in joined {
-            var start = turn.start
-            while turn.end - start > maxSeconds {
-                turns.append(Turn(speaker: turn.speaker, start: start, end: start + maxSeconds))
-                start += maxSeconds
-            }
-            turns.append(Turn(speaker: turn.speaker, start: start, end: turn.end))
+        return joined
+    }
+
+    /// The sound of one turn, padded by `pad` seconds at both ends (the model's boundaries can clip a word's first
+    /// sound) but never into a neighbour's turn, and cut at pauses into pieces the speech model takes, like a file.
+    /// Each piece with the second it starts at.
+    public static func pieces(of turn: Turn, previousEnd: Double, nextStart: Double, in audio: [Float],
+                              sampleRate: Double = 16_000, pad: Double = 0.15,
+                              pieceSeconds: Double = 30, searchSeconds: Double = 6) -> [(start: Double, samples: [Float])] {
+        let start = max(0, max(previousEnd, turn.start - pad))
+        let end = min(Double(audio.count) / sampleRate, min(nextStart, turn.end + pad))
+        let from = Int(start * sampleRate), to = Int(end * sampleRate)
+        guard to > from else { return [] }
+        var cutter = PieceCutter(pieceSeconds: pieceSeconds, searchSeconds: searchSeconds)
+        var result: [(start: Double, samples: [Float])] = []
+        var offset = start
+        for piece in cutter.add(Array(audio[from..<to])) + [cutter.finish()].compactMap({ $0 }) {
+            result.append((offset, piece))
+            offset += Double(piece.count) / sampleRate
         }
-        return turns
+        return result
+    }
+
+    /// Whether the separated transcript keeps the live one's words: the speaker model misses quiet or very short
+    /// remarks, so with clearly fewer words the live "Others" stays.
+    public static func keepsEnough(separated: [String], live: [String], ratio: Double = 0.85) -> Bool {
+        func words(_ texts: [String]) -> Int {
+            texts.reduce(0) { $0 + $1.split(whereSeparator: \.isWhitespace).count }
+        }
+        let liveWords = words(live)
+        return liveWords == 0 || Double(words(separated)) >= ratio * Double(liveWords)
     }
 
     /// A name typed for a speaker, made safe for the transcript's bold label: one line, no Markdown signs, at most

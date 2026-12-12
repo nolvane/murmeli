@@ -74,7 +74,7 @@ final class MeetingController: ObservableObject {
     /// Quitting: stops the meeting and waits for its file, at most 15 s, so quitting never hangs.
     func stopForQuit() async {
         guard case .session(let session) = stage, session.isBusy else { return }
-        session.stop()
+        session.stop(separating: false)
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await session.finished() }
             group.addTask { try? await Task.sleep(for: .seconds(15)) }
@@ -121,9 +121,10 @@ final class MeetingController: ObservableObject {
         let engine = engine
         let cleanup = cleanup
         let speakers = speakers
+        let useSpeakers = settings.meetingSpeakers && SpeakerSeparator.isSupported
         let separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? =
-            settings.meetingSpeakers ? { samples in try await speakers.separate(samples) } : nil
-        if settings.meetingSpeakers { Task { try? await speakers.prepare() } }
+            useSpeakers ? { samples in try await speakers.separate(samples) } : nil
+        if useSpeakers { Task { try? await speakers.prepare() } }
         let session = MeetingSession(
             appName: chosen?.name, appBundleID: chosen?.bundleID,
             microphone: MeetingMicrophone(deviceUID: settings.microphoneUID), app: app, microphoneOnlyReason: reason,
@@ -377,7 +378,7 @@ struct MeetingReminderCard: View {
                     Text("Only my microphone").tag(String?.none)
                 }
                 .fixedSize()
-                if controller.canTapApps, controller.selection != nil {
+                if controller.canTapApps, SpeakerSeparator.isSupported, controller.selection != nil {
                     MeetingSpeakersToggle(controller: controller, separator: controller.speakers)
                 }
                 Text(footnote)
@@ -605,6 +606,8 @@ struct MeetingNoticeView: View {
             String(localized: "The transcript can't be saved in the notes folder right now. Murmeli keeps trying.")
         case .speakersFailed:
             String(localized: "The other speakers could not be told apart, so they stay Others.")
+        case .namesNotSaved:
+            String(localized: "The names were not saved: the note changed since, or it can't be written. Rename the speakers in the note instead.")
         case .stopped(.user): ""
         }
     }

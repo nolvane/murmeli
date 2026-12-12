@@ -11,7 +11,7 @@ All notable changes to Murmeli are listed here. The format follows
   on macOS 14.2 or later, the call app's sound as "Others", transcribes both while the meeting runs and saves the
   transcript as Markdown in your notes folder. A small floating bar shows the time with Pause and Stop; two hours,
   a screen lock or quitting stop and save it. The sound is never saved or sent (#112).
-- Meetings can tell the others apart: turn on Tell the other speakers apart on the reminder (downloads a 35 MB
+- Meetings can tell the others apart (macOS 15 or later): turn on Tell the other speakers apart on the reminder (downloads a 35 MB
   speaker model once). After Stop the transcript names Speaker 1, Speaker 2 and so on, and Name speakers… puts
   names in their place (#112).
 - Transcribe files: Transcribe file… in the menu, a drop on the menu bar icon, Finder's Transcribe with Murmeli and Open With transcribe audio and video files on your Mac into a window, to copy or save as Markdown (#117).

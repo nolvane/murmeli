@@ -21,14 +21,35 @@ struct MeetingSpeakersTests {
                           .init(speaker: 2, start: 10.2, end: 12), .init(speaker: 1, start: 12.5, end: 13)])
     }
 
-    @Test("A long turn is cut into pieces the speech model takes, nothing lost")
+    @Test("Overlapping speakers never share sound: the later turn starts where the earlier ends")
+    func overlap() {
+        let turns = MeetingSpeakers.turns([(id: "A", start: 0, end: 20), (id: "B", start: 5, end: 5.8),
+                                           (id: "B", start: 18, end: 25)])
+        #expect(turns == [.init(speaker: 1, start: 0, end: 20), .init(speaker: 2, start: 20, end: 25)])
+        #expect(zip(turns, turns.dropFirst()).allSatisfy { $0.end <= $1.start })
+    }
+
+    @Test("A long turn is cut at a pause into pieces the speech model takes, padded but not into a neighbour")
     func longTurn() {
-        let turns = MeetingSpeakers.turns([(id: 0, start: 10, end: 85)])
-        #expect(turns.count == 3)
-        #expect(turns.allSatisfy { $0.duration <= 30 })
-        #expect(turns.first?.start == 10)
-        #expect(turns.last?.end == 85)
-        #expect(zip(turns, turns.dropFirst()).allSatisfy { $0.end == $1.start })
+        // 70 s of tone with a quiet second at 25 s: the first cut lands in that pause, not at exactly 30 s.
+        var audio = (0..<(70 * 16_000)).map { 0.3 * sin(Float($0) * 0.2) }
+        for index in (25 * 16_000)..<(26 * 16_000) { audio[index] = 0 }
+        let turn = MeetingSpeakers.Turn(speaker: 1, start: 2, end: 68)
+        let pieces = MeetingSpeakers.pieces(of: turn, previousEnd: 1.95, nextStart: 70, in: audio)
+        #expect(pieces.count >= 3)
+        #expect(pieces.allSatisfy { Double($0.samples.count) / 16_000 <= 30.01 })
+        #expect(pieces.first?.start == 1.95)
+        let firstEnd = pieces[0].start + Double(pieces[0].samples.count) / 16_000
+        #expect(firstEnd > 25 && firstEnd < 26.01)
+        let total = pieces.reduce(0) { $0 + $1.samples.count }
+        #expect(total == Int(68.15 * 16_000) - Int(1.95 * 16_000))
+    }
+
+    @Test("Separated text with clearly fewer words than the live text is not used")
+    func enoughWords() {
+        #expect(MeetingSpeakers.keepsEnough(separated: ["one two three", "four five"], live: ["one two three four five"]))
+        #expect(!MeetingSpeakers.keepsEnough(separated: ["one two"], live: ["one two three", "yes", "no"]))
+        #expect(MeetingSpeakers.keepsEnough(separated: [], live: []))
     }
 
     @Test("Very short segments are dropped and don't count as a speaker")

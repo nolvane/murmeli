@@ -14233,6 +14233,34 @@
           }
         }
       }
+    },
+    "The names were not saved: the note changed since, or it can't be written. Rename the speakers in the note instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Namen wurden nicht gesichert: Die Notiz hat sich seither geändert oder kann nicht geschrieben werden. Benenne die Sprecher stattdessen in der Notiz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les noms n’ont pas été enregistrés : la note a changé depuis ou ne peut pas être écrite. Renommez plutôt les intervenants dans la note."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I nomi non sono stati salvati: la nota è cambiata nel frattempo o non può essere scritta. Rinomina le persone direttamente nella nota."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres no se guardaron: la nota cambió desde entonces o no se puede escribir. Cambia el nombre de las personas en la nota."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
