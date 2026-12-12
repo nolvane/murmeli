@@ -365,12 +365,15 @@ final class TranscriptionEngine: ObservableObject {
         return try await serialized {
             var text = ""
             var timings: [TokenTiming] = []
+            // The clip without the sentence, once decoded, also serves as the fallback below.
+            var plain: (text: String, timings: [TokenTiming])?
             if lead != nil, plainFirst {
                 var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
-                let plain = try await asr.transcribe(samples, decoderState: &state, language: hint)
-                if SpeechContext.keepsPlain(plain.text) {
-                    text = plain.text
-                    timings = plain.tokenTimings ?? []
+                let result = try await asr.transcribe(samples, decoderState: &state, language: hint)
+                plain = (result.text, result.tokenTimings ?? [])
+                if SpeechContext.keepsPlain(result.text) {
+                    text = result.text
+                    timings = result.tokenTimings ?? []
                 }
             }
             if text.isEmpty, let lead, let context {
@@ -391,7 +394,10 @@ final class TranscriptionEngine: ObservableObject {
                 }
                 text = Self.text(of: timings)
             }
-            if !text.contains(where: \.isLetter) {
+            if !text.contains(where: \.isLetter), let plain {
+                text = plain.text
+                timings = plain.timings
+            } else if !text.contains(where: \.isLetter) {
                 var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
                 let result = try await asr.transcribe(samples, decoderState: &state, language: hint)
                 text = result.text

@@ -1648,8 +1648,12 @@ the sentence is left out only where it hurts:
 - `SpeechContext.plainFirst`: with English among your languages and a context in another language, a clip under three
   seconds is first transcribed without the sentence. `SpeechContext.keepsPlain` keeps that result from three words on;
   one or two words go through the sentence as before.
-- Measured with `scripts/test-mixed-language.sh` (variant "today", against "before") and 60 short German words and
-  phrases from Anna and Eddy with `--languages de-CH,en`:
+- Measured with `scripts/test-mixed-language.sh` (variant "today", against "before") and `scripts/test-short-words.sh`
+  (30 short German words and phrases from Anna and Eddy, 60 clips, `--languages de-CH,en`). "Ja" and "Nein" alone come
+  out right now and before; without the sentence "Ja" became "Yeah". The five misses are the same before and now
+  (Eddy's "Danke", "Bitte", "Morgen", "Klar", "Gerne"). Local CI checks "Ja" and "Nein" with English on
+  (`scripts/test-transcription.sh`). The dictionary and sound-alias variants keep the sentence (`--context-only`), as
+  measured for D-58.
 
 | | English terms right | Under 3 s | German words changed | Short German words right | P90 added time |
 |---|---|---|---|---|---|
@@ -1657,4 +1661,7 @@ the sentence is left out only where it hurts:
 | Now | 49 of 63 | 9 of 12 | 1 of 13 | 55 of 60 | +5 ms |
 
 - The cost is a second decoding of the short clip when the plain result has one or two words; a clip under three
-  seconds decodes in well under 0.1 s. `Murmeli transcribe --context-only` measures the old way.
+  seconds decodes in well under 0.1 s. The +5 ms is the mixed set's, mostly clips of three words or more.
+  `Murmeli transcribe --context-only` measures the old way.
+- The owner left the choice to the agent's recommendation ("was auch immer du empfiehlst"); A as offered failed its
+  own condition, so the three-word rule keeps A's gain without that loss.

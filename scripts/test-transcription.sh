@@ -203,20 +203,24 @@ check "alphabet hint" "$latin" "guten morgen,termin,zahnarzt"
 
 # Short dictations get a sentence of context in your language: alone, "Ja" and "Nein" come out as
 # English "Yeah" and "Nine".
+# With English among your languages (#114, D-88) a short clip is first heard without the sentence, and that result is
+# kept only from three words on, so "Ja" and "Nein" still get the sentence.
 short_case() {
-  local voice=$1 word=$2
+  local voice=$1 word=$2; shift 2
   say -v "$voice" -o "$work/short.aiff" "$word"
   local result
-  result="$("$BIN" transcribe "$work/short.aiff" --languages de-CH)"
+  result="$("$BIN" transcribe "$work/short.aiff" "$@")"
   if [[ "$result" == "$word"* ]]; then
-    echo "ok   short word context ($voice): $result"
+    echo "ok   short word context ($voice, $*): $result"
   else
-    echo "FAIL short word context ($voice): expected '$word', got: $result"
+    echo "FAIL short word context ($voice, $*): expected '$word', got: $result"
     failures=$((failures + 1))
   fi
 }
-short_case "$ANNA" "Ja"
-short_case "$EDDY" "Nein"
+short_case "$ANNA" "Ja" --languages de-CH
+short_case "$EDDY" "Nein" --languages de-CH
+short_case "$ANNA" "Ja" --languages de-CH,en --context de
+short_case "$EDDY" "Nein" --languages de-CH,en --context de
 
 # Files (#117, D-78): two minutes of speech cut into 12-second pieces come out complete, without a doubled or lost
 # word where they were cut, the same as in one piece; the file stays unchanged; other formats open; a file without
