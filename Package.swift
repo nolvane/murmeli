@@ -10,8 +10,9 @@ let package = Package(
         .executable(name: "Murmeli", targets: ["Murmeli"])
     ],
     dependencies: [
-        // ASR only: `traits: []` drops FluidAudio's TTS, diarization and text-normalization engines.
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.4", traits: []),
+        // ASR and speaker separation for meetings (#112, D-83): `traits: ["Diarizer"]` drops FluidAudio's TTS and
+        // text-normalization engines.
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.4", traits: ["Diarizer"]),
         // Updates for the signed release builds (MIT).
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],

@@ -2022,7 +2022,8 @@ enum DemoCheck {
         let names = MeetingController.sourceNames
         func make(app: Source?, reason: String? = nil, maximum: Double = MeetingTranscript.maximumSeconds,
                   hint: Double = 600, model: (([Float]) async throws -> String)? = nil,
-                  writer: MeetingFileWriting? = nil) -> (MeetingSession, Source) {
+                  writer: MeetingFileWriting? = nil,
+                  separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? = nil) -> (MeetingSession, Source) {
             let mic = Source()
             let session = MeetingSession(
                 appName: app == nil ? nil : "Calls", appBundleID: app == nil ? nil : "com.example.calls",
@@ -2033,7 +2034,7 @@ enum DemoCheck {
                 },
                 writer: writer ?? MeetingNoteWriter(folder: folder, createFolder: true), names: names,
                 heading: { MeetingController.heading(appName: $0, date: Date()) }, fileTitle: MeetingController.fileTitle,
-                maximumSeconds: maximum, silenceHintSeconds: hint)
+                maximumSeconds: maximum, silenceHintSeconds: hint, separate: separate)
             return (session, mic)
         }
         func file(_ session: MeetingSession) -> String {
@@ -2090,6 +2091,64 @@ enum DemoCheck {
         _ = await waitUntil(timeout: 4) { if case .finished = limited.phase { true } else { false } }
         if !limited.notices.contains(.stopped(.limit)) { fail("meeting", "limit", "notices \(limited.notices), phase \(limited.phase)") }
         if !file(limited).contains("My words.") { fail("meeting", "limit", "nothing saved at the limit") }
+
+        // Speaker separation (#112, part 3): a stand-in separator tells two loudness levels apart, every second.
+        let louder: ([Float]) async throws -> String = { samples in
+            let peak = samples.map(abs).max() ?? 0
+            return peak > 0.4 ? "My words." : peak > 0.25 ? "Loud words." : "Their words."
+        }
+        let byLoudness: ([Float]) async throws -> [MeetingSpeakers.Turn] = { audio in
+            let seconds = audio.count / 16_000
+            let segments = (0..<seconds).compactMap { second -> (id: String, start: Double, end: Double)? in
+                let peak = audio[(second * 16_000)..<((second + 1) * 16_000)].map(abs).max() ?? 0
+                guard peak > 0.05 else { return nil }
+                return (id: peak > 0.25 ? "B" : "A", start: Double(second), end: Double(second + 1))
+            }
+            return MeetingSpeakers.turns(segments)
+        }
+        let twoApp = Source()
+        let (two, twoMic) = make(app: twoApp, model: louder, separate: byLoudness)
+        try? two.start()
+        twoMic.speak(seconds: 2, amplitude: 0.6)
+        twoApp.speak(seconds: 3, amplitude: 0.2)
+        twoApp.speak(seconds: 3, amplitude: 0.3)
+        await pause(0.7)
+        two.stop()
+        _ = await waitUntil(timeout: 5) { if case .finished = two.phase { true } else { false } }
+        let speaker1 = "**\(two.speakerName(1))** (0:00): Their words.", speaker2 = "**\(two.speakerName(2))** (0:03): Loud words."
+        if !file(two).contains(speaker1) || !file(two).contains(speaker2) || file(two).contains(others)
+            || !file(two).contains("\(me) (0:00): My words.") {
+            fail("meeting", "speakers", "expected Speaker 1 and 2 instead of Others: \(file(two).replacingOccurrences(of: "\n", with: " | "))")
+        }
+        if two.speakers != [1, 2] { fail("meeting", "speakers", "speakers \(two.speakers)") }
+        two.rename([1: " Anna ", 2: "  "])
+        _ = await waitUntil(timeout: 3) { file(two).contains("**Anna** (0:00)") }
+        if !file(two).contains("**Anna** (0:00): Their words.") || !file(two).contains(speaker2) {
+            fail("meeting", "names", "rename not written: \(file(two).replacingOccurrences(of: "\n", with: " | "))")
+        }
+
+        // A separator that fails keeps Others and says so; one speaker keeps Others; no app means no separation.
+        struct SeparatorDown: Error {}
+        let downApp = Source()
+        let (down, downMic) = make(app: downApp, separate: { _ in throw SeparatorDown() })
+        try? down.start()
+        downMic.speak(seconds: 2, amplitude: 0.6)
+        downApp.speak(seconds: 3, amplitude: 0.2)
+        await pause(0.7)
+        down.stop()
+        _ = await waitUntil(timeout: 5) { if case .finished = down.phase { true } else { false } }
+        if !down.notices.contains(.speakersFailed) || !file(down).contains("\(others) (0:00): Their words.") {
+            fail("meeting", "speakers failed", "notices \(down.notices), file \(file(down))")
+        }
+        let oneApp = Source()
+        let (one, oneMic) = make(app: oneApp, separate: byLoudness)
+        try? one.start()
+        oneMic.speak(seconds: 2, amplitude: 0.6)
+        oneApp.speak(seconds: 4, amplitude: 0.2)
+        await pause(0.7)
+        one.stop()
+        _ = await waitUntil(timeout: 5) { if case .finished = one.phase { true } else { false } }
+        if !file(one).contains(others) || !one.speakers.isEmpty { fail("meeting", "one speaker", "file \(file(one))") }
 
         // A screen lock stops and saves.
         let (locked, lockedMic) = make(app: nil)

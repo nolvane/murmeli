@@ -13953,6 +13953,286 @@
           }
         }
       }
+    },
+    "After the meeting, the others are labeled Speaker 1, Speaker 2 and so on, and you can name them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach der Besprechung heissen die anderen Sprecher 1, Sprecher 2 und so weiter, und du kannst sie benennen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après la réunion, les autres sont appelés Intervenant 1, Intervenant 2, etc., et vous pouvez les nommer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo la riunione, gli altri si chiamano Persona 1, Persona 2 e così via, e puoi dare loro un nome."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de la reunión, los demás se llaman Persona 1, Persona 2, etc., y puedes ponerles nombre."
+          }
+        }
+      }
+    },
+    "Downloading the speaker model…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprechermodell wird geladen …"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement du modèle d’intervenants…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download del modello delle persone…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando el modelo de personas…"
+          }
+        }
+      }
+    },
+    "Downloads a speaker model once (about 35 MB). After the meeting, the others are labeled Speaker 1, Speaker 2 and so on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt einmalig ein Sprechermodell (etwa 35 MB). Nach der Besprechung heissen die anderen Sprecher 1, Sprecher 2 und so weiter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharge une fois un modèle d’intervenants (environ 35 Mo). Après la réunion, les autres sont appelés Intervenant 1, Intervenant 2, etc."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica una volta un modello delle persone (circa 35 MB). Dopo la riunione, gli altri si chiamano Persona 1, Persona 2 e così via."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarga una vez un modelo de personas (unos 35 MB). Después de la reunión, los demás se llaman Persona 1, Persona 2, etc."
+          }
+        }
+      }
+    },
+    "Name speakers…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher benennen …"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nommer les intervenants…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dai un nome alle persone…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner nombre a las personas…"
+          }
+        }
+      }
+    },
+    "Speaker %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervenant %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persona %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persona %lld"
+          }
+        }
+      }
+    },
+    "Tell the other speakers apart": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die anderen Sprecher unterscheiden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distinguer les autres intervenants"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distingui le altre persone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distinguir a las demás personas"
+          }
+        }
+      }
+    },
+    "Telling the speakers apart…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher werden unterschieden …"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distinction des intervenants…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distinzione delle persone…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distinguiendo a las personas…"
+          }
+        }
+      }
+    },
+    "The other speakers could not be told apart, so they stay Others.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die anderen Sprecher konnten nicht unterschieden werden, sie bleiben Andere."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les autres intervenants n’ont pas pu être distingués ; ils restent Autres."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile distinguere le altre persone, quindi restano Altri."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo distinguir a las demás personas, así que siguen como Otros."
+          }
+        }
+      }
+    },
+    "The speaker model could not be downloaded. Murmeli tries again with the next meeting.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Sprechermodell konnte nicht geladen werden. Murmeli versucht es bei der nächsten Besprechung erneut."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle d’intervenants n’a pas pu être téléchargé. Murmeli réessaiera à la prochaine réunion."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile scaricare il modello delle persone. Murmeli riprova alla prossima riunione."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo descargar el modelo de personas. Murmeli lo volverá a intentar en la próxima reunión."
+          }
+        }
+      }
+    },
+    "Who spoke?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer hat gesprochen?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui a parlé ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi ha parlato?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quién habló?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1561,3 +1561,26 @@ through a main menu.
   "Others" (part 3, D-81) and the summary (part 4) come later.
 - Checked by `demo check` with stand-in sources and `scripts/test-meeting.sh` (release) with a real tap on a
   player; a real call is a hand check.
+
+## D-83: Telling the others in a meeting apart (#112, part 3)
+- Speaker separation is FluidAudio's offline pipeline (pyannote community-1 segmentation and embeddings, VBx
+  clustering), chosen in D-81 by its worst case. FluidAudio is built with `traits: ["Diarizer"]`; the model (about
+  35 MB, CC BY 4.0, credited in `THIRD_PARTY_NOTICES.md` as D-17 asks) downloads into Murmeli's Models folder only after
+  the reminder's "Tell the other speakers apart" is turned on; the caption names the size first, so turning it on is
+  the confirmation. The setting stays on this Mac and is not synced (each Mac downloads its own model).
+- It runs at Stop, not while recording: the offline pipeline needs the whole meeting to keep a speaker's number from
+  start to end. So with it on, the app's sound is kept in memory as 16-bit samples for the whole meeting (about 115 MB
+  an hour, 230 MB at the two-hour limit), never written, and dropped after Stop. The live transcript with "Others" is
+  written first as before, so a crash or a quit during separation still leaves it.
+- The model's segments become turns (`MeetingSpeakers`, MurmeliKit): numbered by who spoke first, a speaker's segments
+  joined across pauses of up to 1 s, cut at 30 s, segments under 0.3 s dropped. Each turn is transcribed again and
+  replaces "Others" with "Speaker 1", "Speaker 2". With one speaker, no turns or a failure, "Others" stays, and a
+  failure says so in the bar.
+- Names: "Name speakers…" after the meeting writes typed names in place of the numbers, cleaned to one line without
+  Markdown signs and at most 40 characters; a blank name keeps the number.
+- Measured with `Murmeli meeting-speakers` on part 1's synthetic meetings on 2026-12-12: a 59-minute German meeting
+  is separated in 10.2 s and all of it, separation and transcription, takes 28.4 s in a release build, with 740 MB at
+  its peak; the 9-minute English one finds the four speakers. Speaker errors as measured in D-81 (11 to 18 % with the
+  collar) stay; turns cut at a speaker change can start in the wrong speaker's turn.
+- Checked by `demo check` with a stand-in separator (two speakers, names, a failure, one speaker); the real model is
+  a model test by hand, not in Local CI, like the rewriting model's.

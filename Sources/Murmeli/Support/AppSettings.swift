@@ -14,6 +14,7 @@ final class AppSettings: ObservableObject {
         static let translationTarget = "translationTarget"
         static let notesFolder = "notesFolder"
         static let playSounds = "playSounds"
+        static let meetingSpeakers = "meetingSpeakers"
         static let muteWhileDictating = "muteWhileDictating"
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
@@ -69,6 +70,9 @@ final class AppSettings: ObservableObject {
     /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
     @Published var notesFolder: String? { didSet { defaults.set(notesFolder, forKey: Key.notesFolder) } }
     @Published var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Key.playSounds) } }
+    /// Tells the others in a meeting apart (#112, part 3, D-83); off until turned on on the reminder card, which
+    /// downloads the speaker model. Not synced: each Mac downloads its own model.
+    @Published var meetingSpeakers: Bool { didSet { defaults.set(meetingSpeakers, forKey: Key.meetingSpeakers) } }
     /// Mutes the sound output while recording (#74, D-37, D-49); on unless turned off.
     @Published var muteWhileDictating: Bool {
         didSet { defaults.set(muteWhileDictating, forKey: Key.muteWhileDictating) }
@@ -168,6 +172,7 @@ final class AppSettings: ObservableObject {
             .flatMap { TranslateFlow.targets.contains($0) ? $0 : nil } ?? TranslateFlow.targets[0]
         notesFolder = defaults.string(forKey: Key.notesFolder)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
+        meetingSpeakers = defaults.bool(forKey: Key.meetingSpeakers)
         muteWhileDictating = defaults.object(forKey: Key.muteWhileDictating) as? Bool ?? true
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true

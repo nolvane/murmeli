@@ -24,6 +24,13 @@ final class MeetingController: ObservableObject {
 
     /// Recording another app's sound needs macOS 14.2 (Core Audio process taps).
     let canTapApps: Bool
+    /// Tells the others apart at Stop (#112, part 3, D-83).
+    let speakers = SpeakerSeparator()
+    var settingsForViews: AppSettings { settings }
+    /// The names typed after a meeting, by speaker number.
+    @Published var typedNames: [Int: String] = [:]
+    /// The speakers' name fields are shown in the bar after the meeting.
+    @Published private(set) var naming = false
     private let engine: TranscriptionEngine
     private let settings: AppSettings
     private let notes: NoteStore
@@ -113,12 +120,17 @@ final class MeetingController: ObservableObject {
         }
         let engine = engine
         let cleanup = cleanup
+        let speakers = speakers
+        let separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? =
+            settings.meetingSpeakers ? { samples in try await speakers.separate(samples) } : nil
+        if settings.meetingSpeakers { Task { try? await speakers.prepare() } }
         let session = MeetingSession(
             appName: chosen?.name, appBundleID: chosen?.bundleID,
             microphone: MeetingMicrophone(deviceUID: settings.microphoneUID), app: app, microphoneOnlyReason: reason,
             transcribe: { samples in try await Self.transcribe(samples, engine: engine, cleanup: cleanup()) },
             writer: MeetingNoteWriter(folder: notes.folder, createFolder: notes.usesDefaultFolder),
-            names: Self.sourceNames, heading: { Self.heading(appName: $0, date: Date()) }, fileTitle: Self.fileTitle)
+            names: Self.sourceNames, heading: { Self.heading(appName: $0, date: Date()) }, fileTitle: Self.fileTitle,
+            separate: separate)
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: break
         case .notDetermined:
@@ -143,6 +155,8 @@ final class MeetingController: ObservableObject {
     func present(_ session: MeetingSession) {
         cancellables = []
         hideTask?.cancel()
+        naming = false
+        typedNames = [:]
         stage = .session(session)
         session.$level
             .sink { [weak self] level in
@@ -165,6 +179,43 @@ final class MeetingController: ObservableObject {
     func close() {
         if case .session(let session) = stage, session.isBusy { return }
         cancel()
+    }
+
+    /// The reminder's switch: turning it on downloads the speaker model when it isn't there (the switch's caption
+    /// says so, which is the confirmation).
+    func setSpeakers(_ on: Bool) {
+        settings.meetingSpeakers = on
+        if on { Task { try? await speakers.prepare() } }
+    }
+
+    /// "Name speakers…" after a meeting: the bar shows a field per speaker and stays until Save or Cancel.
+    func startNaming() {
+        guard case .session(let session) = stage else { return }
+        hideTask?.cancel()
+        typedNames = session.speakerNames
+        naming = true
+        panel?.makeKey()
+    }
+
+    func saveNames() {
+        guard case .session(let session) = stage else { return }
+        session.rename(typedNames)
+        naming = false
+        hideLater()
+    }
+
+    /// For `render-previews` only: a fixed app list and the naming card open.
+    func showForPreview(choices: [MeetingAppChoice]? = nil, naming: Bool = false) {
+        if let choices {
+            self.choices = choices
+            selection = choices.first?.bundleID
+        }
+        self.naming = naming
+    }
+
+    func cancelNaming() {
+        naming = false
+        hideLater()
     }
 
     /// Puts the transcript on the clipboard when its file couldn't be written.
@@ -326,6 +377,9 @@ struct MeetingReminderCard: View {
                     Text("Only my microphone").tag(String?.none)
                 }
                 .fixedSize()
+                if controller.canTapApps, controller.selection != nil {
+                    MeetingSpeakersToggle(controller: controller, separator: controller.speakers)
+                }
                 Text(footnote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -364,6 +418,46 @@ struct MeetingReminderCard: View {
     }
 }
 
+/// The reminder's switch for telling the others apart (#112, part 3, D-83). Its caption says the model is
+/// downloaded once before it is; turning it on is the confirmation.
+struct MeetingSpeakersToggle: View {
+    @ObservedObject var controller: MeetingController
+    @ObservedObject var separator: SpeakerSeparator
+    @ObservedObject private var settings: AppSettings
+
+    init(controller: MeetingController, separator: SpeakerSeparator) {
+        self.controller = controller
+        self.separator = separator
+        settings = controller.settingsForViews
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Toggle("Tell the other speakers apart", isOn: Binding(
+                get: { settings.meetingSpeakers }, set: { controller.setSpeakers($0) }))
+            .toggleStyle(.checkbox)
+            Text(caption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 20)
+        }
+    }
+
+    private var caption: String {
+        switch separator.state {
+        case .notDownloaded:
+            String(localized: "Downloads a speaker model once (about 35 MB). After the meeting, the others are labeled Speaker 1, Speaker 2 and so on.")
+        case .downloading:
+            String(localized: "Downloading the speaker model…")
+        case .ready:
+            String(localized: "After the meeting, the others are labeled Speaker 1, Speaker 2 and so on, and you can name them.")
+        case .failed:
+            String(localized: "The speaker model could not be downloaded. Murmeli tries again with the next meeting.")
+        }
+    }
+}
+
 /// The bar while a meeting records: the marmot on a neutral circle (never red), the clock, the waveform, pause and
 /// stop; after Stop, saving and then the saved file.
 struct MeetingSessionBar: View {
@@ -383,6 +477,9 @@ struct MeetingSessionBar: View {
             .padding(.trailing, 10)
             .frame(height: 52)
             .modifier(MeetingGlass(shape: Capsule()))
+            if controller.naming {
+                MeetingNamesCard(session: session, controller: controller)
+            }
             ForEach(session.notices, id: \.self) { notice in
                 MeetingNoticeView(notice: notice, controller: controller)
             }
@@ -408,11 +505,15 @@ struct MeetingSessionBar: View {
             roundButton("stop.fill", label: "Stop", tint: OverlayPalette.recording) { session.stop() }
         case .finishing:
             ProgressView().controlSize(.small)
-            Text("Saving the transcript…").font(.callout.weight(.medium))
+            Text(session.separating ? "Telling the speakers apart…" : "Saving the transcript…")
+                .font(.callout.weight(.medium))
         case .finished(let url):
             Text(url == nil ? "Nothing was said." : "Transcript saved in your notes.")
                 .font(.callout.weight(.medium))
             if url != nil {
+                if !session.speakers.isEmpty, !controller.naming {
+                    Button("Name speakers…") { controller.startNaming() }
+                }
                 Button("Open") { controller.openFile() }
             }
             roundButton("xmark", label: "Close") { controller.close() }
@@ -436,6 +537,35 @@ struct MeetingSessionBar: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
         .help(Text(label))
+    }
+}
+
+/// The speakers' names after a meeting: a field per speaker, Save writes them into the transcript (#112, part 3).
+struct MeetingNamesCard: View {
+    @ObservedObject var session: MeetingSession
+    @ObservedObject var controller: MeetingController
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Who spoke?").font(.headline)
+            ForEach(session.speakers, id: \.self) { number in
+                TextField(String(localized: "Speaker \(number)"), text: Binding(
+                    get: { controller.typedNames[number] ?? "" },
+                    set: { controller.typedNames[number] = $0 }))
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 240)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { controller.cancelNaming() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save") { controller.saveNames() }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(14)
+        .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 16)))
     }
 }
 
@@ -473,6 +603,8 @@ struct MeetingNoticeView: View {
             String(localized: "Part of the meeting could not be transcribed. Recording goes on.")
         case .notSaved:
             String(localized: "The transcript can't be saved in the notes folder right now. Murmeli keeps trying.")
+        case .speakersFailed:
+            String(localized: "The other speakers could not be told apart, so they stay Others.")
         case .stopped(.user): ""
         }
     }

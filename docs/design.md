@@ -130,6 +130,13 @@ after 20 s; a failure says why, with Copy transcript and Close.
 4.6.1. Departures, kept: the reminder card has the app pop-up and a caption the design's card doesn't show, because
 the app has to be chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.
+4.6.2. Speakers (#112, D-83): below the Record pop-up, a standard checkbox "Tell the other speakers apart" with a
+caption in small secondary text that says the model's size before it downloads, then its state. After Stop the capsule
+says "Telling the speakers apart…" with a small spinner; when the transcript has speakers, the saved capsule adds
+"Name speakers…" next to Open. That opens a card in glass (16 pt corners) under the bar: "Who spoke?" as the headline,
+one rounded text field per speaker with "Speaker 1" and so on as placeholder, then Cancel (Esc) and Save (Return, the
+prominent accent button). Departure, kept: the design system has no speaker view yet; this follows its card and
+button rules.
 
 ## 5. Text
 HIG: [Writing](https://developer.apple.com/design/human-interface-guidelines/writing), read on 2026-12-09: pick a

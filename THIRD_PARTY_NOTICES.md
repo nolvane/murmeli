@@ -45,6 +45,12 @@ Hugging Face the first time it runs and keeps them on your Mac.
 - Core ML conversion: https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml
 - License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
+### pyannote speaker diarization community-1 (telling the others in a meeting apart, only downloaded when you turn it on)
+- Core ML conversion: https://huggingface.co/FluidInference/speaker-diarization-coreml (segmentation, embedding and
+  PLDA models of the offline pipeline)
+- Model: https://huggingface.co/pyannote/speaker-diarization-community-1, by pyannote
+- License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
 ### Qwen3.5 4B (rewriting by app, only downloaded when you turn it on)
 - 4-bit GGUF conversion: https://huggingface.co/unsloth/Qwen3.5-4B-GGUF (file `Qwen3.5-4B-Q4_K_M.gguf`)
 - Model: https://huggingface.co/Qwen/Qwen3.5-4B, by the Qwen team, Alibaba Cloud
