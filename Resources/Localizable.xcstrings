@@ -14149,6 +14149,34 @@
           }
         }
       }
+    },
+    "A shorter time deletes older dictations right away.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine kürzere Dauer löscht ältere Diktate sofort."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une durée plus courte supprime aussitôt les dictées plus anciennes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tempo più breve elimina subito le dettature più vecchie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tiempo más corto borra al instante los dictados más antiguos."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

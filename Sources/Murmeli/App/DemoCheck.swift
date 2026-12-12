@@ -270,6 +270,22 @@ enum DemoCheck {
                 await pause(0.3)
                 if shown.isAtTop { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over the page did not scroll it") }
                 shown.scrollToTop()
+                await pause(0.2)
+            }
+            // A list on the page that scrolls by itself (Rewriting's app and website rules) keeps the wheel (D-90).
+            for list in innerScrollViews(in: shown) where list.isDescendant(of: window.contentView ?? list) {
+                let visible = list.documentVisibleRect
+                guard let height = list.documentView?.frame.height, height > visible.height + 0.5 else { continue }
+                let center = list.convert(NSPoint(x: list.bounds.midX, y: list.bounds.midY), to: nil)
+                guard content.bounds.contains(content.convert(center, from: nil)) else { continue }
+                let before = list.documentVisibleRect.origin.y
+                scrollWheel(window, at: center)
+                await pause(0.3)
+                if list.documentVisibleRect.origin.y == before {
+                    fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list did not scroll the list")
+                }
+                if !shown.isAtTop { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list scrolled the page") }
+                shown.scrollToTop()
             }
             if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
         }
@@ -296,6 +312,14 @@ enum DemoCheck {
         page.contentView.scroll(to: NSPoint(x: 0, y: offset))
         page.reflectScrolledClipView(page.contentView)
         return page.contentView.bounds.minY
+    }
+
+    /// The scroll views inside a settings page that can scroll by themselves.
+    private static func innerScrollViews(in page: PaneScrollView) -> [NSScrollView] {
+        func all(_ view: NSView) -> [NSScrollView] {
+            view.subviews.flatMap { sub in ((sub as? NSScrollView).map { [$0] } ?? []) + all(sub) }
+        }
+        return page.documentView.map(all) ?? []
     }
 
     /// One mouse wheel step down at a point in the window, sent through the window as a real wheel event is.

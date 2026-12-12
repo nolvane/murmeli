@@ -36,6 +36,7 @@ struct HistoryView: View {
                     }
                 }
                 .fixedSize()
+                .help("A shorter time deletes older dictations right away.")
                 .uiProbe(Self.retentionIdentifier, item: settings.historyRetention.rawValue)
                 Spacer()
             }

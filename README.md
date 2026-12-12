@@ -53,7 +53,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   Dock icon, ⌘Tab and menus at the top of the screen (Edit with copy, paste and undo, Window), and they go away
   when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
-  again that ended up in the wrong place. You choose how long it is kept (7 days unless you change
+  again that ended up in the wrong place. You choose how long it is kept at the bottom of the History section (7 days unless you change
   it, or not at all); it stays on your Mac and out of backups. Each entry shows the icon of the app it went to, so
   it keeps that app's name and bundle identifier with the text. "Export history…" saves a copy as one Markdown
   file where you choose; that copy is yours to keep and is not deleted with the history.

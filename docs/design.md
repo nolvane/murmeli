@@ -98,7 +98,8 @@ otherwise only its menu bar icon. The setup assistant and the main window use th
 is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes, Dictionary and Statistics
 with SF Symbols, "Settings…" as a borderless button at the sidebar's bottom, the content reaching under a unified
 toolbar that stays in every section, and `ContentUnavailableView` for empty states. The History section's toolbar has
-"Export history…" (`square.and.arrow.up`) next to "Clear history…" (#113), both off while the history is empty.
+"Export history…" (`square.and.arrow.up`) next to "Clear history…" (#113), both off while the history is empty;
+its bottom bar holds "Keep dictations" as a standard pop-up menu (#182, D-90), and the off state points to it.
 The Dictionary section (#169, D-86) is the former settings pane as it was, its grouped form filling the section and
 scrolling: the three lists keep their 96 pt (D-50), and the file section's folder line ends in "Change…", which opens
 Settings → General, where the folder is chosen. Its two switches and the word boost line are the "Words" section of

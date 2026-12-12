@@ -68,10 +68,12 @@ final class SettingsWindowController: NSObject {
     func show(_ pane: Pane?, activating: Bool) {
         let opening = window == nil
         if opening { build() }
-        // D-90: a window opened from closed starts on General; an open one keeps its page unless one is asked for.
+        // D-90: a window opened from closed starts on General; an open one (also minimized, or with the app hidden)
+        // keeps its page unless one is asked for.
+        let open = window.map { $0.isVisible || $0.isMiniaturized || NSApp.isHidden } ?? false
         if let pane {
             select(pane)
-        } else if window?.isVisible != true {
+        } else if opening || !open {
             select(.general)
         }
         if let window {
@@ -394,39 +396,54 @@ final class PaneScrollView: NSScrollView {
 final class SettingsWindow: NSWindow {
     /// The page shown.
     var shownPage: () -> PaneScrollView? = { nil }
-    /// Where the current gesture goes: the page, or nil for the usual way.
-    private weak var gestureTarget: PaneScrollView?
+    /// Where the current gesture goes: a list on the page, the page, or nil for the usual way.
+    private weak var gestureTarget: NSScrollView?
+    /// A gesture started but its direction isn't known yet (a trackpad's first events may not move).
+    private var deciding = false
 
     override func sendEvent(_ event: NSEvent) {
         guard event.type == .scrollWheel else { return super.sendEvent(event) }
         let starts = event.phase.contains(.began) || event.phase.contains(.mayBegin)
             || (event.phase.isEmpty && event.momentumPhase.isEmpty)
-        if starts { gestureTarget = target(for: event) }
+        if starts {
+            gestureTarget = nil
+            deciding = true
+        }
+        if deciding, event.scrollingDeltaY != 0 {
+            gestureTarget = target(for: event)
+            deciding = false
+        }
         if let gestureTarget { gestureTarget.scrollWheel(with: event) } else { super.sendEvent(event) }
     }
 
-    /// The page, unless a scroll view between the pointer and the page can still scroll in the gesture's direction.
-    private func target(for event: NSEvent) -> PaneScrollView? {
+    /// A scroll view on the page under the pointer that can still scroll in the gesture's direction, else the page.
+    private func target(for event: NSEvent) -> NSScrollView? {
         // An event made outside a window (a synthetic one) carries its location on the screen.
         let point = event.window == nil ? convertPoint(fromScreen: event.locationInWindow) : event.locationInWindow
-        guard let page = shownPage(), let frame = contentView?.superview,
-              var view = frame.hitTest(frame.convert(point, from: nil)),
-              view.isDescendant(of: page) else { return nil }
-        while view !== page {
-            if let scroller = view as? NSScrollView, Self.canScroll(scroller, deltaY: event.scrollingDeltaY) { return nil }
-            guard let parent = view.superview else { return nil }
-            view = parent
-        }
+        guard let page = shownPage(), let document = page.documentView,
+              page.convert(page.bounds, to: nil).contains(point) else { return nil }
+        // The innermost first: a list inside the form comes after the form in the search.
+        if let list = Self.scrollViews(in: document).reversed().first(where: {
+            $0.convert($0.bounds, to: nil).contains(point) && Self.canScroll($0, deltaY: event.scrollingDeltaY)
+        }) { return list }
         return page.scrolls ? page : nil
     }
 
+    /// Every scroll view inside a view, found by frame rather than by hit testing, which SwiftUI may answer with a
+    /// view above the list.
+    private static func scrollViews(in view: NSView) -> [NSScrollView] {
+        view.subviews.flatMap { sub in ((sub as? NSScrollView).map { [$0] } ?? []) + scrollViews(in: sub) }
+    }
+
+    /// Whether a scroll view can move further that way: up for a positive delta, down for a negative one.
     private static func canScroll(_ scroller: NSScrollView, deltaY: CGFloat) -> Bool {
-        let clip = scroller.contentView.bounds
-        let height = scroller.documentView?.frame.height ?? 0
-        guard height > clip.height + 0.5 else { return false }
-        if deltaY > 0 { return clip.minY > 0.5 }
-        if deltaY < 0 { return clip.maxY < height - 0.5 }
-        return true
+        guard let document = scroller.documentView else { return false }
+        let visible = scroller.documentVisibleRect
+        let height = document.frame.height
+        guard height > visible.height + 0.5 else { return false }
+        let atTop = document.isFlipped ? visible.minY < 0.5 : visible.maxY > height - 0.5
+        let atBottom = document.isFlipped ? visible.maxY > height - 0.5 : visible.minY < 0.5
+        return deltaY > 0 ? !atTop : !atBottom
     }
 }
 
