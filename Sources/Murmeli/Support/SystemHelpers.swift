@@ -2,7 +2,7 @@ import AppKit
 import MurmeliKit
 import ServiceManagement
 
-/// Murmeli's own sounds (#150, D-77): a rising marmot whistle on start, a falling one on stop, a low tone on an error,
+/// Murmeli's own sounds (#150, D-77): a soft click on start, a lower one on stop, two low clicks on an error,
 /// made in code (`MarmotSounds`). Each falls back to the macOS sound it replaced if it can't be made.
 @MainActor
 enum Sounds {
@@ -10,10 +10,10 @@ enum Sounds {
     static func playStop() { play(.stop, fallback: "Pop", volume: 0.3) }
     static func playError() { play(.error, fallback: "Basso", volume: 0.3) }
     /// How long the start sound plays, so muting the output waits for it (#74), with 0.15 s more for the output to
-    /// start (a first play, Bluetooth headphones), so muting never cuts the whistle's tail.
+    /// start (a first play, Bluetooth headphones), so muting never cuts the click's tail.
     static var startDuration: TimeInterval { MarmotSounds.duration(.start) + 0.15 }
 
-    /// Makes the sounds once at launch, so the first dictation's whistle starts without delay.
+    /// Makes the sounds once at launch, so the first dictation's click plays without delay.
     static func prepare() {
         for kind in MarmotSounds.Kind.allCases where made[kind] == nil { made[kind] = NSSound(data: MarmotSounds.wav(kind)) }
     }

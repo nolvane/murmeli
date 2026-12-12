@@ -1,25 +1,25 @@
 import Foundation
 
-/// Murmeli's own sounds (#150, D-77), drawn in code like the marmot: a rising whistle when a dictation starts, a
-/// falling one when it stops, and a low, soft two-note tone for an error. Short, quiet and original work, so no
-/// recording or outside sound is bundled.
+/// Murmeli's own sounds (#150, D-77), made in code: a short, soft click when a dictation starts, a lower one when it
+/// stops, and two low clicks for an error. The owner chose clicks over whistles and tones on 2026-12-12, because
+/// they go unnoticed in everyday use. Original work, so no recording or outside sound is bundled.
 public enum MarmotSounds {
     public enum Kind: String, CaseIterable, Sendable {
         case start, stop, error
     }
 
-    /// One whistle or tone: a glide from `from` to `to` Hz with a soft attack and release, a little vibrato and a
-    /// weak second harmonic, so it sounds round, not like a beep.
-    public struct Voice: Equatable, Sendable {
-        public var from: Double
-        public var to: Double
+    /// One click: a sine at `frequency` Hz with a 1 ms attack and a fast exponential decay, faded out at its end.
+    public struct Click: Equatable, Sendable {
+        public var frequency: Double
         public var duration: Double
-        public var attack: Double
-        public var release: Double
-        public var vibratoDepth: Double
-        public var harmonic: Double
-        /// A second note after the first (the error's step down), or none.
-        public var secondNote: Double?
+        /// The decay's time constant in seconds: the smaller, the drier the click.
+        public var decay: Double
+    }
+
+    /// The clicks of one sound, with `gap` seconds of silence between them.
+    public struct Voice: Equatable, Sendable {
+        public var clicks: [Click]
+        public var gap: Double
     }
 
     public static let sampleRate = 44_100.0
@@ -27,49 +27,34 @@ public enum MarmotSounds {
     /// sounds reach at their volumes (Morse 0.094, Pop 0.084, Basso 0.083; measured 2026-12-11).
     public static let peak = 0.3
     public static let volume: Float = 0.3
+    private static let attack = 0.001
+    private static let fadeOut = 0.008
 
     public static func voice(_ kind: Kind) -> Voice {
         switch kind {
-        // "Listening": a short marmot whistle going up.
-        case .start: Voice(from: 1_500, to: 2_300, duration: 0.2, attack: 0.012, release: 0.07, vibratoDepth: 0.012,
-                           harmonic: 0.12, secondNote: nil)
-        // "Done listening": the same whistle going down.
-        case .stop: Voice(from: 2_200, to: 1_450, duration: 0.18, attack: 0.01, release: 0.07, vibratoDepth: 0.012,
-                          harmonic: 0.12, secondNote: nil)
-        // Something went wrong: two low, soft notes stepping down, far from the whistles (#13).
-        case .error: Voice(from: 392, to: 392, duration: 0.34, attack: 0.008, release: 0.09, vibratoDepth: 0,
-                           harmonic: 0.35, secondNote: 311)
+        // "Listening": one bright click.
+        case .start: Voice(clicks: [Click(frequency: 1_200, duration: 0.04, decay: 0.006)], gap: 0)
+        // "Done listening": one lower click.
+        case .stop: Voice(clicks: [Click(frequency: 800, duration: 0.04, decay: 0.006)], gap: 0)
+        // Something went wrong: two low, slightly longer clicks, far from the other two (#13).
+        case .error: Voice(clicks: [Click(frequency: 500, duration: 0.05, decay: 0.01),
+                                    Click(frequency: 500, duration: 0.05, decay: 0.01)], gap: 0.07)
         }
     }
 
     /// The sound as samples from -1 to 1 at `sampleRate`, its loudest sample at `peak`.
     public static func samples(_ kind: Kind) -> [Float] {
         let voice = voice(kind)
-        let count = Int(voice.duration * sampleRate)
-        var out = [Float](repeating: 0, count: count)
-        var phase = 0.0
-        let split = voice.secondNote == nil ? count : count / 2
-        for index in 0..<count {
-            let t = Double(index) / sampleRate
-            let progress = Double(index) / Double(max(count - 1, 1))
-            var frequency: Double
-            if let second = voice.secondNote {
-                frequency = index < split ? voice.from : second
-            } else {
-                // An eased glide, as a whistle bends.
-                let eased = progress * progress * (3 - 2 * progress)
-                frequency = voice.from + (voice.to - voice.from) * eased
+        var out: [Float] = []
+        for (index, click) in voice.clicks.enumerated() {
+            if index > 0 { out += [Float](repeating: 0, count: Int(voice.gap * sampleRate)) }
+            let count = Int(click.duration * sampleRate)
+            for sample in 0..<count {
+                let t = Double(sample) / sampleRate
+                let left = Double(count - 1 - sample) / sampleRate
+                let envelope = min(1, t / attack) * exp(-t / click.decay) * min(1, left / fadeOut)
+                out.append(Float(sin(2 * .pi * click.frequency * t) * envelope))
             }
-            frequency *= 1 + voice.vibratoDepth * sin(2 * .pi * 7 * t)
-            phase += 2 * .pi * frequency / sampleRate
-            let tone = sin(phase) + voice.harmonic * sin(2 * phase)
-            // Each note fades in and out on its own, so the step down has no click.
-            let noteStart = index < split ? 0 : split
-            let noteEnd = index < split ? split : count
-            let local = Double(index - noteStart) / sampleRate
-            let left = Double(noteEnd - index) / sampleRate
-            let envelope = min(1, local / voice.attack) * min(1, left / voice.release)
-            out[index] = Float(tone * envelope)
         }
         let loudest = out.map { abs($0) }.max() ?? 1
         let scale = loudest > 0 ? Float(peak) / loudest : 0
@@ -77,7 +62,10 @@ public enum MarmotSounds {
     }
 
     /// How long the sound plays, in seconds.
-    public static func duration(_ kind: Kind) -> TimeInterval { voice(kind).duration }
+    public static func duration(_ kind: Kind) -> TimeInterval {
+        let voice = voice(kind)
+        return voice.clicks.map(\.duration).reduce(0, +) + voice.gap * Double(max(voice.clicks.count - 1, 0))
+    }
 
     /// The sound as a 16-bit mono WAV file, for `NSSound(data:)` and for listening to it (`Murmeli sounds`).
     public static func wav(_ kind: Kind) -> Data {

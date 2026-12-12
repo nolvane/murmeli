@@ -28,18 +28,31 @@ struct MarmotSoundsTests {
         }
     }
 
-    @Test("Start rises, stop falls, and the error sits far below both, so they are easy to tell apart (#13)")
+    @Test("Start is a bright click, stop a lower one, and the error two clicks far below both (#13)")
     func shapes() {
-        let start = MarmotSounds.samples(.start), stop = MarmotSounds.samples(.stop), error = MarmotSounds.samples(.error)
-        func early(_ s: [Float]) -> Double { frequency(s[Int(Double(s.count) * 0.1)..<Int(Double(s.count) * 0.3)]) }
-        func late(_ s: [Float]) -> Double { frequency(s[Int(Double(s.count) * 0.7)..<Int(Double(s.count) * 0.9)]) }
-        #expect(late(start) > early(start) * 1.2)
-        #expect(late(stop) < early(stop) / 1.2)
-        #expect(early(error) < 600 && late(error) < early(error))
-        #expect(early(start) > 2 * early(error))
+        func pitch(_ kind: MarmotSounds.Kind, click: Int = 0) -> Double {
+            let voice = MarmotSounds.voice(kind)
+            let samples = MarmotSounds.samples(kind)
+            let offset = voice.clicks.prefix(click).map { Int($0.duration * MarmotSounds.sampleRate) + Int(voice.gap * MarmotSounds.sampleRate) }.reduce(0, +)
+            let length = Int(voice.clicks[click].duration * MarmotSounds.sampleRate)
+            return frequency(samples[offset..<(offset + length / 2)])
+        }
+        #expect(abs(pitch(.start) - 1_200) < 150)
+        #expect(abs(pitch(.stop) - 800) < 150)
+        #expect(pitch(.start) > pitch(.stop) * 1.3)
+        #expect(MarmotSounds.voice(.error).clicks.count == 2)
+        #expect(pitch(.error) < 600 && pitch(.error, click: 1) < 600)
+        #expect(pitch(.stop) > pitch(.error) * 1.3)
     }
 
-    @Test("Each sound fades in and out, so it starts and ends without a click")
+    @Test("Start and stop are clicks, at most a tenth of a second, so they go unnoticed in everyday use")
+    func short() {
+        #expect(MarmotSounds.duration(.start) <= 0.1)
+        #expect(MarmotSounds.duration(.stop) <= 0.1)
+        #expect(abs(Double(MarmotSounds.samples(.error).count) / MarmotSounds.sampleRate - MarmotSounds.duration(.error)) < 0.001)
+    }
+
+    @Test("Each sound fades in and out, so it starts and ends without a pop")
     func noClicks() {
         for kind in MarmotSounds.Kind.allCases {
             let samples = MarmotSounds.samples(kind)

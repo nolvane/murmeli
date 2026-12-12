@@ -1432,17 +1432,19 @@ through a main menu.
   The real Dock icon and ⌘Tab are tried by hand in the test build.
 
 ## D-77: Murmeli's own sounds (#150)
-- Start, stop and error play Murmeli's own sounds instead of macOS's Morse, Pop and Basso: a rising whistle, a falling
-  whistle and two low notes stepping down (the triage's recommendation B, taken under the owner's "build everything").
+- Start, stop and error play Murmeli's own sounds instead of macOS's Morse, Pop and Basso: a short, bright click,
+  a lower click and two low clicks (the triage's recommendation B, Murmeli's own sounds).
+  The first version had a rising and falling marmot whistle; on 2026-12-12 the owner found it too shrill for everyday
+  use, listened to softer notes, a bell, a breath, a bubble and clicks, and chose the clicks.
   No "done" sound (recommendation A: one more sound on every dictation is too much many times a day).
 - They are made in code at first use (`MarmotSounds` in MurmeliKit, `docs/design.md` 3.6), original work like the marmot
   (D-69), so no recording, sound file or outside licence is involved. `Murmeli sounds <folder>` writes them as WAV
   files to listen to.
 - Loudness: each peaks at 0.3 and plays at volume 0.3, so 0.09 of full scale, no louder than the system sounds at the
   volumes they played at (Morse 0.374 × 0.25, Pop 0.280 × 0.3, Basso 0.275 × 0.3, measured 2026-12-11). Each is under
-  half a second; muting the output waits for the 0.2 s whistle plus 0.15 s for the output to start (#74), and the sounds
+  half a second; muting the output waits for the 0.04 s click plus 0.15 s for the output to start (#74), and the sounds
   are made at launch.
-- How they sound is the owner's to judge by ear: the merge waits for the owner to listen.
+- How they sound was the owner's to judge by ear: the owner chose the clicks on 2026-12-12.
 
 ## D-78: Transcribing files (#117)
 - Audio and video files are transcribed from the menu (Transcribe file…), a drop on the menu bar icon, Finder's
