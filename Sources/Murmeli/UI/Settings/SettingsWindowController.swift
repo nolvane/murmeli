@@ -70,12 +70,13 @@ final class SettingsWindowController: NSObject {
         if opening { build() }
         // D-90: a window opened from closed starts on General; an open one (also minimized, or with the app hidden)
         // keeps its page unless one is asked for.
-        let open = window.map { $0.isVisible || $0.isMiniaturized || NSApp.isHidden } ?? false
+        let closed = opening || (window as? SettingsWindow)?.isClosed == true
         if let pane {
             select(pane)
-        } else if opening || !open {
+        } else if closed {
             select(.general)
         }
+        (window as? SettingsWindow)?.isClosed = false
         if let window {
             if window.isMiniaturized { window.deminiaturize(nil) }
             AppPresence.shared?.shown(window)
@@ -396,6 +397,13 @@ final class PaneScrollView: NSScrollView {
 final class SettingsWindow: NSWindow {
     /// The page shown.
     var shownPage: () -> PaneScrollView? = { nil }
+    /// Closed by you since it was last shown; a minimized window or a hidden app doesn't count.
+    var isClosed = false
+
+    override func close() {
+        isClosed = true
+        super.close()
+    }
     /// Where the current gesture goes: a list on the page, the page, or nil for the usual way.
     private weak var gestureTarget: NSScrollView?
     /// A gesture started but its direction isn't known yet (a trackpad's first events may not move).
@@ -424,7 +432,8 @@ final class SettingsWindow: NSWindow {
               page.convert(page.bounds, to: nil).contains(point) else { return nil }
         // The innermost first: a list inside the form comes after the form in the search.
         if let list = Self.scrollViews(in: document).reversed().first(where: {
-            $0.convert($0.bounds, to: nil).contains(point) && Self.canScroll($0, deltaY: event.scrollingDeltaY)
+            !$0.isHiddenOrHasHiddenAncestor && $0.convert($0.bounds, to: nil).contains(point)
+                && Self.canScroll($0, deltaY: event.scrollingDeltaY)
         }) { return list }
         return page.scrolls ? page : nil
     }

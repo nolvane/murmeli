@@ -273,20 +273,26 @@ enum DemoCheck {
                 await pause(0.2)
             }
             // A list on the page that scrolls by itself (Rewriting's app and website rules) keeps the wheel (D-90).
-            for list in innerScrollViews(in: shown) where list.isDescendant(of: window.contentView ?? list) {
+            var listsTried = 0
+            for list in innerScrollViews(in: shown) where !list.isHiddenOrHasHiddenAncestor {
                 let visible = list.documentVisibleRect
                 guard let height = list.documentView?.frame.height, height > visible.height + 0.5 else { continue }
                 let center = list.convert(NSPoint(x: list.bounds.midX, y: list.bounds.midY), to: nil)
                 guard content.bounds.contains(content.convert(center, from: nil)) else { continue }
                 let before = list.documentVisibleRect.origin.y
+                listsTried += 1
                 scrollWheel(window, at: center)
                 await pause(0.3)
                 if list.documentVisibleRect.origin.y == before {
                     fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list did not scroll the list")
                 }
                 if !shown.isAtTop { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list scrolled the page") }
+                list.contentView.scroll(to: NSPoint(x: 0, y: before))
+                list.reflectScrolledClipView(list.contentView)
                 shown.scrollToTop()
             }
+            // The sample rules make Rewriting's app list longer than it shows, so it must be tried.
+            if pane == .rewriting, listsTried == 0 { fail("settings", "wheel", "rewriting: no list that scrolls by itself was tried") }
             if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
         }
         // The dictionary's Change… (#169) shows General at its end, where Sync between Macs is.
