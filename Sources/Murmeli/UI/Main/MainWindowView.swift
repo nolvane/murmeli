@@ -1,9 +1,9 @@
 import MurmeliKit
 import SwiftUI
 
-/// The main window's sections (#118, D-54). Settings stay their own window.
+/// The main window's sections (#118, D-54; Dictionary #169, D-86). Settings stay their own window.
 enum MainSection: String, CaseIterable, Identifiable {
-    case history, notes, statistics
+    case history, notes, dictionary, statistics
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum MainSection: String, CaseIterable, Identifiable {
         switch self {
         case .history: return "History"
         case .notes: return "Notes"
+        case .dictionary: return "Dictionary"
         case .statistics: return "Statistics"
         }
     }
@@ -19,6 +20,7 @@ enum MainSection: String, CaseIterable, Identifiable {
         switch self {
         case .history: return "clock.arrow.circlepath"
         case .notes: return "note.text"
+        case .dictionary: return "character.book.closed"
         case .statistics: return "chart.bar"
         }
     }
@@ -50,16 +52,21 @@ final class MainWindowModel: ObservableObject {
     }
 }
 
-/// One window for history, notes and statistics (#118, D-54), opened from the menu bar menu.
+/// One window for history, notes, the dictionary and statistics (#118, D-54; #169), opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
     @ObservedObject var notes: NotesList
+    @ObservedObject var dictionaryStore: DictionaryStore
+    /// Words from corrections, for their marks in the dictionary (#77).
+    @ObservedObject var corrections: CorrectionStore
     let copy: (String) -> Void
     /// Opens the settings window, at a pane when one is given.
     let openSettings: (SettingsWindowController.Pane?) -> Void
+    /// Opens Settings → General at Sync between Macs, where the dictionary's folder is chosen (#169).
+    var openFolderSettings: () -> Void = {}
 
     static let size = NSSize(width: 820, height: 620)
     static let minimumSize = NSSize(width: 720, height: 420)
@@ -121,6 +128,10 @@ struct MainWindowView: View {
                         openSettings: { openSettings(.history) })
         case .notes:
             NotesView(notes: notes, openSettings: { openSettings(.dictation) })
+        case .dictionary:
+            DictionaryPane(settings: settings, dictionaryStore: dictionaryStore, corrections: corrections, stats: stats,
+                           openFolderSettings: openFolderSettings)
+                .uiProbe("main.dictionary")
         case .statistics:
             StatisticsPane(settings: settings, stats: stats)
                 .uiProbe("main.statistics")

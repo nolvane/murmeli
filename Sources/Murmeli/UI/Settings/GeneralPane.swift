@@ -91,11 +91,14 @@ struct GeneralPane: View {
 }
 
 /// "Sync between Macs" (#121, D-80): the dictionary's folder and the switch that syncs settings through it, with what
-/// syncs and what stays on this Mac (AC5).
+/// syncs and what stays on this Mac (AC5). The folder is chosen here since the dictionary moved to the main window
+/// (#169, D-86).
 struct SyncSection: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var sync: SettingsSyncer
     @ObservedObject var dictionaryStore: DictionaryStore
+
+    @State private var failure: String?
 
     var body: some View {
         Section {
@@ -110,13 +113,29 @@ struct SyncSection: View {
                     Text("None chosen").foregroundStyle(.secondary)
                 }
             }
+            HStack {
+                Button("Choose folder…") { chooseFolder() }
+                    .uiProbe("general.chooseFolder")
+                if dictionaryStore.usesCustomFolder {
+                    Button("Use default folder") { useDefaultFolder() }
+                }
+                Spacer()
+            }
+            // On one row, not the section, whose modifiers would go to each of its rows.
+            .alert(String(localized: "Could not change the dictionary"), isPresented: Binding(
+                get: { failure != nil }, set: { if !$0 { failure = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure ?? "")
+            }
             Toggle("Sync settings through this folder", isOn: Binding(
                 get: { settings.syncSettings && sync.folder != nil },
                 set: { settings.syncSettings = $0 }))
                 .disabled(sync.folder == nil)
                 .uiProbe("general.sync")
             if sync.folder == nil {
-                Text("Choose a folder in Settings → Dictionary first, for example one in iCloud Drive, on each Mac.")
+                Text("Choose a folder first, for example one in iCloud Drive, on each Mac.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else if settings.syncSettings, sync.isWaiting {
@@ -130,6 +149,36 @@ struct SyncSection: View {
         } footer: {
             Text("The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.")
                 .settingsFootnote()
+        }
+    }
+
+    /// D-25: the chosen folder's own dictionary counts; an empty folder gets a copy of this one.
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = dictionaryStore.fileURL.deletingLastPathComponent()
+        panel.prompt = String(localized: "Use this folder")
+        panel.message = String(localized: "Murmeli uses the dictionary in this folder, or puts a copy of yours there.")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        let isDefault = dictionaryStore.isDefaultFolder(folder)
+        do {
+            try dictionaryStore.choose(folder, settings: settings)
+        } catch {
+            failure = isDefault
+                ? String(localized: "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.")
+                : DictionaryPane.message(for: error)
+        }
+    }
+
+    private func useDefaultFolder() {
+        defer { settings.dictionaryFolder = nil }
+        do {
+            try dictionaryStore.useDefaultFolder()
+        } catch {
+            failure = String(localized: "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.")
         }
     }
 }

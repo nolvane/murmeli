@@ -212,20 +212,17 @@ enum DemoCheck {
             if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
                 fail("settings", pane.rawValue, "the mute switch appeared \(UIProbe.count("dictation.mute")) times, expected once")
             }
-            // Words from corrections (#77): the switch, and the sample word added from corrections with its remove button.
-            if pane == .dictionary, UIProbe.count("dictionary.corrections") != 1 {
+            // Words from corrections (#77): the switch, in Settings → Dictation's Words section since #169.
+            if pane == .dictation, UIProbe.count("dictionary.corrections") != 1 {
                 fail("settings", pane.rawValue, "the corrections switch appeared \(UIProbe.count("dictionary.corrections")) times, expected once")
             }
-            // #110: the import and export button, once.
-            if pane == .dictionary, UIProbe.count("dictionary.transfer") != 1 {
-                fail("settings", pane.rawValue, "the import and export button appeared \(UIProbe.count("dictionary.transfer")) times, expected once")
+            // The dictionary's folder is chosen in Settings → General since #169.
+            if pane == .general, UIProbe.count("general.chooseFolder") != 1 {
+                fail("settings", pane.rawValue, "Choose folder… appeared \(UIProbe.count("general.chooseFolder")) times, expected once")
             }
-            // Snippets (#108): the section with the sample's two.
-            if pane == .dictionary, UIProbe.seen["dictionary.snippets"] != ["2"] {
-                fail("settings", pane.rawValue, "snippets section showed \(UIProbe.seen["dictionary.snippets"]?.sorted() ?? []), expected 2")
-            }
-            if pane == .dictionary, UIProbe.count("dictionary.removeAdded") != 1 {
-                fail("settings", pane.rawValue, "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
+            // No settings page shows the dictionary's lists any more (#169).
+            if UIProbe.count("dictionary.snippets") != 0 {
+                fail("settings", pane.rawValue, "shows the dictionary's snippets, which moved to the main window")
             }
             // The page: its title, the sidebar with every pane and this one selected, shown whole or scrolling from
             // its top, and the window on screen (#157, D-70, D-50).
@@ -256,7 +253,7 @@ enum DemoCheck {
         defer { SettingsWindowController.heightLimitForChecks = nil }
         let controller = SettingsWindowController(defaults: defaults, makePane: makePane)
         DemoMode.keepAlive.append(controller)
-        for pane in [SettingsWindowController.Pane.dictionary, .general, .rewriting] {
+        for pane in [SettingsWindowController.Pane.dictation, .general, .rewriting] {
             controller.show(pane, activating: false)
             await pause(0.7)
             guard let window = controller.window, let content = window.contentView,
@@ -272,6 +269,17 @@ enum DemoCheck {
             if needed > limit + 1, !shown.scrolls { fail("settings", "small screen", "\(pane.rawValue): the pane does not scroll") }
             if !shown.isAtTop { fail("settings", "small screen", "\(pane.rawValue): the pane does not start at its top") }
             if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
+        }
+        // The dictionary's Change… (#169) shows General at its end, where Sync between Macs is.
+        controller.showDictionaryFolder(activating: false)
+        await pause(0.7)
+        if let page = controller.shownPage, page.scrolls {
+            let most = max(0, (page.documentView?.frame.height ?? 0) - page.contentView.bounds.height)
+            if controller.selectedPane != .general || abs(page.contentView.bounds.minY - most) > 2 {
+                fail("settings", "small screen", "the dictionary's folder link did not show General's sync section")
+            }
+        } else {
+            fail("settings", "small screen", "General does not scroll on a 600 pt screen")
         }
         controller.window?.close()
     }
@@ -317,7 +325,7 @@ enum DemoCheck {
     /// The settings of each pane that show the Beta tag, by their info button's topic (D-49).
     private static func betaTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {
         switch pane {
-        case .dictionary: return [.wordsOnScreen]
+        case .dictation: return [.wordsOnScreen]
         case .rewriting: return [.rewriting]
         default: return []
         }
@@ -327,7 +335,7 @@ enum DemoCheck {
         switch pane {
         case .general: return [.fillers]
         case .languages: return [.languages]
-        case .dictionary: return [.wordsAndNames, .snippets, .wordsOnScreen, .corrections]
+        case .dictation: return [.wordsOnScreen, .corrections]
         case .rewriting: return [.rewriting]
         default: return []
         }
@@ -428,16 +436,16 @@ enum DemoCheck {
             return
         }
         let frame = window.frame
-        // Scrolled down in Dictionary, the longest page, then away and back: it starts at its top again.
-        controller.show(.dictionary, activating: false)
+        // Scrolled down in Rewriting, a long page, then away and back: it starts at its top again.
+        controller.show(.rewriting, activating: false)
         await pause(0.4)
         if let page = controller.shownPage, page.scrolls {
             page.contentView.scroll(to: NSPoint(x: 0, y: 200))
             page.reflectScrolledClipView(page.contentView)
         }
         let steps: [(SettingsWindowController.Pane, Double)] = [
-            (.dictation, 0.4), (.languages, 0.4), (.about, 0.4), (.history, 0.05), (.languages, 0.4), (.dictionary, 0.4),
-            (.rewriting, 0.4), (.general, 0.4),
+            (.dictation, 0.4), (.languages, 0.4), (.about, 0.4), (.history, 0.05), (.languages, 0.4), (.rewriting, 0.4),
+            (.dictation, 0.4), (.general, 0.4),
         ]
         for (pane, wait) in steps {
             // Showing a page holds the main thread while SwiftUI builds it the first time (#59); a stall fails.
@@ -917,8 +925,10 @@ enum DemoCheck {
         history.showForPreview(sampleHistory)
         var opened: [URL] = []
         var revealed: [URL] = []
+        var folderSettingsOpened = 0
         let main = DemoMode.sampleMainWindow(settings: settings, defaults: defaults, history: history, section: nil,
-                                             open: { opened.append($0) }, reveal: { revealed.append($0) })
+                                             open: { opened.append($0) }, reveal: { revealed.append($0) },
+                                             openFolderSettings: { folderSettingsOpened += 1 })
         DemoMode.keepAlive.append(history)
         let controller = main.controller
         if main.model.section != .history { fail("main", "first open", "opened at \(String(describing: main.model.section)), expected History") }
@@ -1051,6 +1061,52 @@ enum DemoCheck {
         }
         if FileManager.default.fileExists(atPath: gone.path) { fail("main", "notes missing", "the gone folder was created") }
 
+        // The dictionary in the main window (#169, D-86): its lists, import and export, the sample word added from
+        // corrections with its remove button, the info buttons of its lists, and the folder line pointing to
+        // Settings → General; its switches stayed in Settings → Dictation.
+        await show(.dictionary)
+        if UIProbe.count("main.dictionary") != 1 { fail("main", "dictionary", "the dictionary did not appear") }
+        if UIProbe.count("dictionary.transfer") != 1 {
+            fail("main", "dictionary", "the import and export button appeared \(UIProbe.count("dictionary.transfer")) times, expected once")
+        }
+        if UIProbe.seen["dictionary.snippets"] != ["2"] {
+            fail("main", "dictionary", "snippets section showed \(UIProbe.seen["dictionary.snippets"]?.sorted() ?? []), expected 2")
+        }
+        if UIProbe.count("dictionary.removeAdded") != 1 {
+            fail("main", "dictionary", "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
+        }
+        if UIProbe.count("dictionary.changeFolder") != 1 { fail("main", "dictionary", "no Change… button for the folder") }
+        if UIProbe.count("dictionary.corrections") != 0 { fail("main", "dictionary", "the corrections switch is still here") }
+        let dictionaryHelp = Set(UIProbe.seen["help.button"] ?? [])
+        if dictionaryHelp != [HelpTopic.wordsAndNames.rawValue, HelpTopic.snippets.rawValue] {
+            fail("main", "dictionary", "info buttons \(dictionaryHelp.sorted()), expected wordsAndNames and snippets")
+        }
+        // The sidebar is a table too: the words, replacements and snippets make three more.
+        let tables = Self.views(of: NSTableView.self, in: controller.window?.contentView).count
+        if tables < 4 { fail("main", "dictionary", "\(tables) tables, expected the sidebar and three lists") }
+        // Change… opens Settings → General's sync section (#169), where the folder is chosen. The form is scrolled to
+        // its end first, where the folder line is.
+        if let form = Self.views(of: NSScrollView.self, in: controller.window?.contentView)
+            .max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }) {
+            let most = max(0, (form.documentView?.frame.height ?? 0) - form.contentView.bounds.height)
+            form.contentView.scroll(to: NSPoint(x: 0, y: most))
+            form.reflectScrolledClipView(form.contentView)
+            await pause(0.4)
+        }
+        if let window = controller.window, let frame = UIProbe.frames["dictionary.changeFolder"]?[""] {
+            if frame.midY < window.frame.height {
+                click(window, at: NSPoint(x: frame.midX, y: window.frame.height - frame.midY))
+                await pause(0.3)
+                if folderSettingsOpened != 1 { fail("main", "dictionary", "Change… opened nothing") }
+            } else {
+                fail("main", "dictionary", "Change… is not in view after scrolling to the end")
+            }
+        } else {
+            fail("main", "dictionary", "no frame for Change…")
+        }
+        if searchFields() != 0 { fail("main", "dictionary", "the history's search field stayed in the toolbar") }
+        if MainWindowModel(defaults: defaults).section != .dictionary { fail("main", "last section", "Dictionary was not kept") }
+
         await show(.statistics)
         if UIProbe.count("main.statistics") != 1 { fail("main", "statistics", "the statistics did not appear") }
         // The sample statistics start a year ago, so the section says since when (#67).
@@ -1068,6 +1124,20 @@ enum DemoCheck {
         // The section used last opens next time; Settings no longer have a Statistics pane.
         if MainWindowModel(defaults: defaults).section != .statistics { fail("main", "last section", "Statistics was not kept") }
         if SettingsWindowController.Pane(rawValue: "statistics") != nil { fail("settings", "statistics", "Settings still have a Statistics pane") }
+        if SettingsWindowController.Pane(rawValue: "dictionary") != nil { fail("settings", "dictionary", "Settings still have a Dictionary pane") }
+        // A last pane stored as "dictionary", or as its old index, opens General (#169, AC7).
+        for stored in ["dictionary", 3] as [Any] {
+            let old = ThrowawayDefaults.make(prefix: "murmeli.check.lastpane")
+            old.set(stored, forKey: SettingsWindowController.lastPaneKey)
+            let settingsWindow = SettingsWindowController(defaults: old, makePane: { _ in AnyView(EmptyView()) })
+            DemoMode.keepAlive.append(settingsWindow)
+            settingsWindow.show(nil, activating: false)
+            await pause(0.3)
+            if settingsWindow.selectedPane != .general {
+                fail("settings", "last pane", "stored \(stored) opened \(settingsWindow.selectedPane?.rawValue ?? "none"), expected General")
+            }
+            settingsWindow.window?.close()
+        }
     }
 
     // MARK: - Dictionary tables (#109)
@@ -1087,7 +1157,7 @@ enum DemoCheck {
             title: String(localized: "Dictionary"), size: NSSize(width: 560, height: 520),
             minimumSize: NSSize(width: 460, height: 360)
         ) {
-            DictionaryPane(settings: settings, engine: engine, dictionaryStore: store,
+            DictionaryPane(settings: settings, dictionaryStore: store,
                            corrections: .throwaway(dictionaryStore: store), stats: stats)
         }
         DemoMode.keepAlive.append(contentsOf: [store, stats, engine, controller] as [AnyObject])
@@ -1704,7 +1774,7 @@ enum DemoCheck {
         let engine = TranscriptionEngine()
         let settings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.snippets.settings"))
         let controller = HostingWindowController(title: "Dictionary", size: NSSize(width: 560, height: 520), minimumSize: NSSize(width: 460, height: 360)) {
-            DictionaryPane(settings: settings, engine: engine, dictionaryStore: store,
+            DictionaryPane(settings: settings, dictionaryStore: store,
                            corrections: .throwaway(dictionaryStore: store), stats: stats)
         }
         DemoMode.keepAlive.append(contentsOf: [store, stats, engine, settings, controller] as [AnyObject])

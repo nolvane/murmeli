@@ -263,7 +263,7 @@ final class TranscriptionEngine: ObservableObject {
         }
     }
 
-    /// Whether the keyword model is loaded, for the Dictionary pane's status with screen words.
+    /// Whether the keyword model is loaded, for the word boost line's status with screen words (Settings → Dictation).
     @Published private(set) var keywordModelReady = false
 
     /// Screen words need the keyword model even with an empty dictionary (#37): set while the setting is on,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dictionary in a chosen folder (#96, D-25, D-43): the running test build chooses folders as Settings → Dictionary
+# Dictionary in a chosen folder (#96, D-25, D-43): the running test build chooses folders as Settings → General
 # does (the `dictionary-folder` command, no panel), and the dictionary file there is edited as an editor saves it.
 #   1. an empty folder (with a space in its name) gets a copy of the dictionary in use; the session's file stays;
 #   2. a folder with its own dictionary: that one is used as it is, neither file changes;
@@ -124,7 +124,7 @@ stored="$(last_line "dictionary usage stored")"
 [ "${stored##* }" -ge 1 ] 2>/dev/null || fail "no counter was stored: $stored"
 echo "ok   usage counts: $line"
 
-# Import and export (#110, D-57) through the test commands, as Settings → Dictionary does without the panels.
+# Import and export (#110, D-57) through the test commands, as the main window's Dictionary does without the panels.
 transfer_command() {
   local name="$1" count
   shift

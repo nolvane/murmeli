@@ -186,6 +186,7 @@ symlinked file stays linked. Regenerating the file from the parsed dictionary wo
 A read-only file is left alone and reported. The pane reloads the file when it appears and when the
 settings window becomes key, because the folder watcher misses editors that save in place.
 → D-56: snippets are edited the same way, in a section of their own.
+→ D-86: the editing moved to the main window's Dictionary section; it works the same there.
 
 ## D-19: The settings window follows you to the current desktop
 Murmeli is a menu bar app without a Dock icon or ⌘-Tab entry, so a window left on another desktop
@@ -286,6 +287,7 @@ sync; a file iCloud has not downloaded yet is asked for and loaded on a later re
 the menu bar waits. A folder that can't be reached keeps the last loaded dictionary (at launch the local
 one) and gets no template. The file's date is read from the file a link points to, so a symlinked
 dictionary also reloads when its target changes (D-18).
+→ D-86: the folder is chosen in Settings → General → Sync between Macs since the dictionary moved to the main window.
 
 ## D-26: Check for a microphone before a dictation starts
 Before the pill and the start sound, Murmeli asks Core Audio which input it would record from
@@ -304,6 +306,7 @@ owner's decision on #37), a dictation reads the windows on screen through Access
 on, on a background queue, and boosts their special words for that dictation only. Until #104 only the
 focused window of the front app was read; since then the other visible windows are read too (owner's
 decision on #104: words are taken from the whole screen).
+→ D-86: the switch is in Settings → Dictation → Words.
 
 - **Reading**: breadth-first over the window's elements (values, titles, descriptions), within 0.3 s,
   1500 elements and 100,000 characters, 0.05 s per element. Secure text fields and everything inside them
@@ -735,6 +738,7 @@ counts and "Word added from corrections". Turning it off forgets the pairs seen 
 words. Known limits: apps that don't report their field's text through Accessibility (some Electron apps)
 learn nothing; a correction combined with another change inside the same dictation is missed; an edit
 before the read stretch that shifts it hides a correction.
+→ D-86: the switch is in Settings → Dictation → Words; the marks are in the main window's Dictionary.
 
 ## D-42: Voice notes: a fourth shortcut saves what you say as a Markdown file (#85)
 A shortcut for voice notes (Settings → Dictation, off until you set it, ⌥⇧N suggested; a combination or a single
@@ -1015,6 +1019,7 @@ one window with a sidebar of History, Notes and Statistics; the settings stay th
 and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
 rules bring the window to the current desktop and to the front instead); the menu keeps everything it had.
 → D-76 (#149): a Dock icon, ⌘Tab and menus while a Murmeli window is open.
+→ D-86 (#169): the dictionary moved into the main window as a fourth section; Settings have six panes.
 
 - History: `HistoryView` as it was, so the separate history window is gone; "Show history…" in the menu and "Show
   history" in Settings → History open this section. Its search field and buttons go into the window's toolbar
@@ -1498,6 +1503,7 @@ through a main menu.
   and the folders stay on each Mac (1A); a setting changed on two Macs keeps the newer change without a note, while
   rules merge entry by entry (2A); a dictionary copy kept by a sync tool shows a notice with Merge and Show in Finder
   (3B); the section is in General, the folder is still chosen in Dictionary, which General names (4A).
+  → D-86 (#169): the folder is now chosen in that section, and the dictionary moved to the main window.
 - Each Mac writes only its own file, `Murmeli Settings <random ID>.json` (`SettingsSync` in MurmeliKit,
   `SettingsSyncer`), so a sync tool never has to choose between two versions of one file and never makes a conflict
   copy of it. Every value and every rule carries the time it was changed on the Mac that changed it, kept to fractions
@@ -1604,3 +1610,18 @@ through a main menu.
   installed gets the system's generic app icon, the fallback Settings → Rewriting already uses, so rows stay aligned.
   `AppIcons` looks each app up once, also a missing one, so a long history (D-67) doesn't ask again per row; the
   cache empties when any app launches, so an app installed since shows its icon.
+
+## D-86: The dictionary in the main window (#169)
+The owner decided on 2026-12-12 (taking the triage's recommendations): the dictionary is something you work with, like
+the history, so its lists move out of Settings into the main window as a section between Notes and Statistics.
+- What moves: `DictionaryPane` as it was (the three lists with their usage columns, editing, vocabulary packs, import
+  and export, Open dictionary and Show in Finder, the copy from another Mac, the unreachable folder), its form filling
+  the section. The lists keep their 96 pt (D-50). Opening it still marks the added words seen and reloads the file.
+- What stays in Settings: the word boost line and the two switches (words on screen, words from corrections) become a
+  "Words" section of Settings → Dictation, because they are set once. Choose folder… and Use default folder join the
+  folder line in Settings → General → Sync between Macs (#121), so the folder, which now holds synced settings too, is
+  chosen in one place; the dictionary's folder line has Change…, which opens that section.
+- "Open dictionary…" in the menu bar and the line about words added from corrections open the main window at
+  Dictionary; the file stays one click away through the section's Open dictionary. Opening a section from the menu
+  asks about an unsaved note first, as a click in the sidebar does.
+- Settings has six panes. A last pane stored as "dictionary", or as its old index, opens General.

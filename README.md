@@ -48,8 +48,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
-- **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes
-  and your statistics. Settings stay their own window. Murmeli is a menu bar app; while one of its windows is open it also has a
+- **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes,
+  your dictionary and your statistics. Settings stay their own window. Murmeli is a menu bar app; while one of its windows is open it also has a
   Dock icon, ⌘Tab and menus at the top of the screen (Edit with copy, paste and undo, Window), and they go away
   when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
@@ -60,7 +60,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Statistics**: words dictated, speaking speed and time saved in the last 30 days, and days in a
   row, at the top of the menu bar menu. In the main window, which day with Murmeli it is, your current and
   longest run of days in a row, the same figures for the last 7 days up to a year, and a heatmap of the
-  days you dictated, and in Settings → Dictionary how often and when last each word and replacement was
+  days you dictated, and in the main window's Dictionary how often and when last each word and replacement was
   used. Only counts and dates are stored, never text.
 - **Your languages**: tell Murmeli which languages you speak. It then keeps to their alphabet, and
   German can be written with Swiss spelling: "ss" instead of "ß" and 30'000 instead of 30.000.
@@ -143,11 +143,11 @@ If you use fn and it opens the emoji picker, set System Settings → Keyboard �
 ## Dictionary
 
 Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Add, change and remove
-words, replacements and snippets in Settings → Dictionary, or open the file from the menu bar (Open
-dictionary…) and edit it with any text editor; changes apply as soon as you save. Both edit the same
-file, and an edit in Settings leaves your comments and the order of your lines alone, so the file is
+words, replacements and snippets in the main window's Dictionary ("Open dictionary…" in the menu bar opens it), or
+open the file with its Open dictionary button and edit it with any text editor; changes apply as soon as you save.
+Both edit the same file, and an edit in the window leaves your comments and the order of your lines alone, so the file is
 also what you back up or copy to another Mac. To use the same dictionary on several Macs, choose a
-folder in iCloud Drive in Settings → Dictionary (Choose folder…) on each of them: a folder that already
+folder in iCloud Drive in Settings → General → Sync between Macs (Choose folder…) on each of them: a folder that already
 has a dictionary is used as it is, an empty one gets a copy of yours. Use default folder copies the
 shared dictionary back to this Mac. With such a folder chosen, Settings → General → Sync between Macs can
 sync your settings through it too: spoken languages, the behavior and rewriting settings with their app and
@@ -155,11 +155,11 @@ website rules, the voice note style, how long dictations are kept and the app la
 Shortcuts, the microphone and the folders stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
-Settings → Dictionary says so and Merge adds what it has that yours is missing. The ↕ button next to Dictionary file has Export…, which saves a copy of the file where you choose; Import… adds the
+the main window's Dictionary says so and Merge adds what it has that yours is missing. The ↕ button next to Dictionary file has Export…, which saves a copy of the file where you choose; Import… adds the
 words, replacements and snippets of such a file that your dictionary doesn't have yet (one already there,
 in any case, keeps your version), after showing you how many are new. The speech models and the history always stay on the Mac.
 
-Vocabulary packs: the box button next to Words and names in Settings → Dictionary lists the word packs that come
+Vocabulary packs: the box button next to Words and names in the main window's Dictionary lists the word packs that come
 with Murmeli, for now "Developer terms" (126 English names of tools, languages and formats). Turning one on shows every word
 first; once added, Murmeli listens for them and spells them as written, without putting them in your word list.
 The pack is one line in the dictionary file (`# Murmeli pack: developer`), so it is on for your other Macs too, and
@@ -203,12 +203,12 @@ my signature => Best regards\nAlex Example
 - **Snippets** (`phrase => text`), see [Snippets](#snippets).
 - Lines starting with `#` are comments.
 
-<p align="center"><img src="docs/settings-dictionary.png" width="540" alt="Settings, Dictionary: words and names, replacements such as mac book to MacBook, and snippets such as my email"></p>
+<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: words and names, replacements such as mac book to MacBook, and snippets such as my email"></p>
 
 ### Snippets
 
 A snippet is a text you store once and paste by saying its phrase: your email address, a postal address, a
-signature. Add them in Settings → Dictionary under Snippets, where the text may have several lines, or write
+signature. Add them in the main window's Dictionary under Snippets, where the text may have several lines, or write
 `phrase => text` in the file (`\n` for a line break, as for replacements).
 
 - It fires only when the whole dictation is the phrase: "My email." pastes the address, "send it to my email
@@ -225,7 +225,7 @@ signature. Add them in Settings → Dictionary under Snippets, where the text ma
 
 ### Words on screen
 
-Turn on Use words on screen in Settings → Dictionary (beta, off by default). While you speak, Murmeli
+Turn on Use words on screen in Settings → Dictation (beta, off by default). While you speak, Murmeli
 reads the text of the windows on your screen through Accessibility, the window you dictate into first,
 then the other windows you can see on every display (not minimized ones, not windows on other desktops or
 hidden behind others), and boosts up to 100 words that look like names or terms (a capital inside, all
@@ -241,7 +241,7 @@ keyword model (~100 MB) is downloaded once when you turn it on.
 
 ### Words from corrections
 
-Turn on Add words from my corrections in Settings → Dictionary (off by default). After a dictation
+Turn on Add words from my corrections in Settings → Dictation (off by default). After a dictation
 is pasted, Murmeli watches the field until you leave it, leave the app or start the next dictation, at
 most a minute. It reads up to 1,500 characters on each side of the cursor before the paste and the same
 stretch at the end, through Accessibility. When you replaced one word or a short name of up to three
@@ -250,9 +250,9 @@ one you said (not one only rewriting wrote), it notes the pair. Common words (kn
 checker in your languages), changed endings and plurals, several changes and bigger rewrites never
 count. The second time the same correction is seen, the right spelling goes into your dictionary file:
 as a word when the two spellings are at least 70 % alike or the wrong one is an ordinary word, else as a
-replacement. Added entries carry a ✨ mark in Settings → Dictionary, with a button that removes them;
+replacement. Added entries carry a ✨ mark in the main window's Dictionary, with a button that removes them;
 a removed word is not added again for 30 days. The menu says how many words were added since you last
-opened the pane.
+opened the dictionary; the line opens it.
 
 The field's text stays in memory for that watch only and is never stored, logged or sent. Only word
 pairs seen once, the words you removed and which entries Murmeli added are kept, in `Corrections.json`
@@ -262,8 +262,8 @@ the pairs seen once; the added words stay in your dictionary.
 
 ## Settings
 
-The settings window has seven panes: General, Dictation, Languages, Dictionary, Rewriting, History and About.
-The statistics are in the main window (see [Main window](#main-window)).
+The settings window has six panes: General, Dictation, Languages, Rewriting, History and About.
+The dictionary and the statistics are in the main window (see [Main window](#main-window)).
 The settings with more behind them (words and names, words on screen, words from corrections,
 rewriting, your languages, filler words and self-corrections) have an info button that explains them and links to their section here.
 
@@ -284,10 +284,9 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Keep dictations | How long the history keeps your dictations: not at all, 1, 7 or 30 days, or until you delete them |
-| Words and names, Replacements, Snippets | Your dictionary: add with +, remove with −, double-click to change |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | Off by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
-| Folder | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
+| Folder (Sync between Macs) | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | Show history, Export history, Clear history | Opens the history in the main window, saves every kept dictation as one Markdown file where you choose (a copy the history's retention never deletes), or deletes all saved dictations |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
@@ -303,12 +302,13 @@ it forward.
 | --- | --- |
 | History | Your kept dictations by day, with search, copy, delete, Export history and Clear history. "Show history…" in the menu opens it |
 | Notes | Your voice notes in the notes folder, newest first, with date and title from the file name. Select one to read it formatted (headings, lists, bold, links); Edit (pencil) shows its Markdown to change and save it to the same file, and New note writes one here, titled from its content by the rewriting model when it is on (you can change the title before saving), else after its first words. If the file changed elsewhere meanwhile, Save asks which version to keep; leaving a note with unsaved changes asks first. Double-click opens a note in its default app; the context menu also has Show in Finder. Needs the voice note shortcut set |
+| Dictionary | Your words and names, replacements and snippets with how often and when last each was used: add with +, remove with −, double-click to change, vocabulary packs, import and export, Open dictionary and Show in Finder, and the folder line with Change…, which opens Settings → General. "Open dictionary…" in the menu opens it |
 | Statistics | Which day with Murmeli it is, days in a row, your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, a heatmap of the last 53 weeks, your typing speed (60 words per minute until you set it) and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
 "Settings…" at the bottom of the sidebar opens the settings window. Time saved in the statistics compares speaking
 with typing at your typing speed.
 
-<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes and Statistics, the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
+<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics, the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
 
 ## Voice notes
 

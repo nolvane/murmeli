@@ -12,7 +12,8 @@ import SwiftUI
 final class SettingsWindowController: NSObject {
 
     enum Pane: String, CaseIterable, Identifiable {
-        case general, dictation, languages, dictionary, rewriting, history, about
+        // Dictionary moved to the main window (#169, D-86); a stored "dictionary" opens General.
+        case general, dictation, languages, rewriting, history, about
 
         var id: String { rawValue }
 
@@ -21,7 +22,6 @@ final class SettingsWindowController: NSObject {
             case .general: return String(localized: "General")
             case .dictation: return String(localized: "Dictation")
             case .languages: return String(localized: "Languages")
-            case .dictionary: return String(localized: "Dictionary")
             case .rewriting: return String(localized: "Rewriting")
             case .history: return String(localized: "History")
             case .about: return String(localized: "About")
@@ -33,7 +33,6 @@ final class SettingsWindowController: NSObject {
             case .general: return "gearshape"
             case .dictation: return "mic"
             case .languages: return "globe"
-            case .dictionary: return "character.book.closed"
             case .rewriting: return "wand.and.stars"
             case .history: return "clock.arrow.circlepath"
             case .about: return "info.circle"
@@ -50,7 +49,7 @@ final class SettingsWindowController: NSObject {
     static let preferredHeight: CGFloat = 640
     private let defaults: UserDefaults
     private let makePane: (Pane) -> AnyView
-    private static let lastPaneKey = "settings.lastPane"
+    static let lastPaneKey = "settings.lastPane"
 
     init(defaults: UserDefaults = .standard, makePane: @escaping (Pane) -> AnyView) {
         self.defaults = defaults
@@ -61,6 +60,13 @@ final class SettingsWindowController: NSObject {
 
     func show(_ pane: Pane? = nil) {
         show(pane, activating: true)
+    }
+
+    /// Settings → General scrolled to Sync between Macs, where the dictionary's folder is chosen (#169, D-86).
+    func showDictionaryFolder(activating: Bool = true) {
+        show(.general, activating: activating)
+        // After the page's layout, which scrolls a newly shown page to its top.
+        DispatchQueue.main.async { [weak self] in self?.shownPage?.scrollToEnd() }
     }
 
     /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
@@ -93,7 +99,8 @@ final class SettingsWindowController: NSObject {
 
     /// The order before the statistics pane, when the last pane was stored as its index. A stored "statistics"
     /// (the pane moved to the main window, #118, D-54) opens General.
-    private static let paneOrderBeforeStatistics: [Pane] = [.general, .dictation, .languages, .dictionary, .history, .about]
+    /// Dictionary (index 3) moved to the main window (#169): it opens General.
+    private static let paneOrderBeforeStatistics: [Pane] = [.general, .dictation, .languages, .general, .history, .about]
 
     /// The pane you used last, stored by name. Older versions stored its index in the old order; that
     /// integer is still read so an update opens the same pane (`string(forKey:)` would turn it into "2").
@@ -386,6 +393,13 @@ final class PaneScrollView: NSScrollView {
 
     func scrollToTop() {
         contentView.scroll(to: .zero)
+        reflectScrolledClipView(contentView)
+    }
+
+    /// Shows the page's last sections, for a link to a section near the end (#169: Sync between Macs).
+    func scrollToEnd() {
+        let most = max(0, (documentView?.frame.height ?? 0) - contentView.bounds.height)
+        contentView.scroll(to: NSPoint(x: 0, y: most))
         reflectScrolledClipView(contentView)
     }
 }

@@ -72,10 +72,10 @@ enum DemoMode {
             controller.show()
             report(controller.window)
         } else if target == "settings-small" {
-            // The Dictionary pane on a screen 600 points tall (D-50), saved as an image to look at.
+            // The longest pane, Rewriting, on a screen 600 points tall (D-50), saved as an image to look at.
             SettingsWindowController.heightLimitForChecks = 600
             let controller = SettingsWindowController(defaults: defaults, makePane: samplePanes(settings: settings, history: history))
-            controller.show(.dictionary, activating: false)
+            controller.show(.rewriting, activating: false)
             keepAlive.append(controller)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 guard let window = controller.window, let frame = window.contentView?.superview else { return }
@@ -181,6 +181,21 @@ enum DemoMode {
         keepAlive.append(window)
     }
 
+    /// A sample dictionary with words, replacements and snippets, one word added from corrections (#77) with its mark
+    /// and remove button, and how often each entry was used (#109).
+    static func sampleDictionary(stats: StatsStore) -> (DictionaryStore, CorrectionStore) {
+        let dictionaryURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
+        try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
+                                                 withIntermediateDirectories: true)
+        try? "Kubernetes\nZürichsee\nBrönnimann\nmac book -> MacBook\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
+        let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
+        let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])
+        stats.showDemoUsage(for: dictionaryStore.dictionary)
+        keepAlive.append(contentsOf: [dictionaryStore, corrections] as [AnyObject])
+        return (dictionaryStore, corrections)
+    }
+
     /// The settings panes with sample data, for `settings-<pane>` and `demo check`.
     static func samplePanes(settings: AppSettings, history: HistoryStore) -> (SettingsWindowController.Pane) -> AnyView {
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.demo")
@@ -190,16 +205,8 @@ enum DemoMode {
         stats.showForPreview(PreviewRenderer.yearOfStats())
         let usage = LanguageUsageStore(defaults: defaults)
         usage.showForPreview(LanguageUsage(counts: ["de": 41, "en": 12]))
-        let dictionaryURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
-        try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
-                                                 withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nBrönnimann\nmac book -> MacBook\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
-        let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
-        // One word added from corrections (#77), with its mark and its remove button.
-        let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])
-        // How often each entry was used (#109).
-        stats.showDemoUsage(for: dictionaryStore.dictionary)
+        let (dictionaryStore, corrections) = sampleDictionary(stats: stats)
+        let dictionaryURL = dictionaryStore.fileURL
         let permissions = Permissions()
         let hotkeys = HotkeyManager()
         let updater = Updater(preview: true)
@@ -232,10 +239,10 @@ enum DemoMode {
         return { pane in
             switch pane {
             case .general: AnyView(GeneralPane(settings: settings, permissions: permissions, sync: sync))
-            case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys))
+            case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys,
+                                                   words: WordsSection(settings: settings, engine: engine,
+                                                                       dictionaryStore: dictionaryStore)))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
-            case .dictionary: AnyView(DictionaryPane(settings: settings, engine: engine, dictionaryStore: dictionaryStore,
-                                                     corrections: corrections, stats: stats))
             case .rewriting: AnyView(RewritingPane(settings: settings, model: rewriteModel, unloadModel: {}))
             case .history: AnyView(HistoryPane(settings: settings, history: history, openHistory: {}))
             case .about: AnyView(AboutPane(updater: updater, showTutorial: {}))
@@ -315,11 +322,13 @@ enum DemoMode {
         let notes: NotesList
         let noteStore: NoteStore
         let folder: URL
+        let dictionaryStore: DictionaryStore
     }
 
     static func sampleMainWindow(settings: AppSettings, defaults: UserDefaults, history: HistoryStore,
                                  section: MainSection? = nil, open: @escaping (URL) -> Void = { _ in },
-                                 reveal: @escaping (URL) -> Void = { _ in }) -> SampleMain {
+                                 reveal: @escaping (URL) -> Void = { _ in },
+                                 openFolderSettings: @escaping () -> Void = {}) -> SampleMain {
         let stats = StatsStore(defaults: defaults)
         stats.showForPreview(PreviewRenderer.yearOfStats())
         let folder = FileManager.default.temporaryDirectory
@@ -331,15 +340,18 @@ enum DemoMode {
         let notes = NotesList(settings: settings, noteStore: noteStore, open: open, reveal: reveal)
         let model = MainWindowModel(defaults: defaults)
         if let section { model.section = section }
+        let (dictionaryStore, corrections) = sampleDictionary(stats: stats)
         let controller = HostingWindowController(
             title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
             followsActiveSpace: true, fullSizeContent: true
         ) {
             MainWindowView(model: model, history: history, settings: settings, stats: stats, notes: notes,
-                           copy: { _ in }, openSettings: { _ in })
+                           dictionaryStore: dictionaryStore, corrections: corrections,
+                           copy: { _ in }, openSettings: { _ in }, openFolderSettings: openFolderSettings)
         }
         keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller] as [AnyObject])
-        return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder)
+        return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder,
+                          dictionaryStore: dictionaryStore)
     }
 
     /// A few notes as the note shortcut names them, in German like the other samples.

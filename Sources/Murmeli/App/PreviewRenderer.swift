@@ -147,7 +147,9 @@ enum PreviewRenderer {
         usageStats.showDemoUsage(for: dictionaryStore.dictionary)
         var panes: [(String, AnyView)] = [
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions(), sync: syncPreview))),
-            ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager()))),
+            ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager(),
+                                                         words: WordsSection(settings: appSettings, engine: engine,
+                                                                             dictionaryStore: dictionaryStore)))),
             // The main window's Statistics section (#118, D-54), pictured whole at its own height.
             ("statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats, fillsWindow: false))),
             ("statistics-hover", AnyView(StatisticsPane(settings: appSettings, stats: yearStats,
@@ -158,10 +160,11 @@ enum PreviewRenderer {
                                                         fillsWindow: false))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
                                                          languageUsage: languageUsage))),
-            ("settings-dictionary", AnyView(DictionaryPane(
-                settings: appSettings, engine: engine, dictionaryStore: dictionaryStore,
+            // The main window's Dictionary section (#169), pictured whole at its own height.
+            ("dictionary", AnyView(DictionaryPane(
+                settings: appSettings, dictionaryStore: dictionaryStore,
                 corrections: .throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")]),
-                stats: usageStats))),
+                stats: usageStats, fillsWindow: false))),
             ("settings-history", AnyView(HistoryPane(settings: appSettings, history: history,
                                                      openHistory: {}))),
             ("settings-about", AnyView(AboutPane(updater: Updater(preview: true), showTutorial: {}))),
@@ -269,12 +272,13 @@ enum PreviewRenderer {
         // inside the pane instead of growing it.
         let longDictionary = (1...200).map { "Begriff \($0)" }.joined(separator: "\n") + "\n"
             + (1...40).map { "wort \($0) -> Wort \($0)" }.joined(separator: "\n") + "\n"
-        for (name, text) in [("settings-dictionary-empty", ""), ("settings-dictionary-long", longDictionary)] {
+        for (name, text) in [("dictionary-empty", ""), ("dictionary-long", longDictionary)] {
             let url = dictionaryURL.deletingLastPathComponent().appendingPathComponent("\(name).txt")
             try? text.write(to: url, atomically: true, encoding: .utf8)
             let store = DictionaryStore(fileURL: url)
-            let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: store,
-                                      corrections: .throwaway(dictionaryStore: store), stats: usageStats)
+            let view = DictionaryPane(settings: appSettings, dictionaryStore: store,
+                                      corrections: .throwaway(dictionaryStore: store), stats: usageStats,
+                                      fillsWindow: false)
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
@@ -283,10 +287,11 @@ enum PreviewRenderer {
         let longFolder = base.appendingPathComponent("A shared folder with a rather long name/Murmeli on every Mac", isDirectory: true)
         try? FileManager.default.createDirectory(at: longFolder, withIntermediateDirectories: true)
         let gone = base.appendingPathComponent("Disconnected drive/Murmeli", isDirectory: true)
-        for (name, chosen) in [("settings-dictionary-folder", longFolder), ("settings-dictionary-unreachable", gone)] {
+        for (name, chosen) in [("dictionary-folder", longFolder), ("dictionary-unreachable", gone)] {
             let store = DictionaryStore(fileURL: dictionaryURL, folder: chosen)
-            let view = DictionaryPane(settings: appSettings, engine: engine, dictionaryStore: store,
-                                      corrections: .throwaway(dictionaryStore: store), stats: usageStats)
+            let view = DictionaryPane(settings: appSettings, dictionaryStore: store,
+                                      corrections: .throwaway(dictionaryStore: store), stats: usageStats,
+                                      fillsWindow: false)
                 .background(Color(nsColor: .windowBackgroundColor))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
