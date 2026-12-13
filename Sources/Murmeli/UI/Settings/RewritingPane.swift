@@ -118,7 +118,7 @@ struct RewritingPane: View {
                 HStack(spacing: DesignScale.s) {
                     Image(systemName: "note.text")
                         .frame(width: 18, height: 18)
-                    Text("Voice notes")
+                    Text("Voice notes").font(.body.weight(.medium))
                     Spacer(minLength: 4)
                     Picker("Style", selection: $settings.noteStyle) {
                         Text("As spoken").tag(RewriteStyle?.none)

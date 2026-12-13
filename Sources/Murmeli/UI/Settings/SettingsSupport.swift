@@ -8,10 +8,11 @@ enum SettingsPaneWidth {
     static let control: CGFloat = 260
 }
 
-/// A settings pane: a grouped form as tall as its content, shown in its page (`SettingsPage`).
+/// A settings pane: its sections as rows (macOS 15 and later, D-95) or a grouped form (macOS 14), as tall as its
+/// content, shown in its page (`SettingsPage`).
 struct SettingsPane<Content: View>: View {
-    /// A pane with lists that scroll inside it keeps scrolling on: a pane that turns it off turns it
-    /// off for every scroll view it contains (`scrollDisabled`).
+    /// macOS 14's grouped form: a pane with lists that scroll inside it keeps scrolling on; a pane that turns it off
+    /// turns it off for every scroll view it contains (`scrollDisabled`). The rows of macOS 15 have no scroll view.
     var innerScrolling = false
     /// Shown in the main window instead (#118, D-54): the form fills the space it gets and scrolls itself.
     var fillsWindow = false
@@ -76,10 +77,12 @@ struct SettingsRowsStyle: FormStyle {
             ForEach(sections: configuration.content) { section in
                 VStack(alignment: .leading, spacing: DesignScale.s) {
                     if !section.header.isEmpty {
+                        // The heading's text in title 3; its buttons (info, menus) keep their own size and roles.
                         section.header
                             .font(.title3.weight(.semibold))
+                            .imageScale(.small)
                             .foregroundStyle(.primary)
-                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityElement(children: .contain)
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(section.content) { row in
@@ -89,6 +92,7 @@ struct SettingsRowsStyle: FormStyle {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+
                     if !section.footer.isEmpty {
                         section.footer
                     }
@@ -97,6 +101,8 @@ struct SettingsRowsStyle: FormStyle {
         }
         .padding(.horizontal, SettingsPageWidth.formInset)
         .padding(.vertical, DesignScale.l)
+        // On the whole form: the rows take their environment from here, not from views around them. A menu in a
+        // section's heading draws its toggles as menu items, whatever the style.
         .labeledContentStyle(SettingsRowLabeledContent())
         .toggleStyle(SettingsRowToggle())
     }
@@ -106,13 +112,35 @@ struct SettingsRowsStyle: FormStyle {
 struct SettingsRowLabeledContent: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .center, spacing: DesignScale.l) {
+            // Medium for the title; a help line's own `.callout` stays regular.
             configuration.label
-                .fontWeight(.medium)
+                .font(.body.weight(.medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
             // A control that would stretch (a pop-up menu) stops at a width the eye takes in; longer text wraps.
-            configuration.content
-                .frame(maxWidth: SettingsPaneWidth.control, alignment: .trailing)
+            // A smaller one (a switch, a button) keeps its own width, so the title has the rest of the row.
+            CappedWidth(cap: SettingsPaneWidth.control) {
+                configuration.content
+            }
         }
+    }
+}
+
+/// Lays out its content at its ideal width, but never wider than `cap` or the space offered.
+struct CappedWidth: Layout {
+    let cap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let ideal = child.sizeThatFits(.unspecified).width
+        let width = min(ideal, cap, proposal.width ?? .infinity)
+        return child.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let child = subviews.first else { return }
+        let size = child.sizeThatFits(ProposedViewSize(width: bounds.width, height: bounds.height))
+        child.place(at: CGPoint(x: bounds.maxX - size.width, y: bounds.midY), anchor: .leading,
+                    proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }
 }
 
@@ -120,7 +148,8 @@ struct SettingsRowLabeledContent: LabeledContentStyle {
 struct SettingsRowToggle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         LabeledContent {
-            Toggle("", isOn: configuration.$isOn)
+            // The switch keeps its title for VoiceOver; only the eye sees it once, on the left.
+            Toggle(isOn: configuration.$isOn) { configuration.label }
                 .labelsHidden()
                 .toggleStyle(.switch)
         } label: {
