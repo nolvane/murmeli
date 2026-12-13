@@ -712,6 +712,11 @@ enum DemoCheck {
             if let bars = UIProbe.frames["stats.bars"]?["chart"] { parts["bars"] = bars }
             if let grid = UIProbe.frames["stats.heatmap"]?["grid"] { parts["heatmap"] = grid }
             if parts.count != 6 { fail("main", "statistics", "\(size): measured \(parts.keys.sorted()), expected the tiles, bars and heatmap") }
+            // The page itself never wider than the window's content beside the sidebar.
+            if page.maxX > window.contentLayoutRect.width + 0.5 {
+                fail("main", "statistics", String(format: "%@: the page reaches %.0f, past the window's %.0f", size, page.maxX,
+                                                  window.contentLayoutRect.width))
+            }
             for (name, frame) in parts where frame.maxX > page.maxX + 0.5 || frame.minX < page.minX - 0.5 {
                 fail("main", "statistics", String(format: "%@: the %@ reach %.0f to %.0f, past the page's %.0f to %.0f",
                                                   size, name, frame.minX, frame.maxX, page.minX, page.maxX))
@@ -1902,6 +1907,16 @@ enum DemoCheck {
             fail("main", "statistics", "the toolbar was put back \(ToolbarKeeper.restores - restores) times while nothing changed")
         }
         if restores > 6 { fail("main", "statistics", "the toolbar was put back \(restores) times for a few switches") }
+        // The period control is Statistics' alone: it leaves the toolbar with the section (#203).
+        func periodControls() -> Int {
+            (controller.window?.toolbar?.items ?? []).reduce(0) { $0 + views(of: NSSegmentedControl.self, in: $1.view).count }
+        }
+        if periodControls() == 0 { fail("main", "statistics", "no segmented control in the toolbar") }
+        for section in [MainSection.notes, .dictionary, .history, .general] {
+            await show(section)
+            if periodControls() != 0 { fail("main", section.rawValue, "the statistics' period control stayed in the toolbar") }
+        }
+        await show(.statistics)
         // No section selected (a click on empty sidebar space) keeps the one shown.
         main.model.section = nil
         await pause(0.2)

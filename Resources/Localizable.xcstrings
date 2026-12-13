@@ -298,7 +298,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld in Folge · längste %2$lld"
+            "value": "%1$lld in Folge · Rekord %2$lld"
           }
         },
         "es": {
