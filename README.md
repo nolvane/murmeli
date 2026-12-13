@@ -87,7 +87,7 @@ Or download `Murmeli-<version>.dmg` from the [latest release](https://github.com
 open it and drag Murmeli to Applications. The app is signed and notarized by Apple.
 
 Murmeli updates itself. It looks for updates once a day; you can turn that off in Settings → About,
-or choose Check for updates… in the menu. Updates are never installed without you. Homebrew
+or choose Check for updates… there. Updates are never installed without you. Homebrew
 leaves updates to Murmeli (`brew upgrade --greedy` updates it too).
 
 To build it yourself instead:
@@ -143,7 +143,7 @@ If you use fn and it opens the emoji picker, set System Settings → Keyboard �
 ## Dictionary
 
 Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Add, change and remove
-words, replacements and snippets in the main window's Dictionary ("Open dictionary…" in the menu bar opens it), or
+words, replacements and snippets in the main window's Dictionary (Open Murmeli… in the menu bar, then Dictionary), or
 open the file with its Open dictionary button and edit it with any text editor; changes apply as soon as you save.
 Both edit the same file, and an edit in the window leaves your comments and the order of your lines alone, so the file is
 also what you back up or copy to another Mac. To use the same dictionary on several Macs, choose a
@@ -324,12 +324,12 @@ and can rewrite the note in a style of its own; otherwise, or when its title fai
 note's first words. Nothing is
 pasted, the clipboard stays as it is, and notes don't go to the history (the statistics count them). Esc
 drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents the first time
-Murmeli uses that folder: opening Notes, a first note, Show notes folder or turning the shortcut on in Settings,
+Murmeli uses that folder: opening Notes, a first note, Show in Finder or turning the shortcut on in Settings,
 never at launch), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
 ordinary files: they sync to iCloud when their folder does (also Documents with iCloud's Desktop & Documents
 Folders on), Time Machine backs them up, and they stay until you delete them. A file is never
 overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and
-the text is on the clipboard. The menu bar menu has Open last note and Show notes folder.
+the text is on the clipboard. The menu bar menu has Open last note.
 
 ## Transcribing files
 

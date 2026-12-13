@@ -1843,3 +1843,16 @@ The owner was interrupted by `demo check`'s windows coming to the front and by M
 - Rejected: a virtual machine (no Neural Engine, and the release checks need real keys) and transparent windows for
   everything (popovers and panels are windows of their own, and a transparent window still sits under the pointer).
 
+## D-99: A tidier menu bar menu (#183, part 2)
+The owner found the menu cluttered: up to ten entries in one block. With settings in the main window (#181) the menu
+groups what is used often and leaves to the window what it already has.
+- Groups, between separator lines: the statistics; status, shortcut hints and an update found; Start dictation, Copy
+  last dictation, History; Record meeting…, Transcribe file…, Open last note; the words added from corrections, Open
+  Murmeli…, Settings…; Quit. Up to 13 entries instead of 17.
+- Out of the menu: Show notes folder (Notes, Settings → Dictation), Open dictionary… (the main window's Dictionary, also
+  through the words added from corrections), How Murmeli works and Check for updates… (Settings → About). "Update to
+  version …" stays once an update was found.
+- This replaces D-54's "the menu keeps everything it had" and D-86's Open dictionary… entry; the link to how Murmeli
+  works from #17 stays in About. `demo check` checks the entries and their groups in order and that the removed ones
+  are gone.
+

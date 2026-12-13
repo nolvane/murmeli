@@ -35,7 +35,11 @@ read on 2026-12-09.
 the menu bar is 24 pt high (D-22, #15).
 2.2. A template image (black and clear), so the system tints it for light and dark menu bars and when it is
 selected. The one exception is recording, see 2.4 and 7.1.
-2.3. A click opens a menu, not a popover, as the HIG asks.
+2.3. A click opens a menu, not a popover, as the HIG asks. Its groups, between separator lines (#183, D-99): the
+statistics; the status line, the shortcut hints and "Update to version …" once one was found; Start dictation, Copy
+last dictation and History; Record meeting… (Stop meeting while one runs), Transcribe file… and Open last note (with a
+notes shortcut set); the words added from your corrections (only with new ones), Open Murmeli… and Settings…; Quit.
+What the main window already has stays there (the notes folder, the dictionary, how Murmeli works, the update check).
 2.4. States show as a 9 pt badge in the bottom trailing corner with a clear gap around it, and the marmot itself
 stays (D-22, D-94): a download arrow while the model downloads, three dots while it is prepared, a red dot while you
 dictate (owner's decision, 2026-12-09), the waveform in a circle while transcribing, and an exclamation mark when the

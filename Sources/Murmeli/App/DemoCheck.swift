@@ -2411,15 +2411,29 @@ enum DemoCheck {
             fail("menu", "statistics", "the first item is not the statistics")
         }
         let titles = menu.items.map(\.title)
-        UICheck.missingTitles([
-            String(localized: "Start dictation"), String(localized: "Copy last dictation"),
-            String(localized: "History"), String(localized: "Open last note"), String(localized: "Show notes folder"),
-            String(localized: "Words added from your corrections: \(1)"),
-            String(localized: "Open dictionary…"),
-            String(localized: "How Murmeli works"), String(localized: "Open \(AppInfo.name)…"),
-            String(localized: "Settings…"),
-            String(localized: "Check for updates…"), String(localized: "Quit \(AppInfo.name)"),
-        ], in: titles).forEach { fail("menu", "items", $0) }
+        // The tidier menu (#183): from Start dictation on, these entries in these groups, and no others.
+        if let start = menu.items.firstIndex(where: { $0.title == String(localized: "Start dictation") }) {
+            let shown = menu.items[start...].map { $0.isSeparatorItem ? "—" : $0.title }
+            let expected = [
+                String(localized: "Start dictation"), String(localized: "Copy last dictation"), String(localized: "History"),
+                "—",
+                String(localized: "Record meeting…"), String(localized: "Transcribe file…"),
+                String(localized: "Open last note"),
+                "—",
+                String(localized: "Words added from your corrections: \(1)"), String(localized: "Open \(AppInfo.name)…"),
+                String(localized: "Settings…"),
+                "—",
+                String(localized: "Quit \(AppInfo.name)"),
+            ]
+            if shown != expected { fail("menu", "items", "shows \(shown), expected \(expected)") }
+        } else {
+            fail("menu", "items", "no Start dictation")
+        }
+        for gone in [String(localized: "Show notes folder"), String(localized: "Open dictionary…"),
+                     String(localized: "How Murmeli works"), String(localized: "Check for updates…")]
+        where titles.contains(gone) {
+            fail("menu", "items", "\"\(gone)\" is still in the menu; the main window has it")
+        }
         let entries = menu.items.first { $0.title == String(localized: "History") }?.submenu?.items
             .filter { $0.action != nil && $0.representedObject is String }.count ?? 0
         UICheck.countFailures("history entries", count: entries, atMost: 8).forEach { fail("menu", "history", $0) }
