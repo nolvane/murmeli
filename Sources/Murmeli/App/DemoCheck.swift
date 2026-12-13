@@ -537,6 +537,138 @@ enum DemoCheck {
         if main.model.lastAppSection != .history { fail("main", "settings", "the last section is \(main.model.lastAppSection)") }
     }
 
+    /// Settings as their own view of the main window (#197, D-101): the app's sidebar has its four sections and Settings
+    /// at the bottom; Settings show their pages with the way back and the search on top; "‹ Murmeli", Esc and ⌘[ go
+    /// back to the section before; an app section's name is the window title, right of the sidebar; the settings have
+    /// none and a clear title bar.
+    private static func checkSettingsView(_ main: DemoMode.SampleMain) async {
+        let controller = main.controller
+        guard let window = controller.window else {
+            fail("main", "settings view", "no window")
+            return
+        }
+        func key(_ characters: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags = []) {
+            if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                                            windowNumber: window.windowNumber, context: nil, characters: characters,
+                                            charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code) {
+                window.sendEvent(event)
+            }
+        }
+        // Each app section's name as the title, never "Murmeli", to the right of the sidebar, also at the smallest size.
+        let frame = window.frame
+        for size in ["default", "smallest"] {
+            if size == "smallest" {
+                window.setContentSize(window.contentMinSize)
+                await pause(0.5)
+            }
+            for section in MainSection.app {
+                UIProbe.reset()
+                main.model.section = section
+                await pause(0.6)
+                if window.title != section.title || window.titleVisibility != .visible {
+                    fail("main", "title", "\(section.rawValue): the title is \"\(window.title)\", expected \"\(section.title)\"")
+                }
+                // The title bar's own text, not a page heading of the same name.
+                let fields = views(of: NSTextField.self, in: window.contentView?.superview)
+                    .filter { field in window.contentView.map { !field.isDescendant(of: $0) } ?? true }
+                let titleField = fields.first { $0.stringValue == section.title && !$0.isHidden }
+                // The sidebar is the split view's part at the left edge, as wide as it is now.
+                let sidebar = views(of: NSSplitView.self, in: window.contentView).flatMap(\.subviews)
+                    .map { $0.convert($0.bounds, to: nil) }
+                    .first { $0.minX < 0.5 && $0.width > 50 && $0.width <= MainWindowView.sidebarMaximum + 1 }?.maxX
+                if let titleField, let sidebar {
+                    let left = titleField.convert(titleField.bounds, to: nil).minX
+                    if left < sidebar {
+                        fail("main", "title", String(format: "%@ (%@): the title starts at %.0f, over the sidebar ending at %.0f",
+                                                     section.rawValue, size, left, sidebar))
+                    }
+                } else {
+                    fail("main", "title", "\(section.rawValue) (\(size)): title field \(titleField != nil), sidebar \(sidebar != nil); fields \(fields.map(\.stringValue).filter { !$0.isEmpty }.prefix(8))")
+                }
+            }
+        }
+        window.setFrame(frame, display: true)
+        await pause(0.4)
+        // The app's sidebar: four sections, Settings at the bottom, no search; from the settings, so its rows appear anew.
+        main.model.section = .general
+        await pause(0.5)
+        UIProbe.reset()
+        main.model.section = .history
+        await pause(0.6)
+        if UIProbe.count("main.section") != MainSection.app.count {
+            fail("main", "settings view", "the app's sidebar has \(UIProbe.count("main.section")) sections, expected \(MainSection.app.count)")
+        }
+        if UIProbe.count("main.search") != 0 { fail("main", "settings view", "the app's sidebar has the settings search") }
+        guard let settingsRow = UIProbe.frames["main.settings.frame"]?["settings"] else {
+            fail("main", "settings view", "no Settings at the bottom of the sidebar")
+            return
+        }
+        if let last = UIProbe.frames["main.section.frame"]?[MainSection.statistics.rawValue], settingsRow.minY < last.maxY {
+            fail("main", "settings view", "Settings is not below the sections")
+        }
+        // A click on Settings shows General with its own sidebar, the way back and the search.
+        UIProbe.reset()
+        click(window, at: NSPoint(x: settingsRow.midX, y: window.frame.height - settingsRow.midY))
+        await pause(0.8)
+        if main.model.section != .general { fail("main", "settings view", "Settings showed \(String(describing: main.model.section))") }
+        if UIProbe.count("main.section") != MainSection.settings.count {
+            fail("main", "settings view", "the settings sidebar has \(UIProbe.count("main.section")) pages, expected \(MainSection.settings.count)")
+        }
+        if UIProbe.count("main.back") == 0 { fail("main", "settings view", "no way back") }
+        if UIProbe.count("main.search") == 0 { fail("main", "settings view", "no settings search") }
+        if window.titleVisibility != .hidden || !window.titlebarAppearsTransparent {
+            fail("main", "settings view", "the settings show a title or a title bar of their own")
+        }
+        let windows = NSApp.windows.filter { $0.isVisible && $0 !== window && $0.title == String(localized: "Settings") }
+        if !windows.isEmpty { fail("main", "settings view", "a second window opened") }
+        // The arrows stay in the settings' rows.
+        key("\u{F700}", 126, [.numericPad, .function])
+        await pause(0.3)
+        if main.model.section?.pane == nil { fail("main", "settings view", "Up left the settings for \(String(describing: main.model.section))") }
+        // Back: the button, Esc and ⌘[ each go to History, shown before.
+        for way in ["button", "Esc", "⌘["] {
+            // The button from Dictionary, so back is not just the default section.
+            let before: MainSection = way == "button" ? .dictionary : .history
+            main.model.section = before
+            await pause(0.4)
+            main.model.section = .languages
+            await pause(0.6)
+            switch way {
+            case "button":
+                if let back = UIProbe.frames["main.back.frame"]?["back"] {
+                    click(window, at: NSPoint(x: back.midX, y: window.frame.height - back.midY))
+                }
+            case "Esc":
+                window.makeFirstResponder(window.contentView)
+                key("\u{1B}", 53)
+            default:
+                key("[", 33, .command)
+            }
+            await pause(0.6)
+            if main.model.section != before {
+                fail("main", "settings view", "back by \(way) showed \(String(describing: main.model.section)), expected \(before.rawValue)")
+            }
+        }
+        // Esc in a typed search clears it first and stays.
+        main.model.section = .general
+        await pause(0.5)
+        main.model.searchQuery = "sound"
+        await pause(0.3)
+        if let field = views(of: NSTextField.self, in: window.contentView).first(where: { $0.isEditable }) {
+            window.makeFirstResponder(field)
+            await pause(0.2)
+            key("\u{1B}", 53)
+            await pause(0.4)
+            if !main.model.searchQuery.isEmpty || main.model.section?.pane == nil {
+                fail("main", "settings view", "Esc in the search: query \"\(main.model.searchQuery)\", section \(String(describing: main.model.section))")
+            }
+        }
+        main.model.section = .history
+        await pause(0.5)
+        // The toolbar check later counts the switches after this one (#184).
+        ToolbarKeeper.restores = 0
+    }
+
     /// The heatmap follows the pointer at once: with a year of statistics, each move to another day updates the line
     /// under it, and the slowest 1 % of updates take at most 16 ms, one frame (#184).
     private static func checkHeatmapHover() async {
@@ -1124,7 +1256,8 @@ enum DemoCheck {
     private static func checkSettingsSearch(main: DemoMode.SampleMain, controller: HostingWindowController<MainWindowView>) async {
         guard let window = controller.window else { return }
         for item in SettingsItem.allCases where item.isAvailable {
-            // From an empty field, so every result appears afresh.
+            // From an empty field in the settings' sidebar, where the search is (#197), so every result appears afresh.
+            if main.model.section?.pane == nil { main.model.section = .general }
             main.model.searchQuery = ""
             await pause(0.1)
             UIProbe.reset()
@@ -1152,7 +1285,7 @@ enum DemoCheck {
             }
         }
         // The keyboard: Down moves the highlight to the second result, Return opens it.
-        main.model.section = .history
+        main.model.section = .general
         main.model.searchQuery = SettingsItem.playSounds.title
         await pause(0.3)
         let found = SettingsItem.matching(main.model.searchQuery)
@@ -1186,8 +1319,8 @@ enum DemoCheck {
         if UIProbe.count("main.search.none") == 0 { fail("main", "search", "no match did not say so") }
         main.model.searchQuery = ""
         await pause(0.25)
-        if UIProbe.count("main.section") != MainSection.allCases.count {
-            fail("main", "search", "a cleared search shows \(UIProbe.count("main.section")) sections, expected \(MainSection.allCases.count)")
+        if UIProbe.count("main.section") != MainSection.settings.count {
+            fail("main", "search", "a cleared search shows \(UIProbe.count("main.section")) pages, expected \(MainSection.settings.count)")
         }
         main.model.section = .history
         await pause(0.4)
@@ -1447,15 +1580,12 @@ enum DemoCheck {
             await pause(0.4)
         }
         if searchFields() != 1 { fail("main", "history", "\(searchFields()) search fields in the toolbar, expected 1") }
-        if UIProbe.count("main.section") != MainSection.allCases.count {
-            fail("main", "sidebar", "\(UIProbe.count("main.section")) sections, expected \(MainSection.allCases.count)")
-        }
-        // One sidebar: the app's sections, then the settings pages (#181, D-93); no Settings… button any more.
-        if MainSection.allCases != MainSection.app + MainSection.settings
-            || MainSection.settings.map(\.pane) != SettingsWindowController.Pane.allCases.map(Optional.some) {
-            fail("main", "sidebar", "sections \(MainSection.allCases.map(\.rawValue)), expected the app's, then the settings pages")
+        // The settings pages are the panes, in their order (#181), shown in their own sidebar (#197, D-101).
+        if MainSection.settings.map(\.pane) != SettingsWindowController.Pane.allCases.map(Optional.some) {
+            fail("main", "sidebar", "settings pages \(MainSection.settings.map(\.rawValue)), expected the panes")
         }
         await checkSettingsInMainWindow(main)
+        await checkSettingsView(main)
         if let window = controller.window, let visible = WindowStage.visibleFrame(for: window) {
             if window.frame.height > visible.height + 0.5 || window.frame.width > visible.width + 0.5 {
                 fail("main", "window", "the window is larger than the screen")
@@ -2877,8 +3007,49 @@ enum DemoCheck {
             fail("meeting", "silence", String(format: "no hint after %.1f s of meeting clock: %@", quiet.elapsed,
                                               String(describing: quiet.notices)))
         }
+        // Given once, not on every tick after (#192).
+        await pause(1)
+        let hints = quiet.notices.filter { if case .noAppSound = $0 { true } else { false } }.count
+        if hints > 1 { fail("meeting", "silence", "the hint was given \(hints) times") }
         quiet.stop()
         await quiet.finished()
+
+        // No hint too early, with sound from the app, in a meeting with the microphone only, or while paused (#192).
+        func hinted(_ session: MeetingSession) -> Bool {
+            session.notices.contains { if case .noAppSound = $0 { true } else { false } }
+        }
+        let early = Source()
+        early.heard = false
+        let (soon, _) = make(app: early, hint: 1.6)
+        try? soon.start()
+        await pause(1.1)
+        if hinted(soon) { fail("meeting", "silence", String(format: "hint at %.1f s, before its 1.6 s", soon.elapsed)) }
+        soon.stop()
+        await soon.finished()
+        let (heard, _) = make(app: Source(), hint: 1)
+        try? heard.start()
+        await pause(2)
+        if hinted(heard) { fail("meeting", "silence", "a hint although the app was heard") }
+        heard.stop()
+        await heard.finished()
+        let (micAlone, _) = make(app: nil, hint: 1)
+        try? micAlone.start()
+        await pause(2)
+        if hinted(micAlone) { fail("meeting", "silence", "a hint in a meeting with the microphone only") }
+        micAlone.stop()
+        await micAlone.finished()
+        let resting = Source()
+        resting.heard = false
+        let (paused, _) = make(app: resting, hint: 1)
+        try? paused.start()
+        paused.pause()
+        await pause(2)
+        if hinted(paused) { fail("meeting", "silence", "a hint while paused") }
+        paused.resume()
+        _ = await waitUntil(timeout: 3) { hinted(paused) }
+        if !hinted(paused) { fail("meeting", "silence", "no hint after the pause, at \(paused.elapsed) s") }
+        paused.stop()
+        await paused.finished()
 
         // A model that fails every piece: the meeting says so instead of "Nothing was said".
         struct ModelDown: Error {}

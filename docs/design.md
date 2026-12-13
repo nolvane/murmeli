@@ -75,9 +75,13 @@ the macOS sound it replaced (Morse, Pop, Basso). No "done" sound: the stop sound
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
-4.1. Settings are pages of the main window (#181, D-93): after History, Notes, Dictionary and Statistics and a thin
-divider, its sidebar lists General, Dictation, Languages, Rewriting and About, each with its SF Symbol; there is no
-settings window of its own. One page per pane
+4.1. Settings are a view of the main window (#197, D-101, the design system's Settings window): the app's sidebar
+lists History, Notes, Dictionary and Statistics and, alone at its bottom, Settings, which switches the same window to
+the settings: their own sidebar with "‹ Murmeli" at the top (back to the section shown before, also ⌘[ and Esc once
+nothing nearer takes Esc), the settings search, then General, Dictation, Languages, Rewriting and About, each with its
+SF Symbol. The settings page is white (the text background color, dark in Dark Mode) up to the window's top, with no
+window title; in the app's sections the section's name is the window title, right of the sidebar. There is no settings
+window of its own. One page per pane
 (#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its sections
 as rows (#181, D-95): a bold section heading (title 3, semibold), then rows between thin lines, each with its title in
 medium weight and a gray line of help on the left and its control on the right (a switch, a pop-up menu, a button; at

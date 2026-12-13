@@ -83,6 +83,8 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- Settings open as their own view of the main window, from Settings at the bottom of the sidebar, on a white page;
+  "‹ Murmeli", Esc or ⌘[ go back. Each section's name is now the window title (#197).
 - The dictation pill is calmer: a soft pink light with a halo that grows with your voice instead of the red light, and
   while rewriting or translating an indigo light with a sparkle and a colored glow turning around the pill, without the
   style or language name (#161).

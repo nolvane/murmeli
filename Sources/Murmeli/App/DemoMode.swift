@@ -361,7 +361,9 @@ enum DemoMode {
         pages.hostWindow = { controller.window }
         pages.hostPane = { model.section?.pane }
         controller.shownPage = { pages.shownPage }
-        keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller, pages] as [AnyObject])
+        // The title bar as in the app (#197, D-101).
+        let chrome = MainWindowChrome.follow(model, in: controller)
+        keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller, pages, chrome] as [AnyObject])
         return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder,
                           dictionaryStore: dictionaryStore, settingsPages: pages)
     }

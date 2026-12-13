@@ -1867,3 +1867,20 @@ on the unseen stage (D-98), where macOS may put the app into App Nap.
   so no timer or wait of a check is deferred.
 - The silence check's failure names the meeting clock, so a recurrence shows whether the clock stalled or the hint
   logic failed. Its 1 s hint and 3 s wait stay as they are.
+
+## D-101: Settings as their own view of the main window; the section's name as the title (#197)
+The owner found the settings mixed into the app's sidebar on a grey background, and the window title "Murmeli" cut off
+against the sidebar (test build 113). The design system (2026-12-13, approved by the owner) draws the settings as their
+own view of the one window.
+- The view is derived, not stored: the window shows the settings whenever the shown section is a settings page. The
+  app's sidebar has its four sections and Settings at the bottom; the settings' sidebar has "‹ Murmeli", the search
+  (D-97's matching unchanged, now only here) and the five pages. Back goes to the app section used last, which D-90
+  already keeps. The arrows move within the shown sidebar only. One window, one Dock icon (D-76).
+- The title: an app section's name, set on the window on every change and every show; the settings hide the title
+  and make the title bar transparent, as the standalone Settings window did, so the white page reaches the top.
+- The cut-off title came from the toolbar D-91 puts back for sections without toolbar items: a bare toolbar without
+  the sidebar's tracking separator lays the title out over the sidebar. The toolbar put back now offers that separator.
+- This replaces D-93's "settings as rows of the main sidebar", D-96's arrows over nine rows and D-97's place of the
+  search. `demo check` checks the title per section and its place right of the sidebar at the window's smallest size,
+  the two sidebars, the way back by button, Esc and ⌘[, Esc clearing a search first, and that no second window opens.
+
