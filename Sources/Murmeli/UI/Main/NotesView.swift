@@ -130,8 +130,7 @@ struct NotesView: View {
                             Label("New note", systemImage: "square.and.pencil")
                         }
                         .help("New note")
-                        .disabled(!canWrite)
-                        .uiProbeValue("notes.canWrite", value: canWrite ? "yes" : "no")
+                        .disabled(!Self.canWrite(notes.state))
                         Button {
                             detail.edit()
                         } label: {
@@ -210,8 +209,8 @@ struct NotesView: View {
     }
 
     /// New notes need a folder that is there, not the shortcut (#185); the default folder is made on save.
-    private var canWrite: Bool {
-        switch notes.state {
+    static func canWrite(_ state: NotesList.State) -> Bool {
+        switch state {
         case .notes, .empty: true
         default: false
         }

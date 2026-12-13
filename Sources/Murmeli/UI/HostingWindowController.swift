@@ -69,7 +69,9 @@ final class HostingWindowController<Content: View> {
                 let identifier = "\(title).toolbar"
                 toolbarKeeper = window.observe(\.toolbar, options: [.new]) { window, _ in
                     DispatchQueue.main.async {
-                        if window.toolbar == nil { window.toolbar = NSToolbar(identifier: identifier) }
+                        guard window.toolbar == nil else { return }
+                        window.toolbar = NSToolbar(identifier: identifier)
+                        ToolbarKeeper.restores += 1
                     }
                 }
             }
@@ -129,4 +131,10 @@ private final class CloseGuard: NSObject, NSWindowDelegate {
     var shouldClose: () -> Bool = { true }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool { shouldClose() }
+}
+
+/// How often an empty toolbar went back into a window, for `demo check` (#184): a few per section switch, never a loop.
+@MainActor
+enum ToolbarKeeper {
+    static var restores = 0
 }

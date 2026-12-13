@@ -237,7 +237,7 @@ struct HeatmapView: View {
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let location):
-                    let next = self.cell(at: location)
+                    let next = Self.cell(at: location, in: heatmap)
                     if next != hoveredCell { hoveredCell = next }
                 case .ended:
                     if hoveredCell != nil { hoveredCell = nil }
@@ -245,10 +245,10 @@ struct HeatmapView: View {
             }
     }
 
-    private func cell(at location: CGPoint) -> Cell? {
+    static func cell(at location: CGPoint, in heatmap: StatsHeatmap) -> Cell? {
         guard !heatmap.columns.isEmpty else { return nil }
-        let column = min(max(Int(location.x / Self.step), 0), heatmap.columns.count - 1)
-        let row = min(max(Int(location.y / Self.step), 0), 6)
+        let column = min(max(Int(location.x / step), 0), heatmap.columns.count - 1)
+        let row = min(max(Int(location.y / step), 0), 6)
         return heatmap.columns[column][row] == nil ? nil : Cell(column: column, row: row)
     }
 

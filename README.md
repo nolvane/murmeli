@@ -321,7 +321,8 @@ and can rewrite the note in a style of its own; otherwise, or when its title fai
 note's first words. Nothing is
 pasted, the clipboard stays as it is, and notes don't go to the history (the statistics count them). Esc
 drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents the first time
-Murmeli uses that folder: opening Notes, a first note, Show notes folder, never at launch), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
+Murmeli uses that folder: opening Notes, a first note, Show notes folder or turning the shortcut on in Settings,
+never at launch), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
 ordinary files: they sync to iCloud when their folder does (also Documents with iCloud's Desktop & Documents
 Folders on), Time Machine backs them up, and they stay until you delete them. A file is never
 overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and

@@ -362,7 +362,10 @@ enum DemoCheck {
             // The section's form scrolls the table into view first.
             header.scrollToVisible(header.bounds)
             await pause(0.3)
-            let before = picture(of: header)
+            guard let before = picture(of: header) else {
+                fail("main", "dictionary", "the column header could not be pictured")
+                continue
+            }
             scroller.contentView.scroll(to: NSPoint(x: 0, y: scroller.contentView.bounds.minY + 2.5 * table.rowHeight))
             scroller.reflectScrolledClipView(scroller.contentView)
             await pause(0.3)
@@ -386,6 +389,7 @@ enum DemoCheck {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 200), styleMask: [.borderless],
                               backing: .buffered, defer: false)
         let hosting = NSHostingView(rootView: HeatmapView(heatmap: heatmap, previewHoveredDay: nil))
+        window.isReleasedWhenClosed = false
         window.contentView = hosting
         DemoMode.keepAlive.append(window)
         hosting.layoutSubtreeIfNeeded()
@@ -393,16 +397,32 @@ enum DemoCheck {
         await pause(0.2)
         var times: [Double] = []
         var followed = 0
-        for step in 0..<100 {
+        // 20 moves to warm up, then 300 measured, so one hiccup of a busy Mac isn't the P99 on its own.
+        let warmUp = 20, measured = 300
+        for step in 0..<(warmUp + measured) {
             let day = days[(step * 37) % days.count]
             let start = ProcessInfo.processInfo.systemUptime
             hosting.rootView = HeatmapView(heatmap: heatmap, previewHoveredDay: day.date)
             hosting.layoutSubtreeIfNeeded()
             hosting.display()
+            guard step >= warmUp else { continue }
             times.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
             if UIProbe.values["stats.hovered"] == HeatmapView.description(of: day) { followed += 1 }
         }
-        if followed < 100 { fail("main", "statistics", "the line under the heatmap showed the day pointed at \(followed) of 100 times") }
+        if followed < measured {
+            fail("main", "statistics", "the line under the heatmap showed the day pointed at \(followed) of \(measured) times")
+        }
+        // The pointer's square: every point inside a square maps to that square, every gap to the square before it.
+        for column in [0, 1, 26, heatmap.columns.count - 1] {
+            for row in 0..<7 where heatmap.columns[column][row] != nil {
+                for offset in [0.0, 3.5, 6.9, 8.9] {
+                    let point = CGPoint(x: CGFloat(column) * 9 + offset, y: CGFloat(row) * 9 + offset)
+                    if HeatmapView.cell(at: point, in: heatmap) != HeatmapView.Cell(column: column, row: row) {
+                        fail("main", "statistics", "the point \(point) was not taken for column \(column), row \(row)")
+                    }
+                }
+            }
+        }
         let p99 = times.sorted()[min(times.count - 1, Int(Double(times.count) * 0.99))]
         if p99 > 16 { fail("main", "statistics", String(format: "pointing at another day took %.1f ms (P99), expected at most 16", p99)) }
         window.close()
@@ -1215,8 +1235,8 @@ enum DemoCheck {
             if let identifier = state.identifier, UIProbe.count(identifier) == 0 {
                 fail("main", "notes \(state.name)", "expected \"\(identifier)\", shown: \(UIProbe.seen.keys.sorted())")
             }
-            if UIProbe.values["notes.canWrite"] != (state.canWrite ? "yes" : "no") {
-                fail("main", "notes \(state.name)", "New note enabled: \(UIProbe.values["notes.canWrite"] ?? "not shown"), expected \(state.canWrite)")
+            if NotesView.canWrite(main.notes.state) != state.canWrite {
+                fail("main", "notes \(state.name)", "New note enabled: \(NotesView.canWrite(main.notes.state)), expected \(state.canWrite)")
             }
             if UIProbe.count("notes.off") != 0 { fail("main", "notes \(state.name)", "\"Voice notes are off\" is still shown") }
         }
@@ -1280,6 +1300,13 @@ enum DemoCheck {
         }
         if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the toolbar") }
         await checkHeatmapHover()
+        // The empty toolbar goes back once per switch at most, and not again and again while nothing changes (#184).
+        let restores = ToolbarKeeper.restores
+        await pause(1)
+        if ToolbarKeeper.restores != restores {
+            fail("main", "statistics", "the toolbar was put back \(ToolbarKeeper.restores - restores) times while nothing changed")
+        }
+        if restores > 6 { fail("main", "statistics", "the toolbar was put back \(restores) times for a few switches") }
         // No section selected (a click on empty sidebar space) keeps the one shown.
         main.model.section = nil
         await pause(0.2)
