@@ -685,6 +685,121 @@ enum DemoCheck {
         ToolbarKeeper.restores = 0
     }
 
+    /// The Statistics page as the design system draws it (#203, D-102): the period in the toolbar, four tiles in one row
+    /// at the window's size and two by two at its smallest, each with its context line, and nothing wider than the page.
+    private static func checkStatisticsLayout(controller: HostingWindowController<MainWindowView>) async {
+        guard let window = controller.window else { return }
+        func check(_ size: String, tiles expected: String) {
+            // The toolbar item stays while the window changes size, so it is looked for once.
+            if size == "default", UIProbe.seen["stats.periodControl"]?.contains(StatsPeriod.week.rawValue) != true {
+                fail("main", "statistics", "\(size): no period control in the toolbar: \(UIProbe.seen["stats.periodControl"] ?? [])")
+            }
+            if UIProbe.seen["stats.tiles"]?.contains(expected) != true {
+                fail("main", "statistics", "\(size): the tiles are laid out as \(UIProbe.seen["stats.tiles"] ?? []), expected \(expected)")
+            }
+            if UIProbe.count("stats.tile") != 4 { fail("main", "statistics", "\(size): \(UIProbe.count("stats.tile")) tiles, expected 4") }
+            for id in ["words", "saved", "speed", "days"] {
+                let context = UIProbe.values["stats.tile.context.\(id)"] ?? ""
+                if context.isEmpty || ["inf", "nan"].contains(where: context.lowercased().contains) {
+                    fail("main", "statistics", "\(size): the \(id) tile's context line is \"\(context)\"")
+                }
+            }
+            guard let page = UIProbe.frames[StatisticsPane.identifier]?["content"] else {
+                fail("main", "statistics", "\(size): no page frame")
+                return
+            }
+            var parts = UIProbe.frames["stats.tile.frame"] ?? [:]
+            if let bars = UIProbe.frames["stats.bars"]?["chart"] { parts["bars"] = bars }
+            if let grid = UIProbe.frames["stats.heatmap"]?["grid"] { parts["heatmap"] = grid }
+            if parts.count != 6 { fail("main", "statistics", "\(size): measured \(parts.keys.sorted()), expected the tiles, bars and heatmap") }
+            // The page itself never wider than the window's content beside the sidebar.
+            if page.maxX > window.contentLayoutRect.width + 0.5 {
+                fail("main", "statistics", String(format: "%@: the page reaches %.0f, past the window's %.0f", size, page.maxX,
+                                                  window.contentLayoutRect.width))
+            }
+            for (name, frame) in parts where frame.maxX > page.maxX + 0.5 || frame.minX < page.minX - 0.5 {
+                fail("main", "statistics", String(format: "%@: the %@ reach %.0f to %.0f, past the page's %.0f to %.0f",
+                                                  size, name, frame.minX, frame.maxX, page.minX, page.maxX))
+            }
+        }
+        check("default", tiles: "row")
+        let frame = window.frame
+        UIProbe.reset()
+        window.setContentSize(window.contentMinSize)
+        await pause(0.8)
+        check("smallest", tiles: "grid")
+        window.setFrame(frame, display: true)
+        await pause(0.5)
+    }
+
+    /// The words per day follow the pointer at once, as the heatmap (#184): with a year of statistics each move to
+    /// another bar updates the line under them within one frame (P99); every point maps to its bar (#203).
+    private static func checkBarsHover() async {
+        let stats = PreviewRenderer.yearOfStats()
+        let bars = stats.wordBars(in: .year)
+        guard bars.count == 365 else {
+            fail("main", "statistics", "the sample year has \(bars.count) bars")
+            return
+        }
+        let window = StagedWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 160), styleMask: [.borderless],
+                                  backing: .buffered, defer: false)
+        let hosting = NSHostingView(rootView: WordBarsView(bars: bars))
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        DemoMode.keepAlive.append(window)
+        hosting.layoutSubtreeIfNeeded()
+        hosting.display()
+        await pause(0.2)
+        var times: [Double] = []
+        var followed = 0
+        let warmUp = 20, measured = 300
+        for step in 0..<(warmUp + measured) {
+            let bar = bars[(step * 37) % bars.count]
+            let start = ProcessInfo.processInfo.systemUptime
+            hosting.rootView = WordBarsView(bars: bars, previewHoveredBar: bar.date)
+            hosting.layoutSubtreeIfNeeded()
+            hosting.display()
+            guard step >= warmUp else { continue }
+            times.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
+            if UIProbe.values["stats.bars.hovered"] == WordBarsView.description(of: bar, weekly: false) { followed += 1 }
+        }
+        if followed < measured {
+            fail("main", "statistics", "the line under the bars showed the day pointed at \(followed) of \(measured) times")
+        }
+        for (x, expected) in [(0.0, 0), (1.5, 0), (560.0 / 365 * 100 + 0.1, 100), (559.9, 364)] {
+            if WordBarsView.index(at: x, width: 560, count: 365) != expected {
+                fail("main", "statistics", "the point \(x) was not taken for bar \(expected)")
+            }
+        }
+        let p99 = times.sorted()[min(times.count - 1, Int(Double(times.count) * 0.99))]
+        if p99 > 16 { fail("main", "statistics", String(format: "pointing at another bar took %.1f ms (P99), expected at most 16", p99)) }
+        window.close()
+    }
+
+    /// Without a dictation: only the empty text, with the period control and Reset disabled (#203).
+    private static func checkStatisticsEmpty() async {
+        let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.stats.empty")
+        let settings = AppSettings(defaults: defaults)
+        let stats = StatsStore(defaults: defaults)
+        let controller = HostingWindowController(title: String(localized: "Statistics"), size: NSSize(width: 640, height: 480),
+                                                 minimumSize: NSSize(width: 480, height: 360)) {
+            StatisticsPane(settings: settings, stats: stats)
+        }
+        DemoMode.keepAlive.append(controller)
+        UIProbe.reset()
+        controller.show(activating: false)
+        await pause(0.8)
+        if UIProbe.count("stats.empty.page") != 1 { fail("main", "statistics empty", "the empty text did not appear") }
+        if UIProbe.count("stats.tile") != 0 || UIProbe.count("stats.journey") != 0 {
+            fail("main", "statistics empty", "tiles or the day with Murmeli appeared without a dictation")
+        }
+        if UIProbe.seen["stats.reset"] != ["disabled"] { fail("main", "statistics empty", "Reset is \(UIProbe.seen["stats.reset"] ?? [])") }
+        if UIProbe.seen["stats.periodControl"] != ["disabled"] {
+            fail("main", "statistics empty", "the period control is \(UIProbe.seen["stats.periodControl"] ?? [])")
+        }
+        controller.close()
+    }
+
     /// The heatmap follows the pointer at once: with a year of statistics, each move to another day updates the line
     /// under it, and the slowest 1 % of updates take at most 16 ms, one frame (#184).
     private static func checkHeatmapHover() async {
@@ -1540,6 +1655,7 @@ enum DemoCheck {
         }
 
         await show(.history)
+        if UIProbe.count("stats.periodControl") != 0 { fail("main", "history", "the statistics' period control is in History's toolbar") }
         let rows = UIProbe.count(HistoryView.rowIdentifier)
         if rows != sampleHistory.entries.count { fail("main", "history", "\(rows) rows, expected \(sampleHistory.entries.count)") }
         // The sidebar (#181, D-96): only the shown section is tinted; a click on a row shows it, and the arrow keys
@@ -1780,7 +1896,10 @@ enum DemoCheck {
             fail("main", "statistics", "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
         }
         if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the toolbar") }
+        await checkStatisticsLayout(controller: controller)
         await checkHeatmapHover()
+        await checkBarsHover()
+        await checkStatisticsEmpty()
         // The empty toolbar goes back once per switch at most, and not again and again while nothing changes (#184).
         let restores = ToolbarKeeper.restores
         await pause(1)
@@ -1788,6 +1907,16 @@ enum DemoCheck {
             fail("main", "statistics", "the toolbar was put back \(ToolbarKeeper.restores - restores) times while nothing changed")
         }
         if restores > 6 { fail("main", "statistics", "the toolbar was put back \(restores) times for a few switches") }
+        // The period control is Statistics' alone: it leaves the toolbar with the section (#203).
+        func periodControls() -> Int {
+            (controller.window?.toolbar?.items ?? []).reduce(0) { $0 + views(of: NSSegmentedControl.self, in: $1.view).count }
+        }
+        if periodControls() == 0 { fail("main", "statistics", "no segmented control in the toolbar") }
+        for section in [MainSection.notes, .dictionary, .history, .general] {
+            await show(section)
+            if periodControls() != 0 { fail("main", section.rawValue, "the statistics' period control stayed in the toolbar") }
+        }
+        await show(.statistics)
         // No section selected (a click on empty sidebar space) keeps the one shown.
         main.model.section = nil
         await pause(0.2)

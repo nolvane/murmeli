@@ -72,8 +72,8 @@ final class HostingWindowController<Content: View> {
             if fullSizeContent {
                 window.styleMask.insert(.fullSizeContentView)
                 // A toolbar in every section, also one without buttons, so the content never jumps up. SwiftUI's
-                // toolbar bridging takes the toolbar away in a section without toolbar items (Dictionary,
-                // Statistics); an empty one goes back in its place, so the title, the window buttons and the
+                // toolbar bridging takes the toolbar away in a section without toolbar items (Dictionary); one
+                // with only the sidebar's separator goes back in its place, so the title, the window buttons and the
                 // sidebar stay where they are (#184, D-91).
                 let identifier = "\(title).toolbar"
                 let kept = keptToolbar

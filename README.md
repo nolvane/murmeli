@@ -49,7 +49,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
 - **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes,
-  your dictionary, your statistics and the settings, each in the same sidebar. Murmeli is a menu bar app; while one of its windows is open it also has a
+  your dictionary and your statistics in its sidebar, and the settings as their own view from Settings at its bottom. Murmeli is a menu bar app; while one of its windows is open it also has a
   Dock icon, ⌘Tab and menus at the top of the screen (Edit with copy, paste and undo, Window), and they go away
   when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
@@ -262,9 +262,9 @@ the pairs seen once; the added words stay in your dictionary.
 
 ## Settings
 
-Settings are five pages in the main window's sidebar, under History, Notes, Dictionary and Statistics: General,
-Dictation, Languages, Rewriting and About. Settings… in the menu bar menu or ⌘, opens the window on General, or keeps
-the settings page it already shows (see [Main window](#main-window)). The search field at the top of the sidebar
+Settings are five pages in their own view of the main window: Settings at the bottom of its sidebar (or Settings… in
+the menu bar menu, or ⌘,) shows General, Dictation, Languages, Rewriting and About, or keeps the settings page it
+already shows, and "‹ Murmeli", Esc or ⌘[ go back (see [Main window](#main-window)). The search field at the top of the settings' sidebar
 finds every setting by its name ("sounds", "folder", "Wörter"), and a click on one opens its page with the setting in
 view.
 The settings with more behind them (words and names, words on screen, words from corrections,
@@ -304,12 +304,12 @@ it forward.
 | History | Your kept dictations by day, with search, copy, delete, Export history and Clear history. "Show history…" in the menu opens it |
 | Notes | Your voice notes in the notes folder, newest first, with date and title from the file name. Select one to read it formatted (headings, lists, bold, links); Edit (pencil) shows its Markdown to change and save it to the same file, and New note writes one here, titled from its content by the rewriting model when it is on (you can change the title before saving), else after its first words. If the file changed elsewhere meanwhile, Save asks which version to keep; leaving a note with unsaved changes asks first. Double-click opens a note in its default app; the context menu also has Show in Finder. Works also with the voice note shortcut off |
 | Dictionary | Your words and names, replacements and snippets with how often and when last each was used: add with +, remove with −, double-click to change, vocabulary packs, import and export, Open dictionary and Show in Finder, and the folder line with Change…, which opens Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
-| Statistics | Which day with Murmeli it is, days in a row, your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, a heatmap of the last 53 weeks, your typing speed (60 words per minute until you set it) and Reset statistics, which starts all counts from zero, the dictionary's counts too |
+| Statistics | The period in the toolbar (7 days, 30 days, a year, or all once you have used Murmeli for more than a year), which day with Murmeli it is, then four figures of the period: words dictated (with the change on the period before), time saved (at your typing speed, set in Settings → General, 60 words per minute until you set it), words per minute (how many times as fast as typing) and days with dictation (days in a row and the longest run); the words per day as bars, a heatmap of the last 53 weeks, and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
-Below a thin line, the same sidebar has the settings pages (see [Settings](#settings)). Time saved in the statistics compares speaking
+Settings at the bottom of the sidebar opens the settings (see [Settings](#settings)). Time saved in the statistics compares speaking
 with typing at your typing speed.
 
-<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics, then the settings pages, the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
+<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics and Settings at its bottom, the period in the toolbar, the day with Murmeli, four figures of the last 7 days, the words per day as bars and a heatmap of the year"></p>
 
 ## Voice notes
 

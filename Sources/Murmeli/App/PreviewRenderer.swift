@@ -148,14 +148,21 @@ enum PreviewRenderer {
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager(),
                                                          words: WordsSection(settings: appSettings, engine: engine,
                                                                              dictionaryStore: dictionaryStore)))),
-            // The main window's Statistics section (#118, D-54), pictured whole at its own height.
-            ("statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats, fillsWindow: false))),
+            // The main window's Statistics section (#118, D-54; #203), pictured whole at its own height, at the
+            // section's default width and at the window's smallest (tiles two by two).
+            ("statistics", AnyView(StatisticsPane(settings: appSettings, stats: yearStats, fillsWindow: false)
+                .frame(width: Self.statisticsWidth))),
             ("statistics-hover", AnyView(StatisticsPane(settings: appSettings, stats: yearStats,
                                                         previewHoveredDay: Self.lastActiveDay(yearStats.stats),
-                                                        fillsWindow: false))),
+                                                        previewHoveredBar: Self.lastActiveDay(yearStats.stats),
+                                                        fillsWindow: false)
+                .frame(width: Self.statisticsWidth))),
+            ("statistics-narrow", AnyView(StatisticsPane(settings: appSettings, stats: yearStats, fillsWindow: false)
+                .frame(width: Self.statisticsNarrowWidth))),
             ("statistics-empty", AnyView(StatisticsPane(settings: appSettings,
                                                         stats: StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.empty")),
-                                                        fillsWindow: false))),
+                                                        fillsWindow: false)
+                .frame(width: Self.statisticsWidth))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
                                                          languageUsage: languageUsage))),
             // The main window's Dictionary section (#169), pictured whole at its own height.
@@ -378,6 +385,10 @@ enum PreviewRenderer {
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
+
+    /// The Statistics section's width in the main window at its default size, and at its smallest (#203).
+    static let statisticsWidth: CGFloat = 650
+    static let statisticsNarrowWidth: CGFloat = 558
 
     /// The size the menu gives the statistics: its fixed width, the height that fits at that width
     /// (as `StatsMenuView.menuItem` measures it).
