@@ -2,8 +2,10 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// The settings window (#157, D-70): a sidebar of panes and one page per pane, each with its title. It opens on
-/// General, or on the pane asked for (#182, D-90).
+/// The settings pages (#157, D-70): one page per pane, each with its title. It opens on General, or on the pane asked
+/// for (#182, D-90). In the app the pages are part of the main window, in its sidebar after History, Notes,
+/// Dictionary and Statistics (#181, D-93): `present` shows them there. Without `present` (`demo check`), the pages get
+/// a window of their own with a sidebar of the panes, as before.
 ///
 /// D-50: the window is never taller than the screen it is on, and every page scrolls in its own scroll view,
 /// starting at its top. The window keeps one size while you switch (a sidebar window doesn't change height per
@@ -38,8 +40,17 @@ final class SettingsWindowController: NSObject {
         }
     }
 
-    private(set) var window: NSWindow?
+    private var ownWindow: NSWindow?
     private var pages: PageContainer?
+    /// Shows the main window at a settings page, activating the app or not (#181).
+    var present: ((Pane, Bool) -> Void)?
+    /// The main window, once it was made.
+    var hostWindow: () -> NSWindow? = { nil }
+    /// The settings page the main window shows, nil while it shows History, Notes, Dictionary or Statistics.
+    var hostPane: () -> Pane? = { nil }
+
+    /// The window the pages are in: the main window in the app.
+    var window: NSWindow? { present == nil ? ownWindow : hostWindow() }
     private let sidebar = SettingsSidebarModel()
     /// A smaller screen for `demo check` (D-50): the most the window's content may be, in points.
     static var heightLimitForChecks: CGFloat?
@@ -66,17 +77,24 @@ final class SettingsWindowController: NSObject {
 
     /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
     func show(_ pane: Pane?, activating: Bool) {
+        if let present {
+            // D-90 in one window: closed, or showing another section, it opens on General; on a settings page it
+            // keeps that page, unless one is asked for.
+            let open = (window as? PagedWindow).map { !$0.isClosed } ?? false
+            present(pane ?? (open ? hostPane() : nil) ?? .general, activating)
+            return
+        }
         let opening = window == nil
         if opening { build() }
         // D-90: a window opened from closed starts on General; an open one (also minimized, or with the app hidden)
         // keeps its page unless one is asked for.
-        let closed = opening || (window as? SettingsWindow)?.isClosed == true
+        let closed = opening || (window as? PagedWindow)?.isClosed == true
         if let pane {
             select(pane)
         } else if closed {
             select(.general)
         }
-        (window as? SettingsWindow)?.isClosed = false
+        (window as? PagedWindow)?.isClosed = false
         if let window {
             if window.isMiniaturized { window.deminiaturize(nil) }
             AppPresence.shared?.shown(window)
@@ -90,17 +108,31 @@ final class SettingsWindowController: NSObject {
     /// D-19: allowing Accessibility in System Settings can leave the settings window on another desktop;
     /// bring it back while it is still open (a window the user closed stays closed). Also run by `demo check`.
     func accessibilityWasGranted() {
-        if window?.isVisible == true { show() }
+        guard let window, window.isVisible else { return }
+        if present == nil { show() } else { WindowFront.bring(window, activating: true) }
     }
 
     /// The page shown, for `demo check`.
-    var shownPage: PaneScrollView? { pages?.shown }
+    var shownPage: PaneScrollView? {
+        if present != nil, hostPane() == nil { return nil }
+        return pages?.shown
+    }
     /// The panes the sidebar lists, in order, for `demo check`.
     var sidebarPanes: [Pane] { sidebar.panes }
     /// The pane selected in the sidebar, for `demo check`.
-    var selectedPane: Pane? { sidebar.selection }
+    var selectedPane: Pane? { present == nil ? sidebar.selection : hostPane() }
 
-    private func build() {
+    /// The pages, made once, for the main window's detail (#181).
+    var pagesController: NSViewController { makePages() }
+
+    /// Shows a pane's page in the pages, from its top when it changes.
+    func showPage(_ pane: Pane) {
+        guard let index = Pane.allCases.firstIndex(of: pane) else { return }
+        makePages().show(index)
+    }
+
+    private func makePages() -> PageContainer {
+        if let pages { return pages }
         let heights = PageHeights()
         let pages = PageContainer(heights: heights, pages: Pane.allCases.enumerated().map { index, pane in
             let hosting = NSHostingController(rootView: AnyView(
@@ -108,6 +140,12 @@ final class SettingsWindowController: NSObject {
             hosting.sizingOptions = []
             return hosting
         })
+        self.pages = pages
+        return pages
+    }
+
+    private func build() {
+        let pages = makePages()
         let sidebarController = NSHostingController(rootView: SettingsSidebar(model: sidebar))
         sidebarController.sizingOptions = []
         let split = NSSplitViewController()
@@ -120,7 +158,7 @@ final class SettingsWindowController: NSObject {
         split.addSplitViewItem(pageItem)
 
         let width = DesignScale.sidebarWidth + split.splitView.dividerThickness + SettingsPageWidth.value
-        let window = SettingsWindow(
+        let window = PagedWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: Self.preferredHeight),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.contentViewController = split
@@ -137,8 +175,7 @@ final class SettingsWindowController: NSObject {
         // D-19: showing the window brings it to the desktop you are on instead of switching to its old one.
         window.collectionBehavior.insert(.moveToActiveSpace)
 
-        self.pages = pages
-        self.window = window
+        self.ownWindow = window
         window.center()
     }
 
@@ -241,7 +278,7 @@ final class PageHeights {
 
 /// Holds the pages, shows one at a time from its top, and keeps the window inside its screen (D-50).
 @MainActor
-private final class PageContainer: NSViewController, NSWindowDelegate {
+final class PageContainer: NSViewController, NSWindowDelegate {
     private let pages: [NSViewController]
     private let heights: PageHeights
     /// Each page sits in its own scroll view, made when the page is first shown.
@@ -390,12 +427,12 @@ final class PaneScrollView: NSScrollView {
     }
 }
 
-/// The settings window. Each page's grouped form is a scroll view of its own, as tall as its content, inside the
+/// The main window, and the settings' own window in `demo check` (#181). Each settings page's grouped form is a scroll view of its own, as tall as its content, inside the
 /// page's `PaneScrollView` (D-50); it can't scroll and keeps the mouse wheel and trackpad events it gets. So the
 /// window decides where a scroll gesture goes when it starts: a list that can still scroll that way keeps it, as
 /// usual; otherwise the page scrolls. The rest of the gesture, momentum included, goes the same way (#182, D-90).
-final class SettingsWindow: NSWindow {
-    /// The page shown.
+final class PagedWindow: NSWindow {
+    /// The settings page shown, nil while the window shows something else.
     var shownPage: () -> PaneScrollView? = { nil }
     /// Closed by you since it was last shown; a minimized window or a hidden app doesn't count.
     var isClosed = false
@@ -458,4 +495,24 @@ final class SettingsWindow: NSWindow {
 /// Counts from the top, so a pane placed at the origin stays at the top while the window changes height.
 private final class TopDownView: NSView {
     override var isFlipped: Bool { true }
+}
+
+/// A settings page in the main window's detail (#181, D-93): the pages of `SettingsWindowController`, under the
+/// window's title bar, at the pane chosen in the sidebar.
+struct SettingsDetail: NSViewControllerRepresentable {
+    let controller: SettingsWindowController
+    let pane: SettingsWindowController.Pane
+
+    func makeNSViewController(context: Context) -> NSViewController {
+        let pages = controller.pagesController
+        // Shown elsewhere before (another section came in between): taken back from there.
+        pages.view.removeFromSuperview()
+        pages.removeFromParent()
+        controller.showPage(pane)
+        return pages
+    }
+
+    func updateNSViewController(_ pages: NSViewController, context: Context) {
+        controller.showPage(pane)
+    }
 }
