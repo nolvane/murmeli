@@ -1802,3 +1802,16 @@ The owner found the main window's solid indigo selection ugly and chose a light,
   width with short, long and very long dictations. The text column now takes the row's width before anything else, and
   `demo check` measures every row's text width and height, at the window's size and at its smallest.
 
+## D-97: The sidebar's search finds every setting by its row's title (#181, part 4)
+The owner chose that the search finds every setting, not only the sidebar's nine names.
+- `SettingsItem` lists each searchable row once: its title and section as the page shows them (the same localized
+  strings, so no new translations and no second list per language), and its page. The row carries
+  `.settingsItem(_:)`, an empty AppKit view behind it that the page finds, scrolls into view and lights up for a moment.
+- Matching is pure, in MurmeliKit (`SettingsSearch`): every typed word in the title or the section, case and accents
+  ignored, ß as ss. Rows that are not there on this Mac (translating before macOS 26) are not offered.
+- `demo check` types every item's title in each language, clicks the result and checks that the page opened with the
+  row in view, so an item whose row lost its marker, or a title that no longer matches its row, fails.
+- With nothing typed, the arrow keys in the field still move through the sections, since the field has the keyboard
+  when the window opens. Esc clears the field.
+- Not searched: the help texts and footnotes, and the History, Notes, Dictionary and Statistics sections' contents.
+

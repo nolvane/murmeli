@@ -264,7 +264,9 @@ the pairs seen once; the added words stay in your dictionary.
 
 Settings are five pages in the main window's sidebar, under History, Notes, Dictionary and Statistics: General,
 Dictation, Languages, Rewriting and About. Settings… in the menu bar menu or ⌘, opens the window on General, or keeps
-the settings page it already shows (see [Main window](#main-window)).
+the settings page it already shows (see [Main window](#main-window)). The search field at the top of the sidebar
+finds every setting by its name ("sounds", "folder", "Wörter"), and a click on one opens its page with the setting in
+view.
 The settings with more behind them (words and names, words on screen, words from corrections,
 rewriting, your languages, filler words and self-corrections) have an info button that explains them and links to their section here.
 

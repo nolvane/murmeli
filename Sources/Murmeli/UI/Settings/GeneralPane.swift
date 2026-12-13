@@ -23,13 +23,20 @@ struct GeneralPane: View {
                         HelpButton(topic: .fillers)
                     }
                 }
+                .settingsItem(.removeFillers)
                 Toggle("Show live text while speaking", isOn: $settings.livePreview)
+                    .settingsItem(.liveText)
                 Toggle("Add a space when continuing a sentence", isOn: $settings.smartSpacing)
+                    .settingsItem(.smartSpacing)
                 Toggle("Capitalize the start of a sentence", isOn: $settings.capitalizeSentenceStart)
+                    .settingsItem(.capitalize)
                 Toggle("Restore the clipboard after pasting", isOn: $settings.restoreClipboard)
+                    .settingsItem(.restoreClipboard)
                 Toggle("Play sounds", isOn: $settings.playSounds)
+                    .settingsItem(.playSounds)
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
+                    .settingsItem(.openAtLogin)
                 if let launchError {
                     Text(launchError).font(.callout).foregroundStyle(.red)
                 }
@@ -51,6 +58,7 @@ struct GeneralPane: View {
                         Text(verbatim: language.name).tag(String?.some(language.code))
                     }
                 }
+                .settingsItem(.appLanguage)
                 if settings.languageNeedsRestart {
                     HStack {
                         Text("Restart \(AppInfo.name) to use the new language.")
@@ -70,7 +78,9 @@ struct GeneralPane: View {
     private var permissionsSection: some View {
         Section {
             MicrophonePermissionRow(permissions: permissions)
+                .settingsItem(.microphone)
             AccessibilityPermissionRow(permissions: permissions)
+                .settingsItem(.accessibility)
         } header: {
             Text("Permissions")
         } footer: {
@@ -113,6 +123,7 @@ struct SyncSection: View {
                     Text("None chosen").foregroundStyle(.secondary)
                 }
             }
+            .settingsItem(.syncFolder)
             HStack {
                 Button("Choose folder…") { chooseFolder() }
                     .uiProbe("general.chooseFolder")
@@ -134,6 +145,7 @@ struct SyncSection: View {
                 set: { settings.syncSettings = $0 }))
                 .disabled(sync.folder == nil)
                 .uiProbe("general.sync")
+                .settingsItem(.syncSettings)
             if sync.folder == nil {
                 Text("Choose a folder first, for example one in iCloud Drive, on each Mac.")
                     .font(.callout).foregroundStyle(.secondary)

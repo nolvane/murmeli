@@ -1010,6 +1010,51 @@ enum DemoCheck {
         }
     }
 
+    /// The sidebar's search (#181, D-97): every setting is found by its row's title, a click on it opens its page with
+    /// the row in view; nothing found says so, and a cleared field shows the sections again.
+    private static func checkSettingsSearch(main: DemoMode.SampleMain, controller: HostingWindowController<MainWindowView>) async {
+        guard let window = controller.window else { return }
+        for item in SettingsItem.allCases where item.isAvailable {
+            // From an empty field, so every result appears afresh.
+            main.model.searchQuery = ""
+            await pause(0.1)
+            UIProbe.reset()
+            main.model.searchQuery = item.title
+            await pause(0.25)
+            guard UIProbe.seen["main.search.result"]?.contains(item.rawValue) == true,
+                  let frame = UIProbe.frames["main.search.result.frame"]?[item.rawValue] else {
+                fail("main", "search", "\"\(item.title)\" did not find \(item.rawValue): \(UIProbe.seen["main.search.result"]?.sorted() ?? [])")
+                continue
+            }
+            click(window, at: NSPoint(x: frame.midX, y: window.frame.height - frame.midY))
+            await pause(0.5)
+            if main.model.section != MainSection(item.pane) {
+                fail("main", "search", "\(item.rawValue) opened \(String(describing: main.model.section)), expected \(item.pane.rawValue)")
+                continue
+            }
+            guard let page = main.settingsPages.shownPage,
+                  let anchor = SettingsReveal.anchor(item, in: page.documentView) else {
+                fail("main", "search", "\(item.rawValue) is not on its page")
+                continue
+            }
+            let shown = anchor.convert(anchor.bounds, to: page.contentView)
+            if !page.contentView.bounds.intersects(shown) {
+                fail("main", "search", "\(item.rawValue) is not in view: \(shown) outside \(page.contentView.bounds)")
+            }
+        }
+        UIProbe.reset()
+        main.model.searchQuery = "zzzqx"
+        await pause(0.25)
+        if UIProbe.count("main.search.none") == 0 { fail("main", "search", "no match did not say so") }
+        main.model.searchQuery = ""
+        await pause(0.25)
+        if UIProbe.count("main.section") != MainSection.allCases.count {
+            fail("main", "search", "a cleared search shows \(UIProbe.count("main.section")) sections, expected \(MainSection.allCases.count)")
+        }
+        main.model.section = .history
+        await pause(0.4)
+    }
+
     /// A row's text is about as wide as the row leaves it (the window less the margins, the icon, the copy button and
     /// the scroll bar, about 125 pt, and less what a wrapped last word leaves free) and shows every line up to six: a text measured too narrow is cut after a word or two (#181).
     private static func checkHistoryTextWidths(_ history: DictationHistory, windowWidth: CGFloat, size: String) {
@@ -1251,6 +1296,7 @@ enum DemoCheck {
         } else {
             fail("main", "sidebar", "no frame for the Notes row")
         }
+        await checkSettingsSearch(main: main, controller: controller)
         // The rows' text in the main window, at its size and at its smallest, where the report showed it cut (#181).
         if let window = controller.window {
             let frame = window.frame

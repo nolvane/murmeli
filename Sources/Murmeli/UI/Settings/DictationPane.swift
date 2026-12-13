@@ -27,6 +27,7 @@ struct DictationPane: View {
                 } label: {
                     shortcutLabel("Push to talk", detail: "Hold, speak, let go", role: .pushToTalk)
                 }
+                .settingsItem(.pushToTalk)
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.toggle, defaultShortcut: .defaultToggle,
@@ -34,6 +35,7 @@ struct DictationPane: View {
                 } label: {
                     shortcutLabel("Hands-free", detail: "Press to start, press again to stop", role: .toggle)
                 }
+                .settingsItem(.handsFree)
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.pasteLast, defaultShortcut: .defaultPasteLast,
@@ -42,6 +44,7 @@ struct DictationPane: View {
                     shortcutLabel("Paste last dictation", detail: "Pastes your last dictation again where the cursor is",
                                   role: .pasteLast)
                 }
+                .settingsItem(.pasteLast)
                 LabeledContent {
                     ShortcutRecorder(
                         shortcut: $settings.note, defaultShortcut: .defaultNote,
@@ -50,6 +53,7 @@ struct DictationPane: View {
                 } label: {
                     shortcutLabel("Voice note", detail: "Press to start, press again to save it as a note", role: .note)
                 }
+                .settingsItem(.voiceNoteShortcut)
                 // Translation (#65, D-52): its own shortcut, with the Apple Translation framework of macOS 26.
                 if AppleTranslator.isAvailable {
                     LabeledContent {
@@ -61,6 +65,7 @@ struct DictationPane: View {
                         shortcutLabel("Translate", detail: "Press to start, press again to paste it translated",
                                       role: .translate)
                     }
+                    .settingsItem(.translateShortcut)
                 }
                 // Read aloud (#132, D-72): the selected text in any app, with macOS's voices.
                 LabeledContent {
@@ -73,6 +78,7 @@ struct DictationPane: View {
                     shortcutLabel("Read aloud", detail: "Reads the selected text; press again or Esc to stop",
                                   role: .readAloud)
                 }
+                .settingsItem(.readAloud)
             } header: {
                 Text("Shortcuts")
             } footer: {
@@ -93,6 +99,7 @@ struct DictationPane: View {
                         .help(Text(verbatim: notesFolder.path))
                 }
                 .uiProbe("notes.folder")
+                .settingsItem(.notesFolder)
                 HStack {
                     Button("Choose folder…") { chooseNotesFolder() }
                     Button("Show in Finder") { showNotesFolder() }
@@ -117,6 +124,7 @@ struct DictationPane: View {
                         }
                     }
                     .uiProbe("translation.target")
+                    .settingsItem(.translateInto)
                     if #available(macOS 26, *), !missingLanguages.isEmpty {
                         TranslationDownload(pairs: missingLanguages) { refreshMissingLanguages() }
                     }
@@ -140,6 +148,7 @@ struct DictationPane: View {
                         Text(device.name).tag(String?.some(device.uid))
                     }
                 }
+                .settingsItem(.microphoneInput)
                 Toggle(isOn: $settings.muteWhileDictating) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Mute sound while dictating")
@@ -148,6 +157,7 @@ struct DictationPane: View {
                     }
                 }
                 .uiProbe("dictation.mute")
+                .settingsItem(.muteWhileDictating)
             }
 
         }
