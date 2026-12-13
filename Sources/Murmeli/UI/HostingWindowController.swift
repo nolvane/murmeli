@@ -15,6 +15,8 @@ final class HostingWindowController<Content: View> {
     private let followsActiveSpace: Bool
     /// The content reaches under the toolbar, as a sidebar needs (the main window, #118, D-54).
     private let fullSizeContent: Bool
+    /// Puts an empty toolbar back when SwiftUI removes the window's toolbar (#184).
+    private var toolbarKeeper: NSKeyValueObservation?
     /// Asked before the window closes; false keeps it open (an unsaved note, #147).
     var shouldClose: () -> Bool = { true } {
         didSet { closeGuard.shouldClose = shouldClose }
@@ -59,8 +61,19 @@ final class HostingWindowController<Content: View> {
             window.styleMask = resizable ? [.titled, .closable, .miniaturizable, .resizable] : [.titled, .closable]
             if fullSizeContent {
                 window.styleMask.insert(.fullSizeContentView)
-                // A toolbar in every section, also one without buttons, so the content never jumps up.
+                // A toolbar in every section, also one without buttons, so the content never jumps up. SwiftUI's
+                // toolbar bridging takes the toolbar away in a section without toolbar items (Dictionary,
+                // Statistics); an empty one goes back in its place, so the title, the window buttons and the
+                // sidebar stay where they are (#184, D-91).
                 if window.toolbar == nil { window.toolbar = NSToolbar(identifier: "\(title).toolbar") }
+                let identifier = "\(title).toolbar"
+                toolbarKeeper = window.observe(\.toolbar, options: [.new]) { window, _ in
+                    DispatchQueue.main.async {
+                        guard window.toolbar == nil else { return }
+                        window.toolbar = NSToolbar(identifier: identifier)
+                        ToolbarKeeper.restores += 1
+                    }
+                }
             }
             if followsActiveSpace { window.collectionBehavior.insert(.moveToActiveSpace) }
             window.toolbarStyle = .unified
@@ -118,4 +131,10 @@ private final class CloseGuard: NSObject, NSWindowDelegate {
     var shouldClose: () -> Bool = { true }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool { shouldClose() }
+}
+
+/// How often an empty toolbar went back into a window, for `demo check` (#184): a few per section switch, never a loop.
+@MainActor
+enum ToolbarKeeper {
+    static var restores = 0
 }

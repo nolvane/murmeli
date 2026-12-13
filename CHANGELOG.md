@@ -101,7 +101,13 @@ All notable changes to Murmeli are listed here. The format follows
 - Murmeli looks for updates once a day by default instead of asking on the second launch; turn it off
   in Settings → About. A choice you made earlier stays (#82).
 
+### Changed
+- Voice notes are on in a new installation, with the shortcut ⌥⇧N; an existing one keeps its setting. Notes in the
+  main window lists and writes notes also with the voice note shortcut off (#185).
+
 ### Fixed
+- The activity heatmap in Statistics follows the pointer without lag, and the main window no longer jumps when you
+  switch to Dictionary or Statistics (#184).
 - Settings open on General instead of the page shown last, and scroll with the mouse wheel and the trackpad
   anywhere on a page, not only by dragging the scroll bar (#182).
 - How long dictations are kept is chosen at the bottom of the History section in the main window; Settings no longer

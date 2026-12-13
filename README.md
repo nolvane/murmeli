@@ -119,7 +119,7 @@ On first launch Murmeli:
 | Cancel | **Esc** while dictating, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 | Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
-| Voice note | Turn on **Voice note** in Settings → Dictation (default ⌥⇧N), press it to start and again to save; see [Voice notes](#voice-notes) |
+| Voice note | ⌥⇧N (set in Settings → Dictation), press it to start and again to save; see [Voice notes](#voice-notes) |
 | Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default: tap right ⌘), tap to start and again to paste in English; see [Translation](#translation) |
 | Read selected text aloud | Turn on **Read aloud** in Settings → Dictation (default ⌥⇧S), select text in any app and press it; press it again or Esc to stop. A voice of the text's language is used when macOS has one (System Settings → Accessibility → Spoken Content adds voices). Password fields and password apps are never read, and the selection never leaves your Mac |
 
@@ -269,7 +269,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 
 | Setting | What it does |
 | --- | --- |
-| Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; Paste last dictation, Voice note, Translate and Read aloud are off until you set them (Translate needs macOS 26) |
+| Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; Voice note is ⌥⇧N in a new installation; Paste last dictation, Translate and Read aloud are off until you set them (Translate needs macOS 26) |
 | Translate into, Download… | The language the translate shortcut writes in (English), and a button that asks macOS to download the languages it still needs |
 | Voice notes folder | Where notes are saved: Documents/Murmeli Notes, or a folder you choose, for example in iCloud Drive |
 | Microphone | System default or a specific input |
@@ -299,7 +299,7 @@ it forward.
 | Section | What it shows |
 | --- | --- |
 | History | Your kept dictations by day, with search, copy, delete, Export history and Clear history. "Show history…" in the menu opens it |
-| Notes | Your voice notes in the notes folder, newest first, with date and title from the file name. Select one to read it formatted (headings, lists, bold, links); Edit (pencil) shows its Markdown to change and save it to the same file, and New note writes one here, titled from its content by the rewriting model when it is on (you can change the title before saving), else after its first words. If the file changed elsewhere meanwhile, Save asks which version to keep; leaving a note with unsaved changes asks first. Double-click opens a note in its default app; the context menu also has Show in Finder. Needs the voice note shortcut set |
+| Notes | Your voice notes in the notes folder, newest first, with date and title from the file name. Select one to read it formatted (headings, lists, bold, links); Edit (pencil) shows its Markdown to change and save it to the same file, and New note writes one here, titled from its content by the rewriting model when it is on (you can change the title before saving), else after its first words. If the file changed elsewhere meanwhile, Save asks which version to keep; leaving a note with unsaved changes asks first. Double-click opens a note in its default app; the context menu also has Show in Finder. Works also with the voice note shortcut off |
 | Dictionary | Your words and names, replacements and snippets with how often and when last each was used: add with +, remove with −, double-click to change, vocabulary packs, import and export, Open dictionary and Show in Finder, and the folder line with Change…, which opens Settings → General. "Open dictionary…" in the menu opens it |
 | Statistics | Which day with Murmeli it is, days in a row, your words, time saved, words per minute and days with dictation in the last 7 days, 30 days, 3 months, 6 months, a year or all time, a heatmap of the last 53 weeks, your typing speed (60 words per minute until you set it) and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
@@ -310,7 +310,8 @@ with typing at your typing speed.
 
 ## Voice notes
 
-Set a shortcut for Voice note in Settings → Dictation (off by default, ⌥⇧N suggested). Press it anywhere, also
+Voice note's shortcut is ⌥⇧N; change it or turn it off in Settings → Dictation (an earlier installation that
+never set it keeps it off). Press it anywhere, also
 with no text field, speak, and press it again: the pill shows a note symbol and "Note" while you speak, then
 "Saved to Murmeli Notes". The note gets the same clean-up as a dictation (your dictionary, fillers and
 self-corrections, Swiss spelling, "new line") and is saved as a Markdown file holding only the text, named
@@ -319,8 +320,9 @@ with the date, the time and a title, for example `2026-12-07 14.32 Call the gara
 and can rewrite the note in a style of its own; otherwise, or when its title fails the check, the title is the
 note's first words. Nothing is
 pasted, the clipboard stays as it is, and notes don't go to the history (the statistics count them). Esc
-drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents when you turn the
-shortcut on), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
+drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents the first time
+Murmeli uses that folder: opening Notes, a first note, Show notes folder or turning the shortcut on in Settings,
+never at launch), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
 ordinary files: they sync to iCloud when their folder does (also Documents with iCloud's Desktop & Documents
 Folders on), Time Machine backs them up, and they stay until you delete them. A file is never
 overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and

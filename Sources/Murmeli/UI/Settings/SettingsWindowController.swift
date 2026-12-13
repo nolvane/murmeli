@@ -404,8 +404,8 @@ final class SettingsWindow: NSWindow {
         isClosed = true
         super.close()
     }
-    /// Where the current gesture goes: a list on the page, the page, or nil for the usual way.
-    private weak var gestureTarget: NSScrollView?
+    /// Where the current gesture goes: the page, or nil for the usual way (a list under the pointer scrolls itself).
+    private weak var gestureTarget: PaneScrollView?
     /// A gesture started but its direction isn't known yet (a trackpad's first events may not move).
     private var deciding = false
 
@@ -424,18 +424,17 @@ final class SettingsWindow: NSWindow {
         if let gestureTarget { gestureTarget.scrollWheel(with: event) } else { super.sendEvent(event) }
     }
 
-    /// A scroll view on the page under the pointer that can still scroll in the gesture's direction, else the page.
-    private func target(for event: NSEvent) -> NSScrollView? {
-        // An event made outside a window (a synthetic one) carries its location on the screen.
-        let point = event.window == nil ? convertPoint(fromScreen: event.locationInWindow) : event.locationInWindow
-        guard let page = shownPage(), let document = page.documentView,
+    /// The page, unless a list on the page under the pointer can still scroll in the gesture's direction: that one
+    /// gets the gesture the usual way.
+    private func target(for event: NSEvent) -> PaneScrollView? {
+        let point = event.locationInWindow
+        guard let page = shownPage(), page.scrolls, let document = page.documentView,
               page.convert(page.bounds, to: nil).contains(point) else { return nil }
-        // The innermost first: a list inside the form comes after the form in the search.
-        if let list = Self.scrollViews(in: document).reversed().first(where: {
+        if Self.scrollViews(in: document).contains(where: {
             !$0.isHiddenOrHasHiddenAncestor && $0.convert($0.bounds, to: nil).contains(point)
                 && Self.canScroll($0, deltaY: event.scrollingDeltaY)
-        }) { return list }
-        return page.scrolls ? page : nil
+        }) { return nil }
+        return page
     }
 
     /// Every scroll view inside a view, found by frame rather than by hit testing, which SwiftUI may answer with a

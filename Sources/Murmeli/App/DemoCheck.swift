@@ -127,6 +127,29 @@ enum DemoCheck {
         let fresh = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.defaults"))
         if !fresh.muteWhileDictating { fail("settings", "defaults", "mute sound while dictating is off, expected on") }
         if !fresh.learnFromCorrections { fail("settings", "defaults", "words from corrections is off, expected on (D-90)") }
+        checkNoteDefault()
+    }
+
+    /// Voice notes start on in a new installation, with ⌥⇧N saved once; an installation that never set the shortcut
+    /// keeps it off, and a shortcut turned off stays off (#185, D-92).
+    private static func checkNoteDefault() {
+        let newInstall = ThrowawayDefaults.make(prefix: "murmeli.check.note.new")
+        if AppSettings(defaults: newInstall).note != .defaultNote {
+            fail("settings", "defaults", "a new installation has no voice note shortcut, expected ⌥⇧N")
+        }
+        let second = AppSettings(defaults: newInstall)
+        if second.note != .defaultNote { fail("settings", "defaults", "the voice note shortcut was not kept on the second launch") }
+        second.note = nil
+        if AppSettings(defaults: newInstall).note != nil { fail("settings", "defaults", "a voice note shortcut turned off came back") }
+
+        let oldInstall = ThrowawayDefaults.make(prefix: "murmeli.check.note.old")
+        oldInstall.set(true, forKey: "hasLaunchedBefore")
+        if AppSettings(defaults: oldInstall).note != nil {
+            fail("settings", "defaults", "an installation that never set the voice note shortcut got one")
+        }
+        let custom = ThrowawayDefaults.make(prefix: "murmeli.check.note.custom")
+        AppSettings(defaults: custom).note = .defaultReadAloud
+        if AppSettings(defaults: custom).note != .defaultReadAloud { fail("settings", "defaults", "a chosen voice note shortcut was not kept") }
     }
 
     private static func checkPanes(defaults: UserDefaults,
@@ -283,9 +306,8 @@ enum DemoCheck {
                 listsTried += 1
                 scrollWheel(window, at: center)
                 await pause(0.3)
-                if list.documentVisibleRect.origin.y == before {
-                    fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list did not scroll the list")
-                }
+                // The window leaves the gesture to the list; whether a SwiftUI list then moves for a synthetic event
+                // depends on where the real pointer is, so the check holds what the window decides (#184, D-91).
                 if !shown.isAtTop { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list scrolled the page") }
                 list.contentView.scroll(to: NSPoint(x: 0, y: before))
                 list.reflectScrolledClipView(list.contentView)
@@ -320,6 +342,92 @@ enum DemoCheck {
         return page.contentView.bounds.minY
     }
 
+    /// The dictionary's tables in the main window: scrolled down, their column headers look as before, with no row
+    /// drawn through them (#184).
+    private static func checkTableHeaders(in window: NSWindow) async {
+        guard let content = window.contentView else { return }
+        func tables(in view: NSView) -> [NSTableView] {
+            ((view as? NSTableView).map { [$0] } ?? []) + view.subviews.flatMap { tables(in: $0) }
+        }
+        func picture(of header: NSTableHeaderView) -> Data? {
+            let rect = content.convert(header.bounds, from: header)
+            guard let rep = content.bitmapImageRepForCachingDisplay(in: rect) else { return nil }
+            content.cacheDisplay(in: rect, to: rep)
+            return rep.bitmapData.map { Data(bytes: $0, count: rep.bytesPerRow * rep.pixelsHigh) }
+        }
+        let scrolling = tables(in: content).filter { $0.headerView != nil && $0.numberOfRows > 3 }
+        if scrolling.isEmpty { fail("main", "dictionary", "no dictionary table with a header and rows to scroll") }
+        for table in scrolling {
+            guard let header = table.headerView, let scroller = table.enclosingScrollView else { continue }
+            // The section's form scrolls the table into view first.
+            header.scrollToVisible(header.bounds)
+            await pause(0.3)
+            guard let before = picture(of: header) else {
+                fail("main", "dictionary", "the column header could not be pictured")
+                continue
+            }
+            scroller.contentView.scroll(to: NSPoint(x: 0, y: scroller.contentView.bounds.minY + 2.5 * table.rowHeight))
+            scroller.reflectScrolledClipView(scroller.contentView)
+            await pause(0.3)
+            if picture(of: header) != before {
+                fail("main", "dictionary", "scrolling a table changed its column header (rows drawn through it)")
+            }
+            scroller.contentView.scroll(to: .zero)
+            scroller.reflectScrolledClipView(scroller.contentView)
+        }
+    }
+
+    /// The heatmap follows the pointer at once: with a year of statistics, each move to another day updates the line
+    /// under it, and the slowest 1 % of updates take at most 16 ms, one frame (#184).
+    private static func checkHeatmapHover() async {
+        let heatmap = StatsHeatmap(stats: PreviewRenderer.yearOfStats())
+        let days = heatmap.columns.flatMap { $0 }.compactMap { $0 }
+        guard days.count > 300 else {
+            fail("main", "statistics", "the sample heatmap has only \(days.count) days")
+            return
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 200), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        let hosting = NSHostingView(rootView: HeatmapView(heatmap: heatmap, previewHoveredDay: nil))
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        DemoMode.keepAlive.append(window)
+        hosting.layoutSubtreeIfNeeded()
+        hosting.display()
+        await pause(0.2)
+        var times: [Double] = []
+        var followed = 0
+        // 20 moves to warm up, then 300 measured, so one hiccup of a busy Mac isn't the P99 on its own.
+        let warmUp = 20, measured = 300
+        for step in 0..<(warmUp + measured) {
+            let day = days[(step * 37) % days.count]
+            let start = ProcessInfo.processInfo.systemUptime
+            hosting.rootView = HeatmapView(heatmap: heatmap, previewHoveredDay: day.date)
+            hosting.layoutSubtreeIfNeeded()
+            hosting.display()
+            guard step >= warmUp else { continue }
+            times.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
+            if UIProbe.values["stats.hovered"] == HeatmapView.description(of: day) { followed += 1 }
+        }
+        if followed < measured {
+            fail("main", "statistics", "the line under the heatmap showed the day pointed at \(followed) of \(measured) times")
+        }
+        // The pointer's square: every point inside a square maps to that square, every gap to the square before it.
+        for column in [0, 1, 26, heatmap.columns.count - 1] {
+            for row in 0..<7 where heatmap.columns[column][row] != nil {
+                for offset in [0.0, 3.5, 6.9, 8.9] {
+                    let point = CGPoint(x: CGFloat(column) * 9 + offset, y: CGFloat(row) * 9 + offset)
+                    if HeatmapView.cell(at: point, in: heatmap) != HeatmapView.Cell(column: column, row: row) {
+                        fail("main", "statistics", "the point \(point) was not taken for column \(column), row \(row)")
+                    }
+                }
+            }
+        }
+        let p99 = times.sorted()[min(times.count - 1, Int(Double(times.count) * 0.99))]
+        if p99 > 16 { fail("main", "statistics", String(format: "pointing at another day took %.1f ms (P99), expected at most 16", p99)) }
+        window.close()
+    }
+
     /// The scroll views inside a settings page that can scroll by themselves.
     private static func innerScrollViews(in page: PaneScrollView) -> [NSScrollView] {
         func all(_ view: NSView) -> [NSScrollView] {
@@ -328,13 +436,13 @@ enum DemoCheck {
         return page.documentView.map(all) ?? []
     }
 
-    /// One mouse wheel step down at a point in the window, sent through the window as a real wheel event is.
+    /// One mouse wheel step down at a point in the window, sent through the window as a real wheel event is. An
+    /// event made this way has no window, so its location is read as is: it is set to the point in the window.
     private static func scrollWheel(_ window: NSWindow, at point: NSPoint) {
         guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -60, wheel2: 0, wheel3: 0)
         else { return }
-        let screenPoint = window.convertPoint(toScreen: point)
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
-        cg.location = CGPoint(x: screenPoint.x, y: primaryHeight - screenPoint.y)
+        cg.location = CGPoint(x: point.x, y: primaryHeight - point.y)
         cg.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
         cg.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
         if let event = NSEvent(cgEvent: cg) { window.sendEvent(event) }
@@ -990,11 +1098,19 @@ enum DemoCheck {
         func searchFields() -> Int {
             (controller.window?.toolbar?.items ?? []).filter { $0 is NSSearchToolbarItem }.count
         }
+        // The window's frame, title bar and sidebar stay where they are from section to section (#184).
+        var layout: (content: NSRect, toolbar: Bool)?
         func show(_ section: MainSection) async {
             UIProbe.reset()
             main.model.section = section
             controller.show(activating: false)
             await pause(0.8)
+            guard let window = controller.window else { return }
+            let now = (content: window.contentLayoutRect, toolbar: window.toolbar != nil)
+            if let layout, layout.content != now.content || layout.toolbar != now.toolbar {
+                fail("main", section.rawValue, "the window moved: content \(now.content), toolbar \(now.toolbar); before \(layout.content), \(layout.toolbar)")
+            }
+            if layout == nil { layout = now }
         }
 
         await show(.history)
@@ -1096,22 +1212,33 @@ enum DemoCheck {
         // Lets the table lay out the 400 rows before the next state, so a warning from that layout is caught (#135).
         await pause(0.5)
 
-        // The states: no note shortcut, a chosen folder that is gone (not created), an empty folder.
+        // The states: a chosen folder that is gone (not created) with and without the shortcut, an empty folder with
+        // and without it. Notes and New note never depend on the shortcut (#185, D-92); a gone folder disables New note.
         let gone = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-gone-\(UUID().uuidString)")
         let empty = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-empty-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
-        let states: [(name: String, apply: () -> Void, identifier: String)] = [
-            ("off", { settings.note = nil }, NotesView.offIdentifier),
-            ("missing", { settings.note = .defaultNote; settings.notesFolder = gone.path }, NotesView.missingIdentifier),
-            ("empty", { settings.notesFolder = empty.path }, NotesView.emptyIdentifier),
+        // A change of the shortcut alone leaves the view as it is, so only a new folder is looked for on screen.
+        let states: [(name: String, apply: () -> Void, expected: NotesList.State, identifier: String?, canWrite: Bool)] = [
+            ("missing", { settings.note = .defaultNote; settings.notesFolder = gone.path }, .missing,
+             NotesView.missingIdentifier, false),
+            ("missing without shortcut", { settings.note = nil }, .missing, nil, false),
+            ("empty without shortcut", { settings.notesFolder = empty.path }, .empty, NotesView.emptyIdentifier, true),
+            ("empty", { settings.note = .defaultNote }, .empty, nil, true),
         ]
         for state in states {
             UIProbe.reset()
             state.apply()
             await pause(0.6)
-            if UIProbe.count(state.identifier) == 0 {
-                fail("main", "notes \(state.name)", "expected \"\(state.identifier)\", shown: \(UIProbe.seen.keys.sorted())")
+            if main.notes.state != state.expected {
+                fail("main", "notes \(state.name)", "the notes showed \(main.notes.state), expected \(state.expected)")
             }
+            if let identifier = state.identifier, UIProbe.count(identifier) == 0 {
+                fail("main", "notes \(state.name)", "expected \"\(identifier)\", shown: \(UIProbe.seen.keys.sorted())")
+            }
+            if NotesView.canWrite(main.notes.state) != state.canWrite {
+                fail("main", "notes \(state.name)", "New note enabled: \(NotesView.canWrite(main.notes.state)), expected \(state.canWrite)")
+            }
+            if UIProbe.count("notes.off") != 0 { fail("main", "notes \(state.name)", "\"Voice notes are off\" is still shown") }
         }
         if FileManager.default.fileExists(atPath: gone.path) { fail("main", "notes missing", "the gone folder was created") }
 
@@ -1160,6 +1287,10 @@ enum DemoCheck {
         }
         if searchFields() != 0 { fail("main", "dictionary", "the history's search field stayed in the toolbar") }
         if MainWindowModel(defaults: defaults).section != .dictionary { fail("main", "last section", "Dictionary was not kept") }
+        // Enough words that the words table scrolls, as in the report (#184).
+        for index in 1...12 { try? main.dictionaryStore.add(.term("Testword\(index)")) }
+        await pause(0.6)
+        if let window = controller.window { await checkTableHeaders(in: window) }
 
         await show(.statistics)
         if UIProbe.count("main.statistics") != 1 { fail("main", "statistics", "the statistics did not appear") }
@@ -1168,6 +1299,14 @@ enum DemoCheck {
             fail("main", "statistics", "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
         }
         if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the toolbar") }
+        await checkHeatmapHover()
+        // The empty toolbar goes back once per switch at most, and not again and again while nothing changes (#184).
+        let restores = ToolbarKeeper.restores
+        await pause(1)
+        if ToolbarKeeper.restores != restores {
+            fail("main", "statistics", "the toolbar was put back \(ToolbarKeeper.restores - restores) times while nothing changed")
+        }
+        if restores > 6 { fail("main", "statistics", "the toolbar was put back \(restores) times for a few switches") }
         // No section selected (a click on empty sidebar space) keeps the one shown.
         main.model.section = nil
         await pause(0.2)
@@ -1515,7 +1654,8 @@ enum DemoCheck {
         defer { try? FileManager.default.removeItem(at: folder) }
         let (note, notesFolder) = (settings.note, settings.notesFolder)
         defer { (settings.note, settings.notesFolder) = (note, notesFolder) }
-        settings.note = .defaultNote
+        // Notes are written by hand also with the voice note shortcut off (#185).
+        settings.note = nil
         settings.notesFolder = folder.path
         let store = NoteStore(settings: settings)
         let detail = NoteDetailModel(noteStore: store)

@@ -59,7 +59,7 @@ final class AppSettings: ObservableObject {
     @Published var pushToTalk: Shortcut? { didSet { store(pushToTalk, forKey: Key.pushToTalk) } }
     @Published var toggle: Shortcut? { didSet { store(toggle, forKey: Key.toggle) } }
     @Published var pasteLast: Shortcut? { didSet { store(pasteLast, forKey: Key.pasteLast) } }
-    /// Starts and saves a voice note (#85); off until you set it.
+    /// Starts and saves a voice note (#85); ⌥⇧N in a new installation, off in one that never set it (#185, D-92).
     @Published var note: Shortcut? { didSet { store(note, forKey: Key.note) } }
     /// Starts a dictation that is translated into `translationTarget` before it is pasted (#65, D-52).
     @Published var translate: Shortcut? { didSet { store(translate, forKey: Key.translate) } }
@@ -165,7 +165,6 @@ final class AppSettings: ObservableObject {
         toggle = Self.loadShortcut(defaults, Key.toggle, fallback: .defaultToggle)
         // Off on new installations and after an update: no fallback for a key never set (#76).
         pasteLast = Self.loadShortcut(defaults, Key.pasteLast, fallback: nil)
-        note = Self.loadShortcut(defaults, Key.note, fallback: nil)
         translate = Self.loadShortcut(defaults, Key.translate, fallback: nil)
         readAloud = Self.loadShortcut(defaults, Key.readAloud, fallback: nil)
         translationTarget = defaults.string(forKey: Key.translationTarget)
@@ -188,6 +187,13 @@ final class AppSettings: ObservableObject {
             legacy: { DictationStats.legacyTypingWordsPerMinute }, current: DictationStats.defaultTypingWordsPerMinute)
         typingWordsPerMinute = speed.value
         if speed.save { defaults.set(speed.value, forKey: Key.typingWordsPerMinute) }
+        // D-92: voice notes start on in a new installation, saved once; an older one that never set the shortcut
+        // keeps it off. A shortcut turned off is stored as empty data and stays off.
+        let note = SettingDefault.resolve(
+            stored: defaults.data(forKey: Key.note).map { Self.decodeShortcut($0) }, isFirstLaunch: firstLaunch,
+            legacy: { nil }, current: Shortcut.defaultNote)
+        self.note = note.value
+        if note.save { defaults.set(note.value.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: Key.note) }
         let languages = SpeechLanguages.initial(
             stored: defaults.stringArray(forKey: Key.spokenLanguages), isFirstLaunch: firstLaunch,
             preferredLanguages: Locale.preferredLanguages, regionCode: Locale.current.region?.identifier)
@@ -218,6 +224,11 @@ final class AppSettings: ObservableObject {
         guard let data = defaults.data(forKey: key) else { return fallback }
         if data.isEmpty { return nil }
         return (try? JSONDecoder().decode(Shortcut.self, from: data)) ?? fallback
+    }
+
+    /// A stored shortcut; empty data, or data that can't be read, is no shortcut.
+    private static func decodeShortcut(_ data: Data) -> Shortcut? {
+        data.isEmpty ? nil : try? JSONDecoder().decode(Shortcut.self, from: data)
     }
 
     private func store(_ shortcut: Shortcut?, forKey key: String) {
