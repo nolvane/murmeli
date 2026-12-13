@@ -3,23 +3,14 @@ import CoreGraphics
 /// The marmot drawn in code (D-69): one flat figure, the reference SVGs in `docs/design/` give the geometry.
 public enum Marmot {
 
-    /// The square the menu bar marmot is cut from, in the SVG's units (`docs/design/marmot-menubar.svg`): the body
-    /// runs off its bottom edge.
-    public static let menuBarViewBox = CGRect(x: 44, y: 30, width: 150, height: 150)
+    /// The menu bar marmot's square, in the SVG's units (`docs/design/marmot-menubar.svg`): head and shoulders (#183).
+    public static let menuBarViewBox = CGRect(x: 36, y: 22, width: 124, height: 124)
 
-    /// The menu bar marmot (#156, D-73): the side profile with its ear and two whistle bars, in the SVG's units with
-    /// y pointing down. One color; the eye is `menuBarEye`, cut out of it on Retina displays only.
-    /// - Parameter oneX: for a display without Retina: the outer bar moves out (`menuBarWhistleOneX`), so a pixel
-    ///   stays clear between the bars.
-    public static func menuBarFigure(oneX: Bool = false) -> CGPath {
-        let path = CGMutablePath()
-        path.addPath(profile())
-        // The ear.
-        path.addEllipse(in: circle(x: 86, y: 42, radius: 12))
-        for bar in oneX ? menuBarWhistleOneX : menuBarWhistle {
-            path.addRoundedRect(in: bar, cornerWidth: bar.width / 2, cornerHeight: bar.width / 2)
-        }
-        return path
+    /// The menu bar marmot (#183, D-94, chosen by the owner over D-73's profile with whistle bars): the filled figure's
+    /// head and shoulders inside a circle around the head, so the bottom is round instead of cut off; no bars. One
+    /// color; the eye is `menuBarEye`, cut out of it on Retina displays only.
+    public static func menuBarFigure() -> CGPath {
+        figure().intersection(CGPath(ellipseIn: menuBarViewBox, transform: nil))
     }
 
     /// The side profile every marmot shares (`docs/design/*.svg`), closed along the bottom at y 234.
@@ -113,28 +104,6 @@ public enum Marmot {
     /// The line mark's eye, filled.
     public static let lineEye = circle(x: 120, y: 53, radius: 5)
 
-    /// The two whistle bars, in the SVG's units.
-    public static let menuBarWhistle = [
-        CGRect(x: 158, y: 56, width: 11, height: 22),
-        CGRect(x: 176, y: 44, width: 11, height: 46),
-    ]
-
-    /// The bars on a display without Retina: the outer one 4.5 units further out, so at 14 pt they are about 1 pt
-    /// (one pixel) apart instead of 0.65 pt.
-    public static let menuBarWhistleOneX = [
-        CGRect(x: 158, y: 56, width: 11, height: 22),
-        CGRect(x: 180.5, y: 44, width: 11, height: 46),
-    ]
-
     /// The eye, cut out of the figure on Retina displays; below that it would be a blurred pixel (`docs/design.md` 8.2).
-    public static let menuBarEye = circle(x: 120, y: 54, radius: 6)
-
-    /// A rectangle in the SVG's units as it lands in an image of `size` points drawn from `menuBarViewBox`, with
-    /// y pointing up as in AppKit.
-    public static func menuBarRect(_ rect: CGRect, inImageOf size: CGSize) -> CGRect {
-        let box = menuBarViewBox
-        let sx = size.width / box.width, sy = size.height / box.height
-        return CGRect(x: (rect.minX - box.minX) * sx, y: size.height - (rect.maxY - box.minY) * sy,
-                      width: rect.width * sx, height: rect.height * sy)
-    }
+    public static let menuBarEye = circle(x: 120, y: 52, radius: 7)
 }

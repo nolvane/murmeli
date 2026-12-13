@@ -102,6 +102,7 @@ All notable changes to Murmeli are listed here. The format follows
   in Settings → About. A choice you made earlier stays (#82).
 
 ### Changed
+- A new menu bar icon: the marmot's head and shoulders, rounded at the bottom, without the whistle bars (#183).
 - Voice notes are on in a new installation, with the shortcut ⌥⇧N; an existing one keeps its setting. Notes in the
   main window lists and writes notes also with the voice note shortcut off (#185).
 

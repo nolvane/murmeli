@@ -31,15 +31,15 @@ menu bar icon changes as little as possible, and nothing animates without a reas
 ## 2. Menu bar icon
 HIG: [The menu bar, menu bar extras](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar),
 read on 2026-12-09.
-2.1. The marmot of 8.5, drawn in code (`Marmot.menuBarFigure`, D-73) at 14 pt in a canvas no taller than 16 pt;
+2.1. The marmot of 8.5, drawn in code (`Marmot.menuBarFigure`, D-94) at 16 pt in a canvas no taller than 16 pt;
 the menu bar is 24 pt high (D-22, #15).
 2.2. A template image (black and clear), so the system tints it for light and dark menu bars and when it is
 selected. The one exception is recording, see 2.4 and 7.1.
 2.3. A click opens a menu, not a popover, as the HIG asks.
 2.4. States show as a 9 pt badge in the bottom trailing corner with a clear gap around it, and the marmot itself
-stays (D-22, D-73): a download arrow while the model downloads, three dots while it is prepared, a red dot while you
+stays (D-22, D-94): a download arrow while the model downloads, three dots while it is prepared, a red dot while you
 dictate (owner's decision, 2026-12-09), the waveform in a circle while transcribing, and an exclamation mark when the
-model can't be used. The badge's gap may trim the feet of the whistle bars; the bars stay two.
+model can't be used. The badge's gap takes the shoulders' trailing side; the face and the eye stay clear of it.
 
 ## 3. Dictation pill
 3.1. Liquid Glass on macOS 26 and later (`glassEffect`), a regular material with a thin border and a soft shadow
@@ -210,10 +210,13 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 8.4. Where it appears: the app icon, the setup assistant's last step (filled figure; it has no welcome step, D-75), and the history's
 "No dictations yet" (`marmot-line.svg`, one color, the system's secondary label color, at the size of a
 `ContentUnavailableView` symbol). Never in settings panes, menus or alerts.
-8.5. The menu bar icon is the marmot (decided by the owner on 2026-12-11, built in #156, D-73): the
-profile with two whistle bars, one color, as a template image (`docs/design/marmot-menubar.svg`, the eye a cut-out
-in the real icon, left out without Retina as 8.2 says for small sizes, where the outer bar also moves out a pixel
-so the two stay apart), the badges of 2.4 in the same corner, no animation. Two bars read better than one at 16 pt.
+8.5. The menu bar icon is the marmot's head and shoulders (decided by the owner on 2026-12-13, #183, D-94, in place
+of D-73's profile with two whistle bars, whose cut-off bottom and bars looked crooked): the filled figure inside a
+circle around its head, so the bottom is round, no bars, one color, as a template image
+(`docs/design/marmot-menubar.svg`, the eye a cut-out in the real icon, left out without Retina as 8.2 says for small
+sizes), the badges of 2.4 in the same corner, no animation. Rejected in the same comparison: the marmot cut out of a
+filled circle (the badge hid its face in five of six states), the whole figure sitting (too narrow, the badge took
+its body) and the whole figure with two round sound waves.
 
 ## 9. Proposals
 Drawn on the owner's design canvas on 2026-12-11; each needs the owner's decision before it is built, unless it says
