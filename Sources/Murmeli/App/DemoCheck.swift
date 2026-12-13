@@ -23,8 +23,10 @@ enum DemoCheck {
             // Windows are laid out and measured the same with the screen locked or the display asleep
             // (checked on 2026-12-04), so the check runs then too, as an agent's Local CI may.
             checkDefaults()
-            // Every window on a stage beyond the displays, and activations only counted (#190, D-98).
+            // Every window on a stage beyond the displays, and activations only counted (#190, D-98). An app that may not
+            // activate: macOS itself activated the check's app now and then while it showed a window.
             WindowStage.area = WindowStage.offscreen()
+            NSApp.setActivationPolicy(.prohibited)
             Unseen.start()
             let panes = DemoMode.samplePanes(settings: settings, history: history)
             Unseen.step = "checkPanes"
@@ -90,7 +92,12 @@ enum DemoCheck {
                 MainActor.assumeIsolated { (note.object as? NSPopover)?.animates = false }
             }
             NotificationCenter.default.addObserver(forName: NSPopover.didShowNotification, object: nil, queue: nil) { note in
-                MainActor.assumeIsolated { (note.object as? NSPopover)?.contentViewController?.view.window?.alphaValue = 0 }
+                MainActor.assumeIsolated {
+                    guard let window = (note.object as? NSPopover)?.contentViewController?.view.window else { return }
+                    window.alphaValue = 0
+                    // Never in the way of a click of yours; the check's own clicks go to the window directly.
+                    window.ignoresMouseEvents = true
+                }
             }
             let pid = ProcessInfo.processInfo.processIdentifier
             observer = NSWorkspace.shared.notificationCenter.addObserver(
@@ -111,7 +118,8 @@ enum DemoCheck {
 
         private static func sample() {
             if NSApp.isActive, activations == 0 { activated() }
-            for window in NSApp.windows where window.isVisible && window.alphaValue > 0 && window.occlusionState.contains(.visible) {
+            // Whatever covers it: a window behind another app's window is still on a display.
+            for window in NSApp.windows where window.isVisible && window.alphaValue > 0 {
                 guard NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) else { continue }
                 let name = window.title.isEmpty ? String(describing: type(of: window)) : window.title
                 seen["\(name) in \(step)", default: 0] += 1
