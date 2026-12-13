@@ -377,6 +377,66 @@ enum DemoCheck {
         }
     }
 
+    /// Settings are pages of the main window (#181, D-93): Settings… opens it on General, keeps a settings page shown,
+    /// asks for a pane, and a closed window opens on General again; the page is in the main window, scrolls with the
+    /// mouse wheel, and no window of its own opens.
+    private static func checkSettingsInMainWindow(_ main: DemoMode.SampleMain) async {
+        let pages = main.settingsPages, controller = main.controller
+        func shown(_ expected: SettingsWindowController.Pane, _ step: String) async {
+            await pause(0.8)
+            if main.model.section != MainSection(expected) {
+                fail("main", "settings", "\(step): showed \(String(describing: main.model.section)), expected \(expected.rawValue)")
+            }
+            guard let page = pages.shownPage, let window = controller.window else {
+                fail("main", "settings", "\(step): no settings page shown")
+                return
+            }
+            if page.window !== window { fail("main", "settings", "\(step): the page is not in the main window") }
+            // The page starts right under the title bar and toolbar, never under them (#181).
+            let top = page.convert(page.bounds, to: nil).maxY
+            if abs(top - window.contentLayoutRect.maxY) > 0.5 {
+                fail("main", "settings", "\(step): the page's top is at \(top), the title bar ends at \(window.contentLayoutRect.maxY)")
+            }
+            if UIProbe.count("settings.title") == 0 { fail("main", "settings", "\(step): the page's title did not appear") }
+        }
+        UIProbe.reset()
+        pages.show(nil, activating: false)
+        await shown(.general, "Settings… from History")
+        UIProbe.reset()
+        pages.show(.rewriting, activating: false)
+        await shown(.rewriting, "a pane asked for")
+        // The mouse wheel over the page scrolls it (D-90), in the main window too.
+        if let page = pages.shownPage, page.scrolls, let window = controller.window {
+            page.scrollToTop()
+            let center = page.convert(NSPoint(x: page.bounds.midX, y: 40), to: nil)
+            scrollWheel(window, at: center)
+            await pause(0.3)
+            if page.isAtTop { fail("main", "settings", "the mouse wheel over a settings page did not scroll it") }
+            page.scrollToTop()
+        }
+        pages.show(nil, activating: false)
+        await shown(.rewriting, "Settings… on a settings page")
+        controller.close()
+        await pause(0.3)
+        UIProbe.reset()
+        pages.show(nil, activating: false)
+        await shown(.general, "Settings… after closing")
+        // Change… in Dictionary opens General at its end, Sync between Macs (#169), also coming from another section.
+        main.model.section = .history
+        await pause(0.5)
+        pages.showDictionaryFolder(activating: false)
+        await shown(.general, "the dictionary's folder")
+        if let page = pages.shownPage, page.scrolls, page.isAtTop {
+            fail("main", "settings", "the dictionary's folder: General was not scrolled to Sync between Macs")
+        }
+        let own = NSApp.windows.filter { $0.isVisible && $0 !== controller.window && $0.title == String(localized: "Settings") }
+        if !own.isEmpty { fail("main", "settings", "a settings window of its own opened") }
+        // Back to History for the rest of the check; the settings section is not kept for next time.
+        main.model.section = .history
+        await pause(0.5)
+        if main.model.lastAppSection != .history { fail("main", "settings", "the last section is \(main.model.lastAppSection)") }
+    }
+
     /// The heatmap follows the pointer at once: with a year of statistics, each move to another day updates the line
     /// under it, and the slowest 1 % of updates take at most 16 ms, one frame (#184).
     private static func checkHeatmapHover() async {
@@ -1120,7 +1180,12 @@ enum DemoCheck {
         if UIProbe.count("main.section") != MainSection.allCases.count {
             fail("main", "sidebar", "\(UIProbe.count("main.section")) sections, expected \(MainSection.allCases.count)")
         }
-        if UIProbe.count(MainWindowView.settingsButtonIdentifier) != 1 { fail("main", "sidebar", "no Settings… button") }
+        // One sidebar: the app's sections, then the settings pages (#181, D-93); no Settings… button any more.
+        if MainSection.allCases != MainSection.app + MainSection.settings
+            || MainSection.settings.map(\.pane) != SettingsWindowController.Pane.allCases.map(Optional.some) {
+            fail("main", "sidebar", "sections \(MainSection.allCases.map(\.rawValue)), expected the app's, then the settings pages")
+        }
+        await checkSettingsInMainWindow(main)
         if let window = controller.window, let screen = window.screen ?? NSScreen.main {
             if window.frame.height > screen.visibleFrame.height + 0.5 || window.frame.width > screen.visibleFrame.width + 0.5 {
                 fail("main", "window", "the window is larger than the screen")

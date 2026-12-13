@@ -322,6 +322,7 @@ enum DemoMode {
         let noteStore: NoteStore
         let folder: URL
         let dictionaryStore: DictionaryStore
+        let settingsPages: SettingsWindowController
     }
 
     static func sampleMainWindow(settings: AppSettings, defaults: UserDefaults, history: HistoryStore,
@@ -340,17 +341,29 @@ enum DemoMode {
         let model = MainWindowModel(defaults: defaults)
         if let section { model.section = section }
         let (dictionaryStore, corrections) = sampleDictionary(stats: stats)
+        let pages = SettingsWindowController(makePane: samplePanes(settings: settings, history: history))
         let controller = HostingWindowController(
             title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
             followsActiveSpace: true, fullSizeContent: true
         ) {
             MainWindowView(model: model, history: history, settings: settings, stats: stats, notes: notes,
                            dictionaryStore: dictionaryStore, corrections: corrections,
-                           copy: { _ in }, openSettings: { _ in }, openFolderSettings: openFolderSettings)
+                           copy: { _ in }, settingsPages: pages, openFolderSettings: openFolderSettings)
         }
-        keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller] as [AnyObject])
+        // The settings pages in this window, as in the app (#181).
+        pages.present = { pane, activating in
+            if let next = MainWindowView.sectionChange(from: model.section, to: MainSection(pane),
+                                                       mayLeave: { notes.detail.mayLeave() }) {
+                model.section = next
+            }
+            controller.show(activating: activating)
+        }
+        pages.hostWindow = { controller.window }
+        pages.hostPane = { model.section?.pane }
+        controller.shownPage = { pages.shownPage }
+        keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller, pages] as [AnyObject])
         return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder,
-                          dictionaryStore: dictionaryStore)
+                          dictionaryStore: dictionaryStore, settingsPages: pages)
     }
 
     /// A few notes as the note shortcut names them, in German like the other samples.

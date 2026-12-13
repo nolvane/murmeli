@@ -17,6 +17,10 @@ final class HostingWindowController<Content: View> {
     private let fullSizeContent: Bool
     /// Puts an empty toolbar back when SwiftUI removes the window's toolbar (#184).
     private var toolbarKeeper: NSKeyValueObservation?
+    /// The settings page the window shows, for the mouse wheel (#181, D-90); nil while it shows something else.
+    var shownPage: () -> PaneScrollView? = { nil } {
+        didSet { (window as? PagedWindow)?.shownPage = shownPage }
+    }
     /// Asked before the window closes; false keeps it open (an unsaved note, #147).
     var shouldClose: () -> Bool = { true } {
         didSet { closeGuard.shouldClose = shouldClose }
@@ -56,7 +60,8 @@ final class HostingWindowController<Content: View> {
             let hosting = NSHostingController(rootView: makeView())
             // Toolbar items and the search field declared in SwiftUI go into the window's toolbar.
             hosting.sceneBridgingOptions = [.toolbars]
-            let window = NSWindow(contentViewController: hosting)
+            let window = PagedWindow(contentViewController: hosting)
+            window.shownPage = shownPage
             window.title = title
             window.styleMask = resizable ? [.titled, .closable, .miniaturizable, .resizable] : [.titled, .closable]
             if fullSizeContent {
@@ -85,6 +90,7 @@ final class HostingWindowController<Content: View> {
             self.window = window
         }
         guard let window else { return }
+        (window as? PagedWindow)?.isClosed = false
         // A minimized window comes back, as a click on the Dock icon expects (#149).
         if window.isMiniaturized { window.deminiaturize(nil) }
         Self.fit(window)

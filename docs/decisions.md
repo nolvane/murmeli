@@ -1013,7 +1013,7 @@ reached or a failed read loses nothing. Only keys, counts and
 dates are stored, never dictated text (CLAUDE.md, statistics). `scripts/test-dictionary-folder.sh` checks the count
 of an applied replacement and that an unreachable folder keeps the counters.
 
-## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page
+## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page → D-93: settings inside the main window
 The owner decided on 2026-12-10 (taking the triage's recommendations): "Open Murmeli…" in the menu bar menu opens
 one window with a sidebar of History, Notes and Statistics; the settings stay their own window (the Mac's convention,
 and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
@@ -1746,3 +1746,27 @@ state on light and dark menu bars (`render-previews`) showed five options; the o
 - Rejected: the marmot cut out of a filled circle (the badge and its gap hid the face and bars in five of six states),
   the whole figure sitting (narrow, the badge took its body), the whole figure with two round sound waves, and keeping
   D-73's icon.
+
+## D-93: Settings inside the main window (#181, part 1)
+The owner wants one app window. D-54 had kept Settings as a window of its own as too big a change then; #181 splits
+the work into four parts, this is the first: one window. Parts 2 to 4 (the row layout, the sidebar's light highlight
+and history rows, the search) follow.
+- `MainSection` gets the five settings pages after the app's four sections; the sidebar shows them as a second
+  section under a thin line. The detail shows the same pages as before (`SettingsDetail` embeds
+  `SettingsWindowController`'s page container), so D-50's page scrolling and D-90's mouse wheel routing stay; the main
+  window is a `PagedWindow` for that.
+- `SettingsWindowController` keeps its API: in the app, `present` shows the main window at the pane; Settings… opens
+  General from closed or from another section and keeps a settings page shown (D-90); About Murmeli opens About; a
+  permission grant brings the window back while it is open (D-19). Only the app's sections are kept as the last
+  section, so "Open Murmeli…" after closing on a settings page opens the last app section.
+- `demo check` still checks the pages in a window of their own (`SettingsWindowController` without `present`), page by
+  page, and checks the settings in the main window separately: General from History, a pane asked for, kept on a
+  settings page, General after closing, the page in the main window and scrolling with the wheel, no window of its
+  own.
+- The main window's minimum width grows to the sidebar's widest (210 pt) plus a settings page; the sidebar is at most
+  210 pt.
+- The page follows the title bar's height (the toolbar going and coming back, D-91) by watching the window's content
+  layout rect. Change… for the dictionary's folder scrolls General to its end once the page is shown.
+- Not moved: D-50's fit to a smaller screen runs for the main window when it is shown (`HostingWindowController`), not
+  when it moves to another display; the pages scroll, so nothing is cut off. The README's screenshots of the main
+  window and the settings are renewed with part 2, which changes the look again.

@@ -151,9 +151,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             MainWindowView(model: mainModel, history: history, settings: settings, stats: stats, notes: notesList,
                            dictionaryStore: dictionaryStore, corrections: corrections,
                            copy: { [unowned self] text in dictation.copy(text, confirm: false) },
-                           openSettings: { [unowned self] pane in settingsWindow.show(pane) },
+                           settingsPages: settingsWindow,
                            openFolderSettings: { [unowned self] in settingsWindow.showDictionaryFolder() })
         }
+        // Settings are pages of the main window (#181, D-93).
+        settingsWindow.present = { [unowned self] pane, activating in
+            showMain(MainSection(pane), activating: activating)
+        }
+        settingsWindow.hostWindow = { [unowned self] in mainWindow.window }
+        settingsWindow.hostPane = { [unowned self] in mainModel.section?.pane }
+        mainWindow.shownPage = { [unowned self] in settingsWindow.shownPage }
         // An unsaved note asks before the window closes (#147, AC10).
         mainWindow.shouldClose = { notesList.detail.mayLeave() }
         statusItem = StatusItemController(
@@ -264,12 +271,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
 
     /// Opens the main window (#118, D-54), at a section when one is given. Leaving an unsaved note asks first, as a
     /// click in the sidebar does (#169, AC6); kept, the window opens on the note.
-    func showMain(_ section: MainSection? = nil) {
-        if let section, let next = MainWindowView.sectionChange(from: mainModel.section, to: section,
-                                                                mayLeave: { [unowned self] in notesList?.detail.mayLeave() ?? true }) {
+    func showMain(_ section: MainSection? = nil, activating: Bool = true) {
+        // Opened from closed with no section asked for: the app section used last, not a settings page (D-90).
+        let closed = (mainWindow.window as? PagedWindow).map { $0.isClosed } ?? true
+        let wanted = section ?? (closed && mainModel.section?.pane != nil ? mainModel.lastAppSection : nil)
+        if let wanted, let next = MainWindowView.sectionChange(from: mainModel.section, to: wanted,
+                                                               mayLeave: { [unowned self] in notesList?.detail.mayLeave() ?? true }) {
             mainModel.section = next
         }
-        mainWindow.show()
+        mainWindow.show(activating: activating)
     }
 
     /// Opens the setup assistant at its first step (D-51); `activating: false` is for `demo check`.

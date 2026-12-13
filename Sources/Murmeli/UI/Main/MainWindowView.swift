@@ -1,18 +1,33 @@
 import MurmeliKit
 import SwiftUI
 
-/// The main window's sections (#118, D-54; Dictionary #169, D-86). Settings stay their own window.
+/// The main window's sections (#118, D-54; Dictionary #169, D-86) and the settings pages (#181, D-93).
 enum MainSection: String, CaseIterable, Identifiable {
     case history, notes, dictionary, statistics
+    // The settings pages, after a divider in the same sidebar (#181, D-93); named like their panes.
+    case general, dictation, languages, rewriting, about
 
     var id: String { rawValue }
 
-    var title: LocalizedStringKey {
+    /// The app's own sections, first in the sidebar.
+    static let app: [MainSection] = [.history, .notes, .dictionary, .statistics]
+    /// The settings pages, after the divider.
+    static let settings: [MainSection] = SettingsWindowController.Pane.allCases.map { MainSection($0) }
+
+    init(_ pane: SettingsWindowController.Pane) {
+        self = MainSection(rawValue: pane.rawValue) ?? .general
+    }
+
+    /// The settings pane this section shows, nil for History, Notes, Dictionary and Statistics.
+    var pane: SettingsWindowController.Pane? { SettingsWindowController.Pane(rawValue: rawValue) }
+
+    var title: String {
         switch self {
-        case .history: return "History"
-        case .notes: return "Notes"
-        case .dictionary: return "Dictionary"
-        case .statistics: return "Statistics"
+        case .history: return String(localized: "History")
+        case .notes: return String(localized: "Notes")
+        case .dictionary: return String(localized: "Dictionary")
+        case .statistics: return String(localized: "Statistics")
+        default: return pane?.title ?? rawValue
         }
     }
 
@@ -22,6 +37,7 @@ enum MainSection: String, CaseIterable, Identifiable {
         case .notes: return "note.text"
         case .dictionary: return "character.book.closed"
         case .statistics: return "chart.bar"
+        default: return pane?.symbol ?? "gearshape"
         }
     }
 }
@@ -42,17 +58,27 @@ final class MainWindowModel: ObservableObject {
                 }
                 return
             }
-            defaults.set(section.rawValue, forKey: Self.lastSectionKey)
+            // Only the app's sections are kept for next time: Settings open on General (D-90).
+            if section.pane == nil { defaults.set(section.rawValue, forKey: Self.lastSectionKey) }
         }
     }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        section = defaults.string(forKey: Self.lastSectionKey).flatMap(MainSection.init(rawValue:)) ?? .history
+        section = Self.lastAppSection(defaults)
+    }
+
+    /// The app section used last, for a window opened from closed with no section asked for.
+    var lastAppSection: MainSection { Self.lastAppSection(defaults) }
+
+    private static func lastAppSection(_ defaults: UserDefaults) -> MainSection {
+        defaults.string(forKey: lastSectionKey).flatMap(MainSection.init(rawValue:)).flatMap { $0.pane == nil ? $0 : nil }
+            ?? .history
     }
 }
 
-/// One window for history, notes, the dictionary and statistics (#118, D-54; #169), opened from the menu bar menu.
+/// One window for history, notes, the dictionary and statistics (#118, D-54; #169), and the settings (#181, D-93),
+/// opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
     @ObservedObject var history: HistoryStore
@@ -63,38 +89,42 @@ struct MainWindowView: View {
     /// Words from corrections, for their marks in the dictionary (#77).
     @ObservedObject var corrections: CorrectionStore
     let copy: (String) -> Void
-    /// Opens the settings window, at a pane when one is given.
-    let openSettings: (SettingsWindowController.Pane?) -> Void
+    /// The settings pages, shown in the detail for a settings section (#181).
+    let settingsPages: SettingsWindowController
     /// Opens Settings → General at Sync between Macs, where the dictionary's folder is chosen (#169).
     var openFolderSettings: () -> Void = {}
 
-    static let size = NSSize(width: 820, height: 620)
-    static let minimumSize = NSSize(width: 720, height: 420)
-    static let settingsButtonIdentifier = "main.settings"
+    static let size = NSSize(width: 840, height: 640)
+    /// Wide enough for the sidebar at its widest and a settings page (#181).
+    static let minimumSize = NSSize(width: sidebarMaximum + SettingsPageWidth.value, height: 420)
+    static let sidebarMaximum: CGFloat = 210
 
     var body: some View {
         NavigationSplitView {
-            List(MainSection.allCases, selection: guardedSection) { section in
-                Label(section.title, systemImage: section.systemImage)
-                    .tag(section)
-                    .uiProbe("main.section", item: section.rawValue)
-            }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 260)
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    openSettings(nil)
-                } label: {
-                    Label("Settings…", systemImage: "gearshape")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            List(selection: guardedSection) {
+                Section {
+                    ForEach(MainSection.app) { row($0) }
                 }
-                .buttonStyle(.borderless)
-                .padding(.horizontal, DesignScale.l)
-                .padding(.vertical, DesignScale.m)
-                .uiProbe(Self.settingsButtonIdentifier)
+                // The settings pages after a thin divider (#181, D-93).
+                Section {
+                    ForEach(MainSection.settings) { row($0) }
+                } header: {
+                    // A header row is laid out across, so a plain divider would stand upright.
+                    Rectangle().fill(Color(nsColor: .separatorColor)).frame(maxWidth: .infinity).frame(height: 1)
+                        .padding(.vertical, DesignScale.s)
+                        .accessibilityHidden(true)
+                }
             }
+            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: Self.sidebarMaximum)
         } detail: {
             detail
         }
+    }
+
+    private func row(_ section: MainSection) -> some View {
+        Label(section.title, systemImage: section.systemImage)
+            .tag(section)
+            .uiProbe("main.section", item: section.rawValue)
     }
 
     /// Leaving Notes with an unsaved note asks first (#147, AC10).
@@ -123,10 +153,14 @@ struct MainWindowView: View {
     @ViewBuilder
     private var detail: some View {
         switch model.section ?? .history {
+        case let section where section.pane != nil:
+            // One view for every settings page, so switching between them keeps the pages in place.
+            SettingsDetail(controller: settingsPages, pane: section.pane ?? .general)
+                .ignoresSafeArea(edges: .top)
         case .history:
             HistoryView(history: history, settings: settings, copy: copy)
         case .notes:
-            NotesView(notes: notes, openSettings: { openSettings(.dictation) })
+            NotesView(notes: notes, openSettings: { guardedSection.wrappedValue = .dictation })
         case .dictionary:
             DictionaryPane(settings: settings, dictionaryStore: dictionaryStore, corrections: corrections, stats: stats,
                            openFolderSettings: openFolderSettings)
@@ -134,6 +168,8 @@ struct MainWindowView: View {
         case .statistics:
             StatisticsPane(settings: settings, stats: stats)
                 .uiProbe("main.statistics")
+        default:
+            EmptyView()
         }
     }
 }
