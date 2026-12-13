@@ -2,10 +2,11 @@ import Combine
 import MurmeliKit
 import SwiftUI
 
-/// The main window's sections (#118, D-54; Dictionary #169, D-86) and the settings pages (#181, D-93).
+/// The main window's sections (#118, D-54; Dictionary #169, D-86) and the settings pages (#181, D-93; their own
+/// view, #197, D-101).
 enum MainSection: String, CaseIterable, Identifiable {
     case history, notes, dictionary, statistics
-    // The settings pages, after a divider in the same sidebar (#181, D-93); named like their panes.
+    // The settings pages, in the settings' own sidebar (#197, D-101); named like their panes.
     case general, dictation, languages, rewriting, about
 
     var id: String { rawValue }
@@ -85,8 +86,8 @@ final class MainWindowModel: ObservableObject {
     }
 }
 
-/// One window for history, notes, the dictionary and statistics (#118, D-54; #169), and the settings (#181, D-93),
-/// opened from the menu bar menu.
+/// One window for history, notes, the dictionary and statistics (#118, D-54; #169), and the settings as its own view
+/// (#181, D-93; #197, D-101), opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
     /// Whether the sidebar has the keyboard: its selected row then shows a focus ring (#181, D-96).
@@ -121,9 +122,9 @@ struct MainWindowView: View {
                     backButton
                     // Esc from anywhere in the settings: clears a typed search first, then goes back. A shortcut being
                     // recorded takes its keys before the window (ShortcutRecorder's monitor), a sheet is its own window.
-                    Button("") {
+                    Button(action: {
                         if SettingsSearch.isEmpty(model.searchQuery) { goBack() } else { model.searchQuery = "" }
-                    }
+                    }, label: { EmptyView() })
                     .keyboardShortcut(.cancelAction)
                     .frame(width: 0, height: 0)
                     .opacity(0)

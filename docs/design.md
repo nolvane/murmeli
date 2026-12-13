@@ -109,7 +109,7 @@ and Show in Finder buttons.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes, Dictionary and Statistics
-with SF Symbols, then the settings pages after a thin divider (4.1), with a search field above them (#181, D-97: a
+with SF Symbols and Settings at its bottom; the settings' own sidebar (4.1) has a search field above its pages (#181, D-97: a
 rounded field in a quaternary fill; while something is typed the sidebar lists the matching settings, title over page and
 section in gray, or "No settings found"; a click opens the page with the row in view, lit for a moment in a light accent
 tint), the content reaching under a unified

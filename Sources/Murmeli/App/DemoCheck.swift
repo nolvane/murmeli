@@ -619,8 +619,24 @@ enum DemoCheck {
         if window.titleVisibility != .hidden || !window.titlebarAppearsTransparent {
             fail("main", "settings view", "the settings show a title or a title bar of their own")
         }
-        let windows = NSApp.windows.filter { $0.isVisible && $0 !== window && $0.title == String(localized: "Settings") }
-        if !windows.isEmpty { fail("main", "settings view", "a second window opened") }
+        // One window: no other visible titled window of the check's app came up for the settings.
+        let windows = NSApp.windows.filter { $0.isVisible && $0 !== window && $0.styleMask.contains(.titled) }
+        if !windows.isEmpty { fail("main", "settings view", "a second window opened: \(windows.map(\.title))") }
+        // A white page up to the window's top edge, no grey title bar band (light appearance; dark is the text
+        // background's dark).
+        await pause(0.4)
+        if let frameView = window.contentView?.superview {
+            window.appearance = NSAppearance(named: .aqua)
+            await pause(0.4)
+            let band = NSRect(x: frameView.bounds.maxX - 120, y: frameView.bounds.maxY - 30, width: 60, height: 20)
+            if let image = frameView.bitmapImageRepForCachingDisplay(in: band) {
+                frameView.cacheDisplay(in: band, to: image)
+                let colors = [(10, 5), (30, 10), (50, 15)].compactMap { image.colorAt(x: $0.0, y: $0.1)?.usingColorSpace(.sRGB) }
+                let darkest = colors.map { min($0.redComponent, $0.greenComponent, $0.blueComponent) }.min() ?? 0
+                if darkest < 0.97 { fail("main", "settings view", String(format: "the band under the title bar is not white: %.2f", darkest)) }
+            }
+            window.appearance = nil
+        }
         // The arrows stay in the settings' rows.
         key("\u{F700}", 126, [.numericPad, .function])
         await pause(0.3)

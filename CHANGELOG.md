@@ -104,8 +104,7 @@ All notable changes to Murmeli are listed here. The format follows
   in Settings → About. A choice you made earlier stays (#82).
 
 ### Changed
-- One window: the settings are pages of the main window, in its sidebar under History, Notes, Dictionary and
-  Statistics; there is no separate settings window any more (#181).
+- One window: the settings are pages of the main window; there is no separate settings window any more (#181).
 - A cleaner settings layout: bold section headings and rows between thin lines instead of boxed groups, also in
   Dictionary and Statistics (#181).
 - The selected page in the sidebar is a light indigo tint instead of a solid block (#181).

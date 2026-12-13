@@ -1747,7 +1747,7 @@ state on light and dark menu bars (`render-previews`) showed five options; the o
   the whole figure sitting (narrow, the badge took its body), the whole figure with two round sound waves, and keeping
   D-73's icon.
 
-## D-93: Settings inside the main window (#181, part 1)
+## D-93: Settings inside the main window (#181, part 1) → D-101
 The owner wants one app window. D-54 had kept Settings as a window of its own as too big a change then; #181 splits
 the work into four parts, this is the first: one window. Parts 2 to 4 (the row layout, the sidebar's light highlight
 and history rows, the search) follow.
@@ -1784,7 +1784,7 @@ The owner found the grouped form's boxed sections old-fashioned and described th
 - D-70's departure (the grouped form's own row heights) no longer applies on macOS 15 and later.
 - The README's pictures of the main window and Settings → Rewriting are rendered again (D-36).
 
-## D-96: The sidebar draws its own rows, for a light selection (#181, part 3)
+## D-96: The sidebar draws its own rows, for a light selection (#181, part 3) → D-101
 The owner found the main window's solid indigo selection ugly and chose a light, rounded tint.
 - A sidebar `List` draws its selection itself (a full accent fill with white text), and SwiftUI offers no way to turn
   that drawing off. The sidebar is now a column of plain buttons: the shown section gets `SidebarTint.opacity` (0.16) of
@@ -1802,7 +1802,7 @@ The owner found the main window's solid indigo selection ugly and chose a light,
   width with short, long and very long dictations. The text column now takes the row's width before anything else, and
   `demo check` measures every row's text width and height, at the window's size and at its smallest.
 
-## D-97: The sidebar's search finds every setting by its row's title (#181, part 4)
+## D-97: The sidebar's search finds every setting by its row's title (#181, part 4) → D-101
 The owner chose that the search finds every setting, not only the sidebar's nine names.
 - `SettingsItem` lists each searchable row once: its title and section as the page shows them (the same localized
   strings, so no new translations and no second list per language), and its page. The row carries
