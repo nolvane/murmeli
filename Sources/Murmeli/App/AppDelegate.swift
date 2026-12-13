@@ -163,6 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         mainWindow.shownPage = { [unowned self] in settingsWindow.shownPage }
         // An unsaved note asks before the window closes (#147, AC10).
         mainWindow.shouldClose = { notesList.detail.mayLeave() }
+        // The section's name as the window title, none in the settings (#197, D-101).
+        MainWindowChrome.follow(mainModel, in: mainWindow).store(in: &cancellables)
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,
             stats: stats, history: history, updater: updater,

@@ -26,6 +26,11 @@ final class HostingWindowController<Content: View> {
         didSet { closeGuard.shouldClose = shouldClose }
     }
     private let closeGuard = CloseGuard()
+    /// Called each time the window is shown, after it is set up (the main window's title, #197).
+    var didShow: (NSWindow) -> Void = { _ in }
+    /// Offers the sidebar's tracking separator to the toolbar put back for sections without toolbar items, so the
+    /// title stays right of the sidebar instead of over it (#197, D-101).
+    private let keptToolbar = KeptToolbarDelegate()
 
     init(title: String, size: NSSize, minimumSize: NSSize, resizable: Bool = true, followsActiveSpace: Bool = false,
          fullSizeContent: Bool = false, makeView: @escaping () -> Content) {
@@ -70,12 +75,13 @@ final class HostingWindowController<Content: View> {
                 // toolbar bridging takes the toolbar away in a section without toolbar items (Dictionary,
                 // Statistics); an empty one goes back in its place, so the title, the window buttons and the
                 // sidebar stay where they are (#184, D-91).
-                if window.toolbar == nil { window.toolbar = NSToolbar(identifier: "\(title).toolbar") }
                 let identifier = "\(title).toolbar"
+                let kept = keptToolbar
+                if window.toolbar == nil { window.toolbar = kept.toolbar(identifier) }
                 toolbarKeeper = window.observe(\.toolbar, options: [.new]) { window, _ in
                     DispatchQueue.main.async {
                         guard window.toolbar == nil else { return }
-                        window.toolbar = NSToolbar(identifier: identifier)
+                        window.toolbar = kept.toolbar(identifier)
                         ToolbarKeeper.restores += 1
                     }
                 }
@@ -93,6 +99,7 @@ final class HostingWindowController<Content: View> {
         (window as? PagedWindow)?.isClosed = false
         // A minimized window comes back, as a click on the Dock icon expects (#149).
         if window.isMiniaturized { window.deminiaturize(nil) }
+        didShow(window)
         Self.fit(window)
         AppPresence.shared?.shown(window)
         if followsActiveSpace {
@@ -185,4 +192,20 @@ private final class CloseGuard: NSObject, NSWindowDelegate {
 @MainActor
 enum ToolbarKeeper {
     static var restores = 0
+}
+
+/// The toolbar put back by the toolbar keeper (D-91): only the sidebar's tracking separator, so the window title sits
+/// right of the sidebar as in the sections with toolbar items (#197, D-101).
+@MainActor
+final class KeptToolbarDelegate: NSObject, NSToolbarDelegate {
+    func toolbar(_ identifier: String) -> NSToolbar {
+        let toolbar = NSToolbar(identifier: identifier)
+        toolbar.delegate = self
+        return toolbar
+    }
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
+    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? { nil }
 }

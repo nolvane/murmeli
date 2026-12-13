@@ -1,10 +1,12 @@
+import Combine
 import MurmeliKit
 import SwiftUI
 
-/// The main window's sections (#118, D-54; Dictionary #169, D-86) and the settings pages (#181, D-93).
+/// The main window's sections (#118, D-54; Dictionary #169, D-86) and the settings pages (#181, D-93; their own
+/// view, #197, D-101).
 enum MainSection: String, CaseIterable, Identifiable {
     case history, notes, dictionary, statistics
-    // The settings pages, after a divider in the same sidebar (#181, D-93); named like their panes.
+    // The settings pages, in the settings' own sidebar (#197, D-101); named like their panes.
     case general, dictation, languages, rewriting, about
 
     var id: String { rawValue }
@@ -84,8 +86,8 @@ final class MainWindowModel: ObservableObject {
     }
 }
 
-/// One window for history, notes, the dictionary and statistics (#118, D-54; #169), and the settings (#181, D-93),
-/// opened from the menu bar menu.
+/// One window for history, notes, the dictionary and statistics (#118, D-54; #169), and the settings as its own view
+/// (#181, D-93; #197, D-101), opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
     /// Whether the sidebar has the keyboard: its selected row then shows a focus ring (#181, D-96).
@@ -113,15 +115,32 @@ struct MainWindowView: View {
         NavigationSplitView {
             // Rows of our own instead of a sidebar list: the list's selection is a full accent fill with white text,
             // and the owner chose a light indigo tint with the text as it is (#181, D-96).
-            // Nine rows fit the window's smallest height, so the sidebar needs no scrolling of its own.
+            // The app's sections, with Settings alone at the bottom; Settings switch the sidebar to their own pages,
+            // with the way back and the search on top (#197, D-101).
             VStack(spacing: 0) {
-                searchField
-                if SettingsSearch.isEmpty(model.searchQuery) {
-                    sections
+                if inSettings {
+                    backButton
+                    // Esc from anywhere in the settings: clears a typed search first, then goes back. A shortcut being
+                    // recorded takes its keys before the window (ShortcutRecorder's monitor), a sheet is its own window.
+                    Button(action: {
+                        if SettingsSearch.isEmpty(model.searchQuery) { goBack() } else { model.searchQuery = "" }
+                    }, label: { EmptyView() })
+                    .keyboardShortcut(.cancelAction)
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+                    searchField
+                    if SettingsSearch.isEmpty(model.searchQuery) {
+                        sections(MainSection.settings)
+                    } else {
+                        results
+                    }
+                    Spacer(minLength: 0)
                 } else {
-                    results
+                    sections(MainSection.app)
+                    Spacer(minLength: 0)
+                    settingsRow
                 }
-                Spacer(minLength: 0)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Sidebar"))
@@ -131,6 +150,61 @@ struct MainWindowView: View {
         } detail: {
             detail
         }
+    }
+
+    /// Whether the window shows the settings (#197, D-101): any settings page.
+    private var inSettings: Bool { model.section?.pane != nil }
+
+    /// "‹ Murmeli": back to the app section shown before the settings, also with ⌘[ and Esc.
+    private var backButton: some View {
+        Button {
+            goBack()
+        } label: {
+            Label {
+                Text(verbatim: AppInfo.name)
+            } icon: {
+                Image(systemName: "chevron.left").frame(width: 20)
+            }
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 5)
+            .padding(.horizontal, DesignScale.s)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut("[", modifiers: .command)
+        .accessibilityLabel(Text("Back to \(AppInfo.name)"))
+        .padding(.horizontal, DesignScale.s)
+        .padding(.top, DesignScale.xs)
+        .uiProbe("main.back")
+        .uiProbeFrame("main.back.frame", item: "back")
+    }
+
+    /// Settings, alone at the bottom of the app's sidebar: opens the settings on General.
+    private var settingsRow: some View {
+        Button {
+            guardedSection.wrappedValue = .general
+        } label: {
+            Label {
+                Text("Settings")
+            } icon: {
+                Image(systemName: "gearshape").foregroundStyle(Color.secondary).frame(width: 20)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 5)
+            .padding(.horizontal, DesignScale.s)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, DesignScale.s)
+        .padding(.bottom, DesignScale.s)
+        .uiProbe("main.settings")
+        .uiProbeFrame("main.settings.frame", item: "settings")
+    }
+
+    private func goBack() {
+        guard inSettings else { return }
+        guardedSection.wrappedValue = model.lastAppSection
     }
 
     /// The search field at the sidebar's top: it finds every setting by its row's title (#181, D-97).
@@ -163,6 +237,7 @@ struct MainWindowView: View {
         .padding(.horizontal, DesignScale.s)
         .padding(.top, DesignScale.xs)
         .padding(.bottom, DesignScale.s)
+        .uiProbe("main.search")
     }
 
     /// The settings matching the search, each with its page; choosing one opens the page with the row in view.
@@ -231,17 +306,11 @@ struct MainWindowView: View {
         return .handled
     }
 
-    /// The sections: the app's, a thin divider, then the settings pages.
-    private var sections: some View {
+    /// The rows of the shown sidebar: the app's sections, or the settings pages (#197, D-101).
+    private func sections(_ shown: [MainSection]) -> some View {
         VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(MainSection.app) { row($0) }
-                    // The settings pages after a thin divider (#181, D-93).
-                    Rectangle().fill(Color(nsColor: .separatorColor)).frame(maxWidth: .infinity).frame(height: 1)
-                        .padding(.vertical, DesignScale.s)
-                        .padding(.horizontal, DesignScale.xs)
-                        .accessibilityHidden(true)
-                    ForEach(MainSection.settings) { row($0) }
+                    ForEach(shown) { row($0) }
                 }
                 .padding(.horizontal, DesignScale.s)
                 .padding(.vertical, DesignScale.xs)
@@ -299,7 +368,8 @@ struct MainWindowView: View {
 
     /// The section above or below the shown one, for the arrow keys.
     private func step(by offset: Int) -> KeyPress.Result {
-        let all = MainSection.app + MainSection.settings
+        // Only through the shown sidebar's rows: the arrows never switch between the app and the settings (#197).
+        let all = inSettings ? MainSection.settings : MainSection.app
         guard let current = model.section, let index = all.firstIndex(of: current) else { return .ignored }
         let next = index + offset
         guard all.indices.contains(next) else { return .handled }
@@ -336,6 +406,8 @@ struct MainWindowView: View {
         case let section where section.pane != nil:
             // One view for every settings page, so switching between them keeps the pages in place.
             SettingsDetail(controller: settingsPages, pane: section.pane ?? .general)
+                // A white page up to the window's top edge, as the design system draws it (#197, D-101).
+                .background(Color(nsColor: .textBackgroundColor).ignoresSafeArea())
                 .ignoresSafeArea(edges: .top)
         case .history:
             HistoryView(history: history, settings: settings, copy: copy)
@@ -359,4 +431,32 @@ enum SidebarTint {
     static let opacity = 0.16
     /// With Increase Contrast, together with an edge in the accent color.
     static let increasedOpacity = 0.3
+}
+
+/// The main window's title bar for the shown section (#197, D-101): an app section's name as the title, right of the
+/// sidebar; the settings without a title and with a clear title bar, so their white page reaches the top.
+@MainActor
+enum MainWindowChrome {
+    static func apply(_ section: MainSection?, to window: NSWindow?) {
+        guard let window else { return }
+        let section = section ?? .history
+        if section.pane == nil {
+            window.title = section.title
+            window.titleVisibility = .visible
+            window.titlebarAppearsTransparent = false
+        } else {
+            window.title = String(localized: "Settings")
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+        }
+    }
+
+    /// Keeps the window's title bar on the shown section, also when the window is shown again; the app and the checks
+    /// share it.
+    static func follow(_ model: MainWindowModel, in controller: HostingWindowController<MainWindowView>) -> AnyCancellable {
+        controller.didShow = { [weak model] window in apply(model?.section, to: window) }
+        return model.$section.sink { [weak controller] section in
+            apply(section, to: controller?.window)
+        }
+    }
 }

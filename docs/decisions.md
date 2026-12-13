@@ -1747,7 +1747,7 @@ state on light and dark menu bars (`render-previews`) showed five options; the o
   the whole figure sitting (narrow, the badge took its body), the whole figure with two round sound waves, and keeping
   D-73's icon.
 
-## D-93: Settings inside the main window (#181, part 1)
+## D-93: Settings inside the main window (#181, part 1) → D-101
 The owner wants one app window. D-54 had kept Settings as a window of its own as too big a change then; #181 splits
 the work into four parts, this is the first: one window. Parts 2 to 4 (the row layout, the sidebar's light highlight
 and history rows, the search) follow.
@@ -1784,7 +1784,7 @@ The owner found the grouped form's boxed sections old-fashioned and described th
 - D-70's departure (the grouped form's own row heights) no longer applies on macOS 15 and later.
 - The README's pictures of the main window and Settings → Rewriting are rendered again (D-36).
 
-## D-96: The sidebar draws its own rows, for a light selection (#181, part 3)
+## D-96: The sidebar draws its own rows, for a light selection (#181, part 3) → D-101
 The owner found the main window's solid indigo selection ugly and chose a light, rounded tint.
 - A sidebar `List` draws its selection itself (a full accent fill with white text), and SwiftUI offers no way to turn
   that drawing off. The sidebar is now a column of plain buttons: the shown section gets `SidebarTint.opacity` (0.16) of
@@ -1802,7 +1802,7 @@ The owner found the main window's solid indigo selection ugly and chose a light,
   width with short, long and very long dictations. The text column now takes the row's width before anything else, and
   `demo check` measures every row's text width and height, at the window's size and at its smallest.
 
-## D-97: The sidebar's search finds every setting by its row's title (#181, part 4)
+## D-97: The sidebar's search finds every setting by its row's title (#181, part 4) → D-101
 The owner chose that the search finds every setting, not only the sidebar's nine names.
 - `SettingsItem` lists each searchable row once: its title and section as the page shows them (the same localized
   strings, so no new translations and no second list per language), and its page. The row carries
@@ -1855,4 +1855,32 @@ groups what is used often and leaves to the window what it already has.
 - This replaces D-54's "the menu keeps everything it had" and D-86's Open dictionary… entry; the link to how Murmeli
   works from #17 stays in About. `demo check` checks the entries and their groups in order and that the removed ones
   are gone.
+
+
+## D-100: The UI checks hold off App Nap; the meeting hint uses the current clock (#192)
+One UI check run in Italian missed the meeting's silence hint: the hint was tested against the clock of the tick
+before (so a 1 s hint came at 1.5 to 2 s of a 3 s wait), and the check's timers can be deferred while its windows sit
+on the unseen stage (D-98), where macOS may put the app into App Nap.
+- `MeetingSession.tick()` moves the clock before it drains the sources, so the hint comes on the first tick at or after
+  its time (30 s in the app, as D-82 says, instead of up to 30.5 s). Pause and Stop keep their order.
+- `demo check` holds a user-initiated, latency-critical activity for its whole run, as the rewriting test session does,
+  so no timer or wait of a check is deferred.
+- The silence check's failure names the meeting clock, so a recurrence shows whether the clock stalled or the hint
+  logic failed. Its 1 s hint and 3 s wait stay as they are.
+
+## D-101: Settings as their own view of the main window; the section's name as the title (#197)
+The owner found the settings mixed into the app's sidebar on a grey background, and the window title "Murmeli" cut off
+against the sidebar (test build 113). The design system (2026-12-13, approved by the owner) draws the settings as their
+own view of the one window.
+- The view is derived, not stored: the window shows the settings whenever the shown section is a settings page. The
+  app's sidebar has its four sections and Settings at the bottom; the settings' sidebar has "‹ Murmeli", the search
+  (D-97's matching unchanged, now only here) and the five pages. Back goes to the app section used last, which D-90
+  already keeps. The arrows move within the shown sidebar only. One window, one Dock icon (D-76).
+- The title: an app section's name, set on the window on every change and every show; the settings hide the title
+  and make the title bar transparent, as the standalone Settings window did, so the white page reaches the top.
+- The cut-off title came from the toolbar D-91 puts back for sections without toolbar items: a bare toolbar without
+  the sidebar's tracking separator lays the title out over the sidebar. The toolbar put back now offers that separator.
+- This replaces D-93's "settings as rows of the main sidebar", D-96's arrows over nine rows and D-97's place of the
+  search. `demo check` checks the title per section and its place right of the sidebar at the window's smallest size,
+  the two sidebars, the way back by button, Esc and ⌘[, Esc clearing a search first, and that no second window opens.
 
