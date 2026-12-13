@@ -274,8 +274,9 @@ final class MeetingSession: ObservableObject {
 
     private func tick() {
         guard phase == .recording else { return }
-        take()
+        // The clock first, so the silence hint is tested against now, not against the last tick (#192).
         updateClock()
+        take()
         ticks += 1
         if ticks % 10 == 0 { app?.refresh() }
         if elapsed >= maximumSeconds { stop(.limit) }

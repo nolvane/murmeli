@@ -10,10 +10,16 @@ import SwiftUI
 @MainActor
 enum DemoCheck {
     private static var failures = 0
+    /// Keeps App Nap away for the whole check (#192, D-100).
+    private static var activity: NSObjectProtocol?
     private static let language = Locale.preferredLanguages.first ?? "?"
 
     static func run(settings: AppSettings, defaults: UserDefaults, history: HistoryStore) {
         UIProbe.isRecording = true
+        // No App Nap while the checks run unseen: their timers and waits keep time (#192, D-100). Held until the
+        // process exits in finish().
+        activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical],
+                                                         reason: "Murmeli UI checks")
         // A check that hangs (a window that never appears) fails instead of holding Local CI up.
         DemoMode.onMenuRunLoop(after: 180) {
             fail("check", "-", "did not finish within 180 s")
@@ -2866,7 +2872,11 @@ enum DemoCheck {
         try? quiet.start()
         quietMic.speak(seconds: 2, amplitude: 0.6)
         _ = await waitUntil(timeout: 3) { quiet.notices.contains(.noAppSound("Calls")) }
-        if !quiet.notices.contains(.noAppSound("Calls")) { fail("meeting", "silence", "no hint: \(quiet.notices)") }
+        if !quiet.notices.contains(.noAppSound("Calls")) {
+            // The meeting clock says whether the clock stalled or the hint was not given (#192).
+            fail("meeting", "silence", String(format: "no hint after %.1f s of meeting clock: %@", quiet.elapsed,
+                                              String(describing: quiet.notices)))
+        }
         quiet.stop()
         await quiet.finished()
 

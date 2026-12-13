@@ -1856,3 +1856,14 @@ groups what is used often and leaves to the window what it already has.
   works from #17 stays in About. `demo check` checks the entries and their groups in order and that the removed ones
   are gone.
 
+
+## D-100: The UI checks hold off App Nap; the meeting hint uses the current clock (#192)
+One UI check run in Italian missed the meeting's silence hint: the hint was tested against the clock of the tick
+before (so a 1 s hint came at 1.5 to 2 s of a 3 s wait), and the check's timers can be deferred while its windows sit
+on the unseen stage (D-98), where macOS may put the app into App Nap.
+- `MeetingSession.tick()` moves the clock before it drains the sources, so the hint comes on the first tick at or after
+  its time (30 s in the app, as D-82 says, instead of up to 30.5 s). Pause and Stop keep their order.
+- `demo check` holds a user-initiated, latency-critical activity for its whole run, as the rewriting test session does,
+  so no timer or wait of a check is deferred.
+- The silence check's failure names the meeting clock, so a recurrence shows whether the clock stalled or the hint
+  logic failed. Its 1 s hint and 3 s wait stay as they are.
