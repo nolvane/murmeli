@@ -1379,7 +1379,7 @@ Built in #157 (2026-12-11):
   decision on #132).
 - Privacy: the text is in memory only while it is read; logs hold its length only. SECURITY.md and the README say so.
 
-## D-73: The marmot in the menu bar (#156)
+## D-73: The marmot in the menu bar (#156) → D-94: the head in place of the profile with bars
 - The menu bar icon is the marmot of D-69 (8.5 in `docs/design.md`): the side profile with two whistle bars, one color,
   the eye cut out, drawn in code from `docs/design/marmot-menubar.svg` (`Marmot.menuBarFigure` in MurmeliKit), 14 pt
   in the 16 pt canvas of D-22. Owner's decision on 2026-12-11; two bars read better than one at 16 pt.
@@ -1735,3 +1735,14 @@ shortcut was set (D-42), and Notes in the main window showed "Voice notes are of
   first note, use Show notes folder or turn the shortcut on in Settings (D-42's folder made then stays); nothing at
   launch, also not with the shortcut set from the start, since that is not a change of the setting.
 - The menu bar's note items still follow the shortcut; #183 rebuilds the menu.
+
+## D-94: The menu bar icon is the marmot's head (#183)
+The owner found D-73's icon crooked: the profile cut off at the bottom and the two whistle bars. A comparison of every
+state on light and dark menu bars (`render-previews`) showed five options; the owner chose the head.
+- The icon is the filled figure of D-69 (profile and ear) inside a circle around its head (`Marmot.menuBarFigure`, the
+  view box 36, 22, 124 × 124 in the SVG's units), drawn at 16 pt, one color, a template image; the eye is cut out on
+  Retina displays only. No bars, so the bars' one-pixel rule for displays without Retina goes.
+- The badges stay as D-22 has them; their gap takes the shoulders' trailing side, never the eye (unit test).
+- Rejected: the marmot cut out of a filled circle (the badge and its gap hid the face and bars in five of six states),
+  the whole figure sitting (narrow, the badge took its body), the whole figure with two round sound waves, and keeping
+  D-73's icon.

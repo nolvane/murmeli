@@ -1,6 +1,6 @@
 /// What the menu bar icon shows in each state (#40, #156).
 ///
-/// The icon is always the marmot (D-73); a state shows as a small badge in its bottom corner, so the icon stays
+/// The icon is always the marmot (D-73, its head since D-94); a state shows as a small badge in its bottom corner, so the icon stays
 /// recognisable and tells downloading, preparing, transcribing and a failed model apart (D-22).
 public enum StatusIcon {
     public enum Phase: Hashable, Sendable {
