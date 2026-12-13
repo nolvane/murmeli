@@ -16,7 +16,7 @@ enum UIProbe {
         seen = [:]
         widths = [:]
         frames = [:]
-        values = [:]
+        // Values stay: a view reports one only when it changes, so the last one is still what it shows.
     }
 
     static func placed(_ mark: String, item: String, frame: CGRect) {

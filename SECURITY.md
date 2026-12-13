@@ -85,13 +85,15 @@ Do not open a public issue for security problems.
   shows as plain text could be read, but strings shaped like keys or tokens are never picked. Apps built
   on Electron (such as Slack) are asked to expose their text, which they keep doing until they
   quit. The dictation itself goes to the history as always.
-- Voice notes (off until you set their shortcut): a note is saved as a plain Markdown file in
+- Voice notes (shortcut ⌥⇧N in a new installation; an older one keeps it off until you set it): a note is saved as a plain Markdown file in
   `Documents/Murmeli Notes` or the folder you choose, holding only the note's text (what you said, or its
   rewrite when you set a style for notes), and stays there until
   you delete it. In iCloud Drive, or in Documents when iCloud's Desktop & Documents Folders is on, it
   syncs to iCloud like any file there, and Time Machine backs it up. A note is never pasted, never goes to
   the history and leaves the clipboard alone, except when it can't be saved: then the text is put on
-  the clipboard so it isn't lost. macOS asks once for access to Documents when you turn the shortcut on.
+  the clipboard so it isn't lost. macOS asks once for access to Documents the first time Murmeli uses the
+  notes folder there: when you open Notes, save a first note, use Show notes folder or turn the shortcut on in
+  Settings. Murmeli doesn't touch Documents at launch.
 - Notes in the main window: the list reads only file names. The note you select is read from its file to show it,
   kept in memory while it is shown, and never logged. Save writes your change to that same file, or a new note as a
   new file in the notes folder; a file changed elsewhere meanwhile is overwritten only when you choose to. With

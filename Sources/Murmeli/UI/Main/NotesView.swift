@@ -9,8 +9,6 @@ import SwiftUI
 final class NotesList: ObservableObject {
     enum State: Equatable {
         case loading
-        /// No note shortcut is set.
-        case off
         /// A chosen folder that is gone; it is not created.
         case missing
         case empty
@@ -39,11 +37,12 @@ final class NotesList: ObservableObject {
         detail = NoteDetailModel(noteStore: noteStore)
         self.open = open
         self.reveal = reveal
-        // A note saved while the window is open, or another folder or shortcut, lists again.
+        // A note saved while the window is open, or another folder, lists again. The voice note shortcut doesn't
+        // matter: notes are listed and written by hand without it (#185, D-92).
         noteStore.$lastNote.dropFirst()
             .sink { [weak self] _ in self?.reload() }
             .store(in: &cancellables)
-        settings.$note.combineLatest(settings.$notesFolder).dropFirst()
+        settings.$notesFolder.dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.reload() } }
             .store(in: &cancellables)
     }
@@ -60,12 +59,8 @@ final class NotesList: ObservableObject {
 
     /// Lists the folder off the main thread (D-31); names and creation dates only.
     func reload() {
-        // A listing still running is dropped by every reload, also one that ends as off.
+        // A listing still running is dropped by every reload.
         generation += 1
-        guard settings.note != nil else {
-            state = .off
-            return
-        }
         let current = generation
         let folder = folder
         let chosen = !noteStore.usesDefaultFolder
@@ -109,7 +104,6 @@ struct NotesView: View {
     }
 
     static let rowIdentifier = "notes.row"
-    static let offIdentifier = "notes.off"
     static let missingIdentifier = "notes.missing"
     static let emptyIdentifier = "notes.empty"
 
@@ -137,6 +131,7 @@ struct NotesView: View {
                         }
                         .help("New note")
                         .disabled(!canWrite)
+                        .uiProbeValue("notes.canWrite", value: canWrite ? "yes" : "no")
                         Button {
                             detail.edit()
                         } label: {
@@ -153,7 +148,7 @@ struct NotesView: View {
                         Label("Show notes folder", systemImage: "folder")
                     }
                     .help("Show notes folder")
-                    .disabled(notes.state == .off || notes.state == .missing)
+                    .disabled(notes.state == .missing)
                 }
             }
             .onAppear {
@@ -172,8 +167,8 @@ struct NotesView: View {
     @ViewBuilder
     private var content: some View {
         if detail.editing, !notes.state.isList {
-            // A note being written stays in front while the list can't show (the shortcut turned off, the folder
-            // gone), so Save and Cancel act on what you see.
+            // A note being written stays in front while the list can't show (the folder gone), so Save and Cancel act
+            // on what you see.
             NoteDetailView(detail: detail)
         } else {
             list
@@ -186,16 +181,6 @@ struct NotesView: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .off:
-            ContentUnavailableView {
-                Label("Voice notes are off", systemImage: "note.text")
-            } description: {
-                Text("Set a shortcut for voice notes in Settings → Dictation. Each note is saved as a file you can open here.")
-            } actions: {
-                Button("Open Settings", action: openSettings)
-            }
-            .frame(maxHeight: .infinity)
-            .uiProbe(Self.offIdentifier)
         case .missing:
             ContentUnavailableView {
                 Label("The notes folder is gone", systemImage: "questionmark.folder")
@@ -224,7 +209,7 @@ struct NotesView: View {
         }
     }
 
-    /// New notes need the shortcut set and a folder that is there (AC15); the default folder is made on save.
+    /// New notes need a folder that is there, not the shortcut (#185); the default folder is made on save.
     private var canWrite: Bool {
         switch notes.state {
         case .notes, .empty: true

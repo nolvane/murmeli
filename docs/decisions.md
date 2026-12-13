@@ -740,7 +740,7 @@ learn nothing; a correction combined with another change inside the same dictati
 before the read stretch that shifts it hides a correction.
 → D-86: the switch is in Settings → Dictation → Words; the marks are in the main window's Dictionary.
 
-## D-42: Voice notes: a fourth shortcut saves what you say as a Markdown file (#85)
+## D-42: Voice notes: a fourth shortcut saves what you say as a Markdown file (#85) → D-92: ⌥⇧N by default in a new installation
 A shortcut for voice notes (Settings → Dictation, off until you set it, ⌥⇧N suggested; a combination or a single
 modifier key like the other shortcuts, checked against all of them) starts a note in any app, also with no text
 field; pressing it again, or hands-free's shortcut, saves it; Esc or a screen lock drops it. The note runs the
@@ -1471,7 +1471,7 @@ through a main menu.
 - `Murmeli transcribe-file` runs the same path for `scripts/test-transcription.sh`: two minutes in 12-second pieces
   must come out with the same words as in one piece.
 
-## D-79: Notes shown and edited in the main window (#147)
+## D-79: Notes shown and edited in the main window (#147) → D-92: Notes without the shortcut
 - The note you select is shown formatted next to the list; Edit shows its Markdown in the same place, and New note
   writes one. The owner's decisions on the issue (chat, 2026-12-11): notes only while the voice note shortcut is set;
   the editor opens in place with a pencil Edit button, Save and Cancel; a new note's title is written by the AI from
@@ -1721,3 +1721,17 @@ dictionary table showed rows through its column header after scrolling.
   list that can still scroll to the list the usual way, and the check holds what the window decides: the page stays
   put. That the list itself moves is checked by hand in the test build. The owner chose this over Murmeli scrolling
   lists itself, which would lose the trackpad's momentum and bounce in lists.
+
+## D-92: Voice notes on by default, Notes without the shortcut (#185)
+The owner wants voice notes on by default and to add notes by hand. Voice notes counted as on only when their
+shortcut was set (D-42), and Notes in the main window showed "Voice notes are off" without it (D-79, #147 AC15).
+- A new installation gets ⌥⇧N (`Shortcut.defaultNote`), saved once on the first launch through `SettingDefault`
+  (D-20); an installation that never set the shortcut keeps it off, and a shortcut turned off (stored as empty data)
+  stays off. The owner chose ⌥⇧N, although it then takes that key in every app for new users; Settings → Dictation
+  changes or clears it.
+- Notes lists the notes folder and New note writes one whatever the shortcut is; the "Voice notes are off" state and
+  its two strings go. A chosen folder that is gone still disables New note.
+- Documents: the owner chose asking at first use. Murmeli touches the notes folder only when you open Notes, save a
+  first note, use Show notes folder or turn the shortcut on in Settings (D-42's folder made then stays); nothing at
+  launch, also not with the shortcut set from the start, since that is not a change of the setting.
+- The menu bar's note items still follow the shortcut; #183 rebuilds the menu.

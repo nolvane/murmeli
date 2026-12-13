@@ -127,6 +127,29 @@ enum DemoCheck {
         let fresh = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.defaults"))
         if !fresh.muteWhileDictating { fail("settings", "defaults", "mute sound while dictating is off, expected on") }
         if !fresh.learnFromCorrections { fail("settings", "defaults", "words from corrections is off, expected on (D-90)") }
+        checkNoteDefault()
+    }
+
+    /// Voice notes start on in a new installation, with ⌥⇧N saved once; an installation that never set the shortcut
+    /// keeps it off, and a shortcut turned off stays off (#185, D-92).
+    private static func checkNoteDefault() {
+        let newInstall = ThrowawayDefaults.make(prefix: "murmeli.check.note.new")
+        if AppSettings(defaults: newInstall).note != .defaultNote {
+            fail("settings", "defaults", "a new installation has no voice note shortcut, expected ⌥⇧N")
+        }
+        let second = AppSettings(defaults: newInstall)
+        if second.note != .defaultNote { fail("settings", "defaults", "the voice note shortcut was not kept on the second launch") }
+        second.note = nil
+        if AppSettings(defaults: newInstall).note != nil { fail("settings", "defaults", "a voice note shortcut turned off came back") }
+
+        let oldInstall = ThrowawayDefaults.make(prefix: "murmeli.check.note.old")
+        oldInstall.set(true, forKey: "hasLaunchedBefore")
+        if AppSettings(defaults: oldInstall).note != nil {
+            fail("settings", "defaults", "an installation that never set the voice note shortcut got one")
+        }
+        let custom = ThrowawayDefaults.make(prefix: "murmeli.check.note.custom")
+        AppSettings(defaults: custom).note = .defaultReadAloud
+        if AppSettings(defaults: custom).note != .defaultReadAloud { fail("settings", "defaults", "a chosen voice note shortcut was not kept") }
     }
 
     private static func checkPanes(defaults: UserDefaults,
@@ -1169,22 +1192,33 @@ enum DemoCheck {
         // Lets the table lay out the 400 rows before the next state, so a warning from that layout is caught (#135).
         await pause(0.5)
 
-        // The states: no note shortcut, a chosen folder that is gone (not created), an empty folder.
+        // The states: a chosen folder that is gone (not created) with and without the shortcut, an empty folder with
+        // and without it. Notes and New note never depend on the shortcut (#185, D-92); a gone folder disables New note.
         let gone = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-gone-\(UUID().uuidString)")
         let empty = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-empty-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
-        let states: [(name: String, apply: () -> Void, identifier: String)] = [
-            ("off", { settings.note = nil }, NotesView.offIdentifier),
-            ("missing", { settings.note = .defaultNote; settings.notesFolder = gone.path }, NotesView.missingIdentifier),
-            ("empty", { settings.notesFolder = empty.path }, NotesView.emptyIdentifier),
+        // A change of the shortcut alone leaves the view as it is, so only a new folder is looked for on screen.
+        let states: [(name: String, apply: () -> Void, expected: NotesList.State, identifier: String?, canWrite: Bool)] = [
+            ("missing", { settings.note = .defaultNote; settings.notesFolder = gone.path }, .missing,
+             NotesView.missingIdentifier, false),
+            ("missing without shortcut", { settings.note = nil }, .missing, nil, false),
+            ("empty without shortcut", { settings.notesFolder = empty.path }, .empty, NotesView.emptyIdentifier, true),
+            ("empty", { settings.note = .defaultNote }, .empty, nil, true),
         ]
         for state in states {
             UIProbe.reset()
             state.apply()
             await pause(0.6)
-            if UIProbe.count(state.identifier) == 0 {
-                fail("main", "notes \(state.name)", "expected \"\(state.identifier)\", shown: \(UIProbe.seen.keys.sorted())")
+            if main.notes.state != state.expected {
+                fail("main", "notes \(state.name)", "the notes showed \(main.notes.state), expected \(state.expected)")
             }
+            if let identifier = state.identifier, UIProbe.count(identifier) == 0 {
+                fail("main", "notes \(state.name)", "expected \"\(identifier)\", shown: \(UIProbe.seen.keys.sorted())")
+            }
+            if UIProbe.values["notes.canWrite"] != (state.canWrite ? "yes" : "no") {
+                fail("main", "notes \(state.name)", "New note enabled: \(UIProbe.values["notes.canWrite"] ?? "not shown"), expected \(state.canWrite)")
+            }
+            if UIProbe.count("notes.off") != 0 { fail("main", "notes \(state.name)", "\"Voice notes are off\" is still shown") }
         }
         if FileManager.default.fileExists(atPath: gone.path) { fail("main", "notes missing", "the gone folder was created") }
 
@@ -1593,7 +1627,8 @@ enum DemoCheck {
         defer { try? FileManager.default.removeItem(at: folder) }
         let (note, notesFolder) = (settings.note, settings.notesFolder)
         defer { (settings.note, settings.notesFolder) = (note, notesFolder) }
-        settings.note = .defaultNote
+        // Notes are written by hand also with the voice note shortcut off (#185).
+        settings.note = nil
         settings.notesFolder = folder.path
         let store = NoteStore(settings: settings)
         let detail = NoteDetailModel(noteStore: store)

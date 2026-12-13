@@ -7007,34 +7007,6 @@
         }
       }
     },
-    "Set a shortcut for voice notes in Settings → Dictation. Each note is saved as a file you can open here.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leg in Einstellungen → Diktieren ein Kürzel für Sprachnotizen fest. Jede Notiz wird als Datei gespeichert, die du hier öffnen kannst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Define un atajo para las notas de voz en Ajustes → Dictado. Cada nota se guarda como un archivo que puedes abrir aquí."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Définissez un raccourci pour les notes vocales dans Réglages → Dictée. Chaque note est enregistrée dans un fichier que vous pouvez ouvrir ici."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imposta una scorciatoia per le note vocali in Impostazioni → Dettatura. Ogni nota viene salvata come file che puoi aprire qui."
-          }
-        }
-      }
-    },
     "Settings…": {
       "localizations": {
         "de": {
@@ -9131,34 +9103,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Note vocali"
-          }
-        }
-      }
-    },
-    "Voice notes are off": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprachnotizen sind aus"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las notas de voz están desactivadas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les notes vocales sont désactivées"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le note vocali sono disattivate"
           }
         }
       }
