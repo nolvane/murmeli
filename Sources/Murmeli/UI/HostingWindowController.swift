@@ -86,7 +86,7 @@ final class HostingWindowController<Content: View> {
             window.delegate = closeGuard
             window.setContentSize(size)
             window.contentMinSize = minimumSize
-            window.center()
+            WindowStage.center(window)
             self.window = window
         }
         guard let window else { return }
@@ -98,7 +98,7 @@ final class HostingWindowController<Content: View> {
         if followsActiveSpace {
             WindowFront.bring(window, activating: activating)
         } else if activating {
-            NSApp.activate(ignoringOtherApps: true)
+            WindowStage.activate()
             window.makeKeyAndOrderFront(nil)
         } else {
             window.orderFrontRegardless()
@@ -109,7 +109,7 @@ final class HostingWindowController<Content: View> {
 extension HostingWindowController {
     /// D-50: a window is never taller or wider than the screen it is on; it moves inside the screen's visible part.
     static func fit(_ window: NSWindow) {
-        guard let visible = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
+        guard let visible = WindowStage.visibleFrame(for: window) else { return }
         var frame = window.frame
         frame.size.width = min(frame.width, visible.width)
         frame.size.height = min(frame.height, visible.height)
@@ -125,10 +125,52 @@ extension HostingWindowController {
 enum WindowFront {
     static func bring(_ window: NSWindow, activating: Bool) {
         if activating {
-            NSApp.activate(ignoringOtherApps: true)
+            WindowStage.activate()
             window.makeKeyAndOrderFront(nil)
         }
         if !activating || !NSApp.isActive { window.orderFrontRegardless() }
+    }
+}
+
+/// Where windows go and how the app is activated (#190, D-98). In the app: on the window's screen, and activating for
+/// real. In `demo check`: a stage the size of the main screen's visible part beyond the right edge of every display, and
+/// an activation that is only counted, so the check is never seen and never takes the keyboard.
+@MainActor
+enum WindowStage {
+    /// The stage, set only by `demo check`.
+    static var area: CGRect?
+    /// How often the app was asked to activate while a stage is set.
+    static var activationsAsked = 0
+
+    /// A stage beyond the right edge of every display, as large as the main screen's visible part.
+    static func offscreen() -> CGRect {
+        let all = NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }
+        let size = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 900)
+        return CGRect(x: (all.isNull ? 0 : all.maxX) + 400, y: all.isNull ? 0 : all.minY, width: size.width, height: size.height)
+    }
+
+    static func activate() {
+        if area != nil {
+            activationsAsked += 1
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+
+    /// The part of the screen a window must fit in (D-50).
+    static func visibleFrame(for window: NSWindow) -> CGRect? {
+        area ?? (window.screen ?? NSScreen.main)?.visibleFrame
+    }
+
+    static func center(_ window: NSWindow) {
+        guard let area else { window.center(); return }
+        window.setFrameOrigin(NSPoint(x: area.midX - window.frame.width / 2, y: area.midY - window.frame.height / 2))
+    }
+
+    /// A point on the stage for windows placed by hand, `offset` from its top left.
+    static func origin(_ offset: CGPoint, height: CGFloat) -> CGPoint? {
+        guard let area else { return nil }
+        return CGPoint(x: area.minX + offset.x, y: area.maxY - offset.y - height)
     }
 }
 

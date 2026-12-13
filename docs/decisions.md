@@ -1820,3 +1820,21 @@ The owner chose that the search finds every setting, not only the sidebar's nine
   page is shown, and a reveal waiting for another page is dropped.
 - Not searched: the help texts and footnotes, and the History, Notes, Dictionary and Statistics sections' contents.
 
+## D-98: The UI checks run on a stage beyond the displays (#190)
+The owner was interrupted by `demo check`'s windows coming to the front and by Murmeli taking the keyboard.
+- `WindowStage` (next to `WindowFront`) is where windows go and how the app activates. In the app it is the window's
+  screen and a real activation. `demo check` sets a stage the size of the main screen's visible part, 400 pt beyond the
+  right edge of every display, and activations are only counted. Centering, D-50's fitting (`fit`, `fitToScreen`) and
+  AppKit's own constraint (`PagedWindow`, and the check's `StagedWindow` for its stand-in windows) keep to the stage.
+- The menu bar icon of the menu checks is built but hidden; the meeting reminder never takes the keys there; a help
+  popover, which AppKit keeps on a display next to its button, is drawn transparent.
+- Proof inside the check: it fails when Murmeli becomes the active app, or when any of its visible windows touches a
+  display (sampled every 50 ms, named with the check that showed it). The permission grants check that the app asked
+  once to activate, in place of the activation itself.
+- Clicks, wheel steps and keys already went to the windows directly, so nothing else changed.
+- The screen-text checks (#37) need Accessibility for the build and are skipped without it; if they run and need a
+  moment on screen, the owner chose to keep them in every merge run with that moment (option A on #190). Not measured
+  yet, since this Mac's check build has no Accessibility.
+- Rejected: a virtual machine (no Neural Engine, and the release checks need real keys) and transparent windows for
+  everything (popovers and panels are windows of their own, and a transparent window still sits under the pointer).
+

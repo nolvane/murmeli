@@ -4,8 +4,9 @@ import SwiftUI
 
 /// `Murmeli demo check`: opens the settings, history and menu with sample data and checks them, as
 /// Local CI's UI checks (#44). Prints one line per failure (`FAIL <window> <pane> <language>: …`) and
-/// exits 1 on any failure, 0 when everything passed. Uses throwaway settings, never yours, and opens its
-/// windows without taking the keyboard, except for the moment it simulates an Accessibility grant.
+/// exits 1 on any failure, 0 when everything passed. Uses throwaway settings, never yours. Its windows open on a
+/// stage beyond every display and the app is never activated, so the check is never seen and never takes the
+/// keyboard (#190, D-98); it fails when either happens.
 @MainActor
 enum DemoCheck {
     private static var failures = 0
@@ -22,26 +23,111 @@ enum DemoCheck {
             // Windows are laid out and measured the same with the screen locked or the display asleep
             // (checked on 2026-12-04), so the check runs then too, as an agent's Local CI may.
             checkDefaults()
+            // Every window on a stage beyond the displays, and activations only counted (#190, D-98).
+            WindowStage.area = WindowStage.offscreen()
+            Unseen.start()
             let panes = DemoMode.samplePanes(settings: settings, history: history)
+            Unseen.step = "checkPanes"
             await checkPanes(defaults: defaults, makePane: panes)
+            Unseen.step = "checkRewritingStyles"
             await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
+            Unseen.step = "checkSwitching"
             await checkSwitching(settings: settings, defaults: defaults, makePane: panes)
+            Unseen.step = "checkSmallScreen"
             await checkSmallScreen(defaults: defaults, makePane: panes)
+            Unseen.step = "checkPermissions"
             await checkPermissions(settings: settings, defaults: defaults)
+            Unseen.step = "checkSetup"
             await checkSetup(defaults: defaults, makePane: panes)
+            Unseen.step = "checkHistory"
             await checkHistory(settings: settings)
+            Unseen.step = "checkMainWindow"
             await checkMainWindow(settings: settings)
+            Unseen.step = "checkPresence"
             await checkPresence(defaults: defaults, makePane: panes)
+            Unseen.step = "checkDictionaryTable"
             await checkDictionaryTable(settings: settings)
+            Unseen.step = "checkSnippetEditor"
             await checkSnippetEditor()
+            Unseen.step = "checkSettingsSync"
             await checkSettingsSync()
+            Unseen.step = "checkMenu"
             await checkMenu(settings: settings, defaults: defaults)
+            Unseen.step = "checkDeletedModel"
             await checkDeletedModel(settings: settings, defaults: defaults)
+            Unseen.step = "checkScreenText"
             await checkScreenText()
+            Unseen.step = "checkNoteDetail"
             await checkNoteDetail(settings: settings)
+            Unseen.step = "checkFileTranscription"
             await checkFileTranscription()
+            Unseen.step = "checkMeetings"
             await checkMeetings(settings: settings)
+            Unseen.report()
             finish()
+        }
+    }
+
+    /// The check is never seen and never takes the keyboard (#190): Murmeli never becomes the active app, and none of
+    /// its windows, panels or popovers is on a real display while the check runs, sampled every 50 ms.
+    @MainActor
+    private enum Unseen {
+        private static var activations = 0
+        private static var seen: [String: Int] = [:]
+        private static var observer: NSObjectProtocol?
+        private static var timer: Timer?
+
+        private static var started = Date()
+        private static var firstActivation: (seconds: Double, step: String)?
+        /// The check running, named in the report.
+        static var step = "start"
+
+        static func start() {
+            started = Date()
+            // A help popover is a window of its own that AppKit keeps on a display next to its button: drawn, but
+            // transparent, while a stage is set.
+            NotificationCenter.default.addObserver(forName: NSPopover.willShowNotification, object: nil, queue: nil) { note in
+                MainActor.assumeIsolated { (note.object as? NSPopover)?.animates = false }
+            }
+            NotificationCenter.default.addObserver(forName: NSPopover.didShowNotification, object: nil, queue: nil) { note in
+                MainActor.assumeIsolated { (note.object as? NSPopover)?.contentViewController?.view.window?.alphaValue = 0 }
+            }
+            let pid = ProcessInfo.processInfo.processIdentifier
+            observer = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                if app?.processIdentifier == pid { MainActor.assumeIsolated { activated() } }
+            }
+            timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+                MainActor.assumeIsolated { sample() }
+            }
+            RunLoop.main.add(timer!, forMode: .common)
+        }
+
+        private static func activated() {
+            activations += 1
+            if firstActivation == nil { firstActivation = (Date().timeIntervalSince(started), step) }
+        }
+
+        private static func sample() {
+            if NSApp.isActive, activations == 0 { activated() }
+            for window in NSApp.windows where window.isVisible && window.alphaValue > 0 && window.occlusionState.contains(.visible) {
+                guard NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) else { continue }
+                let name = window.title.isEmpty ? String(describing: type(of: window)) : window.title
+                seen["\(name) in \(step)", default: 0] += 1
+            }
+        }
+
+        static func report() {
+            timer?.invalidate()
+            if activations > 0 {
+                let first = firstActivation.map { String(format: ", first at %.1f s in %@", $0.seconds, $0.step) } ?? ""
+                fail("check", "unseen", "Murmeli became the active app \(activations) times\(first)")
+            }
+            if WindowStage.activationsAsked > 0 { print("note: \(WindowStage.activationsAsked) activations asked for and counted") }
+            if !seen.isEmpty {
+                fail("check", "unseen", "windows on a display: \(seen.sorted { $0.key < $1.key }.map { "\($0.key) ×\($0.value)" })")
+            }
         }
     }
 
@@ -161,7 +247,7 @@ enum DemoCheck {
             controller.show(pane, activating: false)
             await pause(0.7)
             guard let window = controller.window, let content = window.contentView,
-                  let screen = window.screen ?? NSScreen.main else {
+                  let visible = WindowStage.visibleFrame(for: window) else {
                 fail("settings", pane.rawValue, "no window")
                 continue
             }
@@ -251,7 +337,7 @@ enum DemoCheck {
                 expectedSidebar: SettingsWindowController.Pane.allCases.map(\.title),
                 selected: controller.selectedPane?.title, shownHeight: shown.frame.height,
                 pageHeight: shown.pane.fittingSize.height.rounded(.up), scrolls: shown.scrolls, atTop: shown.isAtTop,
-                window: window.frame, screen: screen.visibleFrame,
+                window: window.frame, screen: visible,
                 titleTop: UIProbe.frames["settings.titleFrame"]?[pane.title]?.minY, expectedTitleTop: DesignScale.pageTop)
             problems.forEach { fail("settings", pane.rawValue, $0) }
             // The sidebar's list on screen shows a row per pane.
@@ -446,7 +532,7 @@ enum DemoCheck {
             fail("main", "statistics", "the sample heatmap has only \(days.count) days")
             return
         }
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 200), styleMask: [.borderless],
+        let window = StagedWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 200), styleMask: [.borderless],
                               backing: .buffered, defer: false)
         let hosting = NSHostingView(rootView: HeatmapView(heatmap: heatmap, previewHoveredDay: nil))
         window.isReleasedWhenClosed = false
@@ -731,7 +817,7 @@ enum DemoCheck {
         await pause(0.5)
         // Behind another window of the app first, as when System Settings was in front: the grant must
         // bring it back in front of that window.
-        let other = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80), styleMask: [.borderless],
+        let other = StagedWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80), styleMask: [.borderless],
                              backing: .buffered, defer: false)
         other.isReleasedWhenClosed = false
         other.orderFrontRegardless()
@@ -741,8 +827,13 @@ enum DemoCheck {
         if NSApp.orderedWindows.first(where: { $0.isVisible }) === controller.window {
             fail("settings", "accessibility grant", "could not put the window behind another one before the grant")
         }
+        let asked = WindowStage.activationsAsked
         permissions.simulateAccessibilityGrant()
         await pause(0.5)
+        // The app asks to come to the front, as after a real grant; on the stage that is only counted (#190).
+        if WindowStage.activationsAsked != asked + 1 {
+            fail("settings", "accessibility grant", "asked to activate \(WindowStage.activationsAsked - asked) times, expected once")
+        }
         if let window = controller.window {
             if !window.isVisible { fail("settings", "accessibility grant", "window not visible after the grant") }
             if !window.isOnActiveSpace { fail("settings", "accessibility grant", "window not on the current desktop") }
@@ -936,7 +1027,7 @@ enum DemoCheck {
             assistant.show(grant == "accessibility" ? .accessibility : .microphone)
             controller.show(activating: false)
             await pause(0.4)
-            let other = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80), styleMask: [.borderless],
+            let other = StagedWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80), styleMask: [.borderless],
                                  backing: .buffered, defer: false)
             other.isReleasedWhenClosed = false
             other.orderFrontRegardless()
@@ -946,9 +1037,13 @@ enum DemoCheck {
             if NSApp.orderedWindows.first(where: { $0.isVisible }) === controller.window {
                 fail("setup", "\(grant) grant", "could not put the window behind another one before the grant")
             }
+            let asked = WindowStage.activationsAsked
             if grant == "accessibility" { permissions.simulateAccessibilityGrant() }
             else { permissions.simulateMicrophoneGrant() }
             await pause(0.5)
+            if WindowStage.activationsAsked != asked + 1 {
+                fail("setup", "\(grant) grant", "asked to activate \(WindowStage.activationsAsked - asked) times, expected once")
+            }
             if let window = controller.window {
                 if !window.isVisible { fail("setup", "\(grant) grant", "window not visible after the grant") }
                 if !window.isOnActiveSpace { fail("setup", "\(grant) grant", "window not on the current desktop") }
@@ -1347,8 +1442,8 @@ enum DemoCheck {
             fail("main", "sidebar", "sections \(MainSection.allCases.map(\.rawValue)), expected the app's, then the settings pages")
         }
         await checkSettingsInMainWindow(main)
-        if let window = controller.window, let screen = window.screen ?? NSScreen.main {
-            if window.frame.height > screen.visibleFrame.height + 0.5 || window.frame.width > screen.visibleFrame.width + 0.5 {
+        if let window = controller.window, let visible = WindowStage.visibleFrame(for: window) {
+            if window.frame.height > visible.height + 0.5 || window.frame.width > visible.width + 0.5 {
                 fail("main", "window", "the window is larger than the screen")
             }
             if !window.collectionBehavior.contains(.moveToActiveSpace) { fail("main", "window", "does not come to the current desktop") }
@@ -2419,7 +2514,7 @@ enum DemoCheck {
             return
         }
         let secret = "Hunter7Quokka"
-        let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 360, height: 140),
+        let window = StagedWindow(contentRect: NSRect(x: 200, y: 200, width: 360, height: 140),
                               styleMask: [.titled], backing: .buffered, defer: false)
         window.title = "Screen text check"
         window.isReleasedWhenClosed = false
@@ -2493,7 +2588,7 @@ enum DemoCheck {
     /// window is read, the focused window is left out, a minimized window and a password field are not read.
     private static func checkOtherWindows(focused: NSWindow, field: NSTextField) async {
         func makeWindow(_ title: String, x: CGFloat, text: String, secret: String? = nil) -> NSWindow {
-            let window = NSWindow(contentRect: NSRect(x: x, y: 200, width: 360, height: 140),
+            let window = StagedWindow(contentRect: NSRect(x: x, y: 200, width: 360, height: 140),
                                   styleMask: [.titled, .miniaturizable], backing: .buffered, defer: false)
             window.title = title
             window.isReleasedWhenClosed = false
@@ -2838,5 +2933,18 @@ enum DemoCheck {
             await pause(0.1)
         }
         return condition()
+    }
+}
+
+/// A window of the check's own (a stand-in app's window, a measuring window), on the stage while one is set (#190).
+private final class StagedWindow: NSWindow {
+    override init(contentRect: NSRect, styleMask: NSWindow.StyleMask, backing: NSWindow.BackingStoreType, defer flag: Bool) {
+        var rect = contentRect
+        if let area = WindowStage.area { rect.origin = CGPoint(x: area.minX + rect.minX, y: area.minY + rect.minY) }
+        super.init(contentRect: rect, styleMask: styleMask, backing: backing, defer: flag)
+    }
+
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        WindowStage.area == nil ? super.constrainFrameRect(frameRect, to: screen) : frameRect
     }
 }

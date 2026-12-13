@@ -92,8 +92,9 @@ final class MeetingController: ObservableObject {
         startError = nil
         stage = .reminder
         show()
-        // The reminder takes the keys (Return starts, Esc cancels) without activating Murmeli.
-        panel?.makeKey()
+        // The reminder takes the keys (Return starts, Esc cancels) without activating Murmeli; never on `demo check`'s
+        // stage, which must not take the keyboard from the app you use (#190, D-98).
+        if WindowStage.area == nil { panel?.makeKey() }
     }
 
     func cancel() {
@@ -195,7 +196,7 @@ final class MeetingController: ObservableObject {
         hideTask?.cancel()
         typedNames = session.speakerNames
         naming = true
-        panel?.makeKey()
+        if WindowStage.area == nil { panel?.makeKey() }
     }
 
     func saveNames() {
@@ -308,7 +309,7 @@ final class MeetingController: ObservableObject {
     private func position(_ panel: NSPanel) {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
-        guard let frame = screen?.visibleFrame else { return }
+        guard let frame = WindowStage.area ?? screen?.visibleFrame else { return }
         let size = panel.frame.size
         panel.setFrameOrigin(NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height - 12))
     }

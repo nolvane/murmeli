@@ -83,6 +83,7 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- The UI checks run unseen: no window shows up and Murmeli never takes the keyboard while they run (#190).
 - The dictation pill is calmer: a soft pink light with a halo that grows with your voice instead of the red light, and
   while rewriting or translating an indigo light with a sparkle and a colored glow turning around the pill, without the
   style or language name (#161).

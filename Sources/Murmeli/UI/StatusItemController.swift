@@ -55,6 +55,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         // The items say themselves when they are enabled (no model yet, nothing to copy).
         menu.autoenablesItems = false
         statusItem.menu = menu
+        // `demo check`'s menus are built and read, never shown in the menu bar (#190, D-98).
+        if WindowStage.area != nil { statusItem.isVisible = false }
         statusItem.button?.toolTip = AppInfo.name
         // A menu bar without a notch is only about 24 pt high: never let a symbol overflow it (#15).
         statusItem.button?.imageScaling = .scaleProportionallyDown
