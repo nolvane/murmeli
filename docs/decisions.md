@@ -1919,3 +1919,21 @@ tap of right ⌘ (test build 113). This is the decision D-52 left to the owner.
   the same trade-off as ⌥⇧V and ⌥⇧S.
 - `demo check` looks for the translation section on Languages and on no other page.
 
+## D-104: Read aloud with the most natural voice, a choice per language and a speed (#202)
+The owner found the reading voice robotic and asked for a natural voice, a choice of voice and of speed (test build 113).
+- Without a choice the voice is picked in MurmeliKit (`ReadAloud.voice`): Premium, then Enhanced (Siri's natural voices
+  count as the best of their quality), then within plain voices the fuller files (compact before super-compact, the old
+  synthesized ones last); among equals the Mac's region, then the text's region, then the language's home region.
+  Novelty voices are never offered or picked.
+- A voice is chosen per base language ("de" covers de-CH and de-DE), in Settings → Languages → Read aloud, one row per
+  spoken language that has a voice on this Mac. A chosen voice that is gone (removed in System Settings, or synced from
+  another Mac) reads with the automatic pick and the choice is kept.
+- Speed: `AVSpeechUtterance.rate` from 0.35 to 0.65, 0.5 (the system's normal, today's speed) in the middle.
+- Both sync (D-80). The log names the voice identifier and the rate, never the text.
+- Murmeli downloads no voice: Get voices… opens System Settings → Accessibility → Spoken Content, where macOS downloads
+  its own Enhanced and Premium voices for free, shown only while a spoken language has only plain voices. The link is
+  a System Settings anchor that can't be checked unseen; it is listed under "What to try".
+- A sample plays on its own synthesizer (`VoicePreview`), so it never ends a reading; a reading, a dictation or another
+  voice choice stops it.
+- `demo check` checks that Languages shows one voice row per spoken language with a voice and the hint only when a
+  language has plain voices only.

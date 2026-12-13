@@ -323,6 +323,20 @@ enum DemoCheck {
                 fail("settings", pane.rawValue, AppleTranslator.isAvailable ? "no translation language" : "no note that translation needs macOS 26")
             }
             if pane != .languages, translation != 0 { fail("settings", pane.rawValue, "the translation section is on this page") }
+            // Read aloud (#202, D-104): a voice row for each spoken language that has a voice on this Mac.
+            if pane == .languages {
+                let installed = await Task.detached { SelectionSpeaker.installedVoices() }.value
+                let expected = Set(AppSettings(defaults: defaults).spokenLanguages.map(SpeechLanguages.baseCode).map { ReadAloud.Voice.base(of: $0) }
+                    .filter { !ReadAloud.voices(for: $0, in: installed).isEmpty })
+                let shown = UIProbe.seen["readAloud.voice"] ?? []
+                if UIProbe.count("readAloud.section") != 1 || shown != expected {
+                    fail("settings", pane.rawValue, "read aloud shows voices for \(shown.sorted()), expected \(expected.sorted())")
+                }
+                let plain = expected.contains { ReadAloud.onlyPlainVoices(for: $0, in: installed) }
+                if (UIProbe.count("readAloud.getVoices") == 1) != plain {
+                    fail("settings", pane.rawValue, "the hint to more natural voices is \(plain ? "missing" : "shown without a plain-only language")")
+                }
+            }
             // Voice notes (#85): the folder row.
             if pane == .rewriting, UIProbe.count("rewriting.notes") != 1 {
                 fail("settings", pane.rawValue, "the notes style appeared \(UIProbe.count("rewriting.notes")) times, expected once")

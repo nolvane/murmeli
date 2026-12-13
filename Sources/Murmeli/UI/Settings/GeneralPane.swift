@@ -174,7 +174,7 @@ struct SyncSection: View {
         } header: {
             Text("Sync between Macs")
         } footer: {
-            Text("The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.")
+            Text("The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.")
                 .settingsFootnote()
         }
     }

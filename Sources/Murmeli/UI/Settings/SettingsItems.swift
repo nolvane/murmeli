@@ -18,6 +18,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     case microphoneInput, muteWhileDictating
     // Languages
     case spokenLanguages, addLanguage, speechModel
+    case readAloudVoice, readAloudSpeed
     // Rewriting
     case rewriteByApp, languageModel, appRules, websiteRules, noteStyle
     // About
@@ -33,7 +34,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud, .wordBoost,
              .screenWords, .correctionWords, .notesFolder, .microphoneInput, .muteWhileDictating:
             return .dictation
-        case .spokenLanguages, .addLanguage, .translateInto, .speechModel:
+        case .spokenLanguages, .addLanguage, .translateInto, .readAloudVoice, .readAloudSpeed, .speechModel:
             return .languages
         case .rewriteByApp, .languageModel, .appRules, .websiteRules, .noteStyle:
             return .rewriting
@@ -73,6 +74,8 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .spokenLanguages: return String(localized: "Languages you speak")
         case .addLanguage: return String(localized: "Add language")
         case .speechModel: return String(localized: "Model")
+        case .readAloudVoice: return String(localized: "Voice")
+        case .readAloudSpeed: return String(localized: "Speed")
         case .rewriteByApp: return String(localized: "Rewrite by app")
         case .languageModel: return String(localized: "Language model")
         case .appRules: return String(localized: "Apps")
@@ -97,6 +100,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .translateInto: return String(localized: "Translation")
         case .microphoneInput, .muteWhileDictating: return String(localized: "Microphone")
         case .speechModel: return String(localized: "Speech model")
+        case .readAloudVoice, .readAloudSpeed: return String(localized: "Read aloud")
         default: return pane.title
         }
     }

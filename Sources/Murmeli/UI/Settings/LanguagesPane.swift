@@ -9,6 +9,9 @@ struct LanguagesPane: View {
     @ObservedObject var languageUsage: LanguageUsageStore
     /// Language pairs into the translation target that macOS hasn't downloaded yet (#65, D-52).
     @State private var missingLanguages: [TranslationPair] = []
+    /// The installed voices, read off the main thread when the page appears (#202, D-31).
+    @State private var voices: [ReadAloud.Voice] = []
+    @ObservedObject private var preview = VoicePreview.shared
 
     var body: some View {
         let addable = SpeechLanguages.addable(chosen: settings.spokenLanguages, name: Self.name(of:))
@@ -104,6 +107,8 @@ struct LanguagesPane: View {
             }
             .task(id: [settings.translationTarget] + settings.spokenLanguages) { refreshMissingLanguages() }
 
+            readAloudSection
+
             Section {
                 LabeledContent("Model") {
                     VStack(alignment: .trailing, spacing: 2) {
@@ -182,6 +187,121 @@ struct LanguagesPane: View {
 
     /// The interface language does not change while the app runs.
     private static let interfaceLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+
+    // MARK: - Read aloud (#202, D-104)
+
+    /// The languages whose voices are offered: the ones you speak, or the Mac's own with "All languages".
+    private var readAloudLanguages: [String] {
+        let codes = settings.spokenLanguages.isEmpty ? Locale.preferredLanguages : settings.spokenLanguages
+        var seen = Set<String>()
+        return codes.map(SpeechLanguages.baseCode).map { ReadAloud.Voice.base(of: $0) }
+            .filter { seen.insert($0).inserted && !ReadAloud.voices(for: $0, in: voices).isEmpty }
+    }
+
+    private var readAloudSection: some View {
+        Section {
+            ForEach(Array(readAloudLanguages.enumerated()), id: \.element) { index, base in
+                if index == 0 {
+                    voiceRow(base).settingsItem(.readAloudVoice)
+                } else {
+                    voiceRow(base)
+                }
+            }
+            if readAloudLanguages.contains(where: { ReadAloud.onlyPlainVoices(for: $0, in: voices) }) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("More natural voices can be downloaded for free.")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Get voices…") { Self.openVoiceSettings() }
+                }
+                .uiProbe("readAloud.getVoices")
+            }
+            LabeledContent("Speed") {
+                Slider(value: $settings.readAloudRate, in: ReadAloud.rateRange) {
+                    Text("Speed")
+                } minimumValueLabel: {
+                    Text("Slower").fixedSize()
+                } maximumValueLabel: {
+                    Text("Faster").fixedSize()
+                }
+                .labelsHidden()
+                .frame(width: SettingsPaneWidth.control)
+            }
+            .settingsItem(.readAloudSpeed)
+        } header: {
+            Text("Read aloud")
+        } footer: {
+            Text("The read-aloud shortcut is set in Settings → Dictation. Voices are added and removed in System Settings → Accessibility; Murmeli uses the most natural one installed unless you pick one.")
+                .settingsFootnote()
+        }
+        .task {
+            guard voices.isEmpty else { return }
+            voices = await Task.detached { SelectionSpeaker.installedVoices() }.value
+        }
+        .uiProbe("readAloud.section")
+    }
+
+    private func voiceRow(_ base: String) -> some View {
+        let offered = ReadAloud.voices(for: base, in: voices)
+        let chosen = settings.readAloudVoices[base].flatMap { id in offered.first { $0.identifier == id } }
+        let automatic = ReadAloud.voice(for: base, chosen: [:], voices: voices,
+                                        preferredRegions: Locale.current.region.map { [$0.identifier] } ?? [])
+        let shown = chosen ?? automatic
+        return LabeledContent {
+            HStack(spacing: DesignScale.s) {
+                Picker(Self.name(of: base), selection: Binding(
+                    get: { chosen?.identifier ?? "" },
+                    set: { id in
+                        preview.stop()
+                        settings.readAloudVoices[base] = id.isEmpty ? nil : id
+                    })) {
+                    // Names the voice Automatic reads with, so the choice is clear.
+                    Text(verbatim: automatic.map { String(localized: "Automatic (\($0.name))") } ?? String(localized: "Automatic"))
+                        .tag("")
+                    Divider()
+                    ForEach(offered) { voice in
+                        Text(verbatim: Self.label(of: voice)).tag(voice.identifier)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: SettingsPaneWidth.control - 28)
+                if let shown {
+                    Button {
+                        preview.toggle(shown, rate: settings.readAloudRate)
+                    } label: {
+                        Image(systemName: preview.playing == shown.identifier ? "stop.circle" : "play.circle")
+                            .imageScale(.large)
+                    }
+                    .buttonStyle(.borderless)
+                    .help(preview.playing == shown.identifier ? "Stop" : "Listen")
+                    .accessibilityLabel(Text(preview.playing == shown.identifier ? "Stop" : "Listen"))
+                }
+            }
+        } label: {
+            Text(verbatim: Self.name(of: base))
+        }
+        .uiProbe("readAloud.voice", item: base)
+    }
+
+    /// "Anna (Deutschland) · Premium": the name, the region when there are several, and the better qualities marked.
+    static func label(of voice: ReadAloud.Voice) -> String {
+        let region = voice.language.split(separator: "-").last.flatMap { code in
+            Locale.current.localizedString(forRegionCode: String(code))
+        }
+        let quality: String? = switch voice.quality {
+        case 3: String(localized: "Premium")
+        case 2: String(localized: "Enhanced")
+        default: nil
+        }
+        return [region.map { "\(voice.name) (\($0))" } ?? voice.name, quality].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// System Settings → Accessibility → Spoken Content (Read & Speak on newer macOS), where voices are downloaded.
+    static func openVoiceSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent") {
+            NSWorkspace.shared.open(url)
+        }
+    }
 
     /// Your languages that can be translated, or all of them when Murmeli detects any language (none set).
     private var translationSources: [String] {

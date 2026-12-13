@@ -24,6 +24,8 @@ final class AppSettings: ObservableObject {
         static let removeDisfluencies = "removeDisfluencies"
         static let typingWordsPerMinute = "typingWordsPerMinute"
         static let historyRetention = "historyRetention"
+        static let readAloudVoices = "readAloudVoices"
+        static let readAloudRate = "readAloudRate"
         static let spokenLanguages = "spokenLanguages"
         static let dictionaryFolder = "dictionaryFolder"
         static let screenWords = "screenWords"
@@ -128,6 +130,22 @@ final class AppSettings: ObservableObject {
     @Published var websiteTemplates: [WebsiteTemplate] {
         didSet { defaults.set(WebsiteTemplates.encode(websiteTemplates), forKey: Key.websiteTemplates) }
     }
+    /// The voice chosen for reading aloud, per language ("de" → a voice identifier); a language without one reads with
+    /// its most natural installed voice (#202, D-104).
+    @Published var readAloudVoices: [String: String] {
+        didSet { defaults.set(readAloudVoices, forKey: Key.readAloudVoices) }
+    }
+    /// How fast reading aloud speaks, as `AVSpeechUtterance.rate` counts it (#202, D-104).
+    @Published var readAloudRate: Double {
+        didSet {
+            let clamped = ReadAloud.clampedRate(readAloudRate)
+            if clamped != readAloudRate {
+                readAloudRate = clamped
+            } else {
+                defaults.set(readAloudRate, forKey: Key.readAloudRate)
+            }
+        }
+    }
     /// How long dictations stay in the history.
     @Published var historyRetention: HistoryRetention {
         didSet { defaults.set(historyRetention.rawValue, forKey: Key.historyRetention) }
@@ -208,6 +226,8 @@ final class AppSettings: ObservableObject {
         noteStyle = defaults.string(forKey: Key.noteStyle).flatMap(RewriteStyle.init(rawValue:))
         historyRetention = defaults.string(forKey: Key.historyRetention).flatMap(HistoryRetention.init(rawValue:))
             ?? .default
+        readAloudVoices = defaults.dictionary(forKey: Key.readAloudVoices) as? [String: String] ?? [:]
+        readAloudRate = ReadAloud.clampedRate(defaults.object(forKey: Key.readAloudRate) as? Double ?? ReadAloud.defaultRate)
         // Only the app's own setting counts; `defaults.array(forKey:)` would also return the system list.
         let ownLanguages = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[Key.appleLanguages]
         let ownLanguage = (ownLanguages as? [String])?.first
@@ -252,6 +272,7 @@ extension AppSettings {
         "spokenLanguages", "removeDisfluencies", "smartSpacing", "capitalizeSentenceStart", "livePreview",
         "playSounds", "muteWhileDictating", "restoreClipboard", "typingWordsPerMinute", "useScreenWords",
         "learnFromCorrections", "rewriteByApp", "noteStyle", "historyRetention", "appLanguage", "translationTarget",
+        "readAloudVoices", "readAloudRate",
     ]
 
     private static func json<T: Encodable>(_ value: T) -> String {
@@ -283,6 +304,8 @@ extension AppSettings {
             "historyRetention": Self.json(historyRetention.rawValue),
             "appLanguage": Self.json(appLanguage),
             "translationTarget": Self.json(translationTarget),
+            "readAloudVoices": Self.json(readAloudVoices),
+            "readAloudRate": Self.json(readAloudRate),
         ]
     }
 
@@ -329,6 +352,14 @@ extension AppSettings {
         case "translationTarget":
             guard let value = Self.value(json, as: String.self), TranslateFlow.targets.contains(value) else { return false }
             if translationTarget != value { translationTarget = value }
+        case "readAloudVoices":
+            // A voice not installed here reads with the most natural installed one, so the choice is kept as it came.
+            guard let value = Self.value(json, as: [String: String].self) else { return false }
+            if readAloudVoices != value { readAloudVoices = value }
+        case "readAloudRate":
+            guard let value = Self.value(json, as: Double.self), value.isFinite else { return false }
+            let clamped = ReadAloud.clampedRate(value)
+            if readAloudRate != clamped { readAloudRate = clamped }
         default:
             return false
         }

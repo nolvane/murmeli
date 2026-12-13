@@ -121,7 +121,7 @@ On first launch Murmeli:
 | Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
 | Voice note | ⌥⇧N (set in Settings → Dictation), press it to start and again to save; see [Voice notes](#voice-notes) |
 | Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default: ⌥⇧T), press to start and again to paste in the language chosen in Settings → Languages; see [Translation](#translation) |
-| Read selected text aloud | Turn on **Read aloud** in Settings → Dictation (default ⌥⇧S), select text in any app and press it; press it again or Esc to stop. A voice of the text's language is used when macOS has one (System Settings → Accessibility → Spoken Content adds voices). Password fields and password apps are never read, and the selection never leaves your Mac |
+| Read selected text aloud | Turn on **Read aloud** in Settings → Dictation (default ⌥⇧S), select text in any app and press it; press it again or Esc to stop. The most natural installed voice of the text's language reads it, or the one you pick per language in Settings → Languages → Read aloud, at the speed set there; Get voices… opens System Settings, where macOS's free Enhanced and Premium voices are downloaded. Password fields and password apps are never read, and the selection never leaves your Mac |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
@@ -284,6 +284,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Play sounds | Murmeli's own short sounds: a soft click when a dictation starts, a lower one when it stops, two low clicks on an error |
 | Open at login | Starts Murmeli when you log in |
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
+| Read aloud: a voice per language, Speed | The voice that reads each of your languages (Automatic: the most natural installed one), with a sample to listen to, and how fast it reads; Get voices… opens where macOS downloads more natural voices |
 | Translate into, Download… | The language the translate shortcut writes in (English, German, French or Italian; English to start), and a button that asks macOS to download the languages it still needs |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |

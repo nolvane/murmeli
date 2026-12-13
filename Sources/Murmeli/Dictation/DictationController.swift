@@ -281,8 +281,10 @@ final class DictationController: ObservableObject {
     // MARK: - Flow
 
     private func start(_ mode: Mode) {
-        // A dictation stops the reading first, so the microphone never hears the voice (#132).
+        // A dictation stops the reading first, so the microphone never hears the voice (#132), and a voice sample
+        // from Settings (#202).
         if speaker.isReading { speaker.stop() }
+        VoicePreview.shared.stop()
         // A meeting records the microphone (#112, D-82): dictation waits until it ends.
         if isMeetingRecording() {
             overlay.showMessage(String(localized: "A meeting is being recorded. Dictation works again after it."),
@@ -772,7 +774,7 @@ final class DictationController: ObservableObject {
             guard phase == .idle else { return }
             hotkeys.setEscapeActive(true)
             overlay.showReading()
-            speaker.speak(text, language: language)
+            speaker.speak(text, language: language, chosen: settings.readAloudVoices, rate: settings.readAloudRate)
             onStep?("reading aloud \(text.count) characters")
         case .failure(.nothingSelected):
             overlay.showMessage(String(localized: "Select some text first"), symbol: "text.cursor")
