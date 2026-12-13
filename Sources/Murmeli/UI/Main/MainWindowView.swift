@@ -48,6 +48,13 @@ final class MainWindowModel: ObservableObject {
     static let lastSectionKey = "main.lastSection"
     private let defaults: UserDefaults
 
+    /// What is typed in the sidebar's search field (#181, D-97); not kept between launches.
+    @Published var searchQuery = "" {
+        didSet { if searchQuery != oldValue { searchHighlight = 0 } }
+    }
+    /// The result Return opens, moved with the arrow keys while something is typed.
+    @Published var searchHighlight = 0
+
     @Published var section: MainSection? {
         didSet {
             // A click on empty sidebar space keeps the section shown and highlighted.
@@ -108,6 +115,125 @@ struct MainWindowView: View {
             // and the owner chose a light indigo tint with the text as it is (#181, D-96).
             // Nine rows fit the window's smallest height, so the sidebar needs no scrolling of its own.
             VStack(spacing: 0) {
+                searchField
+                if SettingsSearch.isEmpty(model.searchQuery) {
+                    sections
+                } else {
+                    results
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Sidebar"))
+            // A closed window opens on the sections, not on an old search.
+            .onDisappear { model.searchQuery = "" }
+            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: Self.sidebarMaximum)
+        } detail: {
+            detail
+        }
+    }
+
+    /// The search field at the sidebar's top: it finds every setting by its row's title (#181, D-97).
+    private var searchField: some View {
+        HStack(spacing: DesignScale.xs) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            TextField("Search settings", text: $model.searchQuery)
+                .textFieldStyle(.plain)
+                .onExitCommand { model.searchQuery = "" }
+                // Return opens the highlighted result. In the field, the arrow keys move through the results while
+                // something is typed, and through the sections, as in the sidebar itself, while nothing is.
+                .onSubmit { openHighlighted() }
+                .onKeyPress(.downArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: 1) : moveHighlight(1) }
+                .onKeyPress(.upArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: -1) : moveHighlight(-1) }
+                .uiProbeValue("main.search.query", value: model.searchQuery)
+            if !model.searchQuery.isEmpty {
+                Button {
+                    model.searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear"))
+            }
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, DesignScale.s)
+        .background(RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
+            .fill(Color(nsColor: .quaternaryLabelColor).opacity(0.5)))
+        .padding(.horizontal, DesignScale.s)
+        .padding(.top, DesignScale.xs)
+        .padding(.bottom, DesignScale.s)
+    }
+
+    /// The settings matching the search, each with its page; choosing one opens the page with the row in view.
+    private var results: some View {
+        let found = SettingsItem.matching(model.searchQuery)
+        return VStack(alignment: .leading, spacing: 2) {
+            if found.isEmpty {
+                Text("No settings found")
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, DesignScale.s)
+                    .padding(.vertical, 5)
+                    .uiProbe("main.search.none")
+            }
+            ForEach(Array(found.enumerated()), id: \.element) { index, item in
+                Button {
+                    open(item)
+                } label: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.title).lineLimit(2)
+                        Text(item.section == item.pane.title ? item.pane.title : "\(item.pane.title) · \(item.section)")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, DesignScale.s)
+                    .contentShape(Rectangle())
+                    .background {
+                        // The result Return opens, in the sidebar's light tint.
+                        if index == model.searchHighlight {
+                            RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
+                                .fill(Color.accentColor.opacity(contrast == .increased ? SidebarTint.increasedOpacity
+                                                                                        : SidebarTint.opacity))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(index == model.searchHighlight ? .isSelected : [])
+                .uiProbe("main.search.result", item: item.rawValue)
+                .uiProbeFrame("main.search.result.frame", item: item.rawValue)
+            }
+        }
+        .padding(.horizontal, DesignScale.s)
+    }
+
+    /// Opens a result's page and, once it shows, its row; nothing happens to the row when the section stays (an unsaved
+    /// note kept).
+    private func open(_ item: SettingsItem) {
+        let shown = model.section == MainSection(item.pane)
+        guardedSection.wrappedValue = MainSection(item.pane)
+        guard model.section == MainSection(item.pane) else { return }
+        settingsPages.reveal(item, pageShown: shown)
+    }
+
+    private func openHighlighted() {
+        let found = SettingsItem.matching(model.searchQuery)
+        guard found.indices.contains(model.searchHighlight) else { return }
+        open(found[model.searchHighlight])
+    }
+
+    private func moveHighlight(_ offset: Int) -> KeyPress.Result {
+        let count = SettingsItem.matching(model.searchQuery).count
+        guard count > 0 else { return .handled }
+        model.searchHighlight = min(max(model.searchHighlight + offset, 0), count - 1)
+        return .handled
+    }
+
+    /// The sections: the app's, a thin divider, then the settings pages.
+    private var sections: some View {
+        VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(MainSection.app) { row($0) }
                     // The settings pages after a thin divider (#181, D-93).
@@ -119,7 +245,6 @@ struct MainWindowView: View {
                 }
                 .padding(.horizontal, DesignScale.s)
                 .padding(.vertical, DesignScale.xs)
-                Spacer(minLength: 0)
             }
             .focusable()
             .focused($sidebarFocused)
@@ -129,12 +254,6 @@ struct MainWindowView: View {
             // The arrow keys move through the sections, as in a sidebar list.
             .onKeyPress(.downArrow) { step(by: 1) }
             .onKeyPress(.upArrow) { step(by: -1) }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Sidebar"))
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: Self.sidebarMaximum)
-        } detail: {
-            detail
-        }
     }
 
     private func row(_ section: MainSection) -> some View {

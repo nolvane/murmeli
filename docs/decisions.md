@@ -1802,3 +1802,21 @@ The owner found the main window's solid indigo selection ugly and chose a light,
   width with short, long and very long dictations. The text column now takes the row's width before anything else, and
   `demo check` measures every row's text width and height, at the window's size and at its smallest.
 
+## D-97: The sidebar's search finds every setting by its row's title (#181, part 4)
+The owner chose that the search finds every setting, not only the sidebar's nine names.
+- `SettingsItem` lists each searchable row once: its title and section as the page shows them (the same localized
+  strings, so no new translations and no second list per language), and its page. The row carries
+  `.settingsItem(_:)`, an empty AppKit view behind it that the page finds, scrolls into view and lights up for a moment.
+- Matching is pure, in MurmeliKit (`SettingsSearch`): every typed word in the title or the section, case and accents
+  ignored, ß as ss. Rows that are not there on this Mac (translating before macOS 26) are not offered.
+- `demo check` types every item's title in each language, clicks the result and checks that the page opened with the
+  row in view, so an item whose row lost its marker fails. A row whose title changes while its item keeps the old one is
+  not caught: both are the same localized string today, and the item names the row's literal next to it.
+- On macOS 14 the pages keep the grouped form (D-95), whose own scroll view may keep the reveal from scrolling the
+  page; the check runs on macOS 15 and later only, so this is untested there.
+- The keyboard: Return opens the highlighted result (the first, or the one the arrow keys moved to); with nothing
+  typed, the arrow keys in the field move through the sections. Esc clears the field, and closing the window empties it.
+- A result chosen while Notes keeps an unsaved note does nothing to the page later: the row is revealed only once its
+  page is shown, and a reveal waiting for another page is dropped.
+- Not searched: the help texts and footnotes, and the History, Notes, Dictionary and Statistics sections' contents.
+

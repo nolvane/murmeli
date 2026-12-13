@@ -11,17 +11,20 @@ struct WordsSection: View {
     var body: some View {
         Section {
             LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
+                .settingsItem(.wordBoost)
             Toggle(isOn: $settings.useScreenWords) {
                 DetailLabel(title: "Use words on screen",
                             detail: "Names in the windows on your screen. Never passwords, nothing saved.",
                             beta: true, help: .wordsOnScreen)
             }
+            .settingsItem(.screenWords)
             Toggle(isOn: $settings.learnFromCorrections) {
                 DetailLabel(title: "Add words from my corrections",
                             detail: "Words you correct twice right after dictating. Only the word pair is kept, for 30 days.",
                             help: .corrections)
             }
             .uiProbe("dictionary.corrections")
+            .settingsItem(.correctionWords)
         } header: {
             Text("Words")
         }

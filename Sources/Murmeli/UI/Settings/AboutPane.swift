@@ -32,6 +32,7 @@ struct AboutPane: View {
                 Button("Show tutorial", action: showTutorial)
                     .buttonStyle(.link)
                     .uiProbe("about.tutorial")
+                    .settingsItem(.tutorial)
                 Link("How Murmeli works", destination: AppInfo.howItWorksURL)
                 Link("Source code", destination: AppInfo.repositoryURL)
             }

@@ -23,7 +23,9 @@ struct RewritingPane: View {
                                 detail: "Rewrites dictations in the apps and websites below before pasting.",
                                 beta: true, help: .rewriting)
                 }
+                .settingsItem(.rewriteByApp)
                 LabeledContent("Language model") { modelStatus }
+                .settingsItem(.languageModel)
                 Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below or for a voice note, and freed after 10 minutes without a rewrite.",
                       systemImage: "memorychip")
                     .foregroundStyle(.secondary)
@@ -78,6 +80,7 @@ struct RewritingPane: View {
                 }
             } header: {
                 SectionHeader(title: "Apps", count: settings.appTemplates.count)
+                    .settingsItem(.appRules)
             } footer: {
                 Text("Formal uses the polite form of address, informal the familiar one, short keeps only the facts, precise writes complete, unambiguous sentences (no legal review), developer writes terms and commands the way you type them. Password apps can't be added.")
                     .settingsFootnote()
@@ -108,6 +111,7 @@ struct RewritingPane: View {
                 }
             } header: {
                 SectionHeader(title: "Websites", count: settings.websiteTemplates.count)
+                    .settingsItem(.websiteRules)
             } footer: {
                 Text("In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it.")
                     .settingsFootnote()
@@ -130,6 +134,7 @@ struct RewritingPane: View {
                     .fixedSize()
                     .uiProbe("rewriting.notes")
                 }
+                .settingsItem(.noteStyle)
             } footer: {
                 Text("While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words.")
                     .settingsFootnote()
