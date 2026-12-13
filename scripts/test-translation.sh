@@ -9,7 +9,7 @@
 # `--record` writes a new baseline, only when nothing got worse.
 # Also checks that the app links the Translation framework weakly, so Murmeli still starts on macOS 14.
 # Needs build/Murmeli.app (scripts/build-app.sh), macOS 26 or later and the language pairs installed (System
-# Settings → General → Language & Region → Translation Languages, or "Download…" in Settings → Rewriting).
+# Settings → General → Language & Region → Translation Languages, or "Download…" in Settings → Languages).
 set -euo pipefail
 
 record=0

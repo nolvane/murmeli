@@ -31,9 +31,9 @@ enum SettingsItem: String, CaseIterable, Identifiable {
              .playSounds, .typingSpeed, .openAtLogin, .syncFolder, .syncSettings, .appLanguage:
             return .general
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud, .wordBoost,
-             .screenWords, .correctionWords, .notesFolder, .translateInto, .microphoneInput, .muteWhileDictating:
+             .screenWords, .correctionWords, .notesFolder, .microphoneInput, .muteWhileDictating:
             return .dictation
-        case .spokenLanguages, .addLanguage, .speechModel:
+        case .spokenLanguages, .addLanguage, .translateInto, .speechModel:
             return .languages
         case .rewriteByApp, .languageModel, .appRules, .websiteRules, .noteStyle:
             return .rewriting

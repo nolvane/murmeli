@@ -27,7 +27,7 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   snippets: say "my email" on its own and Murmeli pastes your stored address, signature or other text.
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
   without pasting anything.
-- **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, translated on your Mac.
+- **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, German, French or Italian, translated on your Mac.
 - **Transcribe files**: an audio or video file from the menu, Finder's Quick Actions, Open With or a drop on the
   menu bar icon is transcribed on your Mac into a window, to copy or save as Markdown.
 - **Read aloud**: a shortcut reads the text you selected in any app with macOS's own voices, on your Mac.
@@ -120,7 +120,7 @@ On first launch Murmeli:
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 | Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
 | Voice note | ⌥⇧N (set in Settings → Dictation), press it to start and again to save; see [Voice notes](#voice-notes) |
-| Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default: tap right ⌘), tap to start and again to paste in English; see [Translation](#translation) |
+| Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default: ⌥⇧T), press to start and again to paste in the language chosen in Settings → Languages; see [Translation](#translation) |
 | Read selected text aloud | Turn on **Read aloud** in Settings → Dictation (default ⌥⇧S), select text in any app and press it; press it again or Esc to stop. A voice of the text's language is used when macOS has one (System Settings → Accessibility → Spoken Content adds voices). Password fields and password apps are never read, and the selection never leaves your Mac |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
@@ -273,7 +273,6 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Setting | What it does |
 | --- | --- |
 | Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; Voice note is ⌥⇧N in a new installation; Paste last dictation, Translate and Read aloud are off until you set them (Translate needs macOS 26) |
-| Translate into, Download… | The language the translate shortcut writes in (English), and a button that asks macOS to download the languages it still needs |
 | Voice notes folder | Where notes are saved: Documents/Murmeli Notes, or a folder you choose, for example in iCloud Drive |
 | Microphone | System default or a specific input |
 | Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
@@ -285,6 +284,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Play sounds | Murmeli's own short sounds: a soft click when a dictation starts, a lower one when it stops, two low clicks on an error |
 | Open at login | Starts Murmeli when you log in |
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
+| Translate into, Download… | The language the translate shortcut writes in (English, German, French or Italian; English to start), and a button that asks macOS to download the languages it still needs |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
@@ -375,13 +375,16 @@ the speakers is never overwritten. A summary comes in a later version.
 
 ## Translation
 
-On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, a tap of right ⌘ suggested). Tap it,
-speak German, French or Italian, tap it again, and the text is pasted in English, translated with the Apple
-Translation framework on your Mac. macOS downloads the languages once ("Download…" in Settings → Dictation asks it
-to); nothing is sent anywhere. App and website rules don't rewrite a translated dictation, and English stays as you
-said it. The translation is checked like a rewrite, and for a time of day it moves ("halb zehn" is half past nine);
-if a check fails, the text is pasted as you said it and the pill says so. In tests about one translation in twenty
-still changed a fact the check can't see, so read it before you send it.
+On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, ⌥⇧T suggested; a shortcut
+you set before stays). Press it, speak German, French, Italian or English, press it again, and the text is pasted in
+the language chosen under Translate into in Settings → Languages (English, German, French or Italian), translated with
+the Apple Translation framework on your Mac. macOS downloads the languages once ("Download…" in Settings → Languages
+asks it to); nothing is sent anywhere. App and website rules don't rewrite a translated dictation, and a dictation
+already in the chosen language stays as you said it. The translation is checked like a rewrite, and for a time of
+day it moves ("halb zehn" is half past nine); if a check fails, the text is pasted as you said it and the pill says
+so. In tests about one translation in twenty into English, and one or two in twenty into German, French or Italian,
+still changed a fact the check can't see, and German results sometimes mixed "du" and "Sie", so read it before you
+send it.
 
 ## Rewriting
 

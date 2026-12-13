@@ -49,8 +49,9 @@ All notable changes to Murmeli are listed here. The format follows
 - Words on screen (beta) reads the whole screen: besides the window you dictate into, the other windows you
   can see count too, the one you dictate into first. A known word right before a version number, such as
   Haiku in "Haiku 5.5", now counts as a name (#104).
-- Translation (macOS 26 or later, Settings → Dictation): a translate shortcut of its own, off until you set it
-  (a tap of right ⌘ suggested). Tap it, speak, tap again, and the dictation is pasted in English, translated on your Mac with the Apple
+- Translation (macOS 26 or later): a translate shortcut of its own in Settings → Dictation, off until you set it
+  (⌥⇧T suggested, #201). Press it, speak, press again, and the dictation is pasted in the language chosen in Settings →
+  Languages (English, German, French or Italian, #201), translated on your Mac with the Apple
   Translation framework. A translation that changes a number, a name, a time, a warning or a condition is pasted as
   you said it, and the pill says so (#65).
 - A setup assistant on the first launch: it asks for the microphone and Accessibility, shows the speech model
@@ -83,6 +84,8 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- Translation writes in German, French or Italian too, chosen under Translate into, which moved to Settings →
+  Languages; the suggested translate shortcut is ⌥⇧T, and a shortcut you set before stays (#201).
 - Statistics as the design system draws them: the period in the toolbar (7 days, 30 days, Year, All), four tiles with
   the change on the period before and how much faster than typing, the words per day as bars, and Reset in a
   bottom bar; the typing speed moved to Settings → General (#203).

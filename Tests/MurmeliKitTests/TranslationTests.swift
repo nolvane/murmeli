@@ -28,7 +28,12 @@ struct TranslationTests {
         #expect(!TranslateFlow.translates(from: "de", to: nil))
         #expect(!TranslateFlow.translates(from: "de", to: "es"))
         #expect(!TranslateFlow.translates(from: "de", to: "tlh"))
-        for target in TranslateFlow.targets { #expect(["en", "de", "fr", "it"].contains(target)) }
+        // German, French and Italian are offered too, each from the other supported languages (#201, D-103).
+        #expect(TranslateFlow.targets == ["en", "de", "fr", "it"])
+        #expect(TranslateFlow.translates(from: "fr", to: "de"))
+        #expect(TranslateFlow.translates(from: "en", to: "it"))
+        #expect(TranslateFlow.translates(from: "it", to: "fr"))
+        #expect(!TranslateFlow.translates(from: "de", to: "de"))
     }
 
     // MARK: - Flow
@@ -174,10 +179,11 @@ struct TranslationTests {
 
 @Suite("Translate shortcut")
 struct TranslateShortcutTests {
-    @Test("The suggested translate shortcut is a tap of right ⌘ and differs from every other suggested shortcut")
+    @Test("The suggested translate shortcut is ⌥⇧T and differs from every other suggested shortcut")
     func defaultTranslate() {
-        #expect(Shortcut.defaultTranslate == .modifierKey(.rightCommand))
-        let others: [Shortcut] = [.defaultPushToTalk, .defaultToggle, .defaultPasteLast, .defaultNote]
+        // 17 is the T key on QWERTY and QWERTZ alike (#201, D-103).
+        #expect(Shortcut.defaultTranslate == .combo(keyCode: 17, modifiers: [.option, .shift]))
+        let others: [Shortcut] = [.defaultPushToTalk, .defaultToggle, .defaultPasteLast, .defaultNote, .defaultReadAloud]
         #expect(!others.contains(.defaultTranslate))
     }
 

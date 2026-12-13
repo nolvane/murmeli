@@ -14,8 +14,6 @@ struct DictationPane: View {
 
     @State private var microphones: [AudioInputDevice] = []
     @State private var notesFailure: String?
-    /// Language pairs into the translation target that macOS hasn't downloaded yet (#65, D-52).
-    @State private var missingLanguages: [TranslationPair] = []
 
     var body: some View {
         SettingsPane {
@@ -115,32 +113,6 @@ struct DictationPane: View {
                     .settingsFootnote()
             }
 
-            // What the translate shortcut writes in, and the languages macOS still has to download (#65, D-52).
-            Section {
-                if AppleTranslator.isAvailable {
-                    Picker("Translate into", selection: $settings.translationTarget) {
-                        ForEach(TranslateFlow.targets, id: \.self) { language in
-                            Text(verbatim: TranslationPair.name(language)).tag(language)
-                        }
-                    }
-                    .uiProbe("translation.target")
-                    .settingsItem(.translateInto)
-                    if #available(macOS 26, *), !missingLanguages.isEmpty {
-                        TranslationDownload(pairs: missingLanguages) { refreshMissingLanguages() }
-                    }
-                } else {
-                    Label("Translating needs macOS 26 or later.", systemImage: "character.bubble")
-                        .foregroundStyle(.secondary)
-                        .uiProbe("translation.unavailable")
-                }
-            } header: {
-                Text("Translation")
-            } footer: {
-                Text("Dictations with the translate shortcut are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere.")
-                    .settingsFootnote()
-            }
-            .task(id: [settings.translationTarget] + settings.spokenLanguages) { refreshMissingLanguages() }
-
             Section("Microphone") {
                 Picker("Input", selection: $settings.microphoneUID) {
                     Text("System default").tag(String?.none)
@@ -206,21 +178,6 @@ struct DictationPane: View {
         Task.detached {
             if isDefault { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
             await MainActor.run { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
-        }
-    }
-
-    /// Your languages that can be translated, or all of them when Murmeli detects any language (none set).
-    private var translationSources: [String] {
-        guard !settings.spokenLanguages.isEmpty else { return TranslateFlow.sources }
-        let spoken = Set(settings.spokenLanguages.map(SpeechLanguages.baseCode))
-        return TranslateFlow.sources.filter(spoken.contains)
-    }
-
-    private func refreshMissingLanguages() {
-        let target = settings.translationTarget, sources = translationSources
-        Task {
-            missingLanguages = await AppleTranslator.missing(sources: sources, target: target)
-                .map { TranslationPair(source: $0, target: target) }
         }
     }
 
