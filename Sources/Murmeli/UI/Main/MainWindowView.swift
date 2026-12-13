@@ -81,6 +81,9 @@ final class MainWindowModel: ObservableObject {
 /// opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
+    /// Whether the sidebar has the keyboard: its selected row then shows a focus ring (#181, D-96).
+    @FocusState private var sidebarFocused: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
@@ -101,20 +104,33 @@ struct MainWindowView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: guardedSection) {
-                Section {
+            // Rows of our own instead of a sidebar list: the list's selection is a full accent fill with white text,
+            // and the owner chose a light indigo tint with the text as it is (#181, D-96).
+            // Nine rows fit the window's smallest height, so the sidebar needs no scrolling of its own.
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
                     ForEach(MainSection.app) { row($0) }
-                }
-                // The settings pages after a thin divider (#181, D-93).
-                Section {
-                    ForEach(MainSection.settings) { row($0) }
-                } header: {
-                    // A header row is laid out across, so a plain divider would stand upright.
+                    // The settings pages after a thin divider (#181, D-93).
                     Rectangle().fill(Color(nsColor: .separatorColor)).frame(maxWidth: .infinity).frame(height: 1)
                         .padding(.vertical, DesignScale.s)
+                        .padding(.horizontal, DesignScale.xs)
                         .accessibilityHidden(true)
+                    ForEach(MainSection.settings) { row($0) }
                 }
+                .padding(.horizontal, DesignScale.s)
+                .padding(.vertical, DesignScale.xs)
+                Spacer(minLength: 0)
             }
+            .focusable()
+            .focused($sidebarFocused)
+            // The sidebar has the keyboard when the window opens, as the list had; its ring is on the selected row.
+            .defaultFocus($sidebarFocused, true)
+            .focusEffectDisabled()
+            // The arrow keys move through the sections, as in a sidebar list.
+            .onKeyPress(.downArrow) { step(by: 1) }
+            .onKeyPress(.upArrow) { step(by: -1) }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Sidebar"))
             .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: Self.sidebarMaximum)
         } detail: {
             detail
@@ -122,9 +138,54 @@ struct MainWindowView: View {
     }
 
     private func row(_ section: MainSection) -> some View {
-        Label(section.title, systemImage: section.systemImage)
-            .tag(section)
-            .uiProbe("main.section", item: section.rawValue)
+        let selected = model.section == section
+        return Button {
+            guardedSection.wrappedValue = section
+        } label: {
+            Label {
+                Text(section.title)
+            } icon: {
+                Image(systemName: section.systemImage)
+                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                    // One width for every icon, so the titles line up.
+                    .frame(width: 20)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 5)
+            .padding(.horizontal, DesignScale.s)
+            .contentShape(Rectangle())
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
+                        .fill(Color.accentColor.opacity(contrast == .increased ? SidebarTint.increasedOpacity
+                                                                                : SidebarTint.opacity))
+                }
+            }
+            .overlay {
+                // Where the arrow keys go: a focus ring on the selected row while the sidebar has the keyboard, and a
+                // plain edge with Increase Contrast.
+                if selected && (sidebarFocused || contrast == .increased) {
+                    RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
+                        .strokeBorder(sidebarFocused ? Color(nsColor: .keyboardFocusIndicatorColor) : Color.accentColor,
+                                      lineWidth: sidebarFocused ? 3 : 1)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .uiProbe("main.section", item: section.rawValue)
+        .uiProbeFrame("main.section.frame", item: section.rawValue)
+        .uiProbeValue("main.section.tinted.\(section.rawValue)", value: selected ? "yes" : "no")
+    }
+
+    /// The section above or below the shown one, for the arrow keys.
+    private func step(by offset: Int) -> KeyPress.Result {
+        let all = MainSection.app + MainSection.settings
+        guard let current = model.section, let index = all.firstIndex(of: current) else { return .ignored }
+        let next = index + offset
+        guard all.indices.contains(next) else { return .handled }
+        guardedSection.wrappedValue = all[next]
+        return .handled
     }
 
     /// Leaving Notes with an unsaved note asks first (#147, AC10).
@@ -172,4 +233,11 @@ struct MainWindowView: View {
             EmptyView()
         }
     }
+}
+
+/// The selected sidebar row's light indigo (#181, D-96): the accent color at this opacity, light and dark.
+enum SidebarTint {
+    static let opacity = 0.16
+    /// With Increase Contrast, together with an edge in the accent color.
+    static let increasedOpacity = 0.3
 }
