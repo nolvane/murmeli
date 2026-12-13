@@ -283,9 +283,8 @@ enum DemoCheck {
                 listsTried += 1
                 scrollWheel(window, at: center)
                 await pause(0.3)
-                if list.documentVisibleRect.origin.y == before {
-                    fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list did not scroll the list")
-                }
+                // The window leaves the gesture to the list; whether a SwiftUI list then moves for a synthetic event
+                // depends on where the real pointer is, so the check holds what the window decides (#184, D-91).
                 if !shown.isAtTop { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list scrolled the page") }
                 list.contentView.scroll(to: NSPoint(x: 0, y: before))
                 list.reflectScrolledClipView(list.contentView)
@@ -320,6 +319,72 @@ enum DemoCheck {
         return page.contentView.bounds.minY
     }
 
+    /// The dictionary's tables in the main window: scrolled down, their column headers look as before, with no row
+    /// drawn through them (#184).
+    private static func checkTableHeaders(in window: NSWindow) async {
+        guard let content = window.contentView else { return }
+        func tables(in view: NSView) -> [NSTableView] {
+            ((view as? NSTableView).map { [$0] } ?? []) + view.subviews.flatMap { tables(in: $0) }
+        }
+        func picture(of header: NSTableHeaderView) -> Data? {
+            let rect = content.convert(header.bounds, from: header)
+            guard let rep = content.bitmapImageRepForCachingDisplay(in: rect) else { return nil }
+            content.cacheDisplay(in: rect, to: rep)
+            return rep.bitmapData.map { Data(bytes: $0, count: rep.bytesPerRow * rep.pixelsHigh) }
+        }
+        let scrolling = tables(in: content).filter { $0.headerView != nil && $0.numberOfRows > 3 }
+        if scrolling.isEmpty { fail("main", "dictionary", "no dictionary table with a header and rows to scroll") }
+        for table in scrolling {
+            guard let header = table.headerView, let scroller = table.enclosingScrollView else { continue }
+            // The section's form scrolls the table into view first.
+            header.scrollToVisible(header.bounds)
+            await pause(0.3)
+            let before = picture(of: header)
+            scroller.contentView.scroll(to: NSPoint(x: 0, y: scroller.contentView.bounds.minY + 2.5 * table.rowHeight))
+            scroller.reflectScrolledClipView(scroller.contentView)
+            await pause(0.3)
+            if picture(of: header) != before {
+                fail("main", "dictionary", "scrolling a table changed its column header (rows drawn through it)")
+            }
+            scroller.contentView.scroll(to: .zero)
+            scroller.reflectScrolledClipView(scroller.contentView)
+        }
+    }
+
+    /// The heatmap follows the pointer at once: with a year of statistics, each move to another day updates the line
+    /// under it, and the slowest 1 % of updates take at most 16 ms, one frame (#184).
+    private static func checkHeatmapHover() async {
+        let heatmap = StatsHeatmap(stats: PreviewRenderer.yearOfStats())
+        let days = heatmap.columns.flatMap { $0 }.compactMap { $0 }
+        guard days.count > 300 else {
+            fail("main", "statistics", "the sample heatmap has only \(days.count) days")
+            return
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 200), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        let hosting = NSHostingView(rootView: HeatmapView(heatmap: heatmap, previewHoveredDay: nil))
+        window.contentView = hosting
+        DemoMode.keepAlive.append(window)
+        hosting.layoutSubtreeIfNeeded()
+        hosting.display()
+        await pause(0.2)
+        var times: [Double] = []
+        var followed = 0
+        for step in 0..<100 {
+            let day = days[(step * 37) % days.count]
+            let start = ProcessInfo.processInfo.systemUptime
+            hosting.rootView = HeatmapView(heatmap: heatmap, previewHoveredDay: day.date)
+            hosting.layoutSubtreeIfNeeded()
+            hosting.display()
+            times.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
+            if UIProbe.values["stats.hovered"] == HeatmapView.description(of: day) { followed += 1 }
+        }
+        if followed < 100 { fail("main", "statistics", "the line under the heatmap showed the day pointed at \(followed) of 100 times") }
+        let p99 = times.sorted()[min(times.count - 1, Int(Double(times.count) * 0.99))]
+        if p99 > 16 { fail("main", "statistics", String(format: "pointing at another day took %.1f ms (P99), expected at most 16", p99)) }
+        window.close()
+    }
+
     /// The scroll views inside a settings page that can scroll by themselves.
     private static func innerScrollViews(in page: PaneScrollView) -> [NSScrollView] {
         func all(_ view: NSView) -> [NSScrollView] {
@@ -328,13 +393,13 @@ enum DemoCheck {
         return page.documentView.map(all) ?? []
     }
 
-    /// One mouse wheel step down at a point in the window, sent through the window as a real wheel event is.
+    /// One mouse wheel step down at a point in the window, sent through the window as a real wheel event is. An
+    /// event made this way has no window, so its location is read as is: it is set to the point in the window.
     private static func scrollWheel(_ window: NSWindow, at point: NSPoint) {
         guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -60, wheel2: 0, wheel3: 0)
         else { return }
-        let screenPoint = window.convertPoint(toScreen: point)
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
-        cg.location = CGPoint(x: screenPoint.x, y: primaryHeight - screenPoint.y)
+        cg.location = CGPoint(x: point.x, y: primaryHeight - point.y)
         cg.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
         cg.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
         if let event = NSEvent(cgEvent: cg) { window.sendEvent(event) }
@@ -990,11 +1055,19 @@ enum DemoCheck {
         func searchFields() -> Int {
             (controller.window?.toolbar?.items ?? []).filter { $0 is NSSearchToolbarItem }.count
         }
+        // The window's frame, title bar and sidebar stay where they are from section to section (#184).
+        var layout: (content: NSRect, toolbar: Bool)?
         func show(_ section: MainSection) async {
             UIProbe.reset()
             main.model.section = section
             controller.show(activating: false)
             await pause(0.8)
+            guard let window = controller.window else { return }
+            let now = (content: window.contentLayoutRect, toolbar: window.toolbar != nil)
+            if let layout, layout.content != now.content || layout.toolbar != now.toolbar {
+                fail("main", section.rawValue, "the window moved: content \(now.content), toolbar \(now.toolbar); before \(layout.content), \(layout.toolbar)")
+            }
+            if layout == nil { layout = now }
         }
 
         await show(.history)
@@ -1160,6 +1233,10 @@ enum DemoCheck {
         }
         if searchFields() != 0 { fail("main", "dictionary", "the history's search field stayed in the toolbar") }
         if MainWindowModel(defaults: defaults).section != .dictionary { fail("main", "last section", "Dictionary was not kept") }
+        // Enough words that the words table scrolls, as in the report (#184).
+        for index in 1...12 { try? main.dictionaryStore.add(.term("Testword\(index)")) }
+        await pause(0.6)
+        if let window = controller.window { await checkTableHeaders(in: window) }
 
         await show(.statistics)
         if UIProbe.count("main.statistics") != 1 { fail("main", "statistics", "the statistics did not appear") }
@@ -1168,6 +1245,7 @@ enum DemoCheck {
             fail("main", "statistics", "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
         }
         if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the toolbar") }
+        await checkHeatmapHover()
         // No section selected (a click on empty sidebar space) keeps the one shown.
         main.model.section = nil
         await pause(0.2)

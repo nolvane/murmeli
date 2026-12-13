@@ -1699,3 +1699,25 @@ settings page scrolled only by dragging its scroll bar, and words from correctio
 - Settings sync (D-80) keeps the change time of each synced setting. A test build that synced words from corrections
   as off before this change keeps off until it is changed again, and a newer off from another Mac turns it off; no
   released version had the switch, so only test builds see this.
+
+## D-91: A steady main window and a heatmap that keeps up (#184)
+The owner's test of build 104: the heatmap lagged under the pointer, the window jumped between sections, and a
+dictionary table showed rows through its column header after scrolling.
+- The heatmap kept the hovered date and searched every day for it, and each square compared itself with it, so one
+  pointer move rebuilt all 371 squares and searched them again for each: about 100 ms (P99) per move with a year of
+  statistics. The squares are now an equatable view that is only built again when the statistics change; the pointer
+  sets a column and row, and one outline over the grid marks that square. `demo check` measures 100 moves to another
+  day with a year of statistics and fails above 16 ms (P99), one frame.
+- SwiftUI's toolbar bridging (`sceneBridgingOptions = [.toolbars]`) takes the window's toolbar away in a section
+  without toolbar items (Dictionary, Statistics), so the title bar shrank and everything moved up. The window now
+  watches its toolbar and puts an empty one back when it goes. Rejected: `.toolbar(.visible, for: .windowToolbar)` on
+  the split view, which the bridging ignored. `demo check` fails when the content area or the toolbar changes from
+  section to section.
+- The rows in the column header did not show up in `demo check`, also not with enough words to scroll, on the code
+  before this change; the most likely cause is the title bar shrinking over the table when the toolbar went. The check
+  compares the header's pixels before and after scrolling each dictionary table and stays; the test build confirms it.
+- Settings wheel check (D-90): a SwiftUI list moves for a synthetic wheel event only depending on where the real
+  pointer is, so the list part of the check failed now and then, on main too. The window now hands a gesture over a
+  list that can still scroll to the list the usual way, and the check holds what the window decides: the page stays
+  put. That the list itself moves is checked by hand in the test build. The owner chose this over Murmeli scrolling
+  lists itself, which would lose the trackpad's momentum and bounce in lists.

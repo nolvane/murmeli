@@ -16,6 +16,7 @@ enum UIProbe {
         seen = [:]
         widths = [:]
         frames = [:]
+        values = [:]
     }
 
     static func placed(_ mark: String, item: String, frame: CGRect) {
@@ -34,12 +35,31 @@ enum UIProbe {
     }
 
     static func count(_ mark: String) -> Int { seen[mark]?.count ?? 0 }
+
+    /// The last value a view reported for a mark, for state that changes while the view stays (#184).
+    private(set) static var values: [String: String] = [:]
+
+    static func reported(_ mark: String, value: String) {
+        guard isRecording else { return }
+        values[mark] = value
+    }
 }
 
 extension View {
     /// Marks this view for `demo check` when it appears; does nothing in normal use.
     func uiProbe(_ mark: String, item: String = "") -> some View {
         onAppear { UIProbe.saw(mark, item: item) }
+    }
+
+    /// Reports a value each time it changes, to `demo check`; does nothing in normal use.
+    @ViewBuilder
+    func uiProbeValue(_ mark: String, value: String) -> some View {
+        if UIProbe.isRecording {
+            onAppear { UIProbe.reported(mark, value: value) }
+                .onChange(of: value) { _, value in UIProbe.reported(mark, value: value) }
+        } else {
+            self
+        }
     }
 
     /// Reports this view's laid-out width to `demo check`; does nothing in normal use.

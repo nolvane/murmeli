@@ -102,6 +102,8 @@ All notable changes to Murmeli are listed here. The format follows
   in Settings → About. A choice you made earlier stays (#82).
 
 ### Fixed
+- The activity heatmap in Statistics follows the pointer without lag, and the main window no longer jumps when you
+  switch to Dictionary or Statistics (#184).
 - Settings open on General instead of the page shown last, and scroll with the mouse wheel and the trackpad
   anywhere on a page, not only by dragging the scroll bar (#182).
 - How long dictations are kept is chosen at the bottom of the History section in the main window; Settings no longer

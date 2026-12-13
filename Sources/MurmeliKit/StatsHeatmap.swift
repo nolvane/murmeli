@@ -2,7 +2,7 @@ import Foundation
 
 /// The days of the last weeks as a grid, like a contribution graph: one column per week, starting on the
 /// calendar's first weekday, today in the last column (D-23).
-public struct StatsHeatmap: Sendable {
+public struct StatsHeatmap: Equatable, Sendable {
     public struct Day: Equatable, Sendable {
         public let date: Date
         public let words: Int
