@@ -65,6 +65,8 @@ struct DictionaryTable: NSViewRepresentable {
     let delete: ([DictionaryEntry]) -> DictionaryFile.Removal?
     let restore: (DictionaryFile.Removal) -> Void
     let removeAdded: (DictionaryEntry) -> Void
+    /// The new row went (saved or dropped), so the pane may show its empty state again.
+    var draftEnded: () -> Void = {}
 
     static let rowHeight: CGFloat = 30
 
@@ -106,6 +108,7 @@ struct DictionaryTable: NSViewRepresentable {
     /// The table's undo steps go with it, so ⌘Z elsewhere in the window never undoes a dictionary delete.
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
         coordinator.clearUndo()
+        coordinator.closePopovers()
     }
 
     @MainActor
@@ -124,6 +127,9 @@ struct DictionaryTable: NSViewRepresentable {
         private var textPopover: NSPopover?
         /// While the shown list changes: an edit ending meanwhile saves nothing.
         private var switching = false
+        /// The undo manager the deletes were registered with, kept so they can be removed after the table left its
+        /// window.
+        private weak var undoManager: UndoManager?
 
         init(_ parent: DictionaryTable) {
             self.parent = parent
@@ -140,6 +146,17 @@ struct DictionaryTable: NSViewRepresentable {
             if let editor = table.window?.firstResponder as? NSTextView, let field = editor.delegate as? NSTextField,
                field.isDescendant(of: table) {
                 return table.row(for: field)
+            }
+            return -1
+        }
+
+        /// The column of the field being typed in, or -1.
+        var editingColumn: Int {
+            guard let table else { return -1 }
+            if table.editedColumn >= 0 { return table.editedColumn }
+            if let editor = table.window?.firstResponder as? NSTextView, let field = editor.delegate as? NSTextField,
+               field.isDescendant(of: table) {
+                return table.column(for: field)
             }
             return -1
         }
@@ -173,10 +190,11 @@ struct DictionaryTable: NSViewRepresentable {
                     reload(new)
                 }
             }
-            if parent.addRequests != addRequests {
-                addRequests = parent.addRequests
+            // Only a new request adds: the pane resets its count when the list changes.
+            if parent.addRequests > addRequests {
                 DispatchQueue.main.async { [weak self] in self?.addRow() }
             }
+            addRequests = parent.addRequests
             if let entry = parent.reveal, entry != revealed {
                 revealed = entry
                 DispatchQueue.main.async { [weak self] in self?.select(entry) }
@@ -235,7 +253,12 @@ struct DictionaryTable: NSViewRepresentable {
         // MARK: Sorting
 
         func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
-            reload(sorted(parent.rows))
+            // Not under a field being typed in or a snippet's open text: the rows move once it ends.
+            if editingRow >= 0 || textPopover?.isShown == true {
+                waiting = sorted(parent.rows)
+            } else {
+                reload(sorted(parent.rows))
+            }
         }
 
         private func sorted(_ rows: [DictionaryTableRow]) -> [DictionaryTableRow] {
@@ -276,6 +299,14 @@ struct DictionaryTable: NSViewRepresentable {
                 let index = id == "field1" ? 1 : 0
                 if kind == .snippets, index == 1 {
                     cell.show(text: Self.firstLine(of: fields[1]), secondary: true, editable: false)
+                } else if kind == .replacements, index == 1, let entryRow,
+                          case .replacement(let rule) = entryRow.entry, rule.replacement.isEmpty || rule.isCommand {
+                    // A rule that removes the words says so; line breaks and tabs as ↵ and ⇥, as before (#108).
+                    let shown = rule.replacement.isEmpty ? String(localized: "removes the words")
+                        : rule.replacement.map { $0 == "\t" ? "⇥" : "↵" }.joined()
+                    cell.show(text: shown, secondary: rule.replacement.isEmpty, editable: false)
+                    cell.field.delegate = self
+                    cell.field.placeholderString = nil
                 } else {
                     // Editable only while an edit started by double-click or Return runs, so a click into a
                     // selected row starts none.
@@ -315,7 +346,7 @@ struct DictionaryTable: NSViewRepresentable {
             switch (kind, field) {
             case (.words, _): return String(localized: "New word")
             case (.replacements, 0): return String(localized: "New replacement")
-            case (.replacements, _): return String(localized: "Write instead")
+            case (.replacements, _): return String(localized: "Empty removes the words")
             case (.snippets, _): return String(localized: "New snippet")
             }
         }
@@ -325,8 +356,9 @@ struct DictionaryTable: NSViewRepresentable {
         /// + and Add word: an empty row at the end, its first field focused.
         func addRow() {
             guard let table, let kind, parent.isEditable else { return }
-            if let pending = waiting { reload(pending) }
+            textPopover?.close()
             if editingRow >= 0 { table.window?.makeFirstResponder(table) }
+            if let pending = waiting, editingRow < 0 { reload(pending) }
             if draft == nil {
                 draft = Array(repeating: "", count: kind.fieldCount)
                 table.insertRows(at: IndexSet(integer: rows.count), withAnimation: [])
@@ -343,7 +375,13 @@ struct DictionaryTable: NSViewRepresentable {
         private func beginEditing(row: Int, column: Int, select: Bool) {
             guard let table, row < table.numberOfRows, column < table.numberOfColumns else { return }
             let cell = table.view(atColumn: column, row: row, makeIfNecessary: true) as? DictionaryCell
+            // A rule's right side is edited as written in the file: `\n`, `\t`, or empty.
+            if let kind, kind == .replacements, column == 1, row < rows.count {
+                cell?.field.stringValue = rows[row].fields[1]
+                cell?.field.textColor = .labelColor
+            }
             cell?.field.isEditable = true
+            cell?.field.isSelectable = true
             table.editColumn(column, row: row, with: nil, select: select)
         }
 
@@ -358,16 +396,24 @@ struct DictionaryTable: NSViewRepresentable {
         private func delete(_ entries: [DictionaryEntry]) {
             guard let removal = parent.delete(entries) else { return }
             UIProbe.saw("dictionary.deleted", item: "\(entries.count)")
-            guard let undo = table?.undoManager else { return }
+            guard let undo = undoManager ?? table?.undoManager else { return }
+            undoManager = undo
             undo.registerUndo(withTarget: self) { coordinator in
                 coordinator.parent.restore(removal)
-                coordinator.table?.undoManager?.registerUndo(withTarget: coordinator) { $0.delete(entries) }
+                undo.registerUndo(withTarget: coordinator) { $0.delete(entries) }
+                undo.setActionName(String(localized: "Delete"))
             }
             undo.setActionName(String(localized: "Delete"))
         }
 
         func clearUndo() {
-            table?.undoManager?.removeAllActions(withTarget: self)
+            (undoManager ?? table?.undoManager)?.removeAllActions(withTarget: self)
+        }
+
+        func closePopovers() {
+            textPopover?.close()
+            textPopover = nil
+            closeError()
         }
 
         @objc func doubleClicked() {
@@ -413,6 +459,7 @@ struct DictionaryTable: NSViewRepresentable {
             let row = table.row(for: control)
             control.abortEditing()
             (control as? NSTextField)?.isEditable = false
+            (control as? NSTextField)?.isSelectable = false
             closeError()
             if row >= rows.count {
                 dropDraft()
@@ -429,6 +476,7 @@ struct DictionaryTable: NSViewRepresentable {
             let row = table.row(for: field)
             let column = table.column(for: field)
             field.isEditable = false
+            field.isSelectable = false
             guard !switching, row >= 0, row < rowCount, column >= 0, column < kind.fieldCount else { showWaiting(); return }
             let movement = (notification.userInfo?["NSTextMovement"] as? Int).flatMap(NSTextMovement.init(rawValue:))
             if row >= rows.count { draft?[column] = field.stringValue }
@@ -439,6 +487,13 @@ struct DictionaryTable: NSViewRepresentable {
             }
             if movement == .backtab, column > 0 {
                 DispatchQueue.main.async { [weak self] in self?.edit(row: row, column: column - 1) }
+                return
+            }
+            // A new replacement saved from its first field would silently remove that word from every dictation:
+            // Return goes on to "Write instead" first, where leaving it empty is a choice.
+            if kind == .replacements, row >= rows.count, column == 0, movement != .cancel,
+               !(draft?[0].trimmingCharacters(in: .whitespaces).isEmpty ?? true) {
+                DispatchQueue.main.async { [weak self] in self?.edit(row: row, column: 1) }
                 return
             }
             if kind == .snippets, row >= rows.count, !(draft?[0].trimmingCharacters(in: .whitespaces).isEmpty ?? true),
@@ -480,6 +535,7 @@ struct DictionaryTable: NSViewRepresentable {
             if isDraft {
                 draft = nil
                 table.removeRows(at: IndexSet(integer: rows.count), withAnimation: [])
+                parent.draftEnded()
             }
             showWaiting()
             return true
@@ -489,6 +545,7 @@ struct DictionaryTable: NSViewRepresentable {
             guard let table, draft != nil else { return }
             draft = nil
             table.removeRows(at: IndexSet(integer: rows.count), withAnimation: [])
+            parent.draftEnded()
         }
 
         private func showWaiting() {
@@ -549,6 +606,8 @@ struct DictionaryTable: NSViewRepresentable {
             let isDraft = row >= rows.count
             let phrase = isDraft ? (draft?[0] ?? "") : rows[row].fields[0]
             let text = isDraft ? (draft?[1] ?? "") : rows[row].fields[1]
+            // The entry, not its row: rows may move while the popover is open.
+            let old = isDraft ? nil : rows[row].entry
             let popover = NSPopover()
             popover.behavior = .applicationDefined
             let editor = SnippetTextEditor(text: text, save: { [weak self, weak popover] typed in
@@ -556,12 +615,12 @@ struct DictionaryTable: NSViewRepresentable {
                 if isDraft { self.draft?[1] = typed }
                 let fields = [phrase, typed]
                 let kind = DictionaryKind.snippets
-                let old = isDraft ? nil : self.rows[row].entry
                 if let reason = self.parent.save(old, kind.entry(from: fields)) { return reason }
                 popover?.close()
-                if isDraft {
+                if isDraft, self.draft != nil {
                     self.draft = nil
                     self.table?.removeRows(at: IndexSet(integer: self.rows.count), withAnimation: [])
+                    self.parent.draftEnded()
                 }
                 self.showWaiting()
                 return nil
@@ -650,6 +709,8 @@ final class DictionaryCell: NSTableCellView {
         field.stringValue = text
         field.textColor = secondary ? .secondaryLabelColor : .labelColor
         field.isEditable = editable
+        // Not selectable either: a click into a selected row's text would take the keys Return and Delete.
+        field.isSelectable = editable
         field.alignment = .natural
         field.font = .systemFont(ofSize: NSFont.systemFontSize)
         field.toolTip = text.count > 40 ? text : nil

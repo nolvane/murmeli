@@ -977,6 +977,34 @@
         }
       }
     },
+    "About replacements": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Ersetzungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de las sustituciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos des remplacements"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni sulle sostituzioni"
+          }
+        }
+      }
+    },
     "About rewriting": {
       "localizations": {
         "de": {
@@ -1901,6 +1929,34 @@
         }
       }
     },
+    "Applied to the text after you speak, as whole words. Write \\n for a line break and \\t for a tab. “New line”, “new paragraph” and spoken signs such as “comma” said on their own work without an entry. Leave Write instead empty to remove the words.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird nach dem Sprechen auf den Text angewendet, nur auf ganze Wörter. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator. „Neue Zeile“, „neuer Absatz“ und gesprochene Zeichen wie „Komma“ als eigener Satz funktionieren ohne Eintrag. Lässt du «Stattdessen schreiben» leer, werden die Wörter entfernt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appliqué au texte après la dictée, sur des mots entiers. Écrivez \\n pour un saut de ligne et \\t pour une tabulation. « Nouvelle ligne », « nouveau paragraphe » et les signes dictés comme « virgule » prononcés seuls fonctionnent sans entrée. Si «Écrire à la place» reste vide, les mots sont supprimés."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applicato al testo dopo che hai parlato, solo a parole intere. Scrivi \\n per andare a capo e \\t per una tabulazione. «Nuova riga», «nuovo paragrafo» e i segni dettati come «virgola» pronunciati da soli funzionano senza regola. Se lasci vuoto «Scrivi invece», le parole vengono tolte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplica al texto después de hablar, solo a palabras completas. Escribe \\n para un salto de línea y \\t para un tabulador. «Nueva línea», «nuevo párrafo» y los signos dictados como «coma» dichos por separado funcionan sin entrada. Si dejas vacío «Escribir en su lugar», se quitan las palabras."
+          }
+        }
+      }
+    },
     "Apps": {
       "localizations": {
         "de": {
@@ -2262,6 +2318,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ogni nota viene salvata come file Markdown con la data, l’ora e un titolo breve nel nome. Non viene incollato nulla e le note non finiscono nella cronologia."
+          }
+        }
+      }
+    },
+    "Empty removes the words": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer entfernt die Wörter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacío quita las palabras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vide supprime les mots"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuoto toglie le parole"
           }
         }
       }
@@ -3998,6 +4082,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Premium"
+          }
+        }
+      }
+    },
+    "removes the words": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entfernt die Wörter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "supprime les mots"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rimuove le parole"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quita las palabras"
           }
         }
       }

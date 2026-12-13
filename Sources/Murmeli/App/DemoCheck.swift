@@ -2125,6 +2125,30 @@ enum DemoCheck {
         if table.undoManager?.canUndo == true, table.undoManager?.undoActionName == String(localized: "Delete") {
             fail("dictionary", "delete", "the delete stayed undoable after the table went")
         }
+        // A new replacement: Return in its first field goes on to "Write instead" and saves nothing yet, so no rule that
+        // removes a word is saved by accident; Return there saves it.
+        kind.value = .replacements
+        await pause(0.5)
+        let rules = store.dictionary.replacements.count
+        coordinator.addRow()
+        await pause(0.4)
+        await type("hallo welt")
+        await pause(0.3)
+        if store.dictionary.replacements.count != rules || coordinator.editingRow < 0 || coordinator.editingColumn != 1 {
+            fail("dictionary", "replacement", "Return in the first field saved the rule or didn't go on to Write instead")
+        }
+        await type("Hallo Welt")
+        if store.dictionary.replacements.last != DictionaryReplacement(pattern: "hallo welt", replacement: "Hallo Welt") {
+            fail("dictionary", "replacement", "the new replacement was not saved with both sides")
+        }
+        // A new row left by switching the list goes, and none opens in the list switched to.
+        coordinator.addRow()
+        await pause(0.4)
+        kind.value = .words
+        await pause(0.5)
+        if coordinator.editingRow >= 0 || coordinator.draft != nil || table.numberOfRows != store.dictionary.terms.count {
+            fail("dictionary", "switch", "switching the list left or opened a new row")
+        }
         // A new snippet: the phrase in place, then its text in a popover at the row (decision on #198).
         UIProbe.reset()
         kind.value = .snippets
@@ -2140,7 +2164,8 @@ enum DemoCheck {
         // A read-only file: a line says so and nothing can be added (AC14).
         let path = url.path
         try? FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: path)
-        store.reloadNow()
+        // An ordinary reload, as on coming back to the window: a change of permissions leaves the file's date.
+        store.reload()
         UIProbe.reset()
         await pause(0.4)
         if UIProbe.count("dictionary.readOnly") != 1 { fail("dictionary", "read-only", "no line says the file is read-only") }
@@ -2148,8 +2173,9 @@ enum DemoCheck {
         await pause(0.3)
         if coordinator.editingRow >= 0 { fail("dictionary", "read-only", "a row could be added to a read-only file") }
         try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
-        store.reloadNow()
+        store.reload()
         await pause(0.3)
+        if !store.isEditable { fail("dictionary", "read-only", "the file made writable again still reads as read-only") }
         // The "…" menu shown afresh, so its probe tells the packs' state again.
         UIProbe.reset()
         kind.value = .replacements

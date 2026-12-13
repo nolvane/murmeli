@@ -306,13 +306,14 @@ final class DictionaryStore: ObservableObject {
             lastModified = nil
             return
         }
+        // Before the date check: changing the file's permissions leaves its date as it was.
+        let readOnly = FileManager.default.fileExists(atPath: fileURL.path)
+            && !FileManager.default.isWritableFile(atPath: fileURL.resolvingSymlinksInPath().path)
+        if readOnly != isReadOnly { isReadOnly = readOnly }
         let modified = DictionaryLocation.modificationDate(of: fileURL)
         guard modified == nil || modified != lastModified else { return }
         lastModified = modified
         let text = try? DictionaryLocation.read(fileURL)
-        let readOnly = text != nil
-            && !FileManager.default.isWritableFile(atPath: fileURL.resolvingSymlinksInPath().path)
-        if readOnly != isReadOnly { isReadOnly = readOnly }
         let parsed = UserDictionary.parse(text ?? "")
         if parsed != dictionary {
             dictionary = parsed

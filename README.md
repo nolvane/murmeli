@@ -203,7 +203,7 @@ my signature => Best regards\nAlex Example
 - **Snippets** (`phrase => text`), see [Snippets](#snippets).
 - Lines starting with `#` are comments.
 
-<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: words and names, replacements such as mac book to MacBook, and snippets such as my email"></p>
+<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: one table of words with how often and when last each was used, Words, Replacements and Snippets above it, and the count, Import and Export in the bottom bar"></p>
 
 ### Snippets
 

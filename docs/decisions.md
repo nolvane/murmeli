@@ -1968,4 +1968,8 @@ Dictionary, and D-57's import and export pull-down; D-67 gains a second AppKit t
 - Owner's decisions: packs, Open dictionary and Show in Finder in a "…" menu in the bottom bar; the folder line goes
   (the folder is chosen in Settings → General, #200); empty Replacements and Snippets have their own text and button;
   Return edits the selected row and saves it, + adds.
+- A new replacement needs its second field: Return in "When the model writes" goes on to "Write instead", whose
+  placeholder says that leaving it empty removes the words, so no rule that deletes a word is saved by accident. A
+  rule that removes words shows "removes the words", line breaks and tabs as ↵ and ⇥. The replacements' explanation
+  moved from the old footer into their info button (`HelpTopic.replacements`).
 - `PreviewRenderer` draws the Dictionary in a window of fixed size, since a table has no height of its own.

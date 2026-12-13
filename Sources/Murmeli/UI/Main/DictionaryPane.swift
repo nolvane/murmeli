@@ -78,7 +78,7 @@ struct DictionaryPane: View {
             ZStack {
                 DictionaryTable(kind: kind, rows: shown, addRequests: addRequests, reveal: changedEntry,
                                 isEditable: dictionaryStore.isEditable, save: save, delete: delete, restore: restore,
-                                removeAdded: removeAdded)
+                                removeAdded: removeAdded, draftEnded: { addRequests = 0 })
                     .uiProbe("dictionary.table", item: kind.rawValue)
                     .uiProbeFrame("dictionary.table", item: "")
                     .opacity(isEmpty ? 0 : 1)
@@ -217,7 +217,7 @@ struct DictionaryPane: View {
             switch kind {
             case .words: HelpButton(topic: .wordsAndNames)
             case .snippets: HelpButton(topic: .snippets)
-            case .replacements: EmptyView()
+            case .replacements: HelpButton(topic: .replacements)
             }
             Spacer()
             moreMenu
