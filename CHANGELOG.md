@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Read aloud: a voice of your choice per language in Settings → Languages, with a sample to listen to and a speed
+  slider; without a choice the most natural installed voice reads, Premium before Enhanced before a plain one, and
+  Get voices… opens where macOS downloads its free natural voices (#202).
 - The history shows the icon of the app each dictation went to, so you find an entry at a glance; older entries
   and apps that are gone show a neutral app icon (#162).
 - Record meeting… in the menu: after a reminder to tell the others, Murmeli records your microphone as "Me" and,

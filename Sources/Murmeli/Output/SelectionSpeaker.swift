@@ -14,27 +14,42 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private(set) var isReading = false
     /// The utterance being read, so a late callback of a stopped one is ignored.
     private var current: AVSpeechUtterance?
-    /// The languages of the installed voices, read once off the main thread: the first read is slow (D-31).
-    private var voiceLanguages: [String]?
+    /// The installed voices, read off the main thread: the first read is slow (D-31). Read again after macOS adds or
+    /// removes a voice (#202), so a voice downloaded through Get voices… reads without a restart.
+    private var voices: [ReadAloud.Voice]?
     /// Called when the reading ends by itself or is stopped.
     var onEnd: (() -> Void)?
+    private var voicesObserver: NSObjectProtocol?
 
     override init() {
         super.init()
         synthesizer.delegate = self
+        voicesObserver = NotificationCenter.default.addObserver(
+            forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.voices = nil }
+        }
     }
 
     /// The voice's language for `text`, worked out off the main thread (D-31).
     func voiceLanguage(for text: String) async -> String? {
-        let known = voiceLanguages
+        let known = voices
         let region = Locale.current.region?.identifier
-        let (languages, language) = await Task.detached { () -> ([String], String?) in
-            let languages = known ?? Array(Set(AVSpeechSynthesisVoice.speechVoices().map(\.language)))
-            return (languages, ReadAloud.voiceLanguage(for: text, voiceLanguages: languages,
-                                                       preferredRegions: region.map { [$0] } ?? []))
+        let (all, language) = await Task.detached { () -> ([ReadAloud.Voice], String?) in
+            let all = known ?? Self.installedVoices()
+            return (all, ReadAloud.voiceLanguage(for: text, voiceLanguages: Array(Set(all.map(\.language))),
+                                                 preferredRegions: region.map { [$0] } ?? []))
         }.value
-        voiceLanguages = languages
+        voices = all
         return language
+    }
+
+    /// The installed voices as the pick and the settings need them. Blocks: call it off the main thread (D-31).
+    nonisolated static func installedVoices() -> [ReadAloud.Voice] {
+        AVSpeechSynthesisVoice.speechVoices().map { voice in
+            ReadAloud.Voice(identifier: voice.identifier, name: voice.name, language: voice.language,
+                            quality: voice.quality.rawValue, isNovelty: voice.voiceTraits.contains(.isNoveltyVoice))
+        }
     }
 
     /// The text to read from the front app, or why not.
@@ -56,10 +71,21 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         return checked
     }
 
-    /// - Parameter language: from `voiceLanguage(for:)`; nil reads with the system's default voice.
-    func speak(_ text: String, language: String?) {
+    /// - Parameters:
+    ///   - language: from `voiceLanguage(for:)`; nil reads with the system's default voice.
+    ///   - chosen: the voice chosen per language in Settings (#202, D-104); the most natural installed one otherwise.
+    ///   - rate: the speed from Settings.
+    func speak(_ text: String, language: String?, chosen: [String: String] = [:], rate: Double = ReadAloud.defaultRate) {
+        VoicePreview.shared.stop()
         let utterance = AVSpeechUtterance(string: text)
-        if let language { utterance.voice = AVSpeechSynthesisVoice(language: language) }
+        let region = Locale.current.region?.identifier
+        let voice = ReadAloud.voice(for: language, chosen: chosen, voices: voices ?? [],
+                                    preferredRegions: region.map { [$0] } ?? [])
+        // A voice removed since the list was read gives nil: then a voice of the text's language reads, never the
+        // system's default in another language (#202).
+        utterance.voice = voice.flatMap { AVSpeechSynthesisVoice(identifier: $0.identifier) }
+            ?? language.flatMap { AVSpeechSynthesisVoice(language: $0) }
+        utterance.rate = Float(ReadAloud.clampedRate(rate))
         #if MURMELI_TEST_HOOKS
         // The end-to-end check reads silently (#132).
         if TestSession.isRunning { utterance.volume = 0 }
@@ -67,7 +93,8 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         isReading = true
         current = utterance
         synthesizer.speak(utterance)
-        Log.app.info("Reading aloud: \(text.count) characters")
+        // Counts, the voice and the speed only, never the text (#202, D-104).
+        Log.app.info("Reading aloud: \(text.count) characters, voice \(voice?.identifier ?? "default", privacy: .public), rate \(utterance.rate)")
     }
 
     func stop() {
@@ -159,5 +186,59 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         up?.flags = .maskCommand
         down?.post(tap: .cgAnnotatedSessionEventTap)
         up?.post(tap: .cgAnnotatedSessionEventTap)
+    }
+}
+
+/// Plays a short sample of a voice from Settings (#202, D-104). Its own synthesizer, so a sample never ends a reading's
+/// bookkeeping; a reading, a dictation or another sample stops it.
+@MainActor
+final class VoicePreview: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+    static let shared = VoicePreview()
+    private let synthesizer = AVSpeechSynthesizer()
+    /// The voice whose sample is playing.
+    @Published private(set) var playing: String?
+    /// The sample's utterance, so a late callback of an earlier one is ignored.
+    private var current: AVSpeechUtterance?
+    /// Called before a sample plays: stops a reading, so two voices never speak at once.
+    var willPlay: (() -> Void)?
+
+    override private init() {
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    /// Plays `voice`'s sample, or stops it when it is the one playing.
+    func toggle(_ voice: ReadAloud.Voice, rate: Double) {
+        if playing == voice.identifier {
+            stop()
+            return
+        }
+        willPlay?()
+        synthesizer.stopSpeaking(at: .immediate)
+        let utterance = AVSpeechUtterance(string: ReadAloud.sample(for: voice.baseLanguage))
+        utterance.voice = AVSpeechSynthesisVoice(identifier: voice.identifier)
+        utterance.rate = Float(ReadAloud.clampedRate(rate))
+        #if MURMELI_TEST_HOOKS
+        if TestSession.isRunning { utterance.volume = 0 }
+        #endif
+        playing = voice.identifier
+        current = utterance
+        synthesizer.speak(utterance)
+        Log.app.info("Voice sample: \(voice.identifier, privacy: .public)")
+    }
+
+    func stop() {
+        guard playing != nil else { return }
+        playing = nil
+        current = nil
+        synthesizer.stopSpeaking(at: .immediate)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            guard self.current === utterance else { return }
+            self.current = nil
+            self.playing = nil
+        }
     }
 }

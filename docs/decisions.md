@@ -1369,7 +1369,8 @@ Built in #157 (2026-12-11):
 - Only an app that returns no selection at all gets ⌘C: an empty selection means nothing selected, since some
   editors copy the whole line on ⌘C then. A clipboard holding a file promise is not copied over. A quick second press
   can't start a second copy, and a stopped utterance's late callback never ends the next reading.
-- macOS's own voices (`AVSpeechSynthesizer`, part of macOS, no download, no network): the language is told by the
+- (The voice pick and the rate below are superseded by D-104: the most natural voice, a choice per language and a
+  speed.) macOS's own voices (`AVSpeechSynthesizer`, part of macOS, no download, no network): the language is told by the
   Natural Language framework, then a voice of that language, the Mac's region first (de-CH), then the language's
   home region (fr-FR before fr-CA), else the system's default voice. The voice is chosen by the text's language; the speaking rate is the system's
   default (the voice and rate picked in Spoken Content apply to macOS's own reading, not to an app's voices).
@@ -1919,3 +1920,25 @@ tap of right ⌘ (test build 113). This is the decision D-52 left to the owner.
   the same trade-off as ⌥⇧V and ⌥⇧S.
 - `demo check` looks for the translation section on Languages and on no other page.
 
+## D-104: Read aloud with the most natural voice, a choice per language and a speed (#202)
+The owner found the reading voice robotic and asked for a natural voice, a choice of voice and of speed (test build 113).
+- Without a choice the voice is picked in MurmeliKit (`ReadAloud.voice`): Premium, then Enhanced (a Siri voice, should macOS ever offer one
+  to apps, counts as the best of its quality), then within plain voices the fuller files (compact before super-compact, the old
+  synthesized ones last); among equals the Mac's region, then the text's region, then the language's home region.
+  Novelty voices are never offered or picked.
+- A voice is chosen per base language ("de" covers de-CH and de-DE), in Settings → Languages → Read aloud, one row per
+  spoken language that has a voice on this Mac. A chosen voice that is gone (removed in System Settings, or synced from
+  another Mac) reads with the automatic pick and the choice is kept.
+- Speed: `AVSpeechUtterance.rate` from 0.35 to 0.65 in steps of 0.05, 0.5 (the system's normal, today's speed) in the
+  middle.
+- The voice list is read again when macOS reports a voice added or removed, in the speaker and on the page; a voice
+  gone since gives way to a voice of the text's language, never to the system's default in another language.
+- Both sync (D-80). The log names the voice identifier and the rate, never the text.
+- Murmeli downloads no voice: Get voices… opens System Settings → Accessibility → Spoken Content, where macOS downloads
+  its own Enhanced and Premium voices for free, shown only while a spoken language has only plain voices. The link is
+  a System Settings anchor that can't be checked unseen; it is listed under "What to try".
+- Picking a voice plays its sample (as System Settings does), so each can be heard before it is kept; the play button
+  plays the shown one again. A sample plays on its own synthesizer (`VoicePreview`) and stops a reading first; a
+  reading, a dictation, another pick or leaving the page stops it.
+- `demo check` checks that Languages shows one voice row per spoken language with a voice and the hint only when a
+  language has plain voices only.

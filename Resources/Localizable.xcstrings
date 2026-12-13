@@ -1731,6 +1731,62 @@
         }
       }
     },
+    "Automatic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automática"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatica"
+          }
+        }
+      }
+    },
+    "Automatic (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automática (%@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique (%@)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatica (%@)"
+          }
+        }
+      }
+    },
     "Change a snippet": {
       "localizations": {
         "de": {
@@ -1984,6 +2040,34 @@
         }
       }
     },
+    "Enhanced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erweitert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejorada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Améliorée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Migliorata"
+          }
+        }
+      }
+    },
     "Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation, and how often each dictionary entry was used. Your typing speed stays as it is.": {
       "localizations": {
         "de": {
@@ -2124,6 +2208,34 @@
         }
       }
     },
+    "Faster": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schneller"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más rápido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus rapide"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Più veloce"
+          }
+        }
+      }
+    },
     "Files deleted, downloaded again at the next start": {
       "localizations": {
         "de": {
@@ -2148,6 +2260,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "File eliminati, scaricati di nuovo al prossimo avvio"
+          }
+        }
+      }
+    },
+    "Get voices…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimmen laden …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener voces…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenir des voix…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica voci…"
           }
         }
       }
@@ -3552,6 +3692,62 @@
         }
       }
     },
+    "Listen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhören"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuchar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écouter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascolta"
+          }
+        }
+      }
+    },
+    "More natural voices can be downloaded for free.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natürlichere Stimmen kannst du kostenlos laden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes descargar gratis voces más naturales."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des voix plus naturelles peuvent être téléchargées gratuitement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi scaricare gratis voci più naturali."
+          }
+        }
+      }
+    },
     "No dictations yet. Your first one shows up here.": {
       "localizations": {
         "de": {
@@ -3576,6 +3772,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ancora nessuna dettatura. La prima comparirà qui."
+          }
+        }
+      }
+    },
+    "Premium": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium"
           }
         }
       }
@@ -7454,6 +7678,34 @@
         }
       }
     },
+    "Slower": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langsamer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más lento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus lent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Più lento"
+          }
+        }
+      }
+    },
     "Snippets": {
       "localizations": {
         "de": {
@@ -7618,6 +7870,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modelo de voz: Parakeet Ultra de moondream, basado en NVIDIA Parakeet TDT 0.6B v3, CC BY 4.0. Funciona con FluidAudio (Apache 2.0)."
+          }
+        }
+      }
+    },
+    "Speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocità"
           }
         }
       }
@@ -8262,6 +8542,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La cartella delle note non c’è più"
+          }
+        }
+      }
+    },
+    "The read-aloud shortcut is set in Settings → Dictation. Voices are added and removed in System Settings → Accessibility; Murmeli uses the most natural one installed unless you pick one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Kürzel fürs Vorlesen stellst du unter Einstellungen → Diktieren ein. Stimmen fügst du in den Systemeinstellungen → Bedienungshilfen hinzu oder entfernst sie dort; Murmeli nimmt die natürlichste installierte, ausser du wählst eine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El atajo para leer en voz alta se ajusta en Ajustes → Dictado. Las voces se añaden y eliminan en Ajustes del Sistema → Accesibilidad; Murmeli usa la más natural instalada, salvo que elijas una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le raccourci de lecture se règle dans Réglages → Dictée. Les voix s'ajoutent et se suppriment dans Réglages Système → Accessibilité ; Murmeli utilise la plus naturelle installée, sauf si vous en choisissez une."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La scorciatoia per leggere ad alta voce si imposta in Impostazioni → Dettatura. Le voci si aggiungono e si rimuovono in Impostazioni di Sistema → Accessibilità; Murmeli usa la più naturale installata, a meno che tu non ne scelga una."
           }
         }
       }
@@ -9242,6 +9550,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paquetes de vocabulario activados: %lld"
+          }
+        }
+      }
+    },
+    "Voice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voix"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voce"
           }
         }
       }
@@ -12802,30 +13138,30 @@
         }
       }
     },
-    "The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.": {
+    "The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wörterbuch, Ersetzungen und Textbausteine liegen in diesem Ordner. Mit Abgleich auch deine gesprochenen Sprachen, die Einstellungen zu Verhalten und Umschreiben mit ihren Regeln für Apps und Websites, der Stil für Sprachnotizen, wie lange Diktate behalten werden, und die Sprache der App (nach einem Neustart). Kürzel, Mikrofon und Ordner bleiben auf jedem Mac. Verlauf, Statistik und Modelle kommen nie dorthin."
+            "value": "Wörterbuch, Ersetzungen und Textbausteine liegen in diesem Ordner. Mit Abgleich auch deine gesprochenen Sprachen, die Einstellungen zu Verhalten und Umschreiben mit ihren Regeln für Apps und Websites, der Stil für Sprachnotizen, die Sprache der Übersetzung, Stimmen und Tempo fürs Vorlesen, wie lange Diktate behalten werden, und die Sprache der App (nach einem Neustart). Kürzel, Mikrofon und Ordner bleiben auf jedem Mac. Verlauf, Statistik und Modelle kommen nie dorthin."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le dictionnaire, les remplacements et les blocs de texte se trouvent dans ce dossier. Avec la synchronisation, aussi vos langues parlées, les réglages de comportement et de réécriture avec leurs règles par app et par site web, le style des notes vocales, la durée de conservation des dictées et la langue de l'app (après un redémarrage). Les raccourcis, le micro et les dossiers restent sur chaque Mac. L'historique, les statistiques et les modèles n'y vont jamais."
+            "value": "Le dictionnaire, les remplacements et les blocs de texte se trouvent dans ce dossier. Avec la synchronisation, aussi vos langues parlées, les réglages de comportement et de réécriture avec leurs règles par app et par site web, le style des notes vocales, la langue de traduction, les voix et la vitesse de lecture, la durée de conservation des dictées et la langue de l'app (après un redémarrage). Les raccourcis, le micro et les dossiers restent sur chaque Mac. L'historique, les statistiques et les modèles n'y vont jamais."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dizionario, sostituzioni e blocchi di testo si trovano in questa cartella. Con la sincronizzazione anche le tue lingue parlate, le impostazioni di comportamento e di riscrittura con le loro regole per app e siti web, lo stile delle note vocali, per quanto tempo si conservano le dettature e la lingua dell'app (dopo un riavvio). Scorciatoie, microfono e cartelle restano su ogni Mac. Cronologia, statistiche e modelli non ci vanno mai."
+            "value": "Dizionario, sostituzioni e blocchi di testo si trovano in questa cartella. Con la sincronizzazione anche le tue lingue parlate, le impostazioni di comportamento e di riscrittura con le loro regole per app e siti web, lo stile delle note vocali, la lingua di traduzione, le voci e la velocità di lettura, per quanto tempo si conservano le dettature e la lingua dell'app (dopo un riavvio). Scorciatoie, microfono e cartelle restano su ogni Mac. Cronologia, statistiche e modelli non ci vanno mai."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El diccionario, las sustituciones y los fragmentos de texto están en esta carpeta. Con la sincronización, también tus idiomas hablados, los ajustes de comportamiento y de reescritura con sus reglas por app y sitio web, el estilo de las notas de voz, cuánto tiempo se guardan los dictados y el idioma de la app (tras reiniciar). Los atajos, el micrófono y las carpetas se quedan en cada Mac. El historial, las estadísticas y los modelos nunca van allí."
+            "value": "El diccionario, las sustituciones y los fragmentos de texto están en esta carpeta. Con la sincronización, también tus idiomas hablados, los ajustes de comportamiento y de reescritura con sus reglas por app y sitio web, el estilo de las notas de voz, el idioma de traducción, las voces y la velocidad de lectura, cuánto tiempo se guardan los dictados y el idioma de la app (tras reiniciar). Los atajos, el micrófono y las carpetas se quedan en cada Mac. El historial, las estadísticas y los modelos nunca van allí."
           }
         }
       }
