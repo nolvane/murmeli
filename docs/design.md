@@ -71,13 +71,14 @@ the macOS sound it replaced (Morse, Pop, Basso). No "done" sound: the stop sound
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
-4.1. Settings is one window with a standard sidebar (`List` in the sidebar style, as in the main window) of General,
-Dictation, Languages, Rewriting and About (the dictionary and the history are in the main window, #169, D-86, #182, D-90),
-each with its SF Symbol, and one page per pane
+4.1. Settings are pages of the main window (#181, D-93): after History, Notes, Dictionary and Statistics and a thin
+divider, its sidebar lists General, Dictation, Languages, Rewriting and About, each with its SF Symbol; there is no
+settings window of its own. One page per pane
 (#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its grouped
 form (`Form` with sections: the name and a line of help on the left, the control on the right, a thin line between
 rows, a small gray section title), a footnote under a section for explanations, and the system's buttons, toggles and
-pickers. The window opens on General (D-90) and keeps one size while you switch; every page scrolls from its top (D-50),
+pickers. Settings… opens the window on General (D-90), or keeps the settings page it shows, and the window keeps one
+size while you switch; every page scrolls from its top (D-50),
 with the mouse wheel and the trackpad anywhere on it (D-90).
 4.1.1. Spacing comes from 4, 8, 12, 16, 24 and 36 pt, corners are 7 pt for controls and rows and 12 pt for windows and
 grouped content (`DesignScale` in MurmeliKit); the pill keeps its own values (3). Gaps of 1 to 2 pt between the lines
@@ -96,7 +97,7 @@ and Show in Finder buttons.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes, Dictionary and Statistics
-with SF Symbols, "Settings…" as a borderless button at the sidebar's bottom, the content reaching under a unified
+with SF Symbols, then the settings pages after a thin divider (4.1), the content reaching under a unified
 toolbar that stays in every section, and `ContentUnavailableView` for empty states. The History section's toolbar has
 "Export history…" (`square.and.arrow.up`) next to "Clear history…" (#113), both off while the history is empty;
 its bottom bar holds "Keep dictations" as a standard pop-up menu (#182, D-90), and the off state points to it.
