@@ -1042,6 +1042,35 @@ enum DemoCheck {
                 fail("main", "search", "\(item.rawValue) is not in view: \(shown) outside \(page.contentView.bounds)")
             }
         }
+        // The keyboard: Down moves the highlight to the second result, Return opens it.
+        main.model.section = .history
+        main.model.searchQuery = SettingsItem.playSounds.title
+        await pause(0.3)
+        let found = SettingsItem.matching(main.model.searchQuery)
+        func key(_ characters: String, _ code: UInt16) {
+            if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                            windowNumber: window.windowNumber, context: nil, characters: characters,
+                                            charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code) {
+                window.sendEvent(event)
+            }
+        }
+        if let field = Self.views(of: NSTextField.self, in: window.contentView).first(where: { $0.isEditable }) {
+            window.makeFirstResponder(field)
+            await pause(0.2)
+            let expected = found.count > 1 ? found[1] : found.first
+            if found.count > 1 {
+                key("\u{F701}", 125)
+                await pause(0.2)
+                if main.model.searchHighlight != 1 { fail("main", "search", "Down left the highlight on \(main.model.searchHighlight)") }
+            }
+            key("\r", 36)
+            await pause(0.5)
+            if let expected, main.model.section != MainSection(expected.pane) {
+                fail("main", "search", "Return opened \(String(describing: main.model.section)), expected \(expected.pane.rawValue)")
+            }
+        } else {
+            fail("main", "search", "no search field")
+        }
         UIProbe.reset()
         main.model.searchQuery = "zzzqx"
         await pause(0.25)

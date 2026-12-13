@@ -49,7 +49,11 @@ final class MainWindowModel: ObservableObject {
     private let defaults: UserDefaults
 
     /// What is typed in the sidebar's search field (#181, D-97); not kept between launches.
-    @Published var searchQuery = ""
+    @Published var searchQuery = "" {
+        didSet { if searchQuery != oldValue { searchHighlight = 0 } }
+    }
+    /// The result Return opens, moved with the arrow keys while something is typed.
+    @Published var searchHighlight = 0
 
     @Published var section: MainSection? {
         didSet {
@@ -121,6 +125,8 @@ struct MainWindowView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Sidebar"))
+            // A closed window opens on the sections, not on an old search.
+            .onDisappear { model.searchQuery = "" }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: Self.sidebarMaximum)
         } detail: {
             detail
@@ -134,10 +140,11 @@ struct MainWindowView: View {
             TextField("Search settings", text: $model.searchQuery)
                 .textFieldStyle(.plain)
                 .onExitCommand { model.searchQuery = "" }
-                // The field has the keyboard when the window opens; with nothing typed, the arrow keys still move
-                // through the sections, as in the sidebar itself.
-                .onKeyPress(.downArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: 1) : .ignored }
-                .onKeyPress(.upArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: -1) : .ignored }
+                // Return opens the highlighted result. In the field, the arrow keys move through the results while
+                // something is typed, and through the sections, as in the sidebar itself, while nothing is.
+                .onSubmit { openHighlighted() }
+                .onKeyPress(.downArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: 1) : moveHighlight(1) }
+                .onKeyPress(.upArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: -1) : moveHighlight(-1) }
                 .uiProbeValue("main.search.query", value: model.searchQuery)
             if !model.searchQuery.isEmpty {
                 Button {
@@ -169,10 +176,9 @@ struct MainWindowView: View {
                     .padding(.vertical, 5)
                     .uiProbe("main.search.none")
             }
-            ForEach(found) { item in
+            ForEach(Array(found.enumerated()), id: \.element) { index, item in
                 Button {
-                    settingsPages.reveal(item)
-                    guardedSection.wrappedValue = MainSection(item.pane)
+                    open(item)
                 } label: {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.title).lineLimit(2)
@@ -185,13 +191,44 @@ struct MainWindowView: View {
                     .padding(.vertical, 4)
                     .padding(.horizontal, DesignScale.s)
                     .contentShape(Rectangle())
+                    .background {
+                        // The result Return opens, in the sidebar's light tint.
+                        if index == model.searchHighlight {
+                            RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
+                                .fill(Color.accentColor.opacity(contrast == .increased ? SidebarTint.increasedOpacity
+                                                                                        : SidebarTint.opacity))
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(index == model.searchHighlight ? .isSelected : [])
                 .uiProbe("main.search.result", item: item.rawValue)
                 .uiProbeFrame("main.search.result.frame", item: item.rawValue)
             }
         }
         .padding(.horizontal, DesignScale.s)
+    }
+
+    /// Opens a result's page and, once it shows, its row; nothing happens to the row when the section stays (an unsaved
+    /// note kept).
+    private func open(_ item: SettingsItem) {
+        let shown = model.section == MainSection(item.pane)
+        guardedSection.wrappedValue = MainSection(item.pane)
+        guard model.section == MainSection(item.pane) else { return }
+        settingsPages.reveal(item, pageShown: shown)
+    }
+
+    private func openHighlighted() {
+        let found = SettingsItem.matching(model.searchQuery)
+        guard found.indices.contains(model.searchHighlight) else { return }
+        open(found[model.searchHighlight])
+    }
+
+    private func moveHighlight(_ offset: Int) -> KeyPress.Result {
+        let count = SettingsItem.matching(model.searchQuery).count
+        guard count > 0 else { return .handled }
+        model.searchHighlight = min(max(model.searchHighlight + offset, 0), count - 1)
+        return .handled
     }
 
     /// The sections: the app's, a thin divider, then the settings pages.

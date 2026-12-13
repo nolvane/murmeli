@@ -154,15 +154,14 @@ enum SettingsReveal {
         guard let view = anchor(item, in: root) else { return false }
         view.scrollToVisible(view.bounds.insetBy(dx: 0, dy: -DesignScale.xl))
         guard let layer = view.layer else { return true }
-        layer.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor
-        let fade = CABasicAnimation(keyPath: "backgroundColor")
-        fade.fromValue = layer.backgroundColor
-        fade.toValue = NSColor.clear.cgColor
-        fade.beginTime = CACurrentMediaTime() + 1.2
-        fade.duration = 0.6
-        fade.fillMode = .backwards
-        layer.add(fade, forKey: "reveal")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { layer.backgroundColor = NSColor.clear.cgColor }
+        // The layer stays clear; only the animation shows the tint, held for 1.2 s and faded in 0.6 s.
+        layer.backgroundColor = NSColor.clear.cgColor
+        let tint = NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor
+        let light = CAKeyframeAnimation(keyPath: "backgroundColor")
+        light.values = [tint, tint, NSColor.clear.cgColor]
+        light.keyTimes = [0, 0.67, 1]
+        light.duration = 1.8
+        layer.add(light, forKey: "reveal")
         return true
     }
 }

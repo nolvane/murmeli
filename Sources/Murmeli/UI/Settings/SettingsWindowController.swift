@@ -134,9 +134,9 @@ final class SettingsWindowController: NSObject {
     /// A setting chosen in the sidebar's search, scrolled to once its page is shown (#181, D-97).
     private var revealWhenShown: SettingsItem?
 
-    /// Scrolls to a setting and lights it up: at once when its page is shown, else when it is.
-    func reveal(_ item: SettingsItem) {
-        if hostPane() == item.pane, let page = pages?.shown {
+    /// Scrolls to a setting and lights it up: at once when its page is already shown, else once it is.
+    func reveal(_ item: SettingsItem, pageShown: Bool) {
+        if pageShown, let page = pages?.shown {
             DispatchQueue.main.async { SettingsReveal.reveal(item, in: page.documentView) }
         } else {
             revealWhenShown = item
@@ -148,7 +148,9 @@ final class SettingsWindowController: NSObject {
         guard let index = Pane.allCases.firstIndex(of: pane) else { return }
         let pages = makePages()
         pages.show(index)
-        if let item = revealWhenShown, item.pane == pane {
+        // A setting asked for on another page is dropped, never shown later.
+        if let item = revealWhenShown, item.pane != pane { revealWhenShown = nil }
+        if let item = revealWhenShown {
             revealWhenShown = nil
             // After the page's layout, which scrolls a newly shown page to its top.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
