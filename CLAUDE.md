@@ -105,8 +105,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     notes with the real model, 2.7 GB downloaded on the first run, against the recorded baseline), `scripts/test-translation.sh`
     (every language pair translated with Apple's framework, against its baseline, #65) and `scripts/test-ui.sh`, the UI checks (`Murmeli demo check`: every settings page in the sidebar and
     switching between them, the style pickers of Settings → Rewriting, the permissions section and the Accessibility grant, the setup assistant, the main window, the history view, the dictionary table and the menu)
-    in five languages, with throwaway settings, without taking the keyboard except for one moment per
-    language when it simulates the Accessibility grant (the real `show()` activates the app).
+    in five languages, with throwaway settings, unseen: its windows open on a stage beyond every display and the app
+    is never activated (activations are only counted), and it fails when a window reaches a display or Murmeli becomes
+    active (#190, D-98).
     Then compiles the test build of the end-to-end dictation test (`.build/test-hooks`, not run).
   - release: adds signature, entitlement and bundle checks, that the app has no test hooks or test model options, and
     `scripts/test-dictation.sh` (#45, D-28): the test build "Murmeli Test" (`TEST_HOOKS=1

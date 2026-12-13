@@ -108,7 +108,7 @@ final class SettingsWindowController: NSObject {
         // macOS may decline to activate a background app; the window should still come to the front.
         if let window { WindowFront.bring(window, activating: activating) }
         pages?.fitToScreen()
-        if opening { window?.center() }
+        if opening, let window { WindowStage.center(window) }
     }
 
     /// D-19: allowing Accessibility in System Settings can leave the settings window on another desktop;
@@ -208,7 +208,7 @@ final class SettingsWindowController: NSObject {
         window.collectionBehavior.insert(.moveToActiveSpace)
 
         self.ownWindow = window
-        window.center()
+        WindowStage.center(window)
     }
 
     private func select(_ pane: Pane) {
@@ -406,12 +406,12 @@ final class PageContainer: NSViewController, NSWindowDelegate {
         let limit = SettingsWindowController.heightLimitForChecks ?? .greatestFiniteMagnitude
         var frame = window.frame
         var most = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 1, height: limit)).height
-        if let visible = (window.screen ?? NSScreen.main)?.visibleFrame { most = min(most, visible.height) }
+        if let visible = WindowStage.visibleFrame(for: window) { most = min(most, visible.height) }
         if frame.height > most {
             frame.origin.y += frame.height - most
             frame.size.height = most
         }
-        if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
+        if let visible = WindowStage.visibleFrame(for: window) {
             if frame.minY < visible.minY { frame.origin.y = visible.minY }
             if frame.maxY > visible.maxY { frame.origin.y = visible.maxY - frame.height }
         }
@@ -481,6 +481,11 @@ final class PaneScrollView: NSScrollView {
 /// window decides where a scroll gesture goes when it starts: a list that can still scroll that way keeps it, as
 /// usual; otherwise the page scrolls. The rest of the gesture, momentum included, goes the same way (#182, D-90).
 final class PagedWindow: NSWindow {
+    /// On `demo check`'s stage, AppKit must not pull the window back onto a display (#190, D-98).
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        WindowStage.area == nil ? super.constrainFrameRect(frameRect, to: screen) : frameRect
+    }
+
     /// The settings page shown, nil while the window shows something else.
     var shownPage: () -> PaneScrollView? = { nil }
     /// Closed by you since it was last shown; a minimized window or a hidden app doesn't count.

@@ -82,7 +82,7 @@ final class FileTranscriptWindows {
         panel.allowedContentTypes = [.audiovisualContent]
         panel.message = String(localized: "Choose audio or video files to transcribe.")
         panel.prompt = String(localized: "Transcribe")
-        NSApp.activate(ignoringOtherApps: true)
+        WindowStage.activate()
         guard panel.runModal() == .OK else { return }
         transcribe(panel.urls)
     }
