@@ -12,6 +12,10 @@ final class DictionaryStore: ObservableObject {
     @Published private(set) var fileURL: URL
     /// False while a chosen folder can't be reached; the last loaded dictionary stays in use meanwhile.
     @Published private(set) var isReachable = true
+    /// The file can't be written (#198, AC14): adding, editing, deleting and importing are off meanwhile.
+    @Published private(set) var isReadOnly = false
+    /// Whether entries can be changed now.
+    var isEditable: Bool { isReachable && !isReadOnly }
     /// Copies of the dictionary a sync tool kept next to it when two Macs changed it while apart (#121, AC15).
     @Published private(set) var copies: [String] = []
     /// Every change seen in the folder, for settings sync (#121), whether or not the dictionary changed.
@@ -119,6 +123,22 @@ final class DictionaryStore: ObservableObject {
 
     func remove(_ entry: DictionaryEntry) throws {
         try edit { try $0.remove(entry) }
+    }
+
+    /// Removes several entries in one write and returns what puts them back (#198, D-105).
+    func remove(_ entries: [DictionaryEntry]) throws -> DictionaryFile.Removal {
+        var removal: DictionaryFile.Removal?
+        try edit { removal = try $0.remove(entries) }
+        guard let removal else { throw DictionaryFile.EditError.notFound }
+        return removal
+    }
+
+    /// Puts removed entries back where they were, skipping any that is there again; returns how many came back.
+    @discardableResult
+    func restore(_ removal: DictionaryFile.Removal) throws -> Int {
+        var restored = 0
+        try edit { restored = $0.restore(removal) }
+        return restored
     }
 
     /// Turns a vocabulary pack on or off with its one line in the file (#110, D-68), as any edit.
@@ -290,6 +310,9 @@ final class DictionaryStore: ObservableObject {
         guard modified == nil || modified != lastModified else { return }
         lastModified = modified
         let text = try? DictionaryLocation.read(fileURL)
+        let readOnly = text != nil
+            && !FileManager.default.isWritableFile(atPath: fileURL.resolvingSymlinksInPath().path)
+        if readOnly != isReadOnly { isReadOnly = readOnly }
         let parsed = UserDictionary.parse(text ?? "")
         if parsed != dictionary {
             dictionary = parsed

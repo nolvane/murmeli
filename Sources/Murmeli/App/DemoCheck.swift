@@ -20,9 +20,10 @@ enum DemoCheck {
         // process exits in finish().
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical],
                                                          reason: "Murmeli UI checks")
-        // A check that hangs (a window that never appears) fails instead of holding Local CI up.
-        DemoMode.onMenuRunLoop(after: 180) {
-            fail("check", "-", "did not finish within 180 s")
+        // A check that hangs (a window that never appears) fails instead of holding Local CI up. The whole run takes
+        // about 175 s since the Dictionary's table checks (#198), so the guard is 240 s; it names the step it stopped in.
+        DemoMode.onMenuRunLoop(after: 240) {
+            fail("check", "-", "did not finish within 240 s (at \(Unseen.step))")
             finish()
         }
         Task { @MainActor in
@@ -1645,10 +1646,8 @@ enum DemoCheck {
         history.showForPreview(sampleHistory)
         var opened: [URL] = []
         var revealed: [URL] = []
-        var folderSettingsOpened = 0
         let main = DemoMode.sampleMainWindow(settings: settings, defaults: defaults, history: history, section: nil,
-                                             open: { opened.append($0) }, reveal: { revealed.append($0) },
-                                             openFolderSettings: { folderSettingsOpened += 1 })
+                                             open: { opened.append($0) }, reveal: { revealed.append($0) })
         DemoMode.keepAlive.append(history)
         let controller = main.controller
         if main.model.section != .history { fail("main", "first open", "opened at \(String(describing: main.model.section)), expected History") }
@@ -1856,53 +1855,67 @@ enum DemoCheck {
         }
         if FileManager.default.fileExists(atPath: gone.path) { fail("main", "notes missing", "the gone folder was created") }
 
-        // The dictionary in the main window (#169, D-86): its lists, import and export, the sample word added from
-        // corrections with its remove button, the info buttons of its lists, and the folder line pointing to
-        // Settings → General; its switches stayed in Settings → Dictation.
+        // The Dictionary in the main window (#198, D-105): one table, the segments, + and the search in the toolbar, the
+        // sample word added from corrections with its remove button, the count and the info button in the bottom bar.
         await show(.dictionary)
         if UIProbe.count("main.dictionary") != 1 { fail("main", "dictionary", "the dictionary did not appear") }
-        if UIProbe.count("dictionary.transfer") != 1 {
-            fail("main", "dictionary", "the import and export button appeared \(UIProbe.count("dictionary.transfer")) times, expected once")
-        }
         if UIProbe.seen["dictionary.snippets"] != ["2"] {
-            fail("main", "dictionary", "snippets section showed \(UIProbe.seen["dictionary.snippets"]?.sorted() ?? []), expected 2")
+            fail("main", "dictionary", "snippets showed \(UIProbe.seen["dictionary.snippets"]?.sorted() ?? []), expected 2")
         }
         if UIProbe.count("dictionary.removeAdded") != 1 {
             fail("main", "dictionary", "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
         }
-        if UIProbe.count("dictionary.changeFolder") != 1 { fail("main", "dictionary", "no Change… button for the folder") }
         if UIProbe.count("dictionary.corrections") != 0 { fail("main", "dictionary", "the corrections switch is still here") }
-        let dictionaryHelp = Set(UIProbe.seen["help.button"] ?? [])
-        if dictionaryHelp != [HelpTopic.wordsAndNames.rawValue, HelpTopic.snippets.rawValue] {
-            fail("main", "dictionary", "info buttons \(dictionaryHelp.sorted()), expected wordsAndNames and snippets")
+        if Set(UIProbe.seen["help.button"] ?? []) != [HelpTopic.wordsAndNames.rawValue] {
+            fail("main", "dictionary", "info buttons \(UIProbe.seen["help.button"]?.sorted() ?? []), expected wordsAndNames")
         }
-        // The words, replacements and snippets are three tables; the sidebar has rows of its own (#181, D-96).
-        let tables = Self.views(of: NSTableView.self, in: controller.window?.contentView).count
-        if tables < 3 { fail("main", "dictionary", "\(tables) tables, expected three lists") }
-        // Change… opens Settings → General's sync section (#169), where the folder is chosen. The form is scrolled to
-        // its end first, where the folder line is.
-        if let form = Self.views(of: NSScrollView.self, in: controller.window?.contentView)
-            .max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }) {
-            let most = max(0, (form.documentView?.frame.height ?? 0) - form.contentView.bounds.height)
-            form.contentView.scroll(to: NSPoint(x: 0, y: most))
-            form.reflectScrolledClipView(form.contentView)
-            await pause(0.4)
+        for probe in ["dictionary.import", "dictionary.export", "dictionary.pack"] where UIProbe.count(probe) != 1 {
+            fail("main", "dictionary", "\(probe) appeared \(UIProbe.count(probe)) times, expected once")
         }
-        if let window = controller.window, let frame = UIProbe.frames["dictionary.changeFolder"]?[""] {
-            if frame.midY < window.frame.height {
-                click(window, at: NSPoint(x: frame.midX, y: window.frame.height - frame.midY))
-                await pause(0.3)
-                if folderSettingsOpened != 1 { fail("main", "dictionary", "Change… opened nothing") }
-            } else {
-                fail("main", "dictionary", "Change… is not in view after scrolling to the end")
+        let dictionaryTables = Self.views(of: DictionaryTableView.self, in: controller.window?.contentView)
+        if dictionaryTables.count != 1 { fail("main", "dictionary", "\(dictionaryTables.count) dictionary tables, expected one") }
+        if searchFields() != 1 { fail("main", "dictionary", "no search field in the toolbar") }
+        func kindControls() -> [NSSegmentedControl] {
+            (controller.window?.toolbar?.items ?? []).flatMap { views(of: NSSegmentedControl.self, in: $0.view) }
+                .filter { $0.segmentCount == DictionaryKind.allCases.count }
+        }
+        if kindControls().count != 0 { fail("main", "dictionary", "the lists' control is in the toolbar, where it doesn't fit") }
+        if UIProbe.seen["dictionary.kind"] != ["words"] { fail("main", "dictionary", "no Words, Replacements and Snippets control") }
+        // Every toolbar item fits, none in the overflow menu, at the window's smallest size (AC18 in German too).
+        if let window = controller.window {
+            let size = window.frame.size
+            window.setContentSize(window.contentMinSize)
+            await pause(0.5)
+            let hidden = (window.toolbar?.items ?? []).filter { $0.view != nil && ($0.view?.window == nil || $0.view?.isHiddenOrHasHiddenAncestor == true) }
+            if !hidden.isEmpty {
+                let names = hidden.map { "\($0.itemIdentifier.rawValue) \(type(of: $0))" }.joined(separator: ", ")
+                fail("main", "dictionary", "toolbar items that don't fit at the smallest window size: \(names)")
             }
-        } else {
-            fail("main", "dictionary", "no frame for Change…")
+            window.setFrame(NSRect(origin: window.frame.origin, size: size), display: false)
+            await pause(0.3)
         }
-        if searchFields() != 0 { fail("main", "dictionary", "the history's search field stayed in the toolbar") }
+        // The search filters as you type, says when nothing matches, and shows all again when cleared (AC11).
+        if let field = (controller.window?.toolbar?.items ?? []).compactMap({ ($0 as? NSSearchToolbarItem)?.searchField }).first,
+           let table = dictionaryTables.first {
+            let all = table.numberOfRows
+            for (text, expected) in [("brönn", 1), ("zzzz", 0), ("", all)] {
+                UIProbe.reset()
+                field.stringValue = text
+                NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: field)
+                await pause(0.4)
+                if table.numberOfRows != expected { fail("main", "dictionary search", "\"\(text)\" shows \(table.numberOfRows) rows, expected \(expected)") }
+                if expected == 0, UIProbe.count("dictionary.noResults") != 1 { fail("main", "dictionary search", "no \"no results\" for \"\(text)\"") }
+            }
+        }
+        // The segment stays when you go to another section and back (AC2).
+        main.model.dictionaryKind = .replacements
+        await show(.history)
+        await show(.dictionary)
+        if UIProbe.seen["dictionary.kind"] != ["replacements"] { fail("main", "dictionary", "the chosen list was not kept across sections") }
+        main.model.dictionaryKind = .words
         if MainWindowModel(defaults: defaults).section != .dictionary { fail("main", "last section", "Dictionary was not kept") }
-        // Enough words that the words table scrolls, as in the report (#184).
-        for index in 1...12 { try? main.dictionaryStore.add(.term("Testword\(index)")) }
+        // Enough words that the table scrolls, as in the report (#184).
+        for index in 1...30 { try? main.dictionaryStore.add(.term("Testword\(index)")) }
         await pause(0.6)
         if let window = controller.window { await checkTableHeaders(in: window) }
 
@@ -1925,8 +1938,11 @@ enum DemoCheck {
         }
         if restores > 6 { fail("main", "statistics", "the toolbar was put back \(restores) times for a few switches") }
         // The period control is Statistics' alone: it leaves the toolbar with the section (#203).
+        // Counted by its four periods, so the Dictionary's three lists (#198) are not taken for it.
         func periodControls() -> Int {
-            (controller.window?.toolbar?.items ?? []).reduce(0) { $0 + views(of: NSSegmentedControl.self, in: $1.view).count }
+            (controller.window?.toolbar?.items ?? []).reduce(0) {
+                $0 + views(of: NSSegmentedControl.self, in: $1.view).filter { $0.segmentCount == StatsPeriod.allCases.count }.count
+            }
         }
         if periodControls() == 0 { fail("main", "statistics", "no segmented control in the toolbar") }
         for section in [MainSection.notes, .dictionary, .history, .general] {
@@ -1982,46 +1998,189 @@ enum DemoCheck {
         ((view as? NSButton).map { [$0] } ?? []) + view.subviews.flatMap { allButtons(in: $0) }
     }
 
-    // MARK: - Dictionary tables (#109)
+    // MARK: - The Dictionary's table (#198, D-105)
 
-    /// The words table of a long dictionary: three columns, and a selected entry far down is scrolled into view
-    /// (#14), as after adding or changing one.
+    /// The Dictionary as one table (#198): it fills the section at the smallest and a large window size, 30 pt rows with
+    /// hairlines and no border or alternating rows, 2,000 words; + adds a row in place, a duplicate is refused at the
+    /// row and kept, Esc drops it, Return edits in place, Delete removes two rows and ⌘Z puts them back where they were,
+    /// a new snippet's text opens at its row, the empty state, and a read-only file turns editing off.
     private static func checkDictionaryTable(settings: AppSettings) async {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("murmeli-check-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? ((1...200).map { "Begriff \($0)" }.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+        try? ((1...2_000).map { "Begriff \($0)" }.joined(separator: "\n") + "\nmac book -> MacBook\n").write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let store = DictionaryStore(fileURL: url)
         let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.usage"))
         stats.showDemoUsage(for: store.dictionary)
-        let engine = TranscriptionEngine()
-        let controller = HostingWindowController(
-            title: String(localized: "Dictionary"), size: NSSize(width: 560, height: 520),
-            minimumSize: NSSize(width: 460, height: 360)
-        ) {
-            DictionaryPane(settings: settings, dictionaryStore: store,
-                           corrections: .throwaway(dictionaryStore: store), stats: stats)
+        final class Kind: ObservableObject { @Published var value = DictionaryKind.words }
+        let kind = Kind()
+        struct Host: View {
+            let settings: AppSettings
+            let store: DictionaryStore
+            let stats: StatsStore
+            @ObservedObject var kind: Kind
+            var body: some View {
+                DictionaryPane(settings: settings, dictionaryStore: store,
+                               corrections: .throwaway(dictionaryStore: store), stats: stats, kind: $kind.value)
+            }
         }
-        DemoMode.keepAlive.append(contentsOf: [store, stats, engine, controller] as [AnyObject])
+        let controller = HostingWindowController(
+            title: String(localized: "Dictionary"), size: NSSize(width: 900, height: 700),
+            minimumSize: NSSize(width: 540, height: 360)
+        ) {
+            Host(settings: settings, store: store, stats: stats, kind: kind)
+        }
+        DemoMode.keepAlive.append(contentsOf: [store, stats, controller, kind] as [AnyObject])
+        UIProbe.reset()
         controller.show(activating: false)
         await pause(0.8)
         defer { controller.window?.close() }
-        guard let tableView = controller.window?.contentView.flatMap(Self.firstTable(in:)) else {
-            fail("dictionary", "table", "no table shown")
+        guard let window = controller.window, let table = Self.views(of: DictionaryTableView.self, in: window.contentView).first,
+              let coordinator = table.delegate as? DictionaryTable.Coordinator else {
+            fail("dictionary", "table", "no dictionary table shown")
             return
         }
-        if tableView.numberOfColumns != 3 { fail("dictionary", "table", "\(tableView.numberOfColumns) columns, expected 3") }
-        let last = tableView.numberOfRows - 1
-        guard last > 20 else {
-            fail("dictionary", "table", "\(tableView.numberOfRows) rows, expected 200")
-            return
+        // The look (AC3) and the size (AC1, AC15).
+        if table.rowHeight != DictionaryTable.rowHeight { fail("dictionary", "table", "rows \(table.rowHeight) pt high, expected 30") }
+        if !table.gridStyleMask.contains(.solidHorizontalGridLineMask) { fail("dictionary", "table", "no hairlines between rows") }
+        if table.usesAlternatingRowBackgroundColors { fail("dictionary", "table", "alternating row backgrounds") }
+        if table.enclosingScrollView?.borderType != NSBorderType.noBorder { fail("dictionary", "table", "the table has a border") }
+        if table.numberOfColumns != 3 { fail("dictionary", "table", "\(table.numberOfColumns) columns, expected 3") }
+        if table.numberOfRows != 2_000 { fail("dictionary", "table", "\(table.numberOfRows) rows, expected 2000") }
+        for size in [NSSize(width: 900, height: 700), NSSize(width: 540, height: 360)] {
+            window.setContentSize(size)
+            await pause(0.4)
+            let scroll = table.enclosingScrollView?.frame.height ?? 0
+            let content = window.contentLayoutRect.height
+            // Only the lists' bar above (about 38 pt) and the bottom bar below (36 pt), with their lines, take height
+            // from the table.
+            if scroll < content - 80 {
+                fail("dictionary", "table", "the table is \(Int(scroll)) pt high in \(Int(content)) pt of window (\(Int(size.width))×\(Int(size.height)))")
+            }
         }
-        tableView.selectRowIndexes(IndexSet(integer: last), byExtendingSelection: false)
+        window.setContentSize(NSSize(width: 900, height: 700))
+        await pause(0.3)
+        let last = table.numberOfRows - 1
+        table.selectRowIndexes(IndexSet(integer: last), byExtendingSelection: false)
+        table.scrollRowToVisible(last)
+        await pause(0.3)
+        if !table.visibleRect.intersects(table.rect(ofRow: last)) { fail("dictionary", "table", "the last of 2,000 rows did not scroll into view") }
+
+        func type(_ text: String, end selector: Selector = #selector(NSResponder.insertNewline(_:))) async {
+            guard coordinator.editingRow >= 0, let editor = window.firstResponder as? NSTextView else {
+                fail("dictionary", "edit", "no field is being edited to type \"\(text)\" into")
+                return
+            }
+            editor.string = text
+            editor.doCommand(by: selector)
+            await pause(0.4)
+        }
+        // + adds a row at the end with its field focused (AC6); Return saves it.
+        coordinator.addRow()
+        await pause(0.4)
+        if coordinator.editingRow != 2_000 {
+            fail("dictionary", "add", "the new row is not edited at the end (row \(coordinator.editingRow))")
+        }
+        await type("Neuwort")
+        if !store.dictionary.terms.contains("Neuwort") { fail("dictionary", "add", "the new word was not saved") }
+        if table.numberOfRows != 2_001 { fail("dictionary", "add", "\(table.numberOfRows) rows after adding, expected 2001") }
+        // A duplicate is refused at the row and what was typed stays (AC8); Esc drops the new row.
+        UIProbe.reset()
+        coordinator.addRow()
+        await pause(0.4)
+        await type("begriff 1")
+        await pause(0.3)
+        if UIProbe.count("dictionary.error") != 1 { fail("dictionary", "add", "a duplicate was not refused at the row") }
+        if store.dictionary.terms.count != 2_001 { fail("dictionary", "add", "a duplicate changed the file") }
+        if coordinator.editingRow < 0 || (window.firstResponder as? NSTextView)?.string != "begriff 1" {
+            fail("dictionary", "add", "the refused word was not kept for correcting")
+        }
+        await type("begriff 1", end: #selector(NSResponder.cancelOperation(_:)))
+        if table.numberOfRows != 2_001 || coordinator.editingRow >= 0 { fail("dictionary", "add", "Esc did not drop the new row") }
+        // Return edits the selected row in place (AC7).
+        table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        coordinator.editSelected()
+        await pause(0.3)
+        await type("Begriff Eins")
+        if !store.dictionary.terms.contains("Begriff Eins") || store.dictionary.terms.contains("Begriff 1") {
+            fail("dictionary", "edit", "editing in place did not change the word")
+        }
+        // Delete removes the selected rows; ⌘Z brings them back in their place, ⇧⌘Z removes them again (AC9).
+        let before = store.dictionary.terms
+        table.selectRowIndexes(IndexSet([1, 2]), byExtendingSelection: false)
+        coordinator.deleteSelected()
+        await pause(0.4)
+        if store.dictionary.terms.count != before.count - 2 || store.dictionary.terms.contains(before[1]) {
+            fail("dictionary", "delete", "Delete did not remove the two selected rows")
+        }
+        table.undoManager?.undo()
+        await pause(0.4)
+        if store.dictionary.terms != before { fail("dictionary", "delete", "undo did not put the rows back in their place") }
+        table.undoManager?.redo()
+        await pause(0.4)
+        if store.dictionary.terms.count != before.count - 2 { fail("dictionary", "delete", "redo did not remove them again") }
+        // The table's undo steps go with it (no ⌘Z from another section).
+        coordinator.clearUndo()
+        if table.undoManager?.canUndo == true, table.undoManager?.undoActionName == String(localized: "Delete") {
+            fail("dictionary", "delete", "the delete stayed undoable after the table went")
+        }
+        // A new snippet: the phrase in place, then its text in a popover at the row (decision on #198).
+        UIProbe.reset()
+        kind.value = .snippets
         await pause(0.5)
-        if !tableView.visibleRect.intersects(tableView.rect(ofRow: last)) {
-            fail("dictionary", "table", "the selected last entry was not scrolled into view")
-        }
+        if table.numberOfColumns != 2 { fail("dictionary", "snippets", "\(table.numberOfColumns) columns, expected 2") }
+        coordinator.addRow()
+        await pause(0.4)
+        await type("meine Adresse")
+        await pause(0.4)
+        if UIProbe.count("dictionary.snippetText") != 1 { fail("dictionary", "snippets", "the snippet's text did not open at the row") }
+        kind.value = .words
+        await pause(0.4)
+        // A read-only file: a line says so and nothing can be added (AC14).
+        let path = url.path
+        try? FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: path)
+        store.reloadNow()
+        UIProbe.reset()
+        await pause(0.4)
+        if UIProbe.count("dictionary.readOnly") != 1 { fail("dictionary", "read-only", "no line says the file is read-only") }
+        coordinator.addRow()
+        await pause(0.3)
+        if coordinator.editingRow >= 0 { fail("dictionary", "read-only", "a row could be added to a read-only file") }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
+        store.reloadNow()
+        await pause(0.3)
+        // The "…" menu shown afresh, so its probe tells the packs' state again.
+        UIProbe.reset()
+        kind.value = .replacements
+        await pause(0.3)
+        kind.value = .words
+        await pause(0.4)
         await checkPacks(store: store, file: url)
+        await checkDictionaryEmpty(settings: settings)
+    }
+
+    /// An empty dictionary shows the design system's empty state with its Add button (AC12).
+    private static func checkDictionaryEmpty(settings: AppSettings) async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-check-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? "# Nothing yet\n".write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = DictionaryStore(fileURL: url)
+        let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.empty"))
+        let controller = HostingWindowController(title: "Dictionary", size: NSSize(width: 720, height: 520),
+                                                 minimumSize: NSSize(width: 540, height: 360)) {
+            DictionaryPane(settings: settings, dictionaryStore: store, corrections: .throwaway(dictionaryStore: store),
+                           stats: stats)
+        }
+        DemoMode.keepAlive.append(contentsOf: [store, stats, controller] as [AnyObject])
+        UIProbe.reset()
+        controller.show(activating: false)
+        await pause(0.6)
+        controller.window?.close()
+        if UIProbe.seen["dictionary.empty"] != ["words"] { fail("dictionary", "empty", "no empty state for an empty word list") }
+        if UIProbe.seen["dictionary.count"] != ["0"] { fail("dictionary", "empty", "the bottom bar's count is not 0") }
     }
 
     /// Vocabulary packs (#110, D-68): the pane lists each bundled pack, its sheet shows every word, and adding and
@@ -2600,7 +2759,7 @@ enum DemoCheck {
         UIProbe.reset()
         let editor = HostingWindowController(title: "Editor", size: NSSize(width: 380, height: 300),
                                              minimumSize: NSSize(width: 380, height: 200)) {
-            DictionaryEditor(target: .newSnippet, save: { _, _ in nil })
+            SnippetTextEditor(text: "", save: { _ in nil }, cancel: {})
         }
         DemoMode.keepAlive.append(editor)
         editor.show(activating: false)

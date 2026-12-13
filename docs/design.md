@@ -133,15 +133,23 @@ pinned on the list's background. Each history row (#162, D-85) starts with the i
 to, 22 pt, level with the first line of text and 12 pt before it; an entry whose app is unknown, older than #162 or
 no longer installed shows the system's generic app icon in the same place, so every row's text starts at the same
 position. The icon is hidden from VoiceOver, which reads the app's name in the details line.
-4.3. Lists with more than one value per row are standard tables (`Table`, bordered, alternating rows): the
-dictionary's words and replacements with how often and when last they were used (#109), sorted by a click on a column
-title, numbers right-aligned, "Never" in secondary text. The snippets (#108) are a table of the phrase and the text's
-first line, all three lists 96 pt high (the column titles and three rows) so the pane still fits the screen in every language, their explanation behind the section's
-info button; the dictionary file's buttons share one row where they fit (`ViewThatFits`), else two. Import and
-export (#110) are one icon pull-down button at the right of the section's header, so they need no row.
-The vocabulary packs (#110, D-68) are an icon pull-down button (`shippingbox`) after the count in the "Words and
-names" header, so they need no row: each pack with its word count, checked when on. Turning one on opens a sheet
-with every word of the pack, Cancel (Escape) and Add (Return); turning it off removes it.
+4.3. The Dictionary (#198, D-105) is the design system's Word list: one table that takes all the height of the
+section, an AppKit table (D-67) with 30 pt rows, hairlines between them, no border and no alternating rows, a header
+row whose titles sort, numbers right-aligned in tabular figures and "Never" in secondary text. Words show the word
+(with the ✨ mark and its remove for words from corrections, also on replacements), Used and Last used; replacements
+what the model writes and what is written instead; snippets the phrase and the text's first line. Words,
+Replacements and Snippets are a segmented control on a slim bar above the table; + and the search are in the
+toolbar. Departure, kept: the design system puts the segmented control in the toolbar, where it doesn't fit next to
++ and the search at the window's smallest size. + adds an empty row at the end with its field focused ("New word"); a
+double-click or Return edits a row in place, Return saves, Esc cancels, Tab goes to a replacement's second field; a
+refused entry keeps what was typed and says why in a popover at the row. A snippet's text is edited in a popover at
+its row with Cancel and Save. Delete removes the selected rows, ⌘Z puts them back. Empty, each list shows the Empty
+state with its own text and Add button; a search without match says so. The bottom bar holds the count ("142 words ·
+23 added from your corrections"), the info button, a "…" menu with the vocabulary packs (#110, D-68), Open
+dictionary and Show in Finder, then Import… and Export…. Another Mac's copy and a folder that can't be reached or a
+read-only file show as a line above the table. Turning a pack on opens a sheet with every word of the pack, Cancel
+(Escape) and Add (Return); turning it off removes it. Lists inside settings pages stay standard tables (`Table`,
+bordered, alternating rows) until part 2 of #198.
 4.3.1. Notes (#147, D-79): the list on the left, the selected note on the right, formatted from its Markdown in a
 text view (headings 22, 17 and 15 pt, list markers in secondary text, quotes indented in secondary text, code
 monospaced, links in the link color); the toolbar has New note (`square.and.pencil`), Edit (`pencil`) and Show notes

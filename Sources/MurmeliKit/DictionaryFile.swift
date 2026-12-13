@@ -156,6 +156,94 @@ public struct DictionaryFile: Equatable, Sendable {
         for index in found.reversed() { lines.remove(at: index) }
     }
 
+    // MARK: - Removing several and undo (#198, D-105)
+
+    /// Removed lines with where they were, so `restore` puts them back there.
+    public struct Removal: Equatable, Sendable {
+        /// A run of lines that stood together, after the line `anchor` (nil: at the top), which was at `anchorIndex`.
+        struct Run: Equatable, Sendable {
+            var anchor: String?
+            var anchorIndex: Int
+            var lines: [Line]
+        }
+        var runs: [Run]
+        /// How many lines were removed.
+        public var count: Int { runs.reduce(0) { $0 + $1.lines.count } }
+    }
+
+    /// Removes every line holding one of `entries` (for a word, every spelling), as `remove(_:)` does one by one,
+    /// and keeps them with their places. Throws `notFound` when none of them is in the file.
+    public mutating func remove(_ entries: [DictionaryEntry]) throws -> Removal {
+        let found = Set(entries.flatMap { indices(of: $0) })
+        guard !found.isEmpty else { throw EditError.notFound }
+        var runs: [Removal.Run] = []
+        for index in found.sorted() {
+            if let last = runs.indices.last, found.contains(index - 1) {
+                runs[last].lines.append(lines[index])
+            } else {
+                // The nearest line before that stays.
+                let before = (0..<index).last { !found.contains($0) }
+                runs.append(Removal.Run(anchor: before.map { lines[$0].content }, anchorIndex: before ?? -1,
+                                        lines: [lines[index]]))
+            }
+        }
+        for index in found.sorted().reversed() { lines.remove(at: index) }
+        return Removal(runs: runs)
+    }
+
+    /// Puts removed lines back after the line they followed (the occurrence nearest its old place), else at their old
+    /// position or the end. An entry that is in the dictionary again meanwhile is skipped, so nothing is there twice.
+    /// Returns how many lines came back.
+    @discardableResult
+    public mutating func restore(_ removal: Removal) -> Int {
+        var restored = 0
+        var current = dictionary
+        for run in removal.runs {
+            let kept = run.lines.filter { line in
+                switch UserDictionary.entry(fromLine: line.content) {
+                case .term(let term)?:
+                    guard !current.terms.contains(where: { $0.lowercased() == term.lowercased() }) else { return false }
+                    current.terms.append(term)
+                case .replacement(let rule)?:
+                    let pattern = rule.pattern.lowercased()
+                    guard !current.replacements.contains(where: { $0.pattern.lowercased() == pattern }) else { return false }
+                    current.replacements.append(rule)
+                case .snippet(let snippet)?:
+                    let trigger = snippet.trigger.lowercased()
+                    guard !current.snippets.contains(where: { $0.trigger.lowercased() == trigger }) else { return false }
+                    current.snippets.append(snippet)
+                case nil:
+                    break
+                }
+                return true
+            }
+            guard !kept.isEmpty else { continue }
+            var position: Int
+            if let anchor = run.anchor {
+                let matches = lines.indices.filter { lines[$0].content == anchor }
+                if let nearest = matches.min(by: { abs($0 - run.anchorIndex) < abs($1 - run.anchorIndex) }) {
+                    position = nearest + 1
+                } else {
+                    position = min(run.anchorIndex + 1, lines.count)
+                }
+            } else {
+                position = 0
+            }
+            let ending = lines.first { !$0.ending.isEmpty }?.ending ?? kept.first { !$0.ending.isEmpty }?.ending ?? "\n"
+            if position == lines.count, let last = lines.indices.last, lines[last].ending.isEmpty {
+                lines[last].ending = ending
+            }
+            for (offset, line) in kept.enumerated() {
+                var line = line
+                let isLast = position + offset == lines.count && offset == kept.count - 1
+                if line.ending.isEmpty, !isLast { line.ending = ending }
+                lines.insert(line, at: position + offset)
+            }
+            restored += kept.count
+        }
+        return restored
+    }
+
     // MARK: - Lines
 
     /// Splits at every kind of line break the dictionary parser splits at, keeping each ending.
@@ -274,5 +362,15 @@ public struct DictionaryFile: Equatable, Sendable {
             || value.unicodeScalars.contains(where: CharacterSet.newlines.contains) {
             throw EditError.invalidCharacters
         }
+    }
+}
+
+/// The Dictionary's search (#198, D-105): a row matches when any of its fields holds the query, ignoring case and
+/// accents. An empty query matches every row.
+public enum DictionarySearch {
+    public static func matches(_ query: String, in fields: [String]) -> Bool {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return true }
+        return fields.contains { $0.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
     }
 }

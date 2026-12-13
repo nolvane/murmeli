@@ -151,8 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             MainWindowView(model: mainModel, history: history, settings: settings, stats: stats, notes: notesList,
                            dictionaryStore: dictionaryStore, corrections: corrections,
                            copy: { [unowned self] text in dictation.copy(text, confirm: false) },
-                           settingsPages: settingsWindow,
-                           openFolderSettings: { [unowned self] in settingsWindow.showDictionaryFolder() })
+                           settingsPages: settingsWindow)
         }
         // Settings are pages of the main window (#181, D-93).
         settingsWindow.present = { [unowned self] pane, activating in

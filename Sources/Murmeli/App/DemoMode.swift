@@ -327,8 +327,7 @@ enum DemoMode {
 
     static func sampleMainWindow(settings: AppSettings, defaults: UserDefaults, history: HistoryStore,
                                  section: MainSection? = nil, open: @escaping (URL) -> Void = { _ in },
-                                 reveal: @escaping (URL) -> Void = { _ in },
-                                 openFolderSettings: @escaping () -> Void = {}) -> SampleMain {
+                                 reveal: @escaping (URL) -> Void = { _ in }) -> SampleMain {
         let stats = StatsStore(defaults: defaults)
         stats.showForPreview(PreviewRenderer.yearOfStats())
         let folder = FileManager.default.temporaryDirectory
@@ -348,7 +347,7 @@ enum DemoMode {
         ) {
             MainWindowView(model: model, history: history, settings: settings, stats: stats, notes: notes,
                            dictionaryStore: dictionaryStore, corrections: corrections,
-                           copy: { _ in }, settingsPages: pages, openFolderSettings: openFolderSettings)
+                           copy: { _ in }, settingsPages: pages)
         }
         // The settings pages in this window, as in the app (#181).
         pages.present = { pane, activating in
