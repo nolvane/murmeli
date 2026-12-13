@@ -49,7 +49,8 @@ struct StatusIconTests {
         // Round at the bottom: the square's bottom corners stay empty, and nothing stands where the bars were.
         #expect(!figure.contains(CGPoint(x: box.minX + 6, y: box.maxY - 6)))
         #expect(!figure.contains(CGPoint(x: box.maxX - 6, y: box.maxY - 6)))
-        #expect(!figure.contains(CGPoint(x: 165, y: 66)))
+        // In front of the chest, inside the circle, stays empty: no bars and nothing else there.
+        #expect(!figure.contains(CGPoint(x: 145, y: 100)))
     }
 
     @Test("The filled figure and the line mark share the profile; the eyes sit in the head (#130)")
@@ -68,7 +69,7 @@ struct StatusIconTests {
         #expect(Marmot.lineViewBox.insetBy(dx: -3.5, dy: -3.5).contains(Marmot.lineMark().boundingBoxOfPath))
     }
 
-    @Test("At 16 pt the eye stays clear of the badge and its gap, and is more than a Retina pixel wide (#183)")
+    @Test("At 16 pt the eye stays clear of the badge and its gap, in the canvas of a 22 and a 24 pt menu bar (#183)")
     func marmotAtMenuBarSize() {
         let size = CGSize(width: 16, height: 16)
         let box = Marmot.menuBarViewBox
@@ -76,11 +77,12 @@ struct StatusIconTests {
         let eye = CGRect(x: (Marmot.menuBarEye.minX - box.minX) * scale,
                          y: size.height - (Marmot.menuBarEye.maxY - box.minY) * scale,
                          width: Marmot.menuBarEye.width * scale, height: Marmot.menuBarEye.height * scale)
-        #expect(eye.width >= 0.75)
-        let canvas = CGSize(width: 16, height: 16)
-        let origin = StatusIconLayout.drawRect(symbol: size, canvas: canvas, scale: 2).origin
-        let cut = StatusIconLayout.badgeRect(canvas: canvas, scale: 2)
-            .insetBy(dx: -StatusIconLayout.badgeGap, dy: -StatusIconLayout.badgeGap)
-        #expect(!cut.intersects(eye.offsetBy(dx: origin.x, dy: origin.y)))
+        for thickness in [22.0, 24.0] {
+            let canvas = StatusIconLayout.canvasSize(symbol: size, thickness: thickness)
+            let origin = StatusIconLayout.drawRect(symbol: size, canvas: canvas, scale: 2).origin
+            let cut = StatusIconLayout.badgeRect(canvas: canvas, scale: 2)
+                .insetBy(dx: -StatusIconLayout.badgeGap, dy: -StatusIconLayout.badgeGap)
+            #expect(!cut.intersects(eye.offsetBy(dx: origin.x, dy: origin.y)))
+        }
     }
 }

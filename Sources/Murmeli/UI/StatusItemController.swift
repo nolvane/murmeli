@@ -114,7 +114,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         return canvasImage(for: marmotImage(tinted: look.tintRed), badge: badge, template: !look.tintRed)
     }
 
-    /// The marmot's height and width in the menu bar: 16 pt, the canvas's height, like the system's icons (#15); its
+    /// The marmot's height and width in the menu bar: 16 pt, like the system's icons (#15), in a canvas a point taller
+    /// above and below (D-22); its
     /// round bottom leaves the corners free, so it doesn't look bigger than they do (#183).
     static let marmotPointSize: CGFloat = 16
 

@@ -31,7 +31,7 @@ menu bar icon changes as little as possible, and nothing animates without a reas
 ## 2. Menu bar icon
 HIG: [The menu bar, menu bar extras](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar),
 read on 2026-12-09.
-2.1. The marmot of 8.5, drawn in code (`Marmot.menuBarFigure`, D-94) at 16 pt in a canvas no taller than 16 pt;
+2.1. The marmot of 8.5, drawn in code (`Marmot.menuBarFigure`, D-94) at 16 pt in a canvas with a point of room above and below (18 pt);
 the menu bar is 24 pt high (D-22, #15).
 2.2. A template image (black and clear), so the system tints it for light and dark menu bars and when it is
 selected. The one exception is recording, see 2.4 and 7.1.
