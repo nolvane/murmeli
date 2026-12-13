@@ -106,6 +106,7 @@ All notable changes to Murmeli are listed here. The format follows
   Statistics; there is no separate settings window any more (#181).
 - A cleaner settings layout: bold section headings and rows between thin lines instead of boxed groups, also in
   Dictionary and Statistics (#181).
+- The selected page in the sidebar is a light indigo tint instead of a solid block (#181).
 - A new menu bar icon: the marmot's head and shoulders, rounded at the bottom, without the whistle bars (#183).
 - Voice notes are on in a new installation, with the shortcut ⌥⇧N; an existing one keeps its setting. Notes in the
   main window lists and writes notes also with the voice note shortcut off (#185).

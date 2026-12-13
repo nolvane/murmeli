@@ -422,6 +422,12 @@ enum DemoMode {
                   appName: "Slack", appBundleID: "com.tinyspeck.slackmacgap"),
             .init(date: now.addingTimeInterval(-26 * 3600),
                   text: "Bitte die neue Version vor dem Release noch einmal auf allen Geräten testen.", appName: nil),
+            // A long dictation that wraps over several lines, also at the window's smallest width (#181).
+            .init(date: now.addingTimeInterval(-27 * 3600),
+                  text: "Kurz zum Stand: Die Offerte für die neuen Fenster ist gestern gekommen, sie liegt etwas über dem Budget, "
+                      + "dafür sind Montage und Entsorgung inbegriffen. Ich schlage vor, dass wir sie nächste Woche zusammen "
+                      + "anschauen und dann entscheiden.",
+                  appName: "Mail", appBundleID: "com.apple.mail"),
         ])
     }
 }

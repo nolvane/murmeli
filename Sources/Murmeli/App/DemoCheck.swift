@@ -1010,6 +1010,31 @@ enum DemoCheck {
         }
     }
 
+    /// A row's text is about as wide as the row leaves it (the window less the margins, the icon, the copy button and
+    /// the scroll bar, about 125 pt, and less what a wrapped last word leaves free) and shows every line up to six: a text measured too narrow is cut after a word or two (#181).
+    private static func checkHistoryTextWidths(_ history: DictationHistory, windowWidth: CGFloat, size: String) {
+        let texts = UIProbe.frames[HistoryView.textIdentifier] ?? [:]
+        let expected = windowWidth - 170
+        for entry in history.entries {
+            guard let text = texts[entry.id.uuidString] else {
+                fail("history", "text width \(size)", "no text frame for \(entry.appName ?? "no app")")
+                continue
+            }
+            let needed = (entry.text as NSString).boundingRect(
+                with: NSSize(width: text.width, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).height
+            let lineHeight = NSFont.systemFont(ofSize: NSFont.systemFontSize).boundingRectForFont.height
+            let wanted = min(needed, 6 * lineHeight)
+            if text.width < expected && (entry.text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width > text.width {
+                fail("history", "text width \(size)", "\(entry.appName ?? "no app"): text \(Int(text.width)) pt wide in a \(Int(windowWidth)) pt window, expected at least \(Int(expected))")
+            }
+            if text.height + 2 < wanted * 0.9 {
+                fail("history", "text height \(size)", "\(entry.appName ?? "no app"): text \(Int(text.height)) pt tall, needs \(Int(wanted))")
+            }
+        }
+    }
+
     private static func checkHistory(settings: AppSettings) async {
         let sample = DemoMode.sampleHistory()
         let cases: [(name: String, history: DictationHistory, retention: HistoryRetention, query: String,
@@ -1046,7 +1071,16 @@ enum DemoCheck {
             } else if UIProbe.count(item.identifier) == 0 {
                 fail("history", item.name, "expected \"\(item.identifier)\", shown: \(UIProbe.seen.keys.sorted())")
             }
-            if item.name == "entries" { checkHistoryIcons(item.history) }
+            if item.name == "entries" {
+                checkHistoryIcons(item.history)
+                // Every row's text takes the row's width and wraps, also at the window's smallest width (#181, AC11).
+                if let window = controller.window {
+                    checkHistoryTextWidths(item.history, windowWidth: window.frame.width, size: "default")
+                    window.setContentSize(window.contentMinSize)
+                    await pause(0.6)
+                    checkHistoryTextWidths(item.history, windowWidth: window.frame.width, size: "smallest")
+                }
+            }
             // Keep dictations sits in the History section's bottom bar (#182, D-90), showing the stored choice; the off
             // state no longer sends you to Settings.
             if UIProbe.seen[HistoryView.retentionIdentifier] != [item.retention.rawValue] {
@@ -1176,6 +1210,45 @@ enum DemoCheck {
         await show(.history)
         let rows = UIProbe.count(HistoryView.rowIdentifier)
         if rows != sampleHistory.entries.count { fail("main", "history", "\(rows) rows, expected \(sampleHistory.entries.count)") }
+        // The sidebar (#181, D-96): only the shown section is tinted; a click on a row shows it, and the arrow keys
+        // then move through the sections, as in a sidebar list.
+        func tinted() -> [String] {
+            MainSection.allCases.filter { UIProbe.values["main.section.tinted.\($0.rawValue)"] == "yes" }.map(\.rawValue)
+        }
+        if tinted() != [MainSection.history.rawValue] { fail("main", "sidebar", "tinted \(tinted()), expected history") }
+        if let window = controller.window, let notes = UIProbe.frames["main.section.frame"]?[MainSection.notes.rawValue] {
+            click(window, at: NSPoint(x: notes.midX, y: window.frame.height - notes.midY))
+            await pause(0.3)
+            if main.model.section != .notes { fail("main", "sidebar", "a click on Notes showed \(String(describing: main.model.section))") }
+            if tinted() != [MainSection.notes.rawValue] { fail("main", "sidebar", "after the click tinted \(tinted()), expected notes") }
+            for (key, code, expected) in [("\u{F701}", UInt16(125), MainSection.dictionary), ("\u{F700}", UInt16(126), MainSection.notes)] {
+                if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function],
+                                                timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                characters: key, charactersIgnoringModifiers: key, isARepeat: false,
+                                                keyCode: code) {
+                    window.sendEvent(event)
+                }
+                await pause(0.3)
+                if main.model.section != expected {
+                    fail("main", "sidebar", "an arrow key showed \(String(describing: main.model.section)), expected \(expected.rawValue)")
+                }
+            }
+            main.model.section = .history
+            await pause(0.4)
+        } else {
+            fail("main", "sidebar", "no frame for the Notes row")
+        }
+        // The rows' text in the main window, at its size and at its smallest, where the report showed it cut (#181).
+        if let window = controller.window {
+            let frame = window.frame
+            let detail = { window.frame.width - MainWindowView.sidebarMaximum }
+            checkHistoryTextWidths(sampleHistory, windowWidth: detail(), size: "main window")
+            window.setContentSize(window.contentMinSize)
+            await pause(0.6)
+            checkHistoryTextWidths(sampleHistory, windowWidth: detail(), size: "main window smallest")
+            window.setFrame(frame, display: true)
+            await pause(0.4)
+        }
         if searchFields() != 1 { fail("main", "history", "\(searchFields()) search fields in the toolbar, expected 1") }
         if UIProbe.count("main.section") != MainSection.allCases.count {
             fail("main", "sidebar", "\(UIProbe.count("main.section")) sections, expected \(MainSection.allCases.count)")
@@ -1327,9 +1400,9 @@ enum DemoCheck {
         if dictionaryHelp != [HelpTopic.wordsAndNames.rawValue, HelpTopic.snippets.rawValue] {
             fail("main", "dictionary", "info buttons \(dictionaryHelp.sorted()), expected wordsAndNames and snippets")
         }
-        // The sidebar is a table too: the words, replacements and snippets make three more.
+        // The words, replacements and snippets are three tables; the sidebar has rows of its own (#181, D-96).
         let tables = Self.views(of: NSTableView.self, in: controller.window?.contentView).count
-        if tables < 4 { fail("main", "dictionary", "\(tables) tables, expected the sidebar and three lists") }
+        if tables < 3 { fail("main", "dictionary", "\(tables) tables, expected three lists") }
         // Change… opens Settings → General's sync section (#169), where the folder is chosen. The form is scrolled to
         // its end first, where the folder line is.
         if let form = Self.views(of: NSScrollView.self, in: controller.window?.contentView)

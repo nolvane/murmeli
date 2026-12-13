@@ -177,7 +177,10 @@ struct HistoryView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
+            // The text takes all the row leaves it, before anything else: a text measured narrow was cut after its
+            // first word (#181, AC11).
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
             Button {
                 copyEntry(entry)
             } label: {
