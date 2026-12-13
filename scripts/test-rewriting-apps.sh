@@ -145,7 +145,7 @@ keys translate || fail "the key helper failed"
 wait_step "pasted\|copied only" 30 "$pastes" || fail "nothing was pasted within 30 s"
 case_lines="$(tail -n +"$((before + 1))" "$session/steps.log")"
 line="$(echo "$case_lines" | grep -E "^(translated|not translated|translation:)" | tail -1 || true)"
-[[ "$line" == "translated en "* ]] || fail "expected \"translated en\", got: ${line:-no translation step} (is the German to English pair downloaded? Settings → Dictation → Translation)"
+[[ "$line" == "translated en "* ]] || fail "expected \"translated en\", got: ${line:-no translation step} (is the German to English pair downloaded? Settings → Languages → Translation)"
 echo "$case_lines" | grep -qE "^(rewritten|not rewritten)" && fail "the app rule rewrote a translated dictation"
 deadline=$((SECONDS + 3))
 while :; do

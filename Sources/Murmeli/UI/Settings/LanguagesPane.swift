@@ -2,11 +2,13 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// The languages you speak, and the speech model.
+/// The languages you speak, what translation writes in (#201, D-103), and the speech model.
 struct LanguagesPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var engine: TranscriptionEngine
     @ObservedObject var languageUsage: LanguageUsageStore
+    /// Language pairs into the translation target that macOS hasn't downloaded yet (#65, D-52).
+    @State private var missingLanguages: [TranslationPair] = []
 
     var body: some View {
         let addable = SpeechLanguages.addable(chosen: settings.spokenLanguages, name: Self.name(of:))
@@ -75,6 +77,32 @@ struct LanguagesPane: View {
                 Text("Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so you pick one German spelling for both.")
                     .settingsFootnote()
             }
+
+            // What the translate shortcut writes in, and the languages macOS still has to download (#65, D-52; under Languages since #201, D-103).
+            Section {
+                if AppleTranslator.isAvailable {
+                    Picker("Translate into", selection: $settings.translationTarget) {
+                        ForEach(TranslateFlow.targets, id: \.self) { language in
+                            Text(verbatim: TranslationPair.name(language)).tag(language)
+                        }
+                    }
+                    .uiProbe("translation.target")
+                    .settingsItem(.translateInto)
+                    if #available(macOS 26, *), !missingLanguages.isEmpty {
+                        TranslationDownload(pairs: missingLanguages) { refreshMissingLanguages() }
+                    }
+                } else {
+                    Label("Translating needs macOS 26 or later.", systemImage: "character.bubble")
+                        .foregroundStyle(.secondary)
+                        .uiProbe("translation.unavailable")
+                }
+            } header: {
+                Text("Translation")
+            } footer: {
+                Text("Dictations with the translate shortcut are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere.")
+                    .settingsFootnote()
+            }
+            .task(id: [settings.translationTarget] + settings.spokenLanguages) { refreshMissingLanguages() }
 
             Section {
                 LabeledContent("Model") {
@@ -154,6 +182,21 @@ struct LanguagesPane: View {
 
     /// The interface language does not change while the app runs.
     private static let interfaceLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+
+    /// Your languages that can be translated, or all of them when Murmeli detects any language (none set).
+    private var translationSources: [String] {
+        guard !settings.spokenLanguages.isEmpty else { return TranslateFlow.sources }
+        let spoken = Set(settings.spokenLanguages.map(SpeechLanguages.baseCode))
+        return TranslateFlow.sources.filter(spoken.contains)
+    }
+
+    private func refreshMissingLanguages() {
+        let target = settings.translationTarget, sources = translationSources
+        Task {
+            missingLanguages = await AppleTranslator.missing(sources: sources, target: target)
+                .map { TranslationPair(source: $0, target: target) }
+        }
+    }
 
     /// The language's name in the interface language, such as "Deutsch (Schweiz)".
     static func name(of code: String) -> String {

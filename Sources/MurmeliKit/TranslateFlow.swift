@@ -9,8 +9,9 @@ public enum TranslateFlow {
     /// The languages a dictation may be in: those rewriting supports and the check has word lists for (D-30).
     public static let sources = ["de", "fr", "it", "en"]
 
-    /// The languages offered as a target: only pairs measured with `scripts/test-translation.sh` (D-52).
-    public static let targets = ["en"]
+    /// The languages offered as a target: only pairs measured with `scripts/test-translation.sh` (D-52), English
+    /// first, so an unknown stored target reads as English. German, French and Italian since #201 (D-103).
+    public static let targets = ["en", "de", "fr", "it"]
 
     /// Whether a dictation in `language` is translated into `target`: two different languages, the dictation's
     /// supported and the target offered.

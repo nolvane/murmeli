@@ -38,7 +38,7 @@ Do not open a public issue for security problems.
   ID, in Murmeli's settings), so it can unmute it after a quit or crash, and never reads or changes
   the volume.
 - The only network requests download models from Hugging Face and, in releases, check GitHub for
-  updates. With the translate shortcut (macOS 26 or later), "Download…" in Settings → Dictation asks macOS to
+  updates. With the translate shortcut (macOS 26 or later), "Download…" in Settings → Languages asks macOS to
   download its translation languages; macOS does that, not Murmeli. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked
   against its checksum) only after you turn on rewriting by app and confirm the download; the speaker model (about

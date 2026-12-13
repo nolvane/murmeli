@@ -315,11 +315,14 @@ enum DemoCheck {
             if pane == .dictation, UIProbe.count("shortcut.row") != shortcutRows {
                 fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected \(shortcutRows)")
             }
-            // The translation target, or the note that it needs macOS 26 (#65, D-52).
-            if pane == .dictation,
+            // The translation target, or the note that it needs macOS 26 (#65, D-52), under Languages and nowhere else
+            // (#201, D-103); the translate shortcut stays under Dictation.
+            let translation = UIProbe.count("translation.target") + UIProbe.count("translation.unavailable")
+            if pane == .languages,
                UIProbe.count(AppleTranslator.isAvailable ? "translation.target" : "translation.unavailable") != 1 {
                 fail("settings", pane.rawValue, AppleTranslator.isAvailable ? "no translation language" : "no note that translation needs macOS 26")
             }
+            if pane != .languages, translation != 0 { fail("settings", pane.rawValue, "the translation section is on this page") }
             // Voice notes (#85): the folder row.
             if pane == .rewriting, UIProbe.count("rewriting.notes") != 1 {
                 fail("settings", pane.rawValue, "the notes style appeared \(UIProbe.count("rewriting.notes")) times, expected once")

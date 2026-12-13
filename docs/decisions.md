@@ -1902,3 +1902,20 @@ component (2026-12-13). Its "Day N with Murmeli" line sits quietly above the til
 - `demo check` checks the period control only in Statistics, the tiles in one row and two by two, nothing wider than
   the page, the bars' hover within 16 ms (P99) and the empty page with the period control and Reset disabled.
 
+## D-103: Translation into German, French and Italian too, under Languages; ⌥⇧T suggested (#201)
+The owner asked for more target languages, for translation under Languages and for another default shortcut than a
+tap of right ⌘ (test build 113). This is the decision D-52 left to the owner.
+- Targets: English, German, French and Italian, English first so an unknown stored target reads as English. Their 9
+  pairs were already measured in `scripts/test-translation.sh` against the baseline, which Local CI merge runs; the
+  known gaps of D-52 (one or two serious errors in twenty into these languages, German results that mix "du" and
+  "Sie") stay and the README says so.
+- Spanish, which the issue asks for too, is not offered yet: the check has no Spanish word lists or time reader, and
+  its four pairs can't be measured on the test Mac until their language packs are installed. It stays open on #201.
+- "Translate into" and "Download…" sit in Settings → Languages, after "Languages you speak"; the translate shortcut
+  stays among the shortcuts in Settings → Dictation. The search finds "Translate into" on Languages.
+- The suggested shortcut is ⌥⇧T (17 is T on QWERTY and QWERTZ): a combination like the other suggested ones, so it
+  clashes with no ⌘ shortcut and needs no Accessibility access. A shortcut set before, right ⌘ included, stays;
+  right ⌘ can still be recorded. While set, ⌥⇧T no longer types its character ("Î" on Swiss layouts, "˝" on German),
+  the same trade-off as ⌥⇧V and ⌥⇧S.
+- `demo check` looks for the translation section on Languages and on no other page.
+
