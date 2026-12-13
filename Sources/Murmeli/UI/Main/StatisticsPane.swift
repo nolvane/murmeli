@@ -1,173 +1,374 @@
 import MurmeliKit
 import SwiftUI
 
-/// Long-term statistics: since when Murmeli is used with the current and longest run of days (#67), words,
-/// time saved, speed and active days per period (D-34), a heatmap of the last year, and the typing speed and
-/// reset that belong to them (D-23). Shown as the main window's Statistics section (#118, D-54).
+/// Long-term statistics as the design system's Statistics component (#203, D-102): the period in the toolbar, a
+/// quiet line since when Murmeli is used (#67), four tiles of the chosen period (D-34), the words per day as bars,
+/// the year as an activity grid, and a bottom bar with Reset statistics…. The typing speed lives in Settings →
+/// General. Shown as the main window's Statistics section (#118, D-54).
 struct StatisticsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
-    /// A day shown as if the pointer were on it, for the previews.
+    /// A day shown as if the pointer were on it in the activity grid, for the previews.
     var previewHoveredDay: Date?
-    /// Off only for the previews, which picture the whole pane at its own height.
+    /// A bar shown as if the pointer were on it, for the previews.
+    var previewHoveredBar: Date?
+    /// Off only for the previews, which picture the whole page at its own height.
     var fillsWindow = true
 
     @State private var period: StatsPeriod = .week
     @State private var confirmingStatsReset = false
+    @State private var width: CGFloat = 0
+
+    /// Below this content width the tiles go two by two.
+    static let tilesInOneRowWidth: CGFloat = 560
+    static let identifier = "stats.page"
+
+    private var isEmpty: Bool { stats.stats.totalWords == 0 }
 
     var body: some View {
-        SettingsPane(fillsWindow: fillsWindow) {
-            if stats.stats.totalWords == 0 {
-                Section {
-                    Text("Your statistics appear here after your first dictation.")
-                        .settingsFootnote()
-                }
+        VStack(spacing: 0) {
+            if isEmpty {
+                empty
+            } else if fillsWindow {
+                ScrollView(.vertical) { content }
             } else {
-                journeySection
-                wordsSection
-                activitySection
+                content
             }
-            settingsSection
+            Divider()
+            bottomBar
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { periodControl }
         }
     }
 
-    // MARK: - Words per period
+    // MARK: - Period
 
+    /// The period shown: the one chosen, or 7 days when that one is gone (all time after a reset).
     private var shownPeriod: StatsPeriod {
         stats.stats.availablePeriods().contains(period) ? period : .week
     }
 
-    private var wordsSection: some View {
-        Section("Overview") {
-            VStack(alignment: .leading, spacing: 12) {
-                // Bound to the period shown, so a choice that is gone (all time after a reset) never
-                // leaves the picker without a selection.
-                Picker("Period", selection: Binding(get: { shownPeriod }, set: { period = $0 })) {
-                    ForEach(stats.stats.availablePeriods(), id: \.self) { period in
-                        Text(Self.title(of: period)).tag(period)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                figures
+    private var periodControl: some View {
+        Picker("Period", selection: Binding(get: { shownPeriod }, set: { period = $0 })) {
+            ForEach(stats.stats.availablePeriods(), id: \.self) { period in
+                Text(Self.title(of: period)).tag(period)
             }
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .disabled(isEmpty)
+        .uiProbe("stats.periodControl", item: isEmpty ? "disabled" : shownPeriod.rawValue)
     }
 
-    // MARK: - Since when (#67)
-
-    /// The day number with Murmeli and since when, then the current and the longest run of days with
-    /// dictation. Calm on purpose: no animation or colour, whatever the values.
-    private var journeySection: some View {
-        let data = stats.stats
-        return Section {
-            VStack(alignment: .leading, spacing: 12) {
-                if let day = data.daysUsingMurmeli(), let first = data.firstDay() {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Day \(day) with Murmeli")
-                            .font(.title3.weight(.semibold))
-                        Text("Since \(first.formatted(date: .long, time: .omitted))")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .uiProbe("stats.journey")
-                }
-                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-                    GridRow {
-                        figure(data.streakDays().formatted(), label: "Days in a row")
-                        figure(data.longestStreakDays().formatted(), label: "Longest run")
-                    }
-                }
-            }
-        }
-    }
-
-    /// Four figures of the chosen period, in two rows like the menu bar menu (D-34).
-    private var figures: some View {
-        let data = stats.stats
-        let period = shownPeriod
-        return Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-            GridRow {
-                figure(data.words(in: period).formatted(), label: "Words dictated")
-                figure(StatsMenuView.duration(data.timeSavedSeconds(in: period,
-                                                                    typingWordsPerMinute: settings.typingWordsPerMinute)),
-                       label: "Time saved")
-            }
-            GridRow {
-                figure(data.wordsPerMinute(in: period).map { $0.formatted() } ?? "…", label: "Words per minute")
-                figure(data.activeDays(in: period).formatted(), label: "Days with dictation")
-            }
-        }
-    }
-
-    private func figure(_ value: String, label: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: value)
-                .font(.system(.title2, design: .rounded).weight(.semibold))
-                .monospacedDigit()
-                .lineLimit(1)
-            Text(label)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    private static func title(of period: StatsPeriod) -> LocalizedStringKey {
+    static func title(of period: StatsPeriod) -> LocalizedStringKey {
         switch period {
         case .week: return "7 days"
         case .month: return "30 days"
-        case .quarter: return "3 months"
-        case .halfYear: return "6 months"
-        case .year: return "1 year"
-        case .allTime: return "All time"
+        case .year: return "Year"
+        case .allTime: return "All"
         }
     }
 
-    // MARK: - Heatmap
+    // MARK: - Page
 
-    private var activitySection: some View {
-        Section("Activity") {
-            HeatmapView(heatmap: StatsHeatmap(stats: stats.stats), previewHoveredDay: previewHoveredDay)
-                .frame(maxWidth: .infinity)
-        }
-    }
-
-    // MARK: - Settings
-
-    private var settingsSection: some View {
-        Section {
-            LabeledContent("Your typing speed") {
-                HStack(spacing: 6) {
-                    TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
-                        .labelsHidden()
-                        .textFieldStyle(.roundedBorder)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 52)
-                    Text("words per minute").foregroundStyle(.secondary)
-                    Stepper("Your typing speed", value: $settings.typingWordsPerMinute,
-                            in: DictationStats.typingWordsPerMinuteRange, step: 5)
-                        .labelsHidden()
-                }
+    private var content: some View {
+        VStack(alignment: .leading, spacing: DesignScale.xl) {
+            VStack(alignment: .leading, spacing: DesignScale.m) {
+                journey
+                tiles
             }
-            HStack {
-                Spacer()
-                Button("Reset statistics…") { confirmingStatsReset = true }
-                    .disabled(stats.stats.totalWords == 0)
-                    // On the button, not the section, whose modifiers go to each of its rows.
-                    .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
-                        Button("Reset", role: .destructive) { stats.reset() }
-                    } message: {
-                        Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation, and how often each dictionary entry was used. Your typing speed stays as it is.")
+            card(title: "Words per day") {
+                let bars = stats.stats.wordBars(in: shownPeriod)
+                WordBarsView(bars: bars, weekly: bars.count < stats.stats.wordsPerDay(in: shownPeriod).count,
+                             previewHoveredBar: previewHoveredBar)
+            }
+            card(title: "Activity") {
+                HeatmapView(heatmap: StatsHeatmap(stats: stats.stats), previewHoveredDay: previewHoveredDay)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, DesignScale.xl)
+        .padding(.vertical, DesignScale.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { width = proxy.size.width }
+                    .onChange(of: proxy.size.width) { _, new in width = new }
+            }
+        }
+        .uiProbeFrame(Self.identifier, item: "content")
+    }
+
+    /// "Day N with Murmeli · Since <date>", quiet, from the pieces #67 already says.
+    @ViewBuilder private var journey: some View {
+        let data = stats.stats
+        if let day = data.daysUsingMurmeli(), let first = data.firstDay() {
+            Text(verbatim: String(localized: "Day \(day) with Murmeli") + " · "
+                 + String(localized: "Since \(first.formatted(date: .long, time: .omitted))"))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .uiProbe("stats.journey")
+        }
+    }
+
+    // MARK: - Tiles
+
+    private var tiles: some View {
+        let all = tileContents
+        let oneRow = width == 0 || width - 2 * DesignScale.xl >= Self.tilesInOneRowWidth
+        return Group {
+            if oneRow {
+                HStack(alignment: .top, spacing: DesignScale.m) {
+                    ForEach(all.indices, id: \.self) { tile(all[$0]) }
+                }
+                // As tall as the tallest tile, each.
+                .fixedSize(horizontal: false, vertical: true)
+                .uiProbe("stats.tiles", item: "row")
+            } else {
+                VStack(spacing: DesignScale.m) {
+                    HStack(alignment: .top, spacing: DesignScale.m) { tile(all[0]); tile(all[1]) }
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: DesignScale.m) { tile(all[2]); tile(all[3]) }
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .uiProbe("stats.tiles", item: "grid")
+            }
+        }
+    }
+
+    struct TileContent {
+        let value: String
+        let label: LocalizedStringKey
+        let context: String?
+        let id: String
+    }
+
+    private var tileContents: [TileContent] {
+        let data = stats.stats
+        let period = shownPeriod
+        let typing = settings.typingWordsPerMinute
+        let speed = data.wordsPerMinute(in: period)
+        return [
+            TileContent(value: data.words(in: period).formatted(), label: "Words dictated",
+                        context: Self.wordsContext(data, period: period), id: "words"),
+            TileContent(value: StatsMenuView.duration(data.timeSavedSeconds(in: period, typingWordsPerMinute: typing)),
+                        label: "Time saved", context: String(localized: "Typing at \(typing) words a minute"), id: "saved"),
+            TileContent(value: speed.map { $0.formatted() } ?? "…", label: "Words per minute",
+                        context: data.timesFasterThanTyping(in: period, typingWordsPerMinute: typing).map {
+                            String(localized: "\($0.formatted(.number.precision(.fractionLength(1))))× as fast as typing")
+                        }, id: "speed"),
+            TileContent(value: data.activeDays(in: period).formatted(), label: "Days with dictation",
+                        context: String(localized: "\(data.streakDays()) in a row · longest \(data.longestStreakDays())"),
+                        id: "days"),
+        ]
+    }
+
+    /// The change on the period before, or, with nothing to compare, the dictations of the period.
+    static func wordsContext(_ data: DictationStats, period: StatsPeriod, now: Date = Date()) -> String {
+        if let change = data.change(in: period, now: now) {
+            let percent = (Double(change) / 100).formatted(.percent.sign(strategy: .always()))
+            switch period {
+            case .week: return String(localized: "\(percent) on the 7 days before")
+            case .month: return String(localized: "\(percent) on the 30 days before")
+            case .year, .allTime: return String(localized: "\(percent) on the year before")
+            }
+        }
+        return String(localized: "\(data.dictations(in: period, now: now)) dictations")
+    }
+
+    private func tile(_ content: TileContent) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: content.value)
+                .font(.system(size: 26, weight: .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(content.label)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            if let context = content.context {
+                Text(verbatim: context)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                    .padding(.top, 2)
+                    .uiProbeValue("stats.tile.context.\(content.id)", value: context)
+            }
+        }
+        .padding(DesignScale.m)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: DesignScale.groupRadius).fill(Color.primary.opacity(0.05)))
+        .accessibilityElement(children: .combine)
+        .uiProbe("stats.tile", item: content.id)
+        .uiProbeValue("stats.tile.value.\(content.id)", value: content.value)
+        .uiProbeFrame("stats.tile.frame", item: content.id)
+    }
+
+    private func card(title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: DesignScale.m) {
+            Text(title).font(.headline)
+            content()
+        }
+        .padding(DesignScale.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: DesignScale.groupRadius).fill(Color.primary.opacity(0.05)))
+    }
+
+    // MARK: - Empty and the bottom bar
+
+    private var empty: some View {
+        VStack(spacing: DesignScale.s) {
+            Image(systemName: "chart.bar")
+                .font(.system(size: 32, weight: .regular))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            Text("No dictations yet. Your first one shows up here.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(DesignScale.xxl)
+        .frame(maxWidth: .infinity, maxHeight: fillsWindow ? .infinity : nil)
+        .uiProbe("stats.empty.page")
+    }
+
+    private var bottomBar: some View {
+        HStack {
+            Text("Counts only, never what you said")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Spacer()
+            Button("Reset statistics…") { confirmingStatsReset = true }
+                .disabled(isEmpty)
+                .uiProbe("stats.reset", item: isEmpty ? "disabled" : "enabled")
+                .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
+                    Button("Reset", role: .destructive) { stats.reset() }
+                } message: {
+                    Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation, and how often each dictionary entry was used. Your typing speed stays as it is.")
+                }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+    }
+}
+
+/// The words per day (or per week, D-102) as bars in the accent color, days without a dictation as a stub. The bars
+/// are one drawing that does not change while the pointer moves; an outline and the line under the bars show the bar
+/// pointed at or chosen with the arrow keys (#203, as the heatmap, #184).
+struct WordBarsView: View {
+    let bars: [DictationStats.DayWords]
+    var weekly = false
+    var previewHoveredBar: Date?
+
+    @State private var hovered: Int?
+    @FocusState private var focused: Bool
+
+    static let height: CGFloat = 120
+
+    private var shown: Int? {
+        if let hovered { return hovered }
+        guard let date = previewHoveredBar else { return nil }
+        return bars.firstIndex { Calendar.current.isDate($0.date, inSameDayAs: date) }
+    }
+
+    var body: some View {
+        let index = shown
+        VStack(alignment: .leading, spacing: DesignScale.xs) {
+            GeometryReader { proxy in
+                WordBarsDrawing(bars: bars)
+                    .equatable()
+                    .overlay(alignment: .topLeading) {
+                        if let index, bars.indices.contains(index) {
+                            let step = proxy.size.width / CGFloat(max(bars.count, 1))
+                            RoundedRectangle(cornerRadius: 2)
+                                .stroke(Color.primary.opacity(0.85), lineWidth: 1)
+                                .frame(width: max(step, 3), height: proxy.size.height)
+                                .offset(x: CGFloat(index) * step - (step < 3 ? (3 - step) / 2 : 0))
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let location):
+                            let next = Self.index(at: location.x, width: proxy.size.width, count: bars.count)
+                            if next != hovered { hovered = next }
+                        case .ended:
+                            if hovered != nil { hovered = nil }
+                        }
                     }
             }
-        } footer: {
-            Text("Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
-                .settingsFootnote()
+            .frame(height: Self.height)
+            .uiProbeFrame("stats.bars", item: "chart")
+            .focusable()
+            .focused($focused)
+            .focusEffectDisabled()
+            .onMoveCommand { direction in
+                guard !bars.isEmpty else { return }
+                let current = hovered ?? bars.count - 1
+                switch direction {
+                case .left: hovered = max(0, current - 1)
+                case .right: hovered = min(bars.count - 1, current + 1)
+                default: break
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Words per day"))
+            .accessibilityChildren {
+                ForEach(bars.indices, id: \.self) { index in
+                    Rectangle().accessibilityLabel(Text(verbatim: Self.description(of: bars[index], weekly: weekly)))
+                }
+            }
+            Text(verbatim: index.flatMap { bars.indices.contains($0) ? Self.description(of: bars[$0], weekly: weekly) : nil } ?? " ")
+                .font(.caption2)
+                .lineLimit(1)
+                .uiProbeValue("stats.bars.hovered",
+                              value: index.flatMap { bars.indices.contains($0) ? Self.description(of: bars[$0], weekly: weekly) : nil } ?? "")
+                .accessibilityHidden(true)
         }
+    }
+
+    static func index(at x: CGFloat, width: CGFloat, count: Int) -> Int? {
+        guard count > 0, width > 0 else { return nil }
+        return min(max(Int(x / (width / CGFloat(count))), 0), count - 1)
+    }
+
+    static func description(of bar: DictationStats.DayWords, weekly: Bool) -> String {
+        let date = bar.date.formatted(date: .long, time: .omitted)
+        let words = String(localized: "\(bar.words) words")
+        if weekly {
+            return String(localized: "Week of \(date): \(words)",
+                          comment: "A bar of the statistics' words per week: the week's first day and its words")
+        }
+        return String(localized: "\(date): \(words)",
+                      comment: "A day in the statistics heatmap: its date and how many words were dictated")
+    }
+}
+
+/// The bars themselves, drawn at once. Equatable, so pointing does not draw them again.
+private struct WordBarsDrawing: View, Equatable {
+    let bars: [DictationStats.DayWords]
+
+    var body: some View {
+        Canvas { context, size in
+            guard !bars.isEmpty else { return }
+            let most = CGFloat(max(bars.map(\.words).max() ?? 0, 1))
+            let step = size.width / CGFloat(bars.count)
+            // A bar is at most 24 pt wide, centered in its place; thin bars touch.
+            let gap = step >= 4 ? max(min(step * 0.25, 4), step - 24) : 0
+            for (index, bar) in bars.enumerated() {
+                let x = CGFloat(index) * step + gap / 2
+                let height = bar.words == 0 ? 2 : max(3, size.height * CGFloat(bar.words) / most)
+                let rect = CGRect(x: x, y: size.height - height, width: max(step - gap, 0.5), height: height)
+                let path = Path(roundedRect: rect, cornerRadius: min(2, (step - gap) / 2))
+                context.fill(path, with: .color(bar.words == 0 ? Color.primary.opacity(0.08) : Color.accentColor))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

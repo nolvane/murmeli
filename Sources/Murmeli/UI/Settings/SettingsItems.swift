@@ -7,7 +7,7 @@ import SwiftUI
 enum SettingsItem: String, CaseIterable, Identifiable {
     // General
     case microphone, accessibility
-    case removeFillers, liveText, smartSpacing, capitalize, restoreClipboard, playSounds, openAtLogin
+    case removeFillers, liveText, smartSpacing, capitalize, restoreClipboard, playSounds, typingSpeed, openAtLogin
     case syncFolder, syncSettings
     case appLanguage
     // Dictation
@@ -28,7 +28,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     var pane: SettingsWindowController.Pane {
         switch self {
         case .microphone, .accessibility, .removeFillers, .liveText, .smartSpacing, .capitalize, .restoreClipboard,
-             .playSounds, .openAtLogin, .syncFolder, .syncSettings, .appLanguage:
+             .playSounds, .typingSpeed, .openAtLogin, .syncFolder, .syncSettings, .appLanguage:
             return .general
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud, .wordBoost,
              .screenWords, .correctionWords, .notesFolder, .translateInto, .microphoneInput, .muteWhileDictating:
@@ -53,6 +53,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .capitalize: return String(localized: "Capitalize the start of a sentence")
         case .restoreClipboard: return String(localized: "Restore the clipboard after pasting")
         case .playSounds: return String(localized: "Play sounds")
+        case .typingSpeed: return String(localized: "Your typing speed")
         case .openAtLogin: return String(localized: "Open at login")
         case .syncFolder, .notesFolder: return String(localized: "Folder")
         case .syncSettings: return String(localized: "Sync settings through this folder")
@@ -85,7 +86,8 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     var section: String {
         switch self {
         case .microphone, .accessibility: return String(localized: "Permissions")
-        case .removeFillers, .liveText, .smartSpacing, .capitalize, .restoreClipboard, .playSounds, .openAtLogin:
+        case .removeFillers, .liveText, .smartSpacing, .capitalize, .restoreClipboard, .playSounds, .typingSpeed,
+             .openAtLogin:
             return String(localized: "Behavior")
         case .syncFolder, .syncSettings: return String(localized: "Sync between Macs")
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud:

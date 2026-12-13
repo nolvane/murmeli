@@ -86,7 +86,14 @@ window of its own. One page per pane
 as rows (#181, D-95): a bold section heading (title 3, semibold), then rows between thin lines, each with its title in
 medium weight and a gray line of help on the left and its control on the right (a switch, a pop-up menu, a button; at
 most 260 pt wide, longer text wraps), 12 pt above and below; no box around a section; a footnote under a section for
-explanations. The main window's Dictionary and Statistics use the same rows; tables stay bordered tables. On macOS 14
+explanations. The main window's Dictionary uses the same rows; tables stay bordered tables. Statistics (#203, D-102) is the
+design system's Statistics component: the period as a segmented control in the toolbar, a quiet line "Day N with
+Murmeli · Since <date>", four tiles (26 pt semibold tabular figure, label, a context line; a 5 % primary fill, 12 pt
+corners, no border) in one row, two by two below 560 pt of content, then "Words per day" (accent bars at most 24 pt
+wide, a stub for a day without dictation, weeks past a year of days) and "Activity" in cards of the same fill, and a
+bottom bar like History's with "Counts only, never what you said" and Reset statistics…. Departure, kept: the day
+pointed at in the bars and the grid shows in a line under them instead of a tooltip, as the heatmap has since #184,
+because a tooltip waits for the pointer to rest. The label stays "Words per minute", as in the menu. On macOS 14
 the grouped form stays, which can't be taken apart into rows. Settings… opens the window on General (D-90), or keeps the settings page it shows, and the window keeps one
 size while you switch; every page scrolls from its top (D-50),
 with the mouse wheel and the trackpad anywhere on it (D-90).

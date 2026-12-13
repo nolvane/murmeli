@@ -1,6 +1,90 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ on the 30 days before": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gegenüber den 30 Tagen davor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ respecto a los 30 días anteriores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ par rapport aux 30 jours précédents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rispetto ai 30 giorni precedenti"
+          }
+        }
+      }
+    },
+    "%@ on the 7 days before": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gegenüber den 7 Tagen davor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ respecto a los 7 días anteriores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ par rapport aux 7 jours précédents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rispetto ai 7 giorni precedenti"
+          }
+        }
+      }
+    },
+    "%@ on the year before": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gegenüber dem Jahr davor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ respecto al año anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ par rapport à l'année précédente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rispetto all'anno precedente"
+          }
+        }
+      }
+    },
     "%@ to start or stop": {
       "localizations": {
         "de": {
@@ -83,6 +167,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@: %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@× as fast as typing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-mal so schnell wie Tippen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ veces más rápido que teclear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ fois plus rapide que la frappe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ volte più veloce della digitazione"
           }
         }
       }
@@ -177,6 +289,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld in a row · longest %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld in Folge · längste %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld seguidos · récord %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld d'affilée · record %2$lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld di fila · record %2$lld"
           }
         }
       }
@@ -303,34 +443,6 @@
         }
       }
     },
-    "1 year": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Jahr"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 an"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 anno"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 año"
-          }
-        }
-      }
-    },
     "25 European languages, detected automatically": {
       "localizations": {
         "de": {
@@ -359,34 +471,6 @@
         }
       }
     },
-    "3 months": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 Monate"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 mois"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 mesi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 meses"
-          }
-        }
-      }
-    },
     "30 days": {
       "localizations": {
         "de": {
@@ -411,34 +495,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "30 días"
-          }
-        }
-      }
-    },
-    "6 months": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "6 Monate"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "6 mois"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "6 mesi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "6 meses"
           }
         }
       }
@@ -1283,6 +1339,34 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto"
+          }
+        }
+      }
+    },
     "All languages": {
       "localizations": {
         "de": {
@@ -1335,34 +1419,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todos los dictados guardados se eliminan de este Mac."
-          }
-        }
-      }
-    },
-    "All time": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Insgesamt"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Da sempre"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desde el inicio"
           }
         }
       }
@@ -1755,6 +1811,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossibile usare questa cartella"
+          }
+        }
+      }
+    },
+    "Counts only, never what you said": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Zahlen, nie was du gesagt hast"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo números, nunca lo que dijiste"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uniquement des chiffres, jamais ce que vous avez dit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo numeri, mai ciò che hai detto"
           }
         }
       }
@@ -3468,6 +3552,34 @@
         }
       }
     },
+    "No dictations yet. Your first one shows up here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Diktate. Dein erstes erscheint hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay dictados. El primero aparecerá aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune dictée pour l'instant. Votre première apparaîtra ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna dettatura. La prima comparirà qui."
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -4136,35 +4248,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cargando el modelo de voz…"
-          }
-        }
-      }
-    },
-    "Longest run": {
-      "comment": "Settings → Statistics: the most days in a row with a dictation, ever",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Längste Serie"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Racha más larga"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus longue série"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serie più lunga"
           }
         }
       }
@@ -8799,6 +8882,34 @@
         }
       }
     },
+    "Typing at %lld words a minute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen mit %lld Wörtern pro Minute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tecleando a %lld palabras por minuto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frappe à %lld mots par minute"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digitazione a %lld parole al minuto"
+          }
+        }
+      }
+    },
     "Unavailable, replacements still work": {
       "localizations": {
         "de": {
@@ -9219,6 +9330,34 @@
         }
       }
     },
+    "Week of %@: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woche ab %1$@: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana del %1$@: %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semaine du %1$@ : %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settimana dal %1$@: %2$@"
+          }
+        }
+      }
+    },
     "What you dictate appears here, so you can copy it again.": {
       "localizations": {
         "de": {
@@ -9499,6 +9638,34 @@
         }
       }
     },
+    "Words per day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter pro Tag"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras por día"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mots par jour"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parole al giorno"
+          }
+        }
+      }
+    },
     "Words per minute": {
       "localizations": {
         "de": {
@@ -9635,6 +9802,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi il testo da incollare."
+          }
+        }
+      }
+    },
+    "Year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahr"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Año"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Année"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anno"
           }
         }
       }
@@ -9919,34 +10114,6 @@
         }
       }
     },
-    "Overview": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Übersicht"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aperçu"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Panoramica"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resumen"
-          }
-        }
-      }
-    },
     "Days with dictation": {
       "localizations": {
         "de": {
@@ -9971,34 +10138,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Días con dictado"
-          }
-        }
-      }
-    },
-    "Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die gesparte Zeit vergleicht Sprechen mit Tippen in deinem Tipptempo. Gespeichert werden nur Zahlen, nie was du gesagt hast."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le temps gagné compare la dictée à la frappe à votre vitesse. Seuls des chiffres sont enregistrés, jamais ce que vous avez dit."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il tempo risparmiato confronta la dettatura con la digitazione alla tua velocità. Vengono salvati solo numeri, mai ciò che hai detto."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El tiempo ahorrado compara dictar con escribir a tu velocidad. Solo se guardan cifras, nunca lo que has dicho."
           }
         }
       }

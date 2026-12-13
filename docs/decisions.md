@@ -1884,3 +1884,21 @@ own view of the one window.
   search. `demo check` checks the title per section and its place right of the sidebar at the window's smallest size,
   the two sidebars, the way back by button, Esc and ⌘[, Esc clearing a search first, and that no second window opens.
 
+## D-102: Statistics as the design system's component; four periods; the typing speed in General (#203)
+The owner found the Statistics page old-fashioned (test build 113) and approved the design system's Statistics
+component (2026-12-13). Its "Day N with Murmeli" line sits quietly above the tiles (owner's decision on #203).
+- Four periods instead of D-23's six: 7 days, 30 days, Year and All (All still only after more than a year). Never
+  stored, so nothing migrates.
+- The words tile compares with the same number of days right before the period, in whole percent, only when that
+  whole period lies on or after the first dictation, so a new user never sees a full period set against a part of
+  one; otherwise it names the period's dictations. Computed from the kept counts; nothing new is stored.
+- The words per day are bars drawn at once with an outline and a line for the bar pointed at, as the heatmap (D-91),
+  so pointing stays within one frame. Past 366 days, All shows one bar per week, ending today, so a bar stays wide
+  enough to point at.
+- The page has its own width rather than the settings pages' (D-95), so the four tiles fit one row at the window's
+  default size; below 560 pt of content they go two by two.
+- The typing speed moves to Settings → General → Behavior (D-23 had it on Statistics) and is found by the search;
+  it still syncs (D-80). Reset statistics… sits in a bottom bar and asks as before.
+- `demo check` checks the period control only in Statistics, the tiles in one row and two by two, nothing wider than
+  the page, the bars' hover within 16 ms (P99) and the empty page with the period control and Reset disabled.
+

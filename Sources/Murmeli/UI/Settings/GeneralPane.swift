@@ -34,6 +34,21 @@ struct GeneralPane: View {
                     .settingsItem(.restoreClipboard)
                 Toggle("Play sounds", isOn: $settings.playSounds)
                     .settingsItem(.playSounds)
+                // The speed the time saved in Statistics is counted with (#203, D-102; there since D-23).
+                LabeledContent("Your typing speed") {
+                    HStack(spacing: 6) {
+                        TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 52)
+                        Text("words per minute").foregroundStyle(.secondary)
+                        Stepper("Your typing speed", value: $settings.typingWordsPerMinute,
+                                in: DictationStats.typingWordsPerMinuteRange, step: 5)
+                            .labelsHidden()
+                    }
+                }
+                .settingsItem(.typingSpeed)
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
                     .settingsItem(.openAtLogin)
