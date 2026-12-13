@@ -1013,7 +1013,7 @@ reached or a failed read loses nothing. Only keys, counts and
 dates are stored, never dictated text (CLAUDE.md, statistics). `scripts/test-dictionary-folder.sh` checks the count
 of an applied replacement and that an unreachable folder keeps the counters.
 
-## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page → D-93: settings inside the main window
+## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page → D-93: settings inside the main window → D-99: a tidier menu
 The owner decided on 2026-12-10 (taking the triage's recommendations): "Open Murmeli…" in the menu bar menu opens
 one window with a sidebar of History, Notes and Statistics; the settings stay their own window (the Mac's convention,
 and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
@@ -1611,7 +1611,7 @@ through a main menu.
   `AppIcons` looks each app up once, also a missing one, so a long history (D-67) doesn't ask again per row; the
   cache empties when any app launches, so an app installed since shows its icon.
 
-## D-86: The dictionary in the main window (#169)
+## D-86: The dictionary in the main window (#169) → D-99: no Open dictionary… in the menu
 The owner decided on 2026-12-12 (taking the triage's recommendations): the dictionary is something you work with, like
 the history, so its lists move out of Settings into the main window as a section between Notes and Statistics.
 - What moves: `DictionaryPane` as it was (the three lists with their usage columns, editing, vocabulary packs, import
@@ -1842,4 +1842,17 @@ The owner was interrupted by `demo check`'s windows coming to the front and by M
   yet, since this Mac's check build has no Accessibility.
 - Rejected: a virtual machine (no Neural Engine, and the release checks need real keys) and transparent windows for
   everything (popovers and panels are windows of their own, and a transparent window still sits under the pointer).
+
+## D-99: A tidier menu bar menu (#183, part 2)
+The owner found the menu cluttered: up to ten entries in one block. With settings in the main window (#181) the menu
+groups what is used often and leaves to the window what it already has.
+- Groups, between separator lines: the statistics; status, shortcut hints and an update found; Start dictation, Copy
+  last dictation, History; Record meeting…, Transcribe file…, Open last note; the words added from corrections, Open
+  Murmeli…, Settings…; Quit. Up to 13 entries instead of 17.
+- Out of the menu: Show notes folder (Notes, Settings → Dictation), Open dictionary… (the main window's Dictionary, also
+  through the words added from corrections), How Murmeli works and Check for updates… (Settings → About). "Update to
+  version …" stays once an update was found.
+- This replaces D-54's "the menu keeps everything it had" and D-86's Open dictionary… entry; the link to how Murmeli
+  works from #17 stays in About. `demo check` checks the entries and their groups in order and that the removed ones
+  are gone.
 

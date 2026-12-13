@@ -20,7 +20,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// Words from corrections (#77, D-41): the menu line and where it leads.
     private let corrections: CorrectionStore?
     private let openDictionaryWindow: () -> Void
-    /// Voice notes (#85): "Open last note" and "Show notes folder".
+    /// Voice notes (#85): "Open last note".
     private let notes: NoteStore?
     /// "Transcribe file…" and files dropped on the icon (#117, D-78).
     var chooseFiles: () -> Void = {}
@@ -283,17 +283,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(copy)
         menu.addItem(historyItem())
 
+        // The tidier menu (#183, D-99): what you do often, then meetings, files and notes, then the window; what the
+        // main window already has (the notes folder, the dictionary, how Murmeli works, the update check) is there.
         menu.addItem(.separator())
-
-        if notes != nil, settings.note != nil {
-            let open = NSMenuItem(title: String(localized: "Open last note"), action: #selector(openLastNote), keyEquivalent: "")
-            open.target = self
-            menu.addItem(open)
-            let folder = NSMenuItem(title: String(localized: "Show notes folder"), action: #selector(showNotesFolder),
-                                    keyEquivalent: "")
-            folder.target = self
-            menu.addItem(folder)
-        }
 
         let meeting = NSMenuItem(
             title: isMeetingRecording() ? String(localized: "Stop meeting") : String(localized: "Record meeting…"),
@@ -306,6 +298,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         transcribe.target = self
         menu.addItem(transcribe)
 
+        if notes != nil, settings.note != nil {
+            let open = NSMenuItem(title: String(localized: "Open last note"), action: #selector(openLastNote), keyEquivalent: "")
+            open.target = self
+            menu.addItem(open)
+        }
+
+        menu.addItem(.separator())
+
         if let unseen = corrections?.learning.unseen, unseen > 0 {
             let added = NSMenuItem(title: String(localized: "Words added from your corrections: \(unseen)"),
                                    action: #selector(showAddedWords), keyEquivalent: "")
@@ -314,15 +314,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(added)
         }
 
-        let dictionary = NSMenuItem(title: String(localized: "Open dictionary…"), action: #selector(openDictionary), keyEquivalent: "")
-        dictionary.target = self
-        menu.addItem(dictionary)
-
-        let howItWorks = NSMenuItem(title: String(localized: "How Murmeli works"), action: #selector(openHowItWorks),
-                                    keyEquivalent: "")
-        howItWorks.target = self
-        menu.addItem(howItWorks)
-
         let main = NSMenuItem(title: String(localized: "Open \(AppInfo.name)…"), action: #selector(showMain), keyEquivalent: "")
         main.target = self
         menu.addItem(main)
@@ -330,13 +321,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
-
-        if updater.isAvailable {
-            let check = NSMenuItem(title: String(localized: "Check for updates…"), action: #selector(checkForUpdates), keyEquivalent: "")
-            check.target = self
-            check.isEnabled = updater.canCheck
-            menu.addItem(check)
-        }
 
         menu.addItem(.separator())
         let quit = NSMenuItem(title: String(localized: "Quit \(AppInfo.name)"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -421,11 +405,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
     @objc private func showHistory() { openHistory() }
     @objc private func showMain() { openMain() }
-    /// The main window on Dictionary (#169, D-86); its "Open dictionary" button opens the file.
-    @objc private func openDictionary() { openDictionaryWindow() }
+    /// The words added from corrections: the main window on Dictionary (#169, D-86).
     @objc private func showAddedWords() { openDictionaryWindow() }
     @objc private func openLastNote() { notes?.openLast() }
-    @objc private func showNotesFolder() { notes?.showFolder() }
     @objc private func chooseFilesToTranscribe() { chooseFiles() }
     @objc private func toggleMeetingRecording() { toggleMeeting() }
 
@@ -434,7 +416,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         window.registerForDraggedTypes([.fileURL])
         if window.delegate == nil || window.delegate === self { window.delegate = self }
     }
-    @objc private func openHowItWorks() { NSWorkspace.shared.open(AppInfo.howItWorksURL) }
     @objc private func showSettings() { openSettings() }
     @objc private func checkForUpdates() { updater.checkForUpdates() }
 }

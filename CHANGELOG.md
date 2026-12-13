@@ -109,6 +109,8 @@ All notable changes to Murmeli are listed here. The format follows
 - The selected page in the sidebar is a light indigo tint instead of a solid block (#181).
 - Search settings: the field at the top of the sidebar finds every setting by its name and opens its page with the
   setting in view (#181).
+- A tidier menu bar menu in clear groups; Show notes folder, Open dictionary…, How Murmeli works and Check for updates…
+  moved to the main window, where they already were (#183).
 - A new menu bar icon: the marmot's head and shoulders, rounded at the bottom, without the whistle bars (#183).
 - Voice notes are on in a new installation, with the shortcut ⌥⇧N; an existing one keeps its setting. Notes in the
   main window lists and writes notes also with the voice note shortcut off (#185).
