@@ -1216,18 +1216,31 @@ enum DemoCheck {
             MainSection.allCases.filter { UIProbe.values["main.section.tinted.\($0.rawValue)"] == "yes" }.map(\.rawValue)
         }
         if tinted() != [MainSection.history.rawValue] { fail("main", "sidebar", "tinted \(tinted()), expected history") }
+        func arrow(_ down: Bool, in window: NSWindow) {
+            let key = down ? "\u{F701}" : "\u{F700}"
+            if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function],
+                                            timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                            characters: key, charactersIgnoringModifiers: key, isARepeat: false,
+                                            keyCode: down ? 125 : 126) {
+                window.sendEvent(event)
+            }
+        }
+        // The sidebar has the keyboard on a freshly shown window, as the list had: Down goes to Notes, Up back.
+        if let window = controller.window {
+            arrow(true, in: window)
+            await pause(0.3)
+            if main.model.section != .notes { fail("main", "sidebar", "Down on the opened window showed \(String(describing: main.model.section)), expected notes") }
+            arrow(false, in: window)
+            await pause(0.3)
+            if main.model.section != .history { fail("main", "sidebar", "Up showed \(String(describing: main.model.section)), expected history") }
+        }
         if let window = controller.window, let notes = UIProbe.frames["main.section.frame"]?[MainSection.notes.rawValue] {
             click(window, at: NSPoint(x: notes.midX, y: window.frame.height - notes.midY))
             await pause(0.3)
             if main.model.section != .notes { fail("main", "sidebar", "a click on Notes showed \(String(describing: main.model.section))") }
             if tinted() != [MainSection.notes.rawValue] { fail("main", "sidebar", "after the click tinted \(tinted()), expected notes") }
-            for (key, code, expected) in [("\u{F701}", UInt16(125), MainSection.dictionary), ("\u{F700}", UInt16(126), MainSection.notes)] {
-                if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function],
-                                                timestamp: 0, windowNumber: window.windowNumber, context: nil,
-                                                characters: key, charactersIgnoringModifiers: key, isARepeat: false,
-                                                keyCode: code) {
-                    window.sendEvent(event)
-                }
+            for (down, expected) in [(true, MainSection.dictionary), (false, MainSection.notes)] {
+                arrow(down, in: window)
                 await pause(0.3)
                 if main.model.section != expected {
                     fail("main", "sidebar", "an arrow key showed \(String(describing: main.model.section)), expected \(expected.rawValue)")

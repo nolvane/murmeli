@@ -81,6 +81,9 @@ final class MainWindowModel: ObservableObject {
 /// opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
+    /// Whether the sidebar has the keyboard: its selected row then shows a focus ring (#181, D-96).
+    @FocusState private var sidebarFocused: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
@@ -119,6 +122,9 @@ struct MainWindowView: View {
                 Spacer(minLength: 0)
             }
             .focusable()
+            .focused($sidebarFocused)
+            // The sidebar has the keyboard when the window opens, as the list had; its ring is on the selected row.
+            .defaultFocus($sidebarFocused, true)
             .focusEffectDisabled()
             // The arrow keys move through the sections, as in a sidebar list.
             .onKeyPress(.downArrow) { step(by: 1) }
@@ -151,7 +157,17 @@ struct MainWindowView: View {
             .background {
                 if selected {
                     RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
-                        .fill(Color.accentColor.opacity(SidebarTint.opacity))
+                        .fill(Color.accentColor.opacity(contrast == .increased ? SidebarTint.increasedOpacity
+                                                                                : SidebarTint.opacity))
+                }
+            }
+            .overlay {
+                // Where the arrow keys go: a focus ring on the selected row while the sidebar has the keyboard, and a
+                // plain edge with Increase Contrast.
+                if selected && (sidebarFocused || contrast == .increased) {
+                    RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
+                        .strokeBorder(sidebarFocused ? Color(nsColor: .keyboardFocusIndicatorColor) : Color.accentColor,
+                                      lineWidth: sidebarFocused ? 3 : 1)
                 }
             }
         }
@@ -222,4 +238,6 @@ struct MainWindowView: View {
 /// The selected sidebar row's light indigo (#181, D-96): the accent color at this opacity, light and dark.
 enum SidebarTint {
     static let opacity = 0.16
+    /// With Increase Contrast, together with an edge in the accent color.
+    static let increasedOpacity = 0.3
 }

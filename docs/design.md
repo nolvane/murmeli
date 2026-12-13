@@ -91,8 +91,9 @@ boxes go (#181, D-95, replacing D-70's departure).
 4.1.3. The accent color is Murmeli indigo (#5B4FE0 light, #786BFF dark, #4A3FC8 and #8A7FFF with Increase Contrast),
 the app's accent color in `Resources/Assets.xcassets` named in Info.plist (`NSAccentColorName`): toggles, default
 buttons and focus rings show it while the person keeps the default accent, and their own color when they picked one in
-System Settings. The selected sidebar row is a light tint of it (16 % opacity, 7 pt corners) with its icon in the accent
-color and its title as it is, not the system's full accent fill with white text (#181, D-96).
+System Settings. The selected sidebar row is a light tint of it (16 % opacity, 30 % with Increase Contrast plus a 1 pt edge,
+7 pt corners) with its icon in the accent color and its title as it is, not the system's full accent fill with white
+text; a focus ring on it while the sidebar has the keyboard (#181, D-96).
 4.1.4. Settings → General has a "Sync between Macs" section (#121, D-80): the folder as secondary text, Choose folder… and Use default folder on one row (#169), one switch,
 disabled without a chosen folder with one line asking to choose one first, and a footer listing what syncs and what
 stays. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge

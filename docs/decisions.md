@@ -1789,9 +1789,13 @@ The owner found the main window's solid indigo selection ugly and chose a light,
 - A sidebar `List` draws its selection itself (a full accent fill with white text), and SwiftUI offers no way to turn
   that drawing off. The sidebar is now a column of plain buttons: the shown section gets `SidebarTint.opacity` (0.16) of
   the accent color behind it, its icon in the accent color, its title unchanged.
-- What the list gave for free is rebuilt and checked by `demo check`: the arrow keys move through the sections, a click
-  shows a section, VoiceOver hears the shown one as selected (`.isSelected`), and leaving Notes with an unsaved note
-  still asks first (the same `guardedSection`).
+- What the list gave is rebuilt: the sidebar has the keyboard when the window opens (`defaultFocus`) and the arrow
+  keys move through the sections, a focus ring on the selected row shows where they go, a click shows a section, and
+  leaving Notes with an unsaved note still asks first (clicks and keys both go through `guardedSection`). `demo check`
+  checks the tint, the click and the arrow keys on a freshly shown window and after a click; VoiceOver hears the shown
+  row as selected (`.isSelected`), which no check can hear. With Increase Contrast the tint is stronger (0.3) and gets
+  an edge in the accent color.
+- Given up: type-to-select, Home and End, and the sidebar icon size of System Settings.
 - Rejected: a tint on the list (keeps the white text on a light fill) and reaching into the list's table to turn off
   its highlight (depends on SwiftUI's private view tree).
 - History rows (AC11): the report's text cut after its first word could not be reproduced at the window's smallest
