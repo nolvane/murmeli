@@ -4,6 +4,8 @@ import SwiftUI
 /// The form's width in a settings page.
 enum SettingsPaneWidth {
     static let value: CGFloat = 540
+    /// The most a row's control takes (#181).
+    static let control: CGFloat = 260
 }
 
 /// A settings pane: a grouped form as tall as its content, shown in its page (`SettingsPage`).
@@ -19,19 +21,110 @@ struct SettingsPane<Content: View>: View {
 
     var body: some View {
         if fillsWindow {
+            if #available(macOS 15, *) {
+                // The main window's Dictionary in the same rows as the settings (#181, D-95), scrolling itself.
+                ScrollView {
+                    Form {
+                        content
+                    }
+                    .formStyle(SettingsRowsStyle())
+                    .frame(maxWidth: SettingsPaneWidth.value + 2 * DesignScale.xl)
+                    .padding(.horizontal, DesignScale.xl)
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Form {
+                    content
+                }
+                .formStyle(.grouped)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            rows
+                .frame(width: Self.width)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+extension SettingsPane {
+    /// The rows of #181 (D-95) on macOS 15 and later: bold section headings, rows between thin lines, no boxes. macOS
+    /// 14 keeps the grouped form, which has no way to take its sections apart.
+    @ViewBuilder
+    private var rows: some View {
+        if #available(macOS 15, *) {
             Form {
                 content
             }
-            .formStyle(.grouped)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .formStyle(SettingsRowsStyle())
         } else {
             Form {
                 content
             }
             .formStyle(.grouped)
             .scrollDisabled(!innerScrolling)
-            .frame(width: Self.width)
-            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Sections as a bold heading, then rows between thin lines, then the footnote; no box around them (#181, D-95).
+@available(macOS 15, *)
+struct SettingsRowsStyle: FormStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: DesignScale.xl) {
+            ForEach(sections: configuration.content) { section in
+                VStack(alignment: .leading, spacing: DesignScale.s) {
+                    if !section.header.isEmpty {
+                        section.header
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(section.content) { row in
+                            if row.id != section.content.first?.id { Divider() }
+                            row
+                                .padding(.vertical, DesignScale.m)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    if !section.footer.isEmpty {
+                        section.footer
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, SettingsPageWidth.formInset)
+        .padding(.vertical, DesignScale.l)
+        .labeledContentStyle(SettingsRowLabeledContent())
+        .toggleStyle(SettingsRowToggle())
+    }
+}
+
+/// A row: the title (medium weight) with its line of help on the left, the control on the right.
+struct SettingsRowLabeledContent: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .center, spacing: DesignScale.l) {
+            configuration.label
+                .fontWeight(.medium)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            // A control that would stretch (a pop-up menu) stops at a width the eye takes in; longer text wraps.
+            configuration.content
+                .frame(maxWidth: SettingsPaneWidth.control, alignment: .trailing)
+        }
+    }
+}
+
+/// A switch on the right of its title, as in the rows' other controls.
+struct SettingsRowToggle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        LabeledContent {
+            Toggle("", isOn: configuration.$isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+        } label: {
+            configuration.label
         }
     }
 }

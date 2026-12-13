@@ -1315,7 +1315,7 @@ full-color figure as too loud. The artwork is drawn in code in this repository, 
 On 2026-12-11 the owner also chose the marmot for the menu bar icon, as a one-color template symbol with two whistle
 bars (`docs/design.md` 8.5, #156); this replaces #130's point that the menu bar icon stays unchanged.
 
-## D-70: The app style (#157)
+## D-70: The app style (#157) → D-95: rows without boxes
 
 The owner chose the app style drawn on the design canvas on 2026-12-11: a settings window with a sidebar of panes and
 one page per pane, rows with the label and a line of help on the left and the control on the right, spacing in
@@ -1770,3 +1770,16 @@ and history rows, the search) follow.
 - Not moved: D-50's fit to a smaller screen runs for the main window when it is shown (`HostingWindowController`), not
   when it moves to another display; the pages scroll, so nothing is cut off. The README's screenshots of the main
   window and the settings are renewed with part 2, which changes the look again.
+
+## D-95: Settings as rows, without boxes (#181, part 2)
+The owner found the grouped form's boxed sections old-fashioned and described the rows to have instead.
+- `SettingsPane` lays its sections out with `SettingsRowsStyle`, a `FormStyle` that takes the form apart with
+  `ForEach(sections:)` (macOS 15): a bold heading, the rows between thin dividers, the footer, no box. Rows use
+  `SettingsRowLabeledContent` (title in medium weight, control on the right, at most 260 pt) and `SettingsRowToggle`
+  (a switch on the right). The panes themselves are unchanged, so every check of their content stays.
+- The main window's Dictionary and Statistics use the same rows in a scroll view of their own (owner's decision on
+  #181: one look in one window); their tables stay bordered tables.
+- macOS 14 keeps the grouped form: it has no API to take sections apart. Rejected: hiding the grouped form's boxes
+  (`listRowBackground`, `scrollContentBackground`), which left them drawn.
+- D-70's departure (the grouped form's own row heights) no longer applies on macOS 15 and later.
+- The README's pictures of the main window and Settings → Rewriting are rendered again (D-36).
