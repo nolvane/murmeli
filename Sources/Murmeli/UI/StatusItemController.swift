@@ -114,23 +114,25 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         return canvasImage(for: marmotImage(tinted: look.tintRed), badge: badge, template: !look.tintRed)
     }
 
-    /// The marmot's height and width in the menu bar: 14 pt keeps the canvas at 16 pt, like the system's icons (#15).
-    static let marmotPointSize: CGFloat = 14
+    /// The marmot's height and width in the menu bar: 16 pt, like the system's icons (#15), in a canvas a point taller
+    /// above and below (D-22); its
+    /// round bottom leaves the corners free, so it doesn't look bigger than they do (#183).
+    static let marmotPointSize: CGFloat = 16
 
-    /// The marmot of D-69 at menu bar size (#156, D-73): one color, the eye cut out. Black for a template image,
+    /// The marmot's head at menu bar size (#183, D-94): one color, the eye cut out. Black for a template image,
     /// or the menu bar's opaque text color, resolved when the image is drawn, next to the red recording dot.
     static func marmotImage(tinted: Bool) -> NSImage {
         let size = NSSize(width: marmotPointSize, height: marmotPointSize)
         let image = NSImage(size: size, flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             let box = Marmot.menuBarViewBox
-            // Device pixels per point: a display without Retina gets bars a pixel apart and no eye (D-73).
+            // Device pixels per point: a display without Retina gets no eye, a blurred pixel there (8.2).
             let oneX = abs(context.userSpaceToDeviceSpaceTransform.d) < 1.5
             context.beginTransparencyLayer(auxiliaryInfo: nil)
             context.clip(to: CGRect(origin: .zero, size: size))
             context.scaleBy(x: size.width / box.width, y: size.height / box.height)
             context.translateBy(x: -box.minX, y: -box.minY)
-            context.addPath(Marmot.menuBarFigure(oneX: oneX))
+            context.addPath(Marmot.menuBarFigure())
             context.setFillColor((tinted ? NSColor.textColor : NSColor.black).cgColor)
             context.fillPath()
             if !oneX {
