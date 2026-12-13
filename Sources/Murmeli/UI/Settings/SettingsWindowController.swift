@@ -70,10 +70,16 @@ final class SettingsWindowController: NSObject {
 
     /// Settings → General scrolled to Sync between Macs, where the dictionary's folder is chosen (#169, D-86).
     func showDictionaryFolder(activating: Bool = true) {
+        // In the main window the page appears on a later pass; it scrolls to its end once it is shown (#181).
+        scrollToEndWhenShown = present != nil
         show(.general, activating: activating)
+        guard present == nil else { return }
         // After the page's layout, which scrolls a newly shown page to its top.
         DispatchQueue.main.async { [weak self] in self?.shownPage?.scrollToEnd() }
     }
+
+    /// The next page shown in the main window starts at its end (the dictionary's folder).
+    private var scrollToEndWhenShown = false
 
     /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
     func show(_ pane: Pane?, activating: Bool) {
@@ -128,7 +134,12 @@ final class SettingsWindowController: NSObject {
     /// Shows a pane's page in the pages, from its top when it changes.
     func showPage(_ pane: Pane) {
         guard let index = Pane.allCases.firstIndex(of: pane) else { return }
-        makePages().show(index)
+        let pages = makePages()
+        pages.show(index)
+        if scrollToEndWhenShown {
+            scrollToEndWhenShown = false
+            DispatchQueue.main.async { pages.shown?.scrollToEnd() }
+        }
     }
 
     private func makePages() -> PageContainer {
@@ -305,6 +316,23 @@ final class PageContainer: NSViewController, NSWindowDelegate {
     }
 
     var shown: PaneScrollView? { currentIndex.map(scroller) }
+
+    /// The title bar's height changes without the page's frame changing (the main window's toolbar going and coming
+    /// back, #184): the page moves with it (#181).
+    private var titleBarWatch: NSKeyValueObservation?
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        titleBarWatch = view.window?.observe(\.contentLayoutRect) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.layoutPage() }
+        }
+        layoutPage()
+    }
+
+    override func viewDidDisappear() {
+        super.viewDidDisappear()
+        titleBarWatch = nil
+    }
 
     func show(_ index: Int) {
         guard index != currentIndex else { return }

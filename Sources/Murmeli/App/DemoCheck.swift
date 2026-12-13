@@ -392,6 +392,11 @@ enum DemoCheck {
                 return
             }
             if page.window !== window { fail("main", "settings", "\(step): the page is not in the main window") }
+            // The page starts right under the title bar and toolbar, never under them (#181).
+            let top = page.convert(page.bounds, to: nil).maxY
+            if abs(top - window.contentLayoutRect.maxY) > 0.5 {
+                fail("main", "settings", "\(step): the page's top is at \(top), the title bar ends at \(window.contentLayoutRect.maxY)")
+            }
             if UIProbe.count("settings.title") == 0 { fail("main", "settings", "\(step): the page's title did not appear") }
         }
         UIProbe.reset()
@@ -416,6 +421,14 @@ enum DemoCheck {
         UIProbe.reset()
         pages.show(nil, activating: false)
         await shown(.general, "Settings… after closing")
+        // Change… in Dictionary opens General at its end, Sync between Macs (#169), also coming from another section.
+        main.model.section = .history
+        await pause(0.5)
+        pages.showDictionaryFolder(activating: false)
+        await shown(.general, "the dictionary's folder")
+        if let page = pages.shownPage, page.scrolls, page.isAtTop {
+            fail("main", "settings", "the dictionary's folder: General was not scrolled to Sync between Macs")
+        }
         let own = NSApp.windows.filter { $0.isVisible && $0 !== controller.window && $0.title == String(localized: "Settings") }
         if !own.isEmpty { fail("main", "settings", "a settings window of its own opened") }
         // Back to History for the rest of the check; the settings section is not kept for next time.

@@ -1765,3 +1765,8 @@ and history rows, the search) follow.
   own.
 - The main window's minimum width grows to the sidebar's widest (210 pt) plus a settings page; the sidebar is at most
   210 pt.
+- The page follows the title bar's height (the toolbar going and coming back, D-91) by watching the window's content
+  layout rect. Change… for the dictionary's folder scrolls General to its end once the page is shown.
+- Not moved: D-50's fit to a smaller screen runs for the main window when it is shown (`HostingWindowController`), not
+  when it moves to another display; the pages scroll, so nothing is cut off. The README's screenshots of the main
+  window and the settings are renewed with part 2, which changes the look again.

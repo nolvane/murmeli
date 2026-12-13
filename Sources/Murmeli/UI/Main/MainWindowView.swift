@@ -1,7 +1,7 @@
 import MurmeliKit
 import SwiftUI
 
-/// The main window's sections (#118, D-54; Dictionary #169, D-86). Settings stay their own window.
+/// The main window's sections (#118, D-54; Dictionary #169, D-86) and the settings pages (#181, D-93).
 enum MainSection: String, CaseIterable, Identifiable {
     case history, notes, dictionary, statistics
     // The settings pages, after a divider in the same sidebar (#181, D-93); named like their panes.
@@ -160,7 +160,7 @@ struct MainWindowView: View {
         case .history:
             HistoryView(history: history, settings: settings, copy: copy)
         case .notes:
-            NotesView(notes: notes, openSettings: { model.section = .dictation })
+            NotesView(notes: notes, openSettings: { guardedSection.wrappedValue = .dictation })
         case .dictionary:
             DictionaryPane(settings: settings, dictionaryStore: dictionaryStore, corrections: corrections, stats: stats,
                            openFolderSettings: openFolderSettings)

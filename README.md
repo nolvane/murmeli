@@ -263,8 +263,8 @@ the pairs seen once; the added words stay in your dictionary.
 ## Settings
 
 Settings are five pages in the main window's sidebar, under History, Notes, Dictionary and Statistics: General,
-Dictation, Languages, Rewriting and About. Settings… in the menu bar menu or ⌘, opens the window on General (see
-[Main window](#main-window)).
+Dictation, Languages, Rewriting and About. Settings… in the menu bar menu or ⌘, opens the window on General, or keeps
+the settings page it already shows (see [Main window](#main-window)).
 The settings with more behind them (words and names, words on screen, words from corrections,
 rewriting, your languages, filler words and self-corrections) have an info button that explains them and links to their section here.
 
@@ -518,7 +518,7 @@ scripts/test-dictation.sh
 scripts/test-first-start.sh   # first start with no models, from a local mirror
 ```
 
-Render the overlay states and the settings window to PNG files:
+Render the overlay states, the settings pages and the main window to PNG files:
 
 ```bash
 build/Murmeli.app/Contents/MacOS/Murmeli render-previews previews/
