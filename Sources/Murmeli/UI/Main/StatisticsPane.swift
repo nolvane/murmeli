@@ -157,15 +157,16 @@ struct StatisticsPane: View {
                 Spacer()
                 Button("Reset statistics…") { confirmingStatsReset = true }
                     .disabled(stats.stats.totalWords == 0)
+                    // On the button, not the section, whose modifiers go to each of its rows.
+                    .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
+                        Button("Reset", role: .destructive) { stats.reset() }
+                    } message: {
+                        Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation, and how often each dictionary entry was used. Your typing speed stays as it is.")
+                    }
             }
         } footer: {
             Text("Time saved compares speaking with typing at your typing speed. Only counts are stored, never what you said.")
                 .settingsFootnote()
-        }
-        .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
-            Button("Reset", role: .destructive) { stats.reset() }
-        } message: {
-            Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation, and how often each dictionary entry was used. Your typing speed stays as it is.")
         }
     }
 }

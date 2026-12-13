@@ -455,7 +455,7 @@ final class PaneScrollView: NSScrollView {
     }
 }
 
-/// The main window, and the settings' own window in `demo check` (#181). Each settings page's grouped form is a scroll view of its own, as tall as its content, inside the
+/// The main window, and the settings' own window in `demo check` (#181). On macOS 14 each settings page's grouped form is a scroll view of its own, as tall as its content, inside the
 /// page's `PaneScrollView` (D-50); it can't scroll and keeps the mouse wheel and trackpad events it gets. So the
 /// window decides where a scroll gesture goes when it starts: a list that can still scroll that way keeps it, as
 /// usual; otherwise the page scrolls. The rest of the gesture, momentum included, goes the same way (#182, D-90).

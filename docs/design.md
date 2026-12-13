@@ -74,18 +74,20 @@ HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/se
 4.1. Settings are pages of the main window (#181, D-93): after History, Notes, Dictionary and Statistics and a thin
 divider, its sidebar lists General, Dictation, Languages, Rewriting and About, each with its SF Symbol; there is no
 settings window of its own. One page per pane
-(#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its grouped
-form (`Form` with sections: the name and a line of help on the left, the control on the right, a thin line between
-rows, a small gray section title), a footnote under a section for explanations, and the system's buttons, toggles and
-pickers. Settings… opens the window on General (D-90), or keeps the settings page it shows, and the window keeps one
+(#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its sections
+as rows (#181, D-95): a bold section heading (title 3, semibold), then rows between thin lines, each with its title in
+medium weight and a gray line of help on the left and its control on the right (a switch, a pop-up menu, a button; at
+most 260 pt wide, longer text wraps), 12 pt above and below; no box around a section; a footnote under a section for
+explanations. The main window's Dictionary and Statistics use the same rows; tables stay bordered tables. On macOS 14
+the grouped form stays, which can't be taken apart into rows. Settings… opens the window on General (D-90), or keeps the settings page it shows, and the window keeps one
 size while you switch; every page scrolls from its top (D-50),
 with the mouse wheel and the trackpad anywhere on it (D-90).
 4.1.1. Spacing comes from 4, 8, 12, 16, 24 and 36 pt, corners are 7 pt for controls and rows and 12 pt for windows and
 grouped content (`DesignScale` in MurmeliKit); the pill keeps its own values (3). Gaps of 1 to 2 pt between the lines
 of one label, and the statistics heatmap's cells, are type and chart measures, not spacing.
-4.1.2. Departure, kept: the rows are the grouped form's own, so their height and the section's corners are the
-system's (about 10 pt above and below, not the design system's 14 pt). Drawing every row ourselves would give up what
-the grouped form does for free (light and dark, Increase Contrast, VoiceOver, keyboard) for 4 pt; recorded in D-70.
+4.1.2. The rows are drawn by a form style of our own (`SettingsRowsStyle`, macOS 15 and later), which keeps the
+system's controls, so light and dark, Increase Contrast, VoiceOver and the keyboard work as in a grouped form; only the
+boxes go (#181, D-95, replacing D-70's departure).
 4.1.3. The accent color is Murmeli indigo (#5B4FE0 light, #786BFF dark, #4A3FC8 and #8A7FFF with Increase Contrast),
 the app's accent color in `Resources/Assets.xcassets` named in Info.plist (`NSAccentColorName`): toggles, the selected
 sidebar row, default buttons and focus rings show it while the person keeps the default accent, and their own color

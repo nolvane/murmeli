@@ -307,7 +307,7 @@ it forward.
 Below a thin line, the same sidebar has the settings pages (see [Settings](#settings)). Time saved in the statistics compares speaking
 with typing at your typing speed.
 
-<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics, the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
+<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics, then the settings pages, the day with Murmeli, days in a row, the figures of the last 7 days and a heatmap of the year"></p>
 
 ## Voice notes
 
