@@ -165,11 +165,6 @@ enum PreviewRenderer {
                 .frame(width: Self.statisticsWidth))),
             ("settings-languages", AnyView(LanguagesPane(settings: appSettings, engine: engine,
                                                          languageUsage: languageUsage))),
-            // The main window's Dictionary section (#169), pictured whole at its own height.
-            ("dictionary", AnyView(DictionaryPane(
-                settings: appSettings, dictionaryStore: dictionaryStore,
-                corrections: .throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")]),
-                stats: usageStats, fillsWindow: false))),
             ("settings-about", AnyView(AboutPane(updater: Updater(preview: true), showTutorial: {}))),
         ]
         // The speech model's files deleted while Murmeli runs (#83).
@@ -271,32 +266,41 @@ enum PreviewRenderer {
             sample.controller.close()
         }
 
-        // The dictionary pane empty and with a long dictionary: the empty state, and lists that scroll
-        // inside the pane instead of growing it.
+        // The Dictionary empty, long, with replacements, and with a folder that can't be reached (#198, D-105): a table
+        // has no height of its own, so each is drawn in a window of the main window's default size.
         let longDictionary = (1...200).map { "Begriff \($0)" }.joined(separator: "\n") + "\n"
             + (1...40).map { "wort \($0) -> Wort \($0)" }.joined(separator: "\n") + "\n"
-        for (name, text) in [("dictionary-empty", ""), ("dictionary-long", longDictionary)] {
-            let url = dictionaryURL.deletingLastPathComponent().appendingPathComponent("\(name).txt")
-            try? text.write(to: url, atomically: true, encoding: .utf8)
-            let store = DictionaryStore(fileURL: url)
-            let view = DictionaryPane(settings: appSettings, dictionaryStore: store,
-                                      corrections: .throwaway(dictionaryStore: store), stats: usageStats,
-                                      fillsWindow: false)
-                .background(Color(nsColor: .windowBackgroundColor))
-            render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
-        }
-        // A chosen folder with a long path, and one that can't be reached (D-25).
         let base = dictionaryURL.deletingLastPathComponent()
-        let longFolder = base.appendingPathComponent("A shared folder with a rather long name/Murmeli on every Mac", isDirectory: true)
-        try? FileManager.default.createDirectory(at: longFolder, withIntermediateDirectories: true)
         let gone = base.appendingPathComponent("Disconnected drive/Murmeli", isDirectory: true)
-        for (name, chosen) in [("dictionary-folder", longFolder), ("dictionary-unreachable", gone)] {
-            let store = DictionaryStore(fileURL: dictionaryURL, folder: chosen)
-            let view = DictionaryPane(settings: appSettings, dictionaryStore: store,
-                                      corrections: .throwaway(dictionaryStore: store), stats: usageStats,
-                                      fillsWindow: false)
-                .background(Color(nsColor: .windowBackgroundColor))
-            render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        let cases: [(String, String, DictionaryKind, URL?)] = [
+            ("dictionary-empty", "", .words, nil), ("dictionary-long", longDictionary, .words, nil),
+            ("dictionary-replacements", longDictionary, .replacements, nil),
+            ("dictionary-unreachable", longDictionary, .words, gone),
+        ]
+        for (name, text, kind, chosen) in cases {
+            let url = base.appendingPathComponent("\(name).txt")
+            try? text.write(to: url, atomically: true, encoding: .utf8)
+            let store = DictionaryStore(fileURL: url, folder: chosen)
+            let controller = HostingWindowController(title: String(localized: "Dictionary"), size: NSSize(width: 720, height: 520),
+                                                     minimumSize: NSSize(width: 540, height: 360)) {
+                DictionaryPane(settings: appSettings, dictionaryStore: store,
+                               corrections: .throwaway(dictionaryStore: store, added: [.term("Begriff 2")]),
+                               stats: usageStats, kind: .constant(kind))
+            }
+            controller.show(activating: false)
+            controller.window?.alphaValue = 0
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            if let frame = controller.window?.contentView?.superview,
+               let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.bounds.width * 2),
+                                          pixelsHigh: Int(frame.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                          hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                          bytesPerRow: 0, bitsPerPixel: 0) {
+                rep.size = frame.bounds.size
+                frame.cacheDisplay(in: frame.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(name).png"))
+            }
+            controller.close()
+            _ = store
         }
         // What each info button shows (#66): popovers don't render off screen, so their content alone.
         for topic in HelpTopic.allCases {
@@ -304,14 +308,8 @@ enum PreviewRenderer {
             render(view, size: NSHostingView(rootView: view).fittingSize,
                    to: folder.appendingPathComponent("help-\(topic.rawValue).png"))
         }
-        let editor = DictionaryEditor(target: .rule(DictionaryReplacement(pattern: "neuer Absatz", replacement: "\n\n")),
-                                      save: { _, _ in nil })
-            .background(Color(nsColor: .windowBackgroundColor))
-        render(editor, size: NSHostingView(rootView: editor).fittingSize,
-               to: folder.appendingPathComponent("dictionary-editor.png"))
-        let snippetEditor = DictionaryEditor(
-            target: .snippet(DictionarySnippet(trigger: "my signature", text: "Best regards\nAlex Example\n{date}")),
-            save: { _, _ in nil })
+        // A snippet's text, edited in a popover at its row (#198).
+        let snippetEditor = SnippetTextEditor(text: "Best regards\nAlex Example\n{date}", save: { _ in nil }, cancel: {})
             .background(Color(nsColor: .windowBackgroundColor))
         render(snippetEditor, size: NSHostingView(rootView: snippetEditor).fittingSize,
                to: folder.appendingPathComponent("dictionary-snippet-editor.png"))

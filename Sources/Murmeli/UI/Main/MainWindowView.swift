@@ -56,6 +56,8 @@ final class MainWindowModel: ObservableObject {
     }
     /// The result Return opens, moved with the arrow keys while something is typed.
     @Published var searchHighlight = 0
+    /// The Dictionary's list (#198, AC2): kept across sections while Murmeli runs, not between launches.
+    @Published var dictionaryKind: DictionaryKind = .words
 
     @Published var section: MainSection? {
         didSet {
@@ -103,8 +105,6 @@ struct MainWindowView: View {
     let copy: (String) -> Void
     /// The settings pages, shown in the detail for a settings section (#181).
     let settingsPages: SettingsWindowController
-    /// Opens Settings → General at Sync between Macs, where the dictionary's folder is chosen (#169).
-    var openFolderSettings: () -> Void = {}
 
     static let size = NSSize(width: 840, height: 640)
     /// Wide enough for the sidebar at its widest and a settings page (#181).
@@ -415,7 +415,7 @@ struct MainWindowView: View {
             NotesView(notes: notes, openSettings: { guardedSection.wrappedValue = .dictation })
         case .dictionary:
             DictionaryPane(settings: settings, dictionaryStore: dictionaryStore, corrections: corrections, stats: stats,
-                           openFolderSettings: openFolderSettings)
+                           kind: $model.dictionaryKind)
                 .uiProbe("main.dictionary")
         case .statistics:
             StatisticsPane(settings: settings, stats: stats)

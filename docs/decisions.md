@@ -1942,3 +1942,34 @@ The owner found the reading voice robotic and asked for a natural voice, a choic
   reading, a dictation, another pick or leaving the page stops it.
 - `demo check` checks that Languages shows one voice row per spoken language with a voice and the hint only when a
   language has plain voices only.
+
+## D-105: The Dictionary as one table (#198, part 1)
+The owner found the Dictionary dated, with about three entries visible at a time (test build 113), and approved the
+design system's Word list. Changes D-50's and D-86's 96 pt lists, D-95's "tables stay bordered tables" for the
+Dictionary, and D-57's import and export pull-down; D-67 gains a second AppKit table.
+- One `NSTableView` with its own delegate (`DictionaryTable`, as `NotesTable`, D-67), so a long dictionary scrolls
+  without SwiftUI's reentrant-table warning: 30 pt rows, horizontal hairlines, no border, no alternating rows, sortable
+  columns, several rows selected.
+- Editing in place: double-click or Return; the cells are editable only during such an edit, so a click into a
+  selected row starts none. The table doesn't reload while a field is edited, a new row is pending or a snippet's text
+  is open; the rows that came meanwhile show once it ends. A refused entry keeps what was typed and says why in a
+  popover at the row (and to VoiceOver). A snippet's text, which may have several lines, is edited in a popover at its
+  row (owner's decision). `DictionaryEditor`'s sheets are gone.
+- Delete removes the selected rows in one write (`DictionaryFile.remove(_:)`, every spelling of a word included);
+  undo puts them back after the line they followed, skipping any entry that is there again (`restore`), so an edit in
+  a text editor meanwhile neither duplicates nor scatters them. The undo steps are the table's and are removed when it
+  goes, so ⌘Z in Notes or a settings field never undoes a dictionary delete.
+- Search: case and accents ignored (`DictionarySearch`), the system's "No results" when nothing matches; + clears it.
+- Words, Replacements and Snippets sit on a slim bar above the table: in the toolbar, next to + and the search, they
+  went into the toolbar's overflow menu at the window's smallest size (measured by `demo check`). The choice is kept in
+  `MainWindowModel` while Murmeli runs.
+- The other Mac's copy and an unreachable folder or a read-only file (`DictionaryStore.isReadOnly`, worked out on each
+  reload) show as a line above the table; adding, editing, deleting and importing are off meanwhile.
+- Owner's decisions: packs, Open dictionary and Show in Finder in a "…" menu in the bottom bar; the folder line goes
+  (the folder is chosen in Settings → General, #200); empty Replacements and Snippets have their own text and button;
+  Return edits the selected row and saves it, + adds.
+- A new replacement needs its second field: Return in "When the model writes" goes on to "Write instead", whose
+  placeholder says that leaving it empty removes the words, so no rule that deletes a word is saved by accident. A
+  rule that removes words shows "removes the words", line breaks and tabs as ↵ and ⇥. The replacements' explanation
+  moved from the old footer into their info button (`HelpTopic.replacements`).
+- `PreviewRenderer` draws the Dictionary in a window of fixed size, since a table has no height of its own.

@@ -12,234 +12,97 @@ struct DictionaryPane: View {
     @ObservedObject var corrections: CorrectionStore
     /// How often and when last each entry was used (#109, D-53).
     @ObservedObject var stats: StatsStore
-    /// Fills the main window and scrolls itself; off for pictures and checks that size it by its content.
-    var fillsWindow = true
-    /// Opens Settings → General, where the folder is chosen (#169).
-    var openFolderSettings: () -> Void = {}
+    /// Which list the table shows, kept while Murmeli runs (#198, AC2); the main window keeps it across sections.
+    @Binding var kind: DictionaryKind
 
-    @State private var selectedTerm: Int?
-    @State private var selectedRule: Int?
-    @State private var selectedSnippet: Int?
-    @State private var editing: DictionaryEditor.Target?
+    @State private var query = ""
     @State private var failure: String?
-    /// An entry just added or changed, to scroll to and select once the file is read back.
+    /// Bumped by + and the empty state's Add button: the table adds a row.
+    @State private var addRequests = 0
+    /// An entry just added or changed, selected and scrolled to once the file is read back.
     @State private var changedEntry: DictionaryEntry?
-    /// The column each list is sorted by; none keeps the file's order. Not stored, like the statistics period.
-    @State private var termOrder: [KeyPathComparator<UsageRow>] = []
-    @State private var ruleOrder: [KeyPathComparator<UsageRow>] = []
-    /// The tables behind the two lists, to scroll a new or changed entry into view (#14).
-    @State private var termTable = TableHandle()
-    @State private var ruleTable = TableHandle()
-    @State private var snippetTable = TableHandle()
     /// The pack whose words are shown before it is added (#110, D-68).
     @State private var packToAdd: VocabularyPack?
 
-    /// The height of each of the three lists: the column titles and three rows, so the pane with words,
-    /// replacements and snippets fits the screen in every language (#108, D-50). Longer lists scroll.
-    static let listHeight: CGFloat = 96
-
-    private var terms: [String] { dictionaryStore.dictionary.terms }
-    private var rules: [DictionaryReplacement] { dictionaryStore.dictionary.replacements }
-    private var snippets: [DictionarySnippet] { dictionaryStore.dictionary.snippets }
-    private var snippetRows: [SnippetRow] {
-        snippets.enumerated().map { SnippetRow(id: $0.offset, snippet: $0.element) }
+    init(settings: AppSettings, dictionaryStore: DictionaryStore, corrections: CorrectionStore, stats: StatsStore,
+         kind: Binding<DictionaryKind> = .constant(.words)) {
+        self.settings = settings
+        self.dictionaryStore = dictionaryStore
+        self.corrections = corrections
+        self.stats = stats
+        _kind = kind
     }
 
-    private var termRows: [UsageRow] {
-        let rows = terms.enumerated().map { index, term in
-            UsageRow(id: index, text: term, usage: stats.dictionaryUsage.entry(forTerm: term))
-        }
-        return termOrder.isEmpty ? rows : rows.sorted(using: termOrder)
-    }
+    private var dictionary: UserDictionary { dictionaryStore.dictionary }
 
-    private var ruleRows: [UsageRow] {
-        let rows = rules.enumerated().map { index, rule in
-            UsageRow(id: index, text: rule.pattern, usage: stats.dictionaryUsage.entry(for: rule))
+    /// Every entry of the shown list, in the file's order.
+    private func allRows(_ kind: DictionaryKind) -> [DictionaryTableRow] {
+        let usage = stats.dictionaryUsage
+        switch kind {
+        case .words:
+            return dictionary.terms.map { term in
+                let used = usage.entry(forTerm: term)
+                return DictionaryTableRow(entry: .term(term), count: used?.count ?? 0, lastUsed: used?.lastUsed,
+                                          added: corrections.isAdded(.term(term)))
+            }
+        case .replacements:
+            return dictionary.replacements.map { rule in
+                let used = usage.entry(for: rule)
+                return DictionaryTableRow(entry: .replacement(rule), count: used?.count ?? 0, lastUsed: used?.lastUsed,
+                                          added: corrections.isAdded(.replacement(rule)))
+            }
+        case .snippets:
+            return dictionary.snippets.map {
+                DictionaryTableRow(entry: .snippet($0), count: 0, lastUsed: nil, added: false)
+            }
         }
-        return ruleOrder.isEmpty ? rows : rows.sorted(using: ruleOrder)
     }
 
     var body: some View {
-        SettingsPane(innerScrolling: true, fillsWindow: fillsWindow) {
-            Section {
-                VStack(alignment: .leading, spacing: DesignScale.s) {
-                    Group {
-                        Table(termRows, selection: $selectedTerm, sortOrder: $termOrder) {
-                            TableColumn("Word or name", value: \.text) { row in
-                                HStack {
-                                    Text(row.text)
-                                    if corrections.isAdded(.term(row.text)) {
-                                        Spacer()
-                                        AddedMark { removeAdded(.term(row.text)) }
-                                    }
-                                }
-                                .background(PersistentScrollBar(table: termTable))
-                            }
-                            UsageRow.countColumn
-                            UsageRow.lastUsedColumn
-                        }
-                        .dictionaryTable(isEmpty: terms.isEmpty, emptyText: "No words yet")
-                        .contextMenu(forSelectionType: Int.self) { selection in
-                            if let index = selection.first, terms.indices.contains(index) {
-                                Button("Edit…") { editing = .term(terms[index]) }
-                                Button("Remove") { remove(.term(terms[index])) }
-                            }
-                        } primaryAction: { selection in
-                            if let index = selection.first, terms.indices.contains(index) { editing = .term(terms[index]) }
-                        }
-                        .onDeleteCommand { removeSelectedTerm() }
-                        .scrollsInForm(height: Self.listHeight)
-                        .onChange(of: selectedTerm) { _, index in
-                            if index != nil { termTable.scrollToSelection() }
-                        }
-                    }
-                    AddRemoveButtons(canRemove: selectedTerm != nil,
-                                     add: { editing = .newTerm }, remove: removeSelectedTerm)
-                        .disabled(!dictionaryStore.isReachable)
-                }
-            } header: {
-                // The packs sit in the header, as import and export do, so they take no row (D-50, D-68).
-                SectionHeader(title: "Words and names", count: terms.count, help: .wordsAndNames) { packMenu }
-            } footer: {
-                Text("Murmeli listens for these and spells them exactly as written. Double-click an entry to change it.")
-                    .settingsFootnote()
+        let all = allRows(kind)
+        let shown = all.filter { DictionarySearch.matches(query, in: $0.fields) }
+        let isEmpty = all.isEmpty && addRequests == 0
+        VStack(spacing: 0) {
+            notices
+            // Words, Replacements and Snippets above the table: in the toolbar they don't fit the smallest window
+            // (#198, D-105, a departure from the design system's Word list).
+            Picker("Show", selection: $kind) {
+                ForEach(DictionaryKind.allCases) { Text($0.title).tag($0) }
             }
-
-            Section {
-                VStack(alignment: .leading, spacing: DesignScale.s) {
-                    Group {
-                        Table(ruleRows, selection: $selectedRule, sortOrder: $ruleOrder) {
-                            TableColumn("Replacement", value: \.text) { row in
-                                let rule = rules.indices.contains(row.id) ? rules[row.id] : nil
-                                HStack {
-                                    if let rule {
-                                        ReplacementRow(rule: rule)
-                                        if corrections.isAdded(.replacement(rule)) {
-                                            Spacer()
-                                            AddedMark { removeAdded(.replacement(rule)) }
-                                        }
-                                    }
-                                }
-                                .background(PersistentScrollBar(table: ruleTable))
-                            }
-                            UsageRow.countColumn
-                            UsageRow.lastUsedColumn
-                        }
-                        .dictionaryTable(isEmpty: rules.isEmpty, emptyText: "No replacements yet")
-                        .contextMenu(forSelectionType: Int.self) { selection in
-                            if let index = selection.first, rules.indices.contains(index) {
-                                Button("Edit…") { editing = .rule(rules[index]) }
-                                Button("Remove") { remove(.replacement(rules[index])) }
-                            }
-                        } primaryAction: { selection in
-                            if let index = selection.first, rules.indices.contains(index) { editing = .rule(rules[index]) }
-                        }
-                        .onDeleteCommand { removeSelectedRule() }
-                        .scrollsInForm(height: Self.listHeight)
-                        .onChange(of: selectedRule) { _, index in
-                            if index != nil { ruleTable.scrollToSelection() }
-                        }
-                    }
-                    AddRemoveButtons(canRemove: selectedRule != nil,
-                                     add: { editing = .newRule }, remove: removeSelectedRule)
-                        .disabled(!dictionaryStore.isReachable)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .padding(.vertical, DesignScale.s)
+            .uiProbe("dictionary.kind", item: kind.rawValue)
+            Divider()
+            ZStack {
+                DictionaryTable(kind: kind, rows: shown, addRequests: addRequests, reveal: changedEntry,
+                                isEditable: dictionaryStore.isEditable, save: save, delete: delete, restore: restore,
+                                removeAdded: removeAdded, draftEnded: { addRequests = 0 })
+                    .uiProbe("dictionary.table", item: kind.rawValue)
+                    .uiProbeFrame("dictionary.table", item: "")
+                    .opacity(isEmpty ? 0 : 1)
+                if isEmpty {
+                    emptyState
+                } else if shown.isEmpty, !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    ContentUnavailableView.search(text: query)
+                        .uiProbe("dictionary.noResults")
                 }
-            } header: {
-                SectionHeader(title: "Replacements", count: rules.count)
-            } footer: {
-                Text("Applied to the text after you speak, as whole words. Write \\n for a line break and \\t for a tab. \u{201C}New line\u{201D}, \u{201C}new paragraph\u{201D} and spoken signs such as \u{201C}comma\u{201D} said on their own work without an entry.")
-                    .settingsFootnote()
             }
-
-            // Snippets (#108, D-56). Stays after the words, whose table the UI check finds first.
-            Section {
-                VStack(alignment: .leading, spacing: DesignScale.s) {
-                    Group {
-                        Table(snippetRows, selection: $selectedSnippet) {
-                            TableColumn("When you say") { row in
-                                Text(row.snippet.trigger)
-                                    .lineLimit(1)
-                                    .background(PersistentScrollBar(table: snippetTable))
-                            }
-                            .width(min: 90, ideal: 130, max: 200)
-                            TableColumn("Murmeli pastes") { row in
-                                Text(row.preview).lineLimit(1).foregroundStyle(.secondary)
-                            }
-                        }
-                        .dictionaryTable(isEmpty: snippets.isEmpty, emptyText: "No snippets yet")
-                        .uiProbe("dictionary.snippets", item: snippets.isEmpty ? "empty" : "\(snippets.count)")
-                        .contextMenu(forSelectionType: Int.self) { selection in
-                            if let index = selection.first, snippets.indices.contains(index) {
-                                Button("Edit…") { editing = .snippet(snippets[index]) }
-                                Button("Remove") { remove(.snippet(snippets[index])) }
-                            }
-                        } primaryAction: { selection in
-                            if let index = selection.first, snippets.indices.contains(index) {
-                                editing = .snippet(snippets[index])
-                            }
-                        }
-                        .onDeleteCommand { removeSelectedSnippet() }
-                        .scrollsInForm(height: Self.listHeight)
-                        .onChange(of: selectedSnippet) { _, index in
-                            if index != nil { snippetTable.scrollToSelection() }
-                        }
-                    }
-                    AddRemoveButtons(canRemove: selectedSnippet != nil,
-                                     add: { editing = .newSnippet }, remove: removeSelectedSnippet)
-                        .disabled(!dictionaryStore.isReachable)
-                }
-            } header: {
-                // The explanation sits behind the info button: the pane must keep fitting the screen (D-50).
-                SectionHeader(title: "Snippets", count: snippets.count, help: .snippets)
-            }
-
-            Section {
-                LabeledContent("Folder") {
-                    HStack {
-                        Text(verbatim: Self.displayPath(of: dictionaryStore.fileURL.deletingLastPathComponent()))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .help(Text(verbatim: dictionaryStore.fileURL.deletingLastPathComponent().path))
-                        // The folder is chosen in Settings → General, next to settings sync (#169, #121).
-                        Button("Change…") { openFolderSettings() }
-                            .uiProbe("dictionary.changeFolder")
-                            .uiProbeFrame("dictionary.changeFolder", item: "")
-                    }
-                }
-                ForEach(dictionaryStore.copies, id: \.self) { copy in
-                    // A second copy from a sync tool (#121, AC15): nothing is lost without your click.
-                    VStack(alignment: .leading, spacing: DesignScale.s) {
-                        Label("Another Mac's changes were kept as a second file, \(copy). Merge adds its words, replacements and snippets that are missing here, then moves it to the Trash.",
-                              systemImage: "doc.on.doc")
-                            .fixedSize(horizontal: false, vertical: true)
-                        HStack {
-                            Button("Merge") { merge(copy) }
-                            Button("Show in Finder") { dictionaryStore.revealCopy(copy) }
-                        }
-                    }
-                    .uiProbe("dictionary.copy")
-                }
-                if !dictionaryStore.isReachable {
-                    Label("This folder can't be reached. Murmeli keeps using the dictionary it loaded last.",
-                          systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                // Import and export share one small menu button in the header, so they need no row (#110).
-                HStack { fileButtons; Spacer() }
-            } header: {
-                HStack {
-                    Text("Dictionary file")
-                    Spacer()
-                    // In the header, so it takes no row of the pane, which must fit the screen (D-50).
-                    transferMenu
-                }
-            } footer: {
-                Text("Everything above is saved in one plain text file that any text editor can open. Changes you save there apply right away. To use the same dictionary on your other Macs, choose a folder in iCloud Drive in Settings → General.")
-                    .settingsFootnote()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            bottomBar(all: all)
+        }
+        .uiProbe("dictionary.snippets", item: dictionary.snippets.isEmpty ? "empty" : "\(dictionary.snippets.count)")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(action: add) { Label(addTitle, systemImage: "plus") }
+                    .help(Text(addTitle))
+                    .disabled(!dictionaryStore.isEditable)
             }
         }
+        .searchable(text: $query, placement: .toolbar, prompt: Text(searchPrompt))
+        .onChange(of: kind) { query = ""; changedEntry = nil; addRequests = 0 }
         // The folder watcher misses editors that save in place: look again when coming back.
         .onAppear {
             dictionaryStore.reload()
@@ -249,49 +112,10 @@ struct DictionaryPane: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             dictionaryStore.reload()
         }
-        .onChange(of: dictionaryStore.dictionary) {
-            // A new or changed entry is selected, which scrolls it into view (#14); anything else clears the
-            // selection, since the indexes may have moved.
-            switch changedEntry {
-            case .term(let term)?:
-                selectedTerm = terms.firstIndex(of: term)
-                selectedRule = nil
-                selectedSnippet = nil
-            case .replacement(let rule)?:
-                selectedRule = rules.firstIndex(of: rule)
-                selectedTerm = nil
-                selectedSnippet = nil
-            case .snippet(let snippet)?:
-                selectedSnippet = snippets.firstIndex(of: snippet)
-                selectedTerm = nil
-                selectedRule = nil
-            case nil:
-                selectedTerm = nil
-                selectedRule = nil
-                selectedSnippet = nil
-            }
-            changedEntry = nil
-        }
         .sheet(item: $packToAdd) { pack in
             PackSheet(pack: pack, title: Self.title(of: pack),
                       boostedAfter: Self.boostedCount(adding: pack, to: dictionaryStore.dictionary),
                       add: { addPack(pack) }, cancel: { packToAdd = nil })
-        }
-        .sheet(item: $editing) { target in
-            DictionaryEditor(target: target) { old, new in
-                do {
-                    changedEntry = new
-                    if let old {
-                        try dictionaryStore.replace(old, with: new)
-                    } else {
-                        try dictionaryStore.add(new)
-                    }
-                    return nil
-                } catch {
-                    changedEntry = nil
-                    return Self.message(for: error)
-                }
-            }
         }
         .alert(String(localized: "Could not change the dictionary"), isPresented: Binding(
             get: { failure != nil }, set: { if !$0 { failure = nil } }
@@ -299,6 +123,206 @@ struct DictionaryPane: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(failure ?? "")
+        }
+    }
+
+    private var addTitle: LocalizedStringKey {
+        switch kind {
+        case .words: return "Add word"
+        case .replacements: return "Add replacement"
+        case .snippets: return "Add snippet"
+        }
+    }
+
+    private var searchPrompt: LocalizedStringKey {
+        switch kind {
+        case .words: return "Search words"
+        case .replacements: return "Search replacements"
+        case .snippets: return "Search snippets"
+        }
+    }
+
+    /// + and Add word: a new row at the end, with a search typed before cleared so it shows (AC6).
+    private func add() {
+        guard dictionaryStore.isEditable else { return }
+        query = ""
+        addRequests += 1
+    }
+
+    /// Another Mac's copy, the unreachable folder and the read-only file, above the table (decision on #198).
+    @ViewBuilder private var notices: some View {
+        if !dictionaryStore.copies.isEmpty || !dictionaryStore.isEditable {
+            VStack(alignment: .leading, spacing: DesignScale.s) {
+                ForEach(dictionaryStore.copies, id: \.self) { copy in
+                    // A second copy from a sync tool (#121, AC15): nothing is lost without your click.
+                    HStack(alignment: .firstTextBaseline) {
+                        Label("Another Mac's changes were kept as a second file, \(copy). Merge adds its words, replacements and snippets that are missing here, then moves it to the Trash.",
+                              systemImage: "doc.on.doc")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Merge") { merge(copy) }
+                        Button("Show in Finder") { dictionaryStore.revealCopy(copy) }
+                    }
+                    .uiProbe("dictionary.copy")
+                }
+                if !dictionaryStore.isReachable {
+                    Label("This folder can't be reached. Murmeli keeps using the dictionary it loaded last.",
+                          systemImage: "exclamationmark.triangle")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .uiProbe("dictionary.unreachable")
+                } else if dictionaryStore.isReadOnly {
+                    Label("The dictionary file is read-only, so it can't be changed here.", systemImage: "lock")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .uiProbe("dictionary.readOnly")
+                }
+            }
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DesignScale.xl)
+            .padding(.vertical, DesignScale.m)
+            .background(Color.secondary.opacity(0.08))
+            Divider()
+        }
+    }
+
+    /// The design system's Empty state (AC12), with its own text and button per list.
+    private var emptyState: some View {
+        let text: LocalizedStringKey
+        switch kind {
+        case .words: text = "No words yet. Add names and terms Murmeli should know."
+        case .replacements: text = "No replacements yet. Add a word Murmeli should always write another way."
+        case .snippets: text = "No snippets yet. Add a phrase that pastes text you use often."
+        }
+        return VStack(spacing: DesignScale.m) {
+            Text(text)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(addTitle, action: add)
+                .disabled(!dictionaryStore.isEditable)
+        }
+        .frame(maxWidth: 360)
+        .padding(DesignScale.xl)
+        .uiProbe("dictionary.empty", item: kind.rawValue)
+    }
+
+    /// The count, the info button, a menu with the packs and the file, Import… and Export… (decision on #198).
+    private func bottomBar(all: [DictionaryTableRow]) -> some View {
+        HStack(spacing: DesignScale.m) {
+            Text(verbatim: Self.countLine(kind: kind, count: all.count, added: all.filter(\.added).count))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .uiProbe("dictionary.count", item: "\(all.count)")
+            switch kind {
+            case .words: HelpButton(topic: .wordsAndNames)
+            case .snippets: HelpButton(topic: .snippets)
+            case .replacements: HelpButton(topic: .replacements)
+            }
+            Spacer()
+            moreMenu
+            Button("Import…") { importDictionary() }
+                .disabled(!dictionaryStore.isEditable)
+                .uiProbe("dictionary.import")
+            Button("Export…") { exportDictionary() }
+                .disabled(!dictionaryStore.isReachable)
+                .uiProbe("dictionary.export")
+        }
+        .padding(.horizontal, DesignScale.xl)
+        .frame(height: 36)
+    }
+
+    /// The vocabulary packs, Open dictionary and Show in Finder (decision on #198).
+    private var moreMenu: some View {
+        let state = VocabularyPack.bundled
+            .map { "\($0.id) \(dictionaryStore.dictionary.packs.contains($0.id) ? "on" : "off")" }
+            .joined(separator: ",")
+        return Menu {
+            Section("Vocabulary packs") {
+                ForEach(VocabularyPack.bundled) { pack in
+                    Toggle(isOn: Binding(
+                        get: { dictionaryStore.dictionary.packs.contains(pack.id) },
+                        set: { on in if on { packToAdd = pack } else { removePack(pack) } })) {
+                        Text(Self.title(of: pack)) + Text(verbatim: " · ") + Text("\(pack.words.count) words")
+                    }
+                    .disabled(!dictionaryStore.isEditable)
+                }
+            }
+            Divider()
+            Button("Open dictionary") { dictionaryStore.open() }
+                .disabled(!dictionaryStore.isReachable)
+            Button("Show in Finder") { dictionaryStore.revealInFinder() }
+                .disabled(!dictionaryStore.isReachable)
+        } label: {
+            Label("More", systemImage: "ellipsis.circle")
+                .labelStyle(.iconOnly)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(Text("More"))
+        .accessibilityLabel(Text("More"))
+        .uiProbe("dictionary.pack", item: state)
+        .id(state + kind.rawValue)
+    }
+
+    /// "142 words · 23 added from your corrections".
+    static func countLine(kind: DictionaryKind, count: Int, added: Int) -> String {
+        let total: String
+        switch kind {
+        case .words: total = String(localized: "\(count) words")
+        case .replacements: total = String(localized: "\(count) replacements")
+        case .snippets: total = String(localized: "\(count) snippets")
+        }
+        guard added > 0 else { return total }
+        return total + " · " + String(localized: "\(added) added from your corrections")
+    }
+
+    private func save(_ old: DictionaryEntry?, _ new: DictionaryEntry) -> String? {
+        do {
+            changedEntry = nil
+            if let old {
+                try dictionaryStore.replace(old, with: new)
+            } else {
+                try dictionaryStore.add(new)
+            }
+            // The entry as the file holds it (trimmed), to select it once it shows.
+            changedEntry = Self.stored(new, in: dictionaryStore.dictionary)
+            return nil
+        } catch {
+            return Self.message(for: error)
+        }
+    }
+
+    /// The entry the dictionary holds for `entry`, found as the file compares them (ignoring case).
+    static func stored(_ entry: DictionaryEntry, in dictionary: UserDictionary) -> DictionaryEntry? {
+        switch entry {
+        case .term(let term):
+            let key = term.trimmingCharacters(in: .whitespaces).lowercased()
+            return dictionary.terms.first { $0.lowercased() == key }.map { .term($0) }
+        case .replacement(let rule):
+            let key = rule.pattern.trimmingCharacters(in: .whitespaces).lowercased()
+            return dictionary.replacements.first { $0.pattern.lowercased() == key }.map { .replacement($0) }
+        case .snippet(let snippet):
+            let key = snippet.trigger.trimmingCharacters(in: .whitespaces).lowercased()
+            return dictionary.snippets.first { $0.trigger.lowercased() == key }.map { .snippet($0) }
+        }
+    }
+
+    private func delete(_ entries: [DictionaryEntry]) -> DictionaryFile.Removal? {
+        do {
+            return try dictionaryStore.remove(entries)
+        } catch {
+            failure = Self.message(for: error)
+            return nil
+        }
+    }
+
+    private func restore(_ removal: DictionaryFile.Removal) {
+        do {
+            try dictionaryStore.restore(removal)
+        } catch {
+            failure = Self.message(for: error)
         }
     }
 
@@ -319,71 +343,6 @@ struct DictionaryPane: View {
         if path == iCloud { return "iCloud Drive" }
         if path.hasPrefix(iCloud + "/") { return "iCloud Drive" + path.dropFirst(iCloud.count) }
         return path
-    }
-
-    private func removeSelectedTerm() {
-        guard let index = selectedTerm, terms.indices.contains(index) else { return }
-        remove(.term(terms[index]))
-    }
-
-    private func removeSelectedRule() {
-        guard let index = selectedRule, rules.indices.contains(index) else { return }
-        remove(.replacement(rules[index]))
-    }
-
-    @ViewBuilder private var fileButtons: some View {
-        Button("Open dictionary") { dictionaryStore.open() }
-            .disabled(!dictionaryStore.isReachable)
-        Button("Show in Finder") { dictionaryStore.revealInFinder() }
-            .disabled(!dictionaryStore.isReachable)
-    }
-
-    /// Vocabulary packs (#110, D-68): each bundled pack with its word count, checked when on. Turning one on shows
-    /// its words first; turning it off removes its line.
-    private var packMenu: some View {
-        let state = VocabularyPack.bundled
-            .map { "\($0.id) \(dictionaryStore.dictionary.packs.contains($0.id) ? "on" : "off")" }
-            .joined(separator: ",")
-        return Menu {
-            Section("Vocabulary packs") {
-                ForEach(VocabularyPack.bundled) { pack in
-                    Toggle(isOn: Binding(
-                        get: { dictionaryStore.dictionary.packs.contains(pack.id) },
-                        set: { on in if on { packToAdd = pack } else { removePack(pack) } })) {
-                        Text(Self.title(of: pack)) + Text(verbatim: " · ") + Text("\(pack.words.count) words")
-                    }
-                }
-            }
-        } label: {
-            Label("Vocabulary packs", systemImage: "shippingbox")
-                .labelStyle(.iconOnly)
-        }
-        .menuStyle(.button)
-        .menuIndicator(.visible)
-        .fixedSize()
-        .help(Text("Vocabulary packs"))
-        .accessibilityLabel(Text("Vocabulary packs"))
-        .disabled(!dictionaryStore.isReachable)
-        .uiProbe("dictionary.pack", item: state)
-        .id(state)
-    }
-
-    /// Import and export in the dictionary file's own format (#110, D-57), in one pull-down button.
-    private var transferMenu: some View {
-        Menu {
-            Button("Import…") { importDictionary() }
-            Button("Export…") { exportDictionary() }
-        } label: {
-            Label("Import or export", systemImage: "arrow.up.arrow.down")
-                .labelStyle(.iconOnly)
-        }
-        .menuStyle(.button)
-        .menuIndicator(.visible)
-        .fixedSize()
-        .help(Text("Import or export"))
-        .accessibilityLabel(Text("Import or export"))
-        .disabled(!dictionaryStore.isReachable)
-        .uiProbe("dictionary.transfer")
     }
 
     /// Adds the entries of a file you pick that your dictionary doesn't have yet, and says how many (#110, D-57).
@@ -489,23 +448,10 @@ struct DictionaryPane: View {
         }
     }
 
-    private func removeSelectedSnippet() {
-        guard let index = selectedSnippet, snippets.indices.contains(index) else { return }
-        remove(.snippet(snippets[index]))
-    }
-
     /// One click on an added entry's mark: removed, and not added again for 30 days (D-41).
     private func removeAdded(_ entry: DictionaryEntry) {
         do {
             try corrections.remove(entry)
-        } catch {
-            failure = Self.message(for: error)
-        }
-    }
-
-    private func remove(_ entry: DictionaryEntry) {
-        do {
-            try dictionaryStore.remove(entry)
         } catch {
             failure = Self.message(for: error)
         }
@@ -567,139 +513,7 @@ extension SectionHeader where Accessory == EmptyView {
     }
 }
 
-/// Marks an entry Murmeli added from your corrections, with a button that removes it (D-41).
-private struct AddedMark: View {
-    let remove: () -> Void
-
-    var body: some View {
-        HStack(spacing: DesignScale.xs) {
-            Image(systemName: "sparkles")
-                .foregroundStyle(.secondary)
-                .help(Text("Added from your corrections"))
-                .accessibilityLabel(Text("Added from your corrections"))
-            Button(action: remove) {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-            }
-            .buttonStyle(.borderless)
-            .help(Text("Remove"))
-            .accessibilityLabel(Text("Remove"))
-            .uiProbe("dictionary.removeAdded")
-        }
-    }
-}
-
-private struct ReplacementRow: View {
-    let rule: DictionaryReplacement
-
-    var body: some View {
-        HStack(spacing: DesignScale.s) {
-            Text(rule.pattern)
-            Image(systemName: "arrow.right")
-                .imageScale(.small)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(Text("becomes"))
-            if rule.replacement.isEmpty {
-                Text("removes the words").foregroundStyle(.secondary)
-            } else if rule.isCommand {
-                // Line breaks and tabs as symbols: ↵ for each line break, ⇥ for each tab.
-                Text(rule.replacement.map { $0 == "\t" ? "⇥" : "↵" }.joined())
-                    .accessibilityLabel(Text(rule.replacement.contains("\t") ? "Tab" : "Line break"))
-            } else {
-                Text(UserDictionary.escape(rule.replacement))
-            }
-        }
-        .lineLimit(1)
-    }
-}
-
-/// A snippet in its table: the phrase, and the text's first line (#108).
-struct SnippetRow: Identifiable {
-    let id: Int
-    let snippet: DictionarySnippet
-
-    var preview: String {
-        let lines = snippet.text.split(whereSeparator: \.isNewline)
-        let first = lines.first.map(String.init) ?? ""
-        return lines.count > 1 ? first + " …" : first
-    }
-}
-
-struct AddRemoveButtons: View {
-    let canRemove: Bool
-    let add: () -> Void
-    let remove: () -> Void
-
-    var body: some View {
-        HStack(spacing: DesignScale.xs) {
-            Button(action: add) { Image(systemName: "plus").frame(width: 16, height: 16) }
-                .accessibilityLabel(Text("Add"))
-            Button(action: remove) { Image(systemName: "minus").frame(width: 16, height: 16) }
-                .accessibilityLabel(Text("Remove"))
-                .disabled(!canRemove)
-            Spacer()
-        }
-        .buttonStyle(.borderless)
-    }
-}
-
-/// The table behind a SwiftUI `Table`, to scroll its selected row into view (#14): `ScrollViewReader` does not reach
-/// the rows of a macOS table.
-final class TableHandle {
-    weak var tableView: NSTableView?
-
-    /// After SwiftUI has set the selection on the table.
-    func scrollToSelection() {
-        DispatchQueue.main.async { [weak self] in
-            guard let tableView = self?.tableView, tableView.selectedRow >= 0 else { return }
-            tableView.scrollRowToVisible(tableView.selectedRow)
-        }
-    }
-}
-
-/// One entry of a dictionary list with how often and when last it was used (#109). Its id is the entry's place
-/// in the file, so selection, editing and removing work the same in any sort order.
-struct UsageRow: Identifiable {
-    let id: Int
-    let text: String
-    let usage: DictionaryUsage.Entry?
-
-    var count: Int { usage?.count ?? 0 }
-    /// Never used sorts as the oldest.
-    var lastUsedOrder: Date { usage?.lastUsed ?? .distantPast }
-
-    static var countColumn: TableColumn<UsageRow, KeyPathComparator<UsageRow>, some View, Text> {
-        TableColumn("Used", value: \.count) { row in
-            Text(row.count, format: .number)
-                .monospacedDigit()
-                .foregroundStyle(row.count == 0 ? .secondary : .primary)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .width(min: 40, ideal: 48, max: 70)
-    }
-
-    static var lastUsedColumn: TableColumn<UsageRow, KeyPathComparator<UsageRow>, some View, Text> {
-        TableColumn("Last used", value: \.lastUsedOrder) { row in
-            if let date = row.usage?.lastUsed {
-                Text(date, format: .dateTime.day().month(.abbreviated).year())
-            } else {
-                Text("Never").foregroundStyle(.secondary)
-            }
-        }
-        .width(min: 70, ideal: 96, max: 130)
-    }
-}
-
 extension View {
-    /// A bordered table that scrolls inside the pane (`scrollsInForm`), as `dictionaryList` does for a list.
-    func dictionaryTable(isEmpty: Bool, emptyText: LocalizedStringKey) -> some View {
-        tableStyle(.bordered(alternatesRowBackgrounds: true))
-            .overlay {
-                if isEmpty {
-                    Text(emptyText).foregroundStyle(.secondary)
-                }
-            }
-    }
-
     /// A bordered list that scrolls inside the pane (`scrollsInForm`), so a long dictionary never grows
     /// the settings window past the screen.
     func dictionaryList(isEmpty: Bool, emptyText: LocalizedStringKey) -> some View {
@@ -723,161 +537,15 @@ extension View {
     }
 }
 
-/// The sheet that adds or changes a word or a replacement rule.
-struct DictionaryEditor: View {
-    enum Target: Identifiable {
-        case newTerm
-        case newRule
-        case newSnippet
-        case term(String)
-        case rule(DictionaryReplacement)
-        case snippet(DictionarySnippet)
-
-        var id: String {
-            switch self {
-            case .newTerm: return "new-term"
-            case .newRule: return "new-rule"
-            case .newSnippet: return "new-snippet"
-            case .term(let term): return "term-\(term)"
-            case .rule(let rule): return "rule-\(rule.pattern)-\(rule.replacement)"
-            case .snippet(let snippet): return "snippet-\(snippet.trigger)-\(snippet.text)"
-            }
-        }
-
-        var isRule: Bool {
-            switch self {
-            case .newRule, .rule: return true
-            case .newTerm, .term, .newSnippet, .snippet: return false
-            }
-        }
-
-        var isSnippet: Bool {
-            switch self {
-            case .newSnippet, .snippet: return true
-            case .newTerm, .term, .newRule, .rule: return false
-            }
-        }
-
-        var existing: DictionaryEntry? {
-            switch self {
-            case .newTerm, .newRule, .newSnippet: return nil
-            case .term(let term): return .term(term)
-            case .rule(let rule): return .replacement(rule)
-            case .snippet(let snippet): return .snippet(snippet)
-            }
-        }
-    }
-
-    let target: Target
-    /// Saves the change and returns nil, or the reason it failed.
-    let save: (_ old: DictionaryEntry?, _ new: DictionaryEntry) -> String?
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var left = ""
-    @State private var right = ""
-    @State private var error: String?
-
-    private var title: LocalizedStringKey {
-        switch target {
-        case .newTerm: return "Add a word"
-        case .term: return "Change a word"
-        case .newRule: return "Add a replacement"
-        case .rule: return "Change a replacement"
-        case .newSnippet: return "Add a snippet"
-        case .snippet: return "Change a snippet"
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DesignScale.l) {
-            Text(title).font(.headline)
-            Form {
-                if target.isSnippet {
-                    TextField("When you say", text: $left, prompt: Text(verbatim: "my email"))
-                    LabeledContent("Murmeli pastes") {
-                        TextEditor(text: $right)
-                            .font(.body)
-                            .frame(height: 96)
-                            .scrollContentBackground(.hidden)
-                            .padding(DesignScale.xs)
-                            .background(Color(nsColor: .textBackgroundColor))
-                            .overlay(RoundedRectangle(cornerRadius: DesignScale.controlRadius).stroke(Color.secondary.opacity(0.35)))
-                            .uiProbe("dictionary.snippetText")
-                    }
-                } else if target.isRule {
-                    TextField("When the model writes", text: $left, prompt: Text(verbatim: "mac book"))
-                    TextField("Write instead", text: $right, prompt: Text(verbatim: "MacBook"))
-                } else {
-                    TextField("Word or name", text: $left, prompt: Text(verbatim: "Zürichsee"))
-                }
-            }
-            .formStyle(.columns)
-            if target.isSnippet {
-                Text("Several lines are fine. {date} and {time} become today\u{2019}s date and the time when it is pasted.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if target.isRule {
-                Text("Leave it empty to remove the words. Write \\n for a line break and \\t for a tab.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let error {
-                Text(error)
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                // In a snippet's text Return starts a new line, so the button has no Return key there.
-                Button(target.existing == nil ? "Add" : "Save") { submit() }
-                    .keyboardShortcut(target.isSnippet ? nil : .defaultAction)
-                    .disabled(left.trimmingCharacters(in: .whitespaces).isEmpty
-                              || (target.isSnippet && right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
-            }
-        }
-        .padding(DesignScale.xl)
-        .frame(width: 380)
-        .onAppear {
-            switch target {
-            case .term(let term): left = term
-            case .rule(let rule):
-                left = rule.pattern
-                right = UserDictionary.escape(rule.replacement)
-            case .snippet(let snippet):
-                left = snippet.trigger
-                right = snippet.text
-            case .newTerm, .newRule, .newSnippet: break
-            }
-        }
-    }
-
-    private func submit() {
-        let entry: DictionaryEntry
-        if target.isSnippet {
-            entry = .snippet(DictionarySnippet(trigger: left, text: right))
-        } else if target.isRule {
-            entry = .replacement(DictionaryReplacement(pattern: left, replacement: UserDictionary.unescape(right)))
-        } else {
-            entry = .term(left)
-        }
-        if let failure = save(target.existing, entry) {
-            error = failure
-        } else {
-            dismiss()
-        }
-    }
-}
-
 /// Keeps the list's scroll bar on screen while it has more entries than fit, so it is clear that there is
 /// more (decision on #14). Overlay scroll bars only show while scrolling, and `scrollIndicators(.visible)`
 /// does not change that on macOS, so a row sets its list's scroll view to the classic style; with
 /// `autohidesScrollers` the bar is gone again when everything fits.
+/// The table behind a SwiftUI `Table`, to scroll its selected row into view (#14).
+final class TableHandle {
+    weak var tableView: NSTableView?
+}
+
 struct PersistentScrollBar: NSViewRepresentable {
     /// Also hands the table a row sits in to this, so the pane can scroll to its selection (#109).
     var table: TableHandle?

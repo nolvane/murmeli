@@ -155,11 +155,11 @@ website rules, the voice note style, how long dictations are kept and the app la
 Shortcuts, the microphone and the folders stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
-the main window's Dictionary says so and Merge adds what it has that yours is missing. The ↕ button next to Dictionary file has Export…, which saves a copy of the file where you choose; Import… adds the
+the main window's Dictionary says so and Merge adds what it has that yours is missing. Export… in the Dictionary's bottom bar saves a copy of the file where you choose; Import… adds the
 words, replacements and snippets of such a file that your dictionary doesn't have yet (one already there,
 in any case, keeps your version), after showing you how many are new. The speech models and the history always stay on the Mac.
 
-Vocabulary packs: the box button next to Words and names in the main window's Dictionary lists the word packs that come
+Vocabulary packs: the … menu in the bottom bar of the main window's Dictionary lists the word packs that come
 with Murmeli, for now "Developer terms" (126 English names of tools, languages and formats). Turning one on shows every word
 first; once added, Murmeli listens for them and spells them as written, without putting them in your word list.
 The pack is one line in the dictionary file (`# Murmeli pack: developer`), so it is on for your other Macs too, and
@@ -203,7 +203,7 @@ my signature => Best regards\nAlex Example
 - **Snippets** (`phrase => text`), see [Snippets](#snippets).
 - Lines starting with `#` are comments.
 
-<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: words and names, replacements such as mac book to MacBook, and snippets such as my email"></p>
+<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: one table of words with how often and when last each was used, Words, Replacements and Snippets above it, and the count, Import and Export in the bottom bar"></p>
 
 ### Snippets
 
@@ -304,7 +304,7 @@ it forward.
 | --- | --- |
 | History | Your kept dictations by day, with search, copy, delete, Export history and Clear history. "Show history…" in the menu opens it |
 | Notes | Your voice notes in the notes folder, newest first, with date and title from the file name. Select one to read it formatted (headings, lists, bold, links); Edit (pencil) shows its Markdown to change and save it to the same file, and New note writes one here, titled from its content by the rewriting model when it is on (you can change the title before saving), else after its first words. If the file changed elsewhere meanwhile, Save asks which version to keep; leaving a note with unsaved changes asks first. Double-click opens a note in its default app; the context menu also has Show in Finder. Works also with the voice note shortcut off |
-| Dictionary | Your words and names, replacements and snippets with how often and when last each was used: add with +, remove with −, double-click to change, vocabulary packs, import and export, Open dictionary and Show in Finder, and the folder line with Change…, which opens Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
+| Dictionary | Your words and names, replacements and snippets in one table that fills the window, with how often and when last each was used: Words, Replacements and Snippets above the table, + and search in the toolbar, double-click or Return to change a row in place, Delete to remove the selected rows (⌘Z brings them back), and in the bottom bar the count, the vocabulary packs, Open dictionary and Show in Finder, Import… and Export…. The folder is chosen in Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
 | Statistics | The period in the toolbar (7 days, 30 days, a year, or all once you have used Murmeli for more than a year), which day with Murmeli it is, then four figures of the period: words dictated (with the change on the period before), time saved (at your typing speed, set in Settings → General, 60 words per minute until you set it), words per minute (how many times as fast as typing) and days with dictation (days in a row and the longest run); the words per day as bars, a heatmap of the last 53 weeks, and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
 Settings at the bottom of the sidebar opens the settings (see [Settings](#settings)). Time saved in the statistics compares speaking
