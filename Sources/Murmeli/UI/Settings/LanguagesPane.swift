@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import MurmeliKit
 import SwiftUI
 
@@ -217,7 +218,8 @@ struct LanguagesPane: View {
                 .uiProbe("readAloud.getVoices")
             }
             LabeledContent("Speed") {
-                Slider(value: $settings.readAloudRate, in: ReadAloud.rateRange) {
+                // Steps of 0.05, so today's speed (the middle) can be found again.
+                Slider(value: $settings.readAloudRate, in: ReadAloud.rateRange, step: 0.05) {
                     Text("Speed")
                 } minimumValueLabel: {
                     Text("Slower").fixedSize()
@@ -234,10 +236,12 @@ struct LanguagesPane: View {
             Text("The read-aloud shortcut is set in Settings → Dictation. Voices are added and removed in System Settings → Accessibility; Murmeli uses the most natural one installed unless you pick one.")
                 .settingsFootnote()
         }
-        .task {
-            guard voices.isEmpty else { return }
-            voices = await Task.detached { SelectionSpeaker.installedVoices() }.value
+        .task { await loadVoices() }
+        // A voice downloaded or removed in System Settings shows without reopening the page.
+        .onReceive(NotificationCenter.default.publisher(for: AVSpeechSynthesizer.availableVoicesDidChangeNotification)) { _ in
+            Task { await loadVoices() }
         }
+        .onDisappear { preview.stop() }
         .uiProbe("readAloud.section")
     }
 
@@ -254,6 +258,10 @@ struct LanguagesPane: View {
                     set: { id in
                         preview.stop()
                         settings.readAloudVoices[base] = id.isEmpty ? nil : id
+                        // Picking a voice plays its sample, as System Settings does, so each one can be heard
+                        // before you keep it.
+                        let picked = id.isEmpty ? automatic : offered.first { $0.identifier == id }
+                        if let picked { preview.toggle(picked, rate: settings.readAloudRate) }
                     })) {
                     // Names the voice Automatic reads with, so the choice is clear.
                     Text(verbatim: automatic.map { String(localized: "Automatic (\($0.name))") } ?? String(localized: "Automatic"))
@@ -283,10 +291,15 @@ struct LanguagesPane: View {
         .uiProbe("readAloud.voice", item: base)
     }
 
-    /// "Anna (Deutschland) · Premium": the name, the region when there are several, and the better qualities marked.
+    private func loadVoices() async {
+        voices = await Task.detached { SelectionSpeaker.installedVoices() }.value
+    }
+
+    /// "Anna (Deutschland) · Premium": the name, the region in the app's language, and the better qualities marked.
     static func label(of voice: ReadAloud.Voice) -> String {
+        let appLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
         let region = voice.language.split(separator: "-").last.flatMap { code in
-            Locale.current.localizedString(forRegionCode: String(code))
+            appLocale.localizedString(forRegionCode: String(code))
         }
         let quality: String? = switch voice.quality {
         case 3: String(localized: "Premium")

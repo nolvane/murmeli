@@ -14,14 +14,21 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private(set) var isReading = false
     /// The utterance being read, so a late callback of a stopped one is ignored.
     private var current: AVSpeechUtterance?
-    /// The installed voices, read once off the main thread: the first read is slow (D-31).
+    /// The installed voices, read off the main thread: the first read is slow (D-31). Read again after macOS adds or
+    /// removes a voice (#202), so a voice downloaded through Get voices… reads without a restart.
     private var voices: [ReadAloud.Voice]?
     /// Called when the reading ends by itself or is stopped.
     var onEnd: (() -> Void)?
+    private var voicesObserver: NSObjectProtocol?
 
     override init() {
         super.init()
         synthesizer.delegate = self
+        voicesObserver = NotificationCenter.default.addObserver(
+            forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.voices = nil }
+        }
     }
 
     /// The voice's language for `text`, worked out off the main thread (D-31).
@@ -74,11 +81,10 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         let region = Locale.current.region?.identifier
         let voice = ReadAloud.voice(for: language, chosen: chosen, voices: voices ?? [],
                                     preferredRegions: region.map { [$0] } ?? [])
-        if let voice {
-            utterance.voice = AVSpeechSynthesisVoice(identifier: voice.identifier)
-        } else if let language {
-            utterance.voice = AVSpeechSynthesisVoice(language: language)
-        }
+        // A voice removed since the list was read gives nil: then a voice of the text's language reads, never the
+        // system's default in another language (#202).
+        utterance.voice = voice.flatMap { AVSpeechSynthesisVoice(identifier: $0.identifier) }
+            ?? language.flatMap { AVSpeechSynthesisVoice(language: $0) }
         utterance.rate = Float(ReadAloud.clampedRate(rate))
         #if MURMELI_TEST_HOOKS
         // The end-to-end check reads silently (#132).
@@ -191,6 +197,10 @@ final class VoicePreview: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     private let synthesizer = AVSpeechSynthesizer()
     /// The voice whose sample is playing.
     @Published private(set) var playing: String?
+    /// The sample's utterance, so a late callback of an earlier one is ignored.
+    private var current: AVSpeechUtterance?
+    /// Called before a sample plays: stops a reading, so two voices never speak at once.
+    var willPlay: (() -> Void)?
 
     override private init() {
         super.init()
@@ -203,6 +213,7 @@ final class VoicePreview: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
             stop()
             return
         }
+        willPlay?()
         synthesizer.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: ReadAloud.sample(for: voice.baseLanguage))
         utterance.voice = AVSpeechSynthesisVoice(identifier: voice.identifier)
@@ -211,6 +222,7 @@ final class VoicePreview: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         if TestSession.isRunning { utterance.volume = 0 }
         #endif
         playing = voice.identifier
+        current = utterance
         synthesizer.speak(utterance)
         Log.app.info("Voice sample: \(voice.identifier, privacy: .public)")
     }
@@ -218,10 +230,15 @@ final class VoicePreview: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     func stop() {
         guard playing != nil else { return }
         playing = nil
+        current = nil
         synthesizer.stopSpeaking(at: .immediate)
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.playing = nil }
+        Task { @MainActor in
+            guard self.current === utterance else { return }
+            self.current = nil
+            self.playing = nil
+        }
     }
 }

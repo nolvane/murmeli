@@ -162,6 +162,7 @@ final class DictationController: ObservableObject {
         }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
         speaker.onEnd = { [weak self] in self?.readingEnded() }
+        VoicePreview.shared.willPlay = { [weak self] in self?.speaker.stop() }
         history.onRemove = { [weak self] removed in
             guard let self, LastDictation.forgets(memoryEntry: lastTranscriptEntry, removed: removed) else { return }
             lastTranscript = nil

@@ -93,7 +93,7 @@ corners, no border) in one row, two by two below 560 pt of content, then "Words 
 wide, a stub for a day without dictation, weeks past a year of days) and "Activity" in cards of the same fill, and a
 bottom bar like History's with "Counts only, never what you said" and Reset statistics…. Departure, kept: the day
 pointed at in the bars and the grid shows in a line under them instead of a tooltip, as the heatmap has since #184,
-because a tooltip waits for the pointer to rest. The label stays "Words per minute", as in the menu. On macOS 14
+because a tooltip waits for the pointer to rest. The label stays "Words per minute", as in the menu. Read aloud on Languages (#202, D-104): a row per language with a voice pop-up ("Automatic (name)" first, Premium and Enhanced marked) and a borderless play button at its right, which turns into stop while the sample plays; speed is a stepped slider between "Slower" and "Faster", 260 pt wide. On macOS 14
 the grouped form stays, which can't be taken apart into rows. Settings… opens the window on General (D-90), or keeps the settings page it shows, and the window keeps one
 size while you switch; every page scrolls from its top (D-50),
 with the mouse wheel and the trackpad anywhere on it (D-90).

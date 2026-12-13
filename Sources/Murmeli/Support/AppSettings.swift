@@ -138,12 +138,10 @@ final class AppSettings: ObservableObject {
     /// How fast reading aloud speaks, as `AVSpeechUtterance.rate` counts it (#202, D-104).
     @Published var readAloudRate: Double {
         didSet {
+            // An assignment inside didSet runs no second didSet: the clamped value is written here either way.
             let clamped = ReadAloud.clampedRate(readAloudRate)
-            if clamped != readAloudRate {
-                readAloudRate = clamped
-            } else {
-                defaults.set(readAloudRate, forKey: Key.readAloudRate)
-            }
+            if clamped != readAloudRate { readAloudRate = clamped }
+            defaults.set(clamped, forKey: Key.readAloudRate)
         }
     }
     /// How long dictations stay in the history.

@@ -105,9 +105,9 @@ Do not open a public issue for security problems.
   that exposes no selection, copied with ⌘C, after which the clipboard holds what it held before (a password a
   password manager copied is never put back or read); for that moment, under a second, a clipboard history app
   you use may keep the copy. The text is spoken with macOS's own voices on your Mac (the voice picked per language and the speed are stored in
-  Murmeli's settings and, with settings sync on, in its sync file; the log names the voice and speed, never the text) and
+  Murmeli's settings and, with settings sync on, in its sync file; the log names the voice and speed) and
   kept in memory only while it is read: never logged, stored, written to disk or sent. Password fields and
-  password apps are never read. Logs hold the number of characters only.
+  password apps are never read. Logs hold the number of characters, the voice and the speed only.
 - History: each kept dictation is stored with its date, its text, and the name and bundle identifier of the app it
   went to (the identifier only to show that app's icon in the history, #162), in
   `~/Library/Application Support/Murmeli/History/History.json`, readable only by you, on this Mac only and out of
