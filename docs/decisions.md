@@ -1013,7 +1013,7 @@ reached or a failed read loses nothing. Only keys, counts and
 dates are stored, never dictated text (CLAUDE.md, statistics). `scripts/test-dictionary-folder.sh` checks the count
 of an applied replacement and that an unreachable folder keeps the counters.
 
-## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page → D-93: settings inside the main window
+## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page → D-93: settings inside the main window → D-99: a tidier menu
 The owner decided on 2026-12-10 (taking the triage's recommendations): "Open Murmeli…" in the menu bar menu opens
 one window with a sidebar of History, Notes and Statistics; the settings stay their own window (the Mac's convention,
 and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
@@ -1611,7 +1611,7 @@ through a main menu.
   `AppIcons` looks each app up once, also a missing one, so a long history (D-67) doesn't ask again per row; the
   cache empties when any app launches, so an app installed since shows its icon.
 
-## D-86: The dictionary in the main window (#169)
+## D-86: The dictionary in the main window (#169) → D-99: no Open dictionary… in the menu
 The owner decided on 2026-12-12 (taking the triage's recommendations): the dictionary is something you work with, like
 the history, so its lists move out of Settings into the main window as a section between Notes and Statistics.
 - What moves: `DictionaryPane` as it was (the three lists with their usage columns, editing, vocabulary packs, import

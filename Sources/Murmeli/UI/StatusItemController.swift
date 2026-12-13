@@ -20,7 +20,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// Words from corrections (#77, D-41): the menu line and where it leads.
     private let corrections: CorrectionStore?
     private let openDictionaryWindow: () -> Void
-    /// Voice notes (#85): "Open last note" and "Show notes folder".
+    /// Voice notes (#85): "Open last note".
     private let notes: NoteStore?
     /// "Transcribe file…" and files dropped on the icon (#117, D-78).
     var chooseFiles: () -> Void = {}
@@ -405,7 +405,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
     @objc private func showHistory() { openHistory() }
     @objc private func showMain() { openMain() }
-    /// The main window on Dictionary (#169, D-86); its "Open dictionary" button opens the file.
+    /// The words added from corrections: the main window on Dictionary (#169, D-86).
     @objc private func showAddedWords() { openDictionaryWindow() }
     @objc private func openLastNote() { notes?.openLast() }
     @objc private func chooseFilesToTranscribe() { chooseFiles() }
