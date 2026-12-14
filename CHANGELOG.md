@@ -10,6 +10,8 @@ All notable changes to Murmeli are listed here. The format follows
 - Dictionary as one table that fills the window: Words, Replacements and Snippets above it, + and search in the
   toolbar, rows edited in place, several rows deleted at once with ⌘Z to bring them back, and the count, packs,
   Import… and Export… in a bottom bar (#198).
+- Settings → Rewriting: the Apps and Websites lists show six rows, an added app is selected and in view, and a
+  website is added in place in the list instead of a sheet (#198).
 - Read aloud: a voice of your choice per language in Settings → Languages, with a sample to listen to and a speed
   slider; without a choice the most natural installed voice reads, Premium before Enhanced before a plain one, and
   Get voices… opens where macOS downloads its free natural voices (#202).

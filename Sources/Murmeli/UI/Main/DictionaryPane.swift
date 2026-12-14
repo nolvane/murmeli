@@ -555,16 +555,25 @@ struct PersistentScrollBar: NSViewRepresentable {
         probe.table = table
         return probe
     }
-    func updateNSView(_ nsView: NSView, context: Context) { (nsView as? Probe)?.table = table }
+    func updateNSView(_ nsView: NSView, context: Context) {
+        guard let probe = nsView as? Probe else { return }
+        probe.table = table
+        // A row can reach its table after it reached the window; linked again once it is placed.
+        DispatchQueue.main.async { probe.link() }
+    }
 
     final class Probe: NSView {
         weak var table: TableHandle?
 
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            if let table, let tableView = enclosingScrollView?.documentView as? NSTableView {
+        func link() {
+            if let table, table.tableView == nil, let tableView = enclosingScrollView?.documentView as? NSTableView {
                 table.tableView = tableView
             }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            link()
             guard let scrollView = enclosingScrollView, scrollView.scrollerStyle != .legacy else { return }
             scrollView.scrollerStyle = .legacy
             scrollView.autohidesScrollers = true

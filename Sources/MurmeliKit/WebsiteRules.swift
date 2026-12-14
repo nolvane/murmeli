@@ -61,8 +61,9 @@ public enum WebsiteTemplates {
         if let index = result.firstIndex(where: { $0.host == template.host }) {
             result[index].style = template.style
         } else {
-            result.append(template)
-            result.sort { $0.host < $1.host }
+            // Inserted at its place by host; the others keep their order (#198).
+            let index = result.firstIndex { $0.host > template.host }
+            result.insert(template, at: index ?? result.endIndex)
         }
         return result
     }

@@ -52,8 +52,10 @@ public enum AppTemplates {
         if let index = result.firstIndex(where: { $0.bundleID == template.bundleID }) {
             result[index].style = template.style
         } else {
-            result.append(template)
-            result.sort { $0.appName.localizedStandardCompare($1.appName) == .orderedAscending }
+            // Inserted before the first rule that sorts after it; the others keep their order, so a list shown on
+            // screen gains one row instead of moving all of them (#198).
+            let index = result.firstIndex { $0.appName.localizedStandardCompare(template.appName) == .orderedDescending }
+            result.insert(template, at: index ?? result.endIndex)
         }
         return result
     }
