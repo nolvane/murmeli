@@ -113,6 +113,7 @@ text; a focus ring on it while the sidebar has the keyboard (#181, D-96).
 disabled without a chosen folder with one line asking to choose one first, and a footer listing what syncs and what
 stays. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge
 and Show in Finder buttons.
+4.1.5. Lists inside a settings page (Settings → Rewriting's Apps and Websites, #198) show six rows before they scroll inside. An added app is selected and scrolled into view; the lists stay sorted by name. + under Websites adds a row with a focused address field in place, no sheet: Return saves it, an invalid address or one that already has a rule says why in red under the list and keeps the text, Esc or Return in the empty field drops the row.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes, Dictionary and Statistics

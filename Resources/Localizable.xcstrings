@@ -1285,34 +1285,6 @@
         }
       }
     },
-    "Add a website": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Website hinzufügen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir un sitio web"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter un site web"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungi un sito web"
-          }
-        }
-      }
-    },
     "Add language": {
       "localizations": {
         "de": {
@@ -9132,6 +9104,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este Mac tiene menos de 16 GB de memoria. La reescritura puede hacerlo más lento."
+          }
+        }
+      }
+    },
+    "This website already has a rule.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Website gibt es schon eine Regel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este sitio web ya tiene una regla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce site web a déjà une règle."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo sito web ha già una regola."
           }
         }
       }

@@ -1006,7 +1006,92 @@ enum DemoCheck {
             await pause(0.4)
             measure("after removing a website")
         }
+        await checkRewritingLists(settings: settings, window: controller.window)
         controller.window?.close()
+    }
+
+    /// Settings → Rewriting's lists (#198 part 2): six rows before they scroll, a new app selected and in view, a
+    /// website added in place.
+    private static func checkRewritingLists(settings: AppSettings, window: NSWindow?) async {
+        guard let window, let content = window.contentView else { return }
+        let tables = descendants(of: content).compactMap { $0 as? NSTableView }
+        guard tables.count >= 2 else { return }
+        let apps = tables[0], websites = tables[1]
+        // AC21: six rows of each list in view before it scrolls.
+        for (name, table) in [("apps", apps), ("websites", websites)] {
+            guard let clip = table.enclosingScrollView?.contentView else { continue }
+            let row = table.numberOfRows > 0 ? table.rect(ofRow: 0).height : table.rowHeight
+            let rows = clip.bounds.height / max(row, 1)
+            if rows < 5.95 { fail("settings", "rewriting lists", "the \(name) list shows \(String(format: "%.1f", rows)) rows, expected 6") }
+        }
+        // AC22: an app added through the pane is selected and scrolled into view, here one that sorts last.
+        guard let addApp = RewritingPaneHooks.addApp, let addWebsite = RewritingPaneHooks.addWebsite else {
+            fail("settings", "rewriting lists", "the pane's add steps are not there")
+            return
+        }
+        apps.scroll(.zero)
+        addApp("com.example.zzz", "Zzz Example")
+        await pause(0.6)
+        let appRow = settings.appTemplates.firstIndex { $0.bundleID == "com.example.zzz" } ?? -1
+        // In view of the list's own scroll view; the page around it may show only part of the list.
+        let shown = apps.enclosingScrollView?.contentView.bounds ?? .zero
+        if appRow < 0 || apps.selectedRow != appRow || !shown.contains(apps.rect(ofRow: appRow).insetBy(dx: 1, dy: 1)) {
+            fail("settings", "rewriting lists", "the added app is not selected and in view (row \(appRow), selected \(apps.selectedRow), visible \(apps.visibleRect), row rect \(appRow >= 0 ? apps.rect(ofRow: appRow) : .zero))")
+        }
+        settings.appTemplates.removeAll { $0.bundleID == "com.example.zzz" }
+        await pause(0.3)
+        // AC23: a website in place: refused while invalid or already there, saved when valid, dropped with Esc.
+        let before = settings.websiteTemplates
+        func field() -> NSTextView? {
+            guard let editor = window.firstResponder as? NSTextView,
+                  let view = editor.delegate as? NSView, view.isDescendant(of: websites) else { return nil }
+            return editor
+        }
+        func enter(_ text: String, _ selector: Selector = #selector(NSResponder.insertNewline(_:))) async {
+            guard let editor = field() else {
+                fail("settings", "rewriting lists", "no focused address field to type \"\(text)\" into (rows \(websites.numberOfRows)/\(settings.websiteTemplates.count), responder \(String(describing: window.firstResponder)))")
+                return
+            }
+            editor.selectAll(nil)
+            editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+            await pause(0.2)
+            editor.doCommand(by: selector)
+            await pause(0.4)
+        }
+        // The page scrolled to the websites list, as you would before pressing its +.
+        websites.enclosingScrollView?.scrollToVisible(websites.enclosingScrollView?.bounds ?? .zero)
+        await pause(0.4)
+        UIProbe.reset()
+        addWebsite()
+        await pause(0.6)
+        if field() == nil {
+            fail("settings", "rewriting lists", "+ didn't put a focused address row in the websites list")
+        }
+        if window.attachedSheet != nil { fail("settings", "rewriting lists", "adding a website opened a sheet") }
+        await enter("not an address")
+        if settings.websiteTemplates != before || UIProbe.count("rewriting.websiteError") != 1 {
+            fail("settings", "rewriting lists", "an invalid address was saved or not refused")
+        }
+        if let taken = before.first?.host {
+            UIProbe.reset()
+            await enter(taken)
+            if settings.websiteTemplates != before || UIProbe.count("rewriting.websiteError") != 1 {
+                fail("settings", "rewriting lists", "a website that already has a rule was saved again or not refused")
+            }
+        }
+        await enter("https://example.net/page")
+        let siteRow = settings.websiteTemplates.firstIndex { $0.host == "example.net" } ?? -1
+        if siteRow < 0 || websites.selectedRow != siteRow {
+            fail("settings", "rewriting lists", "the new website was not saved and selected (row \(siteRow), selected \(websites.selectedRow))")
+        }
+        addWebsite()
+        await pause(1.2)
+        await enter("half typed", #selector(NSResponder.cancelOperation(_:)))
+        if field() != nil || websites.numberOfRows != settings.websiteTemplates.count {
+            fail("settings", "rewriting lists", "Esc didn't drop the new website row")
+        }
+        settings.websiteTemplates.removeAll { $0.host == "example.net" }
+        await pause(0.3)
     }
 
     private static func descendants(of view: NSView) -> [NSView] {
