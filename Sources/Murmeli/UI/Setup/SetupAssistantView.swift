@@ -275,7 +275,8 @@ private struct FolderStepRow: View {
 
     private func make() {
         Task {
-            declined = !(await folders.use(MurmeliFolder.defaultRoot))
+            // Only the folders: notes left by an earlier installation move only on a click in General.
+            declined = !(await folders.use(MurmeliFolder.defaultRoot, moving: false))
             // The reason is said here, not in an alert over the assistant.
             folders.failure = nil
         }

@@ -19,6 +19,9 @@ final class MurmeliFolderModel: ObservableObject {
     @Published private(set) var isMoving = false
     @Published var report: Report?
     @Published var failure: String?
+    /// Access to Documents was declined when the folders were made there (AC9): General says so with a way to
+    /// System Settings.
+    @Published private(set) var documentsDeclined = false
 
     private let settings: AppSettings
     private let dictionaryStore: DictionaryStore
@@ -27,6 +30,8 @@ final class MurmeliFolderModel: ObservableObject {
     var notesDefaultFolder: URL = NoteStore.documentsFolder
     /// A running meeting writes into the notes folder: nothing moves meanwhile (#112).
     var isBusy: () -> Bool = { false }
+    /// The note being typed in is saved and let go before its file moves (#199); false keeps everything as it is.
+    var beforeMove: () -> Bool = { true }
     /// Moves originals across disks to the Trash; `demo check` replaces it.
     var trash: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
 
@@ -43,6 +48,23 @@ final class MurmeliFolderModel: ObservableObject {
     /// Where the dictionary is now.
     var dictionaryFolder: URL { dictionaryStore.fileURL.deletingLastPathComponent() }
 
+    /// Where "Move into the Murmeli folder…" goes: a shared dictionary folder from before stays the shared place, so
+    /// the Macs that share it keep doing so; else `Documents/Murmeli`.
+    var proposedRoot: URL {
+        settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? MurmeliFolder.defaultRoot
+    }
+
+    /// A folder too broad to be the Murmeli folder: its own `Notes` would hold the user's other files.
+    static func isTooBroad(_ root: URL) -> Bool {
+        let manager = FileManager.default
+        let broad = [manager.homeDirectoryForCurrentUser, URL(fileURLWithPath: "/")]
+            + [.documentDirectory, .desktopDirectory, .downloadsDirectory].compactMap {
+                manager.urls(for: $0, in: .userDomainMask).first
+            }
+        return broad.contains { MurmeliFolder.sameFolder($0, root) }
+            || root.standardizedFileURL.pathComponents.count <= 2
+    }
+
     /// How many notes a move takes along, read off the main thread.
     func notesToMove() async -> Int {
         let folder = notesFolder
@@ -55,13 +77,27 @@ final class MurmeliFolderModel: ObservableObject {
     /// Uses `root` as the Murmeli folder, taking the dictionary, the notes and this Mac's sync file along. False, with
     /// `failure` set, when nothing changed: the folders couldn't be made (Documents declined, no access) or the
     /// dictionary couldn't be put there; the old places stay in use then.
+    /// `moving: false` (the setup assistant) makes the folders and uses them without taking any note or sync file
+    /// along: nothing moves without a click (owner's decision).
     @discardableResult
-    func use(_ root: URL) async -> Bool {
+    func use(_ root: URL, moving: Bool = true) async -> Bool {
         guard !isMoving else { return false }
         if isBusy() {
             failure = String(localized: "A meeting is being recorded. Move the folder after it.")
             return false
         }
+        if Self.isTooBroad(root) {
+            failure = String(localized: "Choose or make a folder of its own for Murmeli, not your home, Documents or Desktop folder.")
+            return false
+        }
+        // What moves must be there: a dictionary folder that can't be reached would leave its words behind and a
+        // template in use, notes in a folder that is gone would be reported as none (AC5).
+        if !dictionaryStore.isReachable || !dictionaryStore.hasReadFileInUse
+            || settings.notesFolder != nil && !FileManager.default.fileExists(atPath: notesFolder.path) {
+            failure = String(localized: "Your dictionary or notes folder can't be reached right now. Move once it is back, so nothing stays behind.")
+            return false
+        }
+        if moving, !beforeMove() { return false }
         isMoving = true
         defer { isMoving = false }
         report = nil
@@ -75,6 +111,7 @@ final class MurmeliFolderModel: ObservableObject {
         do {
             layout = try await Task.detached { try MurmeliFolder.create(root) }.value
         } catch {
+            documentsDeclined = MurmeliFolder.sameFolder(root.deletingLastPathComponent(), MurmeliFolder.defaultRoot.deletingLastPathComponent())
             failure = String(localized: "Murmeli can't make its folders there. If you declined access to Documents, allow it in System Settings → Privacy & Security → Files and Folders, or choose another folder.")
             return false
         }
@@ -86,9 +123,14 @@ final class MurmeliFolderModel: ObservableObject {
             failure = DictionaryPane.message(for: error)
             return false
         }
+        documentsDeclined = false
         settings.notesFolder = layout.notes.path
         settings.murmeliFolder = root.path
         var result = Report(usedExistingDictionary: adoption == .usedExisting)
+        guard moving else {
+            syncer?.readFolder()
+            return true
+        }
         let moved = await Task.detached { () -> (MurmeliFolder.Moved, String?) in
             let notes = MurmeliFolder.moveNotes(from: oldNotes, to: layout.notes, trash: trash)
             // This Mac's sync file, never over one already there (another copy of its own).

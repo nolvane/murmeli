@@ -176,7 +176,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         // A note a meeting still writes is never renamed under it (#199).
         notesList.detail.isBeingWritten = { meetings.isWriting($0) }
         // Nothing moves into the Murmeli folder while a meeting writes its transcript (#200).
-        settingsSync?.folders.isBusy = { meetings.isRecording }
+        settingsSync?.folders.isBusy = { meetings.isBusy }
+        // The note typed in is saved and let go before notes move (#199).
+        settingsSync?.folders.beforeMove = { [weak notesList] in
+            guard let notesList, notesList.detail.mayLeave() else { return false }
+            notesList.detail.show([])
+            return true
+        }
         // Dictate into this note (#199, AC13): the button follows the dictation; a meeting says so on a press, as the
         // dictation shortcuts do.
         notesList.detail.dictate = { [unowned self] insert in dictation.dictateIntoNote(insert) }

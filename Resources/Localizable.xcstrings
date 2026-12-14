@@ -1201,6 +1201,34 @@
         }
       }
     },
+    "Access to Documents was declined, so your dictionary stays in Murmeli's own folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zugriff auf Dokumente wurde abgelehnt, deshalb bleibt dein Wörterbuch in Murmelis eigenem Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se rechazó el acceso a Documentos, así que tu diccionario se queda en la carpeta propia de Murmeli."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'accès à Documents a été refusé, votre dictionnaire reste donc dans le dossier de Murmeli."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'accesso a Documenti è stato negato, quindi il tuo dizionario resta nella cartella di Murmeli."
+          }
+        }
+      }
+    },
     "Accessibility": {
       "localizations": {
         "de": {
@@ -2177,6 +2205,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scegli un'altra cartella di Murmeli in Impostazioni → Generali."
+          }
+        }
+      }
+    },
+    "Choose or make a folder of its own for Murmeli, not your home, Documents or Desktop folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle oder erstelle einen eigenen Ordner für Murmeli, nicht deinen Benutzer-, Dokumente- oder Schreibtischordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige o crea una carpeta propia para Murmeli, no tu carpeta de inicio, Documentos o Escritorio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez ou créez un dossier propre à Murmeli, pas votre dossier personnel, Documents ou Bureau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli o crea una cartella apposta per Murmeli, non la cartella Inizio, Documenti o Scrivania."
           }
         }
       }
@@ -11242,6 +11298,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il tuo dizionario è in %@."
+          }
+        }
+      }
+    },
+    "Your dictionary or notes folder can't be reached right now. Move once it is back, so nothing stays behind.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wörterbuch oder Notizenordner ist gerade nicht erreichbar. Verschiebe, sobald er wieder da ist, damit nichts zurückbleibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no se puede acceder a tu diccionario o a tu carpeta de notas. Muévelo cuando vuelva, para que no se quede nada atrás."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dictionnaire ou votre dossier de notes est inaccessible pour l'instant. Déplacez-les quand il sera de retour, pour que rien ne reste derrière."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dizionario o la cartella delle note non sono raggiungibili ora. Sposta quando tornano, così non resta indietro nulla."
           }
         }
       }

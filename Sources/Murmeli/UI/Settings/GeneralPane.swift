@@ -162,7 +162,7 @@ struct SyncSection: View {
             }
             HStack {
                 if folders.root == nil {
-                    Button("Move into the Murmeli folder…") { ask(MurmeliFolder.defaultRoot) }
+                    Button("Move into the Murmeli folder…") { ask(folders.proposedRoot) }
                         .uiProbe("general.move")
                     Button("Choose folder…") { choose() }
                 } else {
@@ -192,6 +192,20 @@ struct SyncSection: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(folders.failure ?? "")
+            }
+            if folders.documentsDeclined, folders.root == nil {
+                HStack {
+                    Text("Access to Documents was declined, so your dictionary stays in Murmeli's own folder.")
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Open System Settings") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                }
+                .uiProbe("general.documentsDeclined")
             }
             if let report = folders.report {
                 Text(Self.describe(report))

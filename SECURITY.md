@@ -96,7 +96,8 @@ Do not open a public issue for security problems.
   you delete it. In iCloud Drive, or in Documents when iCloud's Desktop & Documents Folders is on, it
   syncs to iCloud like any file there, and Time Machine backs it up. A note is never pasted, never goes to
   the history and leaves the clipboard alone, except when it can't be saved: then the text is put on
-  the clipboard so it isn't lost. Murmeli doesn't touch Documents at launch.
+  the clipboard so it isn't lost. With the Murmeli folder in Documents, the dictionary and the settings files are read
+  from there at launch; an installation that hasn't moved doesn't touch Documents at launch.
 - Notes in the main window: the list reads the first kilobyte of each note's file for its title and the start of its
   text, and a search reads the notes' text; both stay in memory on your Mac, are never logged and go nowhere. The note
   you select is read from its file, kept in memory while it is shown, and never logged. Typing saves it to that same

@@ -74,7 +74,13 @@ public enum MurmeliFolder {
             try? manager.removeItem(at: target)
             throw CocoaError(.fileWriteUnknown)
         }
-        try trash(file)
+        do {
+            try trash(file)
+        } catch {
+            // The original stays: no second copy in the new place.
+            try? manager.removeItem(at: target)
+            throw error
+        }
         return target
     }
 

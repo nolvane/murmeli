@@ -2029,8 +2029,14 @@ D-42, D-80, D-86 and D-92 for their folders.
   numbered name would read as another Mac. What could not be moved stays and is named. A running meeting holds the move.
 - Settings sync works with any Murmeli folder (also the default) and reads and writes `Settings/`, watched on its own;
   before one is chosen it works as D-80 did.
-- The setup assistant's folder step makes `Documents/Murmeli` when it shows, so macOS asks next to the explanation;
-  `demo check` and the preview renderer give it no folder model, so checks never touch Documents.
+- The setup assistant's folder step makes `Documents/Murmeli` when it shows, so macOS asks next to the explanation,
+  and uses it without moving anything: notes an earlier installation left (or another Mac on an older version still
+  uses) move only on a click. `demo check` and the preview renderer give it no folder model, so checks never touch
+  Documents. Declined, General says so with Open System Settings.
+- "Move into the Murmeli folder…" proposes a shared dictionary folder from before as the Murmeli folder, so Macs that
+  share it keep sharing; else `Documents/Murmeli`. A move refuses while a meeting is recorded or still saved, while the
+  dictionary or a chosen notes folder can't be reached (nothing may stay behind with a template in use), and for a root
+  as broad as home, Documents or Desktop. The note being typed in is saved and let go first.
 - The Voice notes folder rows in Settings → Dictation and the old sync section's folder rows are gone; the settings
   search finds "Folder" in "Murmeli folder". The test session clears `murmeliFolder`, and the owner-data check covers it.
 

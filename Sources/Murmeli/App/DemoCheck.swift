@@ -2671,10 +2671,24 @@ enum DemoCheck {
             fail("folder", "change", "report \(String(describing: model.report)), failure \(model.failure ?? "")")
         }
 
+        // A source that can't be reached, a folder too broad, and the setup step that moves nothing.
+        let away = base.appendingPathComponent("Away", isDirectory: true)
+        settings.notesFolder = away.path
+        if await model.use(base.appendingPathComponent("Third")) || settings.murmeliFolder != other.path {
+            fail("folder", "unreachable", "moved from a notes folder that is gone")
+        }
+        settings.notesFolder = MurmeliFolder.Layout(root: other).notes.path
+        if await model.use(FileManager.default.homeDirectoryForCurrentUser) { fail("folder", "broad", "home became the Murmeli folder") }
+        let fresh = base.appendingPathComponent("Fresh", isDirectory: true)
+        if !(await model.use(fresh, moving: false)) || model.report != nil
+            || ((try? FileManager.default.contentsOfDirectory(atPath: MurmeliFolder.Layout(root: other).notes.path))?.count ?? 0) != 3 {
+            fail("folder", "setup", "the setup step moved notes: \(String(describing: model.report))")
+        }
+
         // Folders that can't be made: nothing changes.
         let blocked = base.appendingPathComponent("blocked")
         write("not a folder", blocked)
-        if await model.use(blocked) || settings.murmeliFolder != other.path || model.failure == nil {
+        if await model.use(blocked) || settings.murmeliFolder != fresh.path || model.failure == nil {
             fail("folder", "failure", "a failed move changed the folder: \(settings.murmeliFolder ?? "none")")
         }
         sync.stop()
