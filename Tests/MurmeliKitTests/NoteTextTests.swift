@@ -48,4 +48,21 @@ struct NoteTextTests {
         #expect(VoiceNote.withTitleLine("Call them tomorrow", text: "Call them tomorrow") == "Call them tomorrow")
         #expect(VoiceNote.withTitleLine("", text: "Text") == "Text")
     }
+
+    @Test func dictationIsFittedLikeAPaste() {
+        // The engine's real output: a capital and a period.
+        #expect(VoiceNote.insertion(" Buy milk. ", before: "", after: "") == "Buy milk.")
+        #expect(VoiceNote.insertion("about the tires.", before: "Call Anna", after: ".") == " about the tires")
+        // A capital is never lowered, as in a paste.
+        #expect(VoiceNote.insertion("Ask about it.", before: "Call Anna.", after: "") == " Ask about it.")
+        #expect(VoiceNote.insertion("buy milk.", before: "Done. ", after: "") == "Buy milk.")
+        #expect(VoiceNote.insertion("Buy milk.", before: "Shopping\n", after: "\nEggs") == "Buy milk.")
+        #expect(VoiceNote.insertion("   ", before: "a", after: "b") == "")
+    }
+
+    @Test func dictationAppendedOnItsOwnLine() {
+        #expect(VoiceNote.appending("eggs", to: "Shopping\n\n- milk\n") == "Shopping\n\n- milk\neggs\n")
+        #expect(VoiceNote.appending("eggs", to: "") == "eggs\n")
+        #expect(VoiceNote.appending(" ", to: "Shopping\n") == "Shopping\n")
+    }
 }

@@ -158,8 +158,8 @@ always editable, with no edit mode, Save or Cancel. Its first line is the title,
 while you type (headings 22, 17 and 15 pt, bold, italic, struck through, code monospaced, quotes in secondary text)
 with its signs kept in tertiary text. Under the text one line in secondary callout text: "Saved" and the folder as a
 link to Finder, or in red why the note couldn't be saved, or that it changed elsewhere and your text became a new note.
-The toolbar has New note (`square.and.pencil`), Share (`square.and.arrow.up`, the system share menu), Delete (`trash`)
-and the search field. Empty, the section says how to dictate a note with your shortcut or write one, with a New note
+The toolbar has New note (`square.and.pencil`), Dictate into this note (`mic`, `mic.fill` and "Stop dictating" while it
+runs), Share (`square.and.arrow.up`, the system share menu), Delete (`trash`) and the search field. Empty, the section says how to dictate a note with your shortcut or write one, with a New note
 button; none or several selected show a standard empty state.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).

@@ -60,4 +60,24 @@ extension VoiceNote {
         plain = plain.replacingOccurrences(of: #"[*_`~]+"#, with: "", options: .regularExpression)
         return plain.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
     }
+
+    /// Dictated text put into a note at the cursor (#199, AC13), fitted as a paste is (D-38): a capital at a sentence
+    /// start, its end and spaces fitted to the text after the cursor. `before` and `after` are a few characters around
+    /// the cursor, empty at the note's start and end.
+    public static func insertion(_ dictated: String, before: String, after: String) -> String {
+        var text = dictated.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return "" }
+        let start = TextBeforeCursor.known(before)
+        if SentenceStart.startsSentence(after: start) { text = SentenceStart.capitalize(text) }
+        return SentenceFit.fit(text, before: start, after: .known(after))
+    }
+
+    /// Dictated text added to the end of a note's text, on a line of its own (#199): for a note left while it was
+    /// dictated into.
+    public static func appending(_ dictated: String, to text: String) -> String {
+        let addition = dictated.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !addition.isEmpty else { return text }
+        let start = text.trimmingCharacters(in: .newlines)
+        return start.isEmpty ? addition + "\n" : start + "\n" + addition + "\n"
+    }
 }

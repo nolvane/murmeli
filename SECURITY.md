@@ -99,7 +99,8 @@ Do not open a public issue for security problems.
   you select is read from its file, kept in memory while it is shown, and never logged. Typing saves it to that same
   file a moment after you stop and when you leave it, and renames the file after its first line; a new note becomes a
   new file in the notes folder, never over another. A file changed elsewhere while you typed is never overwritten:
-  your text is saved as a new note next to it. Delete moves notes to the Trash.
+  your text is saved as a new note next to it. Delete moves notes to the Trash. Dictate into this note puts the
+  transcript into the note's text only: not on the clipboard, not in the history; the statistics count it.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.
 - Read aloud (off until you set its shortcut): the text you select is read through Accessibility, or, in an app

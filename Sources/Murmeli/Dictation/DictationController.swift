@@ -23,8 +23,17 @@ final class DictationController: ObservableObject {
 
     @Published private(set) var phase: Phase = .idle {
         // A dictation that ended without a paste (cancelled, nothing heard) lets waiting words in too (D-41).
-        didSet { if phase == .idle, oldValue != .idle { addWordsFromCorrections() } }
+        didSet {
+            if phase == .idle, oldValue != .idle {
+                addWordsFromCorrections()
+                intoNote = nil
+            }
+        }
     }
+    /// Where a dictation into a note in the main window goes (#199, AC13): text, no paste, no clipboard, no history.
+    @Published private(set) var intoNote: ((String) -> Void)? = nil
+    private var pendingIntoNote: ((String) -> Void)?
+    var isDictatingIntoNote: Bool { intoNote != nil }
     @Published private(set) var lastTranscript: String?
     /// The history entry of `lastTranscript`, so deleting it there forgets it here too (#76).
     private var lastTranscriptEntry: DictationHistory.Entry.ID?
@@ -271,6 +280,21 @@ final class DictationController: ObservableObject {
         }
     }
 
+    /// Dictate into this note (#199, AC13): press to start, again to put the text at the note's cursor. Starts as a
+    /// voice note does, with its notices (microphone, model, a meeting), its pill and Esc; never ends another dictation.
+    func dictateIntoNote(_ insert: @escaping (String) -> Void) {
+        switch phase {
+        case .idle:
+            pendingIntoNote = insert
+            start(.note)
+            pendingIntoNote = nil
+        case .recording(hold: false) where intoNote != nil && noteSession == session:
+            finish()
+        default:
+            break
+        }
+    }
+
     func toggle() {
         switch phase {
         case .idle: start(.toggle)
@@ -335,6 +359,7 @@ final class DictationController: ObservableObject {
         recordingStarted = pressed
         microphoneDelay = nil
         noteSession = mode == .note ? currentSession : nil
+        intoNote = mode == .note ? pendingIntoNote : nil
         translateSession = mode == .translate ? currentSession : nil
         pastedNotice = nil
         phase = .recording(hold: mode == .hold)
@@ -354,11 +379,12 @@ final class DictationController: ObservableObject {
         }
         startScreenWords(session: currentSession)
         if mode == .note {
-            // A note goes to no app: no app or website rule applies (D-42).
+            // A note goes to no app: no app or website rule applies (D-42). Text for a note in the window is put in
+            // as dictated, so the model isn't loaded for it.
             rewriteTarget = nil
             rewriteDecision?.cancel()
             rewriteDecision = nil
-            prepareNote()
+            if intoNote == nil { prepareNote() }
         } else if mode == .translate {
             // Translated as dictated: no app or website rule rewrites it first (D-52). macOS loads the language
             // pair while you speak.
@@ -510,6 +536,11 @@ final class DictationController: ObservableObject {
                     await deliver(snippet, dictated: cleaned, speakingSeconds: speakingSeconds, session: currentSession,
                                   verbatim: true)
                     if currentSession == session { phase = .idle }
+                    return
+                }
+                if noteSession == currentSession, let insert = intoNote {
+                    putIntoNote(cleaned, speakingSeconds: speakingSeconds, insert: insert)
+                    phase = .idle
                     return
                 }
                 if noteSession == currentSession {
@@ -987,6 +1018,20 @@ final class DictationController: ObservableObject {
         onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
         // Words from corrections found while this dictation ran go into the dictionary now (D-41).
         addWordsFromCorrections()
+    }
+
+    /// Dictated into a note in the main window (#199, AC13): the text goes to the note, which saves it like typing;
+    /// counted in the statistics, never pasted, never on the clipboard, in the history or "Paste last dictation".
+    private func putIntoNote(_ cleaned: Cleaned, speakingSeconds: Double, insert: (String) -> Void) {
+        guard !cleaned.text.isEmpty else {
+            overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
+            return
+        }
+        insert(cleaned.text)
+        onStep?("put into note")
+        overlay.showMessage(String(localized: "Added to the note"), symbol: "note.text", duration: 1.2)
+        stats.record(text: cleaned.text, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
+        onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
     }
 
     /// Saves a voice note (#85, D-42): a new file in the notes folder, counted in the statistics, never pasted,
