@@ -412,7 +412,7 @@ struct MainWindowView: View {
         case .history:
             HistoryView(history: history, settings: settings, copy: copy)
         case .notes:
-            NotesView(notes: notes, openSettings: { guardedSection.wrappedValue = .dictation })
+            NotesView(notes: notes, settings: settings, openSettings: { guardedSection.wrappedValue = .dictation })
         case .dictionary:
             DictionaryPane(settings: settings, dictionaryStore: dictionaryStore, corrections: corrections, stats: stats,
                            kind: $model.dictionaryKind)

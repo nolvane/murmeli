@@ -1973,3 +1973,30 @@ Dictionary, and D-57's import and export pull-down; D-67 gains a second AppKit t
   rule that removes words shows "removes the words", line breaks and tabs as ↵ and ⇥. The replacements' explanation
   moved from the old footer into their info button (`HelpTopic.replacements`).
 - `PreviewRenderer` draws the Dictionary in a window of fixed size, since a table has no height of its own.
+
+## D-106: Notes like a notebook (#199, part a)
+
+The owner wanted notes that work like a notebook app on the Mac (#199) and decided: the first line is the title, in the
+list and the file name, renamed when you leave the note; Markdown styled while typing, signs kept and dimmed; a note
+changed elsewhere while you typed keeps both, yours as a new note next to it. This supersedes D-79's edit mode and
+model-written title for typed notes, and D-54's "no note's text is read".
+
+- `NoteDetailModel` has no edit mode: the selected note loads into the editor; a save runs 1 s after typing stops and
+  at once on leaving (another note, section, window close, quit). Saves are written on the main thread: a note is a
+  small file written atomically, and a background write would need leaving to wait for it. Only a failed save asks
+  before leaving ("Stay", "Leave anyway"), so typed text is never dropped silently.
+- A new note gets its file with its first non-empty text, through `NoteStore.write` (never over a file).
+- Renaming happens on leaving, not on every save, so autosave never renames a file after its first letters. The date
+  and time stay; a taken name gets ` 2`, ` 3`; a note a running meeting writes is not renamed (#112). The pure parts
+  (`VoiceNote.title(ofText:)`, `preview(ofText:)`, `titleMatches`, `fileName(keepingDateOf:)`) are in MurmeliKit.
+- New voice notes start with their title as the first line (`VoiceNote.withTitleLine`), so list and Finder agree; D-42's
+  file holds that line and the text.
+- The list reads each note's first kilobyte off the main thread for its title and preview, kept by modification date;
+  a search reads the texts off the main thread. Neither is logged or stored.
+- A conflict is decided at save time: a file whose date or text changed since it was read keeps that version and the
+  typed text goes into a new note next to it, with a line saying so. A file deleted elsewhere is not written again; the
+  text stays to copy.
+- Markdown is styled in the editor itself (`NoteStyler`): line by line, only the paragraphs an edit touched plus the
+  first line, so a 100,000-character note stays responsive. The first line is shown as a title.
+- Delete moves notes to the Trash (`FileManager.trashItem`); the demo replaces it with removing its throwaway files.
+- Part b, "Dictate into this note", follows in its own pull request.

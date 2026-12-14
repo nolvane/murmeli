@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Notes like a notebook: always editable, saved as you type and when you leave a note, the first line is the title
+  in the list and the file name, Markdown styled as you type, search, Share and Delete in the toolbar, and each
+  row shows the start of the note (#199).
 - Dictionary as one table that fills the window: Words, Replacements and Snippets above it, + and search in the
   toolbar, rows edited in place, several rows deleted at once with ⌘Z to bring them back, and the count, packs,
   Import… and Export… in a bottom bar (#198).
