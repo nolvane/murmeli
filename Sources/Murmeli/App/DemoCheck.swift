@@ -1014,14 +1014,17 @@ enum DemoCheck {
     /// website added in place.
     private static func checkRewritingLists(settings: AppSettings, window: NSWindow?) async {
         guard let window, let content = window.contentView else { return }
-        let tables = descendants(of: content).compactMap { $0 as? NSTableView }
-        guard tables.count >= 2 else { return }
-        let apps = tables[0], websites = tables[1]
-        // AC21: six rows of each list in view before it scrolls.
+        _ = content
+        // The pane's own tables, not the window's by position: the sidebar is a table too.
+        guard let apps = RewritingPaneHooks.appsTable?.tableView, let websites = RewritingPaneHooks.websitesTable?.tableView else {
+            fail("settings", "rewriting lists", "the pane's lists were not found")
+            return
+        }
+        // AC21: six rows of each list in view before it scrolls, the list's insets not counted.
         for (name, table) in [("apps", apps), ("websites", websites)] {
             guard let clip = table.enclosingScrollView?.contentView else { continue }
             let row = table.numberOfRows > 0 ? table.rect(ofRow: 0).height : table.rowHeight
-            let rows = clip.bounds.height / max(row, 1)
+            let rows = (clip.bounds.height - clip.contentInsets.top - clip.contentInsets.bottom) / max(row, 1)
             if rows < 5.95 { fail("settings", "rewriting lists", "the \(name) list shows \(String(format: "%.1f", rows)) rows, expected 6") }
         }
         // AC22: an app added through the pane is selected and scrolled into view, here one that sorts last.
@@ -1034,7 +1037,11 @@ enum DemoCheck {
         await pause(0.6)
         let appRow = settings.appTemplates.firstIndex { $0.bundleID == "com.example.zzz" } ?? -1
         // In view of the list's own scroll view; the page around it may show only part of the list.
-        let shown = apps.enclosingScrollView?.contentView.bounds ?? .zero
+        var shown = apps.enclosingScrollView?.contentView.bounds ?? .zero
+        if let insets = apps.enclosingScrollView?.contentView.contentInsets {
+            shown.origin.y += insets.top
+            shown.size.height -= insets.top + insets.bottom
+        }
         if appRow < 0 || apps.selectedRow != appRow || !shown.contains(apps.rect(ofRow: appRow).insetBy(dx: 1, dy: 1)) {
             fail("settings", "rewriting lists", "the added app is not selected and in view (row \(appRow), selected \(apps.selectedRow), visible \(apps.visibleRect), row rect \(appRow >= 0 ? apps.rect(ofRow: appRow) : .zero))")
         }

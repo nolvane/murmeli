@@ -61,20 +61,21 @@ struct RewritingPane: View {
             Section {
                 VStack(alignment: .leading, spacing: DesignScale.s) {
                     List(selection: $selection) {
-                            ForEach($settings.appTemplates) { $template in
-                                StyleRow(icon: Image(nsImage: AppIcons.icon(for: template.bundleID)), name: template.appName,
-                                         style: $template.style)
-                                    .tag(template.bundleID).background(PersistentScrollBar(table: appsTable))
-                            }
+                        ForEach($settings.appTemplates) { $template in
+                            StyleRow(icon: Image(nsImage: AppIcons.icon(for: template.bundleID)), name: template.appName,
+                                     style: $template.style)
+                                .tag(template.bundleID).background(PersistentScrollBar(table: appsTable))
                         }
-                        .dictionaryList(isEmpty: settings.appTemplates.isEmpty, emptyText: "No apps yet")
-                        .onDeleteCommand(perform: removeSelected)
-                        .background(ListTableFinder(handle: appsTable))
-                        .onChange(of: revealApp) { _, id in
-                            guard let id else { return }
-                            revealApp = nil
-                            reveal(row: settings.appTemplates.firstIndex { $0.bundleID == id }, in: appsTable)
-                        }
+                    }
+                    .dictionaryList(isEmpty: settings.appTemplates.isEmpty, emptyText: "No apps yet")
+                    .onDeleteCommand(perform: removeSelected)
+                    .background(ListTableFinder(handle: appsTable))
+                    .onChange(of: revealApp) { _, id in
+                        guard let id else { return }
+                        revealApp = nil
+                        reveal(row: settings.appTemplates.firstIndex { $0.bundleID == id }, in: appsTable,
+                               rows: settings.appTemplates.count)
+                    }
                     .scrollsInForm(height: Self.listHeight)
                     .uiProbe("rewriting.apps")
                     HStack(spacing: DesignScale.xs) {
@@ -109,23 +110,24 @@ struct RewritingPane: View {
             Section {
                 VStack(alignment: .leading, spacing: DesignScale.s) {
                     List(selection: $websiteSelection) {
-                            ForEach($settings.websiteTemplates) { $template in
-                                StyleRow(icon: Image(systemName: "globe"), name: template.host, style: $template.style)
-                                    .tag(template.host).background(PersistentScrollBar(table: websitesTable))
-                            }
-                            if newWebsite != nil { newWebsiteRow.background(PersistentScrollBar(table: websitesTable)) }
+                        ForEach($settings.websiteTemplates) { $template in
+                            StyleRow(icon: Image(systemName: "globe"), name: template.host, style: $template.style)
+                                .tag(template.host).background(PersistentScrollBar(table: websitesTable))
                         }
-                        .dictionaryList(isEmpty: settings.websiteTemplates.isEmpty && newWebsite == nil,
-                                        emptyText: "No websites yet")
-                        .onDeleteCommand(perform: removeSelectedWebsite)
-                        .background(ListTableFinder(handle: websitesTable))
-                        .onChange(of: revealWebsite) { _, id in
-                            guard let id else { return }
-                            revealWebsite = nil
-                            let row = id == Self.newWebsiteID ? settings.websiteTemplates.count
-                                : settings.websiteTemplates.firstIndex { $0.host == id }
-                            reveal(row: row, in: websitesTable, focus: id == Self.newWebsiteID)
-                        }
+                        if newWebsite != nil { newWebsiteRow.background(PersistentScrollBar(table: websitesTable)) }
+                    }
+                    .dictionaryList(isEmpty: settings.websiteTemplates.isEmpty && newWebsite == nil,
+                                    emptyText: "No websites yet")
+                    .onDeleteCommand(perform: removeSelectedWebsite)
+                    .background(ListTableFinder(handle: websitesTable))
+                    .onChange(of: revealWebsite) { _, id in
+                        guard let id else { return }
+                        revealWebsite = nil
+                        let row = id == Self.newWebsiteID ? settings.websiteTemplates.count
+                            : settings.websiteTemplates.firstIndex { $0.host == id }
+                        reveal(row: row, in: websitesTable, focus: id == Self.newWebsiteID,
+                               rows: settings.websiteTemplates.count + (newWebsite == nil ? 0 : 1))
+                    }
                     .scrollsInForm(height: Self.listHeight)
                     .uiProbe("rewriting.websites")
                     if let websiteError {
@@ -196,8 +198,12 @@ struct RewritingPane: View {
             if UIProbe.isRecording {
                 RewritingPaneHooks.addApp = { add(bundleID: $0, name: $1) }
                 RewritingPaneHooks.addWebsite = { startAddingWebsite() }
+                RewritingPaneHooks.appsTable = appsTable
+                RewritingPaneHooks.websitesTable = websitesTable
             }
         }
+        // A website row left unsaved doesn't wait for you on the next visit.
+        .onDisappear { dropNewWebsite() }
     }
 
     private static let newWebsiteID = "\u{0}new-website"
@@ -220,12 +226,14 @@ struct RewritingPane: View {
     /// Scrolls a row into view once the list has it, whole: the list's inset at the bottom would otherwise cover part
     /// of the last row. `focus` also puts the cursor into the row's text field, which SwiftUI's focus alone doesn't
     /// always do inside a list.
-    private func reveal(row: Int?, in handle: TableHandle, focus: Bool = false, attempts: Int = 10) {
+    private func reveal(row: Int?, in handle: TableHandle, focus: Bool = false, rows: Int, attempts: Int = 10) {
         guard let row else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             // The list shows a new row a moment after the change; tried again until it does, for at most a second.
-            guard let table = handle.tableView, row < table.numberOfRows else {
-                if attempts > 1 { reveal(row: row, in: handle, focus: focus, attempts: attempts - 1) }
+            // Only once the table has exactly the rows of the new list: before its reload, the index still points at
+            // another rule, which would be selected and could then be removed.
+            guard let table = handle.tableView, table.numberOfRows == rows, row < rows else {
+                if attempts > 1 { reveal(row: row, in: handle, focus: focus, rows: rows, attempts: attempts - 1) }
                 return
             }
             // The table takes its new height at the next layout; scrolled before it, the new last row stays cut.
@@ -449,6 +457,8 @@ private struct StyleRow: View {
 enum RewritingPaneHooks {
     static var addApp: ((String, String) -> Void)?
     static var addWebsite: (() -> Void)?
+    static var appsTable: TableHandle?
+    static var websitesTable: TableHandle?
 }
 
 /// Finds the table behind the list it is the background of: the one whose scroll view covers the same place. A row's
@@ -476,7 +486,8 @@ private struct ListTableFinder: NSViewRepresentable {
         }
 
         func link() {
-            guard handle.tableView == nil, window != nil else { return }
+            // Not before layout: with no size yet, every list would match.
+            guard handle.tableView == nil, window != nil, bounds.width > 0, bounds.height > 0 else { return }
             let mine = convert(bounds, to: nil)
             var ancestor = superview
             for _ in 0..<4 {
