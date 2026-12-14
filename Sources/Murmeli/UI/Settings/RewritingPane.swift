@@ -236,9 +236,6 @@ struct RewritingPane: View {
                 if attempts > 1 { reveal(row: row, in: handle, focus: focus, rows: rows, attempts: attempts - 1) }
                 return
             }
-            // The table takes its new height at the next layout; scrolled before it, the new last row stays cut.
-            table.window?.layoutIfNeeded()
-            table.tile()
             table.scrollRowToVisible(row)
             let rect = table.rect(ofRow: row)
             if let scroll = table.enclosingScrollView {
@@ -292,19 +289,35 @@ struct RewritingPane: View {
             newWebsiteFocused = true
             return
         }
-        settings.websiteTemplates = WebsiteTemplates.adding(WebsiteTemplate(host: host, style: .formal),
-                                                            to: settings.websiteTemplates)
-        newWebsite = nil
-        websiteError = nil
+        afterEditing {
+            settings.websiteTemplates = WebsiteTemplates.adding(WebsiteTemplate(host: host, style: .formal),
+                                                                to: settings.websiteTemplates)
+            newWebsite = nil
+            websiteError = nil
+            DispatchQueue.main.async {
+                websiteSelection = host
+                revealWebsite = host
+            }
+        }
+    }
+
+    /// Changes the list only once its address field stopped editing: rows changed while the table's own field is
+    /// being edited make AppKit warn about a reentrant table operation (#135).
+    private func afterEditing(_ change: @escaping () -> Void) {
         newWebsiteFocused = false
-        websiteSelection = host
-        revealWebsite = host
+        if let table = websitesTable.tableView, let editor = table.window?.firstResponder as? NSTextView,
+           let field = editor.delegate as? NSView, field.isDescendant(of: table) {
+            table.window?.makeFirstResponder(nil)
+        }
+        DispatchQueue.main.async(execute: change)
     }
 
     private func dropNewWebsite() {
-        newWebsite = nil
-        websiteError = nil
-        newWebsiteFocused = false
+        guard newWebsite != nil else { return }
+        afterEditing {
+            newWebsite = nil
+            websiteError = nil
+        }
     }
 
     /// Turning it on without the model asks before downloading it; turning it off frees the memory.
@@ -367,8 +380,12 @@ struct RewritingPane: View {
             return
         }
         settings.appTemplates = templates
-        selection = bundleID
-        revealApp = bundleID
+        // Selected once the list has the row: a row inserted and selected in one update makes AppKit warn about a
+        // reentrant table operation (#135).
+        DispatchQueue.main.async {
+            selection = bundleID
+            revealApp = bundleID
+        }
     }
 
     private func removeSelectedWebsite() {

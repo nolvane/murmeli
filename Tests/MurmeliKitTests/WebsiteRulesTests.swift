@@ -65,6 +65,21 @@ struct WebsiteRulesTests {
         #expect(rules.last?.style == .short)
     }
 
+    @Test("A new rule goes in at its place and the others keep their order, so a shown list gains one row (#198)")
+    func addingInsertsWithoutReordering() throws {
+        let websites = ["z.example", "a.example", "m.example"].map { WebsiteTemplate(host: $0, style: .formal) }
+        let addedSite = WebsiteTemplates.adding(WebsiteTemplate(host: "b.example", style: .short), to: websites)
+        #expect(addedSite.map(\.host) == ["b.example", "z.example", "a.example", "m.example"])
+        let sorted = ["a.example", "m.example"].map { WebsiteTemplate(host: $0, style: .formal) }
+        #expect(WebsiteTemplates.adding(WebsiteTemplate(host: "c.example", style: .formal), to: sorted).map(\.host)
+                == ["a.example", "c.example", "m.example"])
+        let apps = [("com.apple.mail", "Mail"), ("com.tinyspeck.slackmacgap", "Slack"), ("com.apple.Notes", "Notes")]
+            .map { AppTemplate(bundleID: $0.0, appName: $0.1, style: .formal) }
+        let addedApp = try #require(AppTemplates.adding(AppTemplate(bundleID: "com.apple.Pages", appName: "Pages",
+                                                                    style: .formal), to: apps, ownBundleID: nil))
+        #expect(addedApp.map(\.appName) == ["Mail", "Pages", "Slack", "Notes"])
+    }
+
     @Test func savedRulesComeBack() {
         let rules = [WebsiteTemplate(host: "mail.google.com", style: .formal)]
         #expect(WebsiteTemplates.decode(WebsiteTemplates.encode(rules)) == rules)
