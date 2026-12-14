@@ -2658,6 +2658,11 @@ enum DemoCheck {
             fail("notes", "rename", "renamed to \(renamedTo?.lastPathComponent ?? "nothing"); folder \(names().sorted())")
         }
         let renamed = folder.appendingPathComponent("2026-12-07 14.40 Workshop 2.md")
+        // Only viewed, not typed in: an older note whose first line differs from its file name keeps its name.
+        let old = file("2026-12-01 09.00 Garage tires.md", "Call the garage tomorrow about the tires.\n")
+        _ = await shown(old)
+        _ = detail.mayLeave()
+        if !FileManager.default.fileExists(atPath: old.path) { fail("notes", "rename", "viewing a note renamed it: \(names().sorted())") }
         // A note a meeting still writes is not renamed under it.
         detail.isBeingWritten = { $0.lastPathComponent == renamed.lastPathComponent }
         _ = await shown(renamed)

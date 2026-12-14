@@ -64,6 +64,9 @@ final class NoteDetailModel: ObservableObject {
     private var loadingText = false
     private var generation = 0
     private var saveTask: Task<Void, Never>?
+    /// You typed in the shown note: only then is its file renamed after its first line, so browsing older notes never
+    /// renames them.
+    private var typed = false
 
     init(noteStore: NoteStore) {
         self.noteStore = noteStore
@@ -87,6 +90,7 @@ final class NoteDetailModel: ObservableObject {
     func show(_ urls: [URL]) {
         generation += 1
         saveTask?.cancel()
+        typed = false
         isNew = false
         status = .none
         loaded = nil
@@ -172,6 +176,7 @@ final class NoteDetailModel: ObservableObject {
 
     private func scheduleSave() {
         guard case .note = content else { return }
+        typed = true
         if status == .saved { status = .none }
         saveTask?.cancel()
         let pause = savePause
@@ -243,7 +248,7 @@ final class NoteDetailModel: ObservableObject {
 
     /// Renames the shown note's file when its first line changed: date and time kept, ` 2` for a taken name.
     private func renameIfNeeded() {
-        guard let loaded, !isNew, !isBeingWritten(loaded.url),
+        guard typed, let loaded, !isNew, !isBeingWritten(loaded.url),
               !VoiceNote.titleMatches(fileName: loaded.url.lastPathComponent, text: loaded.text),
               FileManager.default.fileExists(atPath: loaded.url.path) else { return }
         let folder = loaded.url.deletingLastPathComponent()
@@ -325,7 +330,7 @@ struct NoteDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .note:
                 VStack(alignment: .leading, spacing: DesignScale.s) {
-                    NoteTextView(text: $detail.text, focusRequest: detail.focusRequest)
+                    NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew)
                         .uiProbe(Self.editorIdentifier)
                     statusLine
                         .padding(.horizontal, DesignScale.l)
@@ -390,6 +395,8 @@ struct NoteDetailView: View {
 struct NoteTextView: NSViewRepresentable {
     @Binding var text: String
     var focusRequest = 0
+    /// A new note shown in a fresh editor gets the cursor too (#199, AC3).
+    var focusOnAppear = false
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -418,6 +425,7 @@ struct NoteTextView: NSViewRepresentable {
         context.coordinator.view = note
         context.coordinator.set(text, in: note)
         context.coordinator.focusRequest = focusRequest
+        if focusOnAppear { DispatchQueue.main.async { note.window?.makeFirstResponder(note) } }
         return scroll
     }
 
@@ -437,6 +445,10 @@ struct NoteTextView: NSViewRepresentable {
         weak var view: NSTextView?
         var focusRequest = 0
         private var settingText = false
+        /// The editor's own undo steps, dropped with each note shown, so ⌘Z never replays another note's typing.
+        private let undo = UndoManager()
+
+        func undoManager(for view: NSTextView) -> UndoManager? { undo }
 
         init(text: Binding<String>) { self.text = text }
 
@@ -445,7 +457,7 @@ struct NoteTextView: NSViewRepresentable {
             settingText = true
             view.string = new
             if let storage = view.textStorage { NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length)) }
-            view.undoManager?.removeAllActions(withTarget: view.textStorage as Any)
+            undo.removeAllActions()
             settingText = false
         }
 
@@ -502,6 +514,9 @@ enum NoteStyler {
         storage.endEditing()
     }
 
+    /// Inline styles stop above this paragraph length, so a long transcript in one paragraph stays responsive.
+    static let inlineLimit = 5_000
+
     private static func styleLine(_ storage: NSTextStorage, string: NSString, line: NSRange) {
         guard line.length > 0 else { return }
         let text = string.substring(with: line)
@@ -524,6 +539,7 @@ enum NoteStyler {
             base = .systemFont(ofSize: 17, weight: .semibold)
             storage.addAttribute(.font, value: base, range: line)
         }
+        guard line.length <= inlineLimit else { return }
         for match in bold.matches(in: text, range: local) {
             storage.addAttribute(.font, value: traits(.bold, of: base), range: global(match.range(at: 2)))
             dim(match.range(at: 1))

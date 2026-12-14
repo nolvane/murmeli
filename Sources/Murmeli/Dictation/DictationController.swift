@@ -1003,9 +1003,11 @@ final class DictationController: ObservableObject {
         // A screen lock while the model works still saves the note, as spoken (D-42).
         let (text, modelTitle) = await rewriteNote(cleaned, session: currentSession)
         do {
-            // The title is the note's first line too, so the list and Finder agree (#199, D-106).
+            // The model's title is the note's first line too, so the list and Finder agree (#199, D-106); without one
+            // the first words name the file and the text starts the note as it is.
             let title = modelTitle ?? VoiceNote.fallbackTitle(from: text)
-            _ = try await notes.save(VoiceNote.withTitleLine(title, text: text), title: title, date: started)
+            let body = modelTitle.map { VoiceNote.withTitleLine($0, text: text) } ?? text
+            _ = try await notes.save(body, title: title, date: started)
             onStep?("note saved")
             // Locked meanwhile: the file is written, but nothing more is shown or counted.
             guard currentSession == session else { return }

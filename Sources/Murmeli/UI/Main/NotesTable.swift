@@ -202,7 +202,8 @@ private final class NoteCell: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func show(_ note: VoiceNote.Listed, head: NotesList.Head?) {
-        let name = head?.title ?? note.title
+        var name = head?.title ?? note.title
+        if name == VoiceNote.defaultTitle { name = String(localized: "Note") }
         title.stringValue = name
         let when = note.date.formatted(date: .abbreviated, time: .shortened)
         let preview = head?.preview ?? ""

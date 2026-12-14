@@ -37,7 +37,8 @@ public enum VoiceNote {
         files.filter { isNoteName($0.name) }.max { $0.created < $1.created }?.name
     }
 
-    /// A note in the main window's list (#118, D-54): read from its file name only, never from its text.
+    /// A note in the main window's list (#118, D-54), from its file name; the row's title and preview come from the
+    /// file's start (#199, D-106).
     public struct Listed: Equatable, Sendable {
         public let fileName: String
         public let date: Date

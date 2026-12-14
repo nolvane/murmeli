@@ -219,7 +219,7 @@ struct NotesView: View {
                     }
                     .help("Share")
                     .disabled(detail.content != .note || detail.text.isEmpty)
-                    Button(action: deleteSelected) {
+                    Button { delete(Array(selection)) } label: {
                         Label("Delete", systemImage: "trash")
                     }
                     .help("Move to Trash")
@@ -291,7 +291,7 @@ struct NotesView: View {
                         NotesTable(notes: shown, heads: notes.heads, selection: guardedSelection,
                                    open: { for note in $0 { notes.open(note) } },
                                    reveal: { notes.reveal($0) },
-                                   delete: { _ in deleteSelected() })
+                                   delete: { delete($0.map(\.fileName)) })
                     } else {
                         ContentUnavailableView.search(text: query)
                             .uiProbe("notes.noResults")
@@ -331,15 +331,27 @@ struct NotesView: View {
         }
     }
 
-    /// The selected notes go to the Trash, without a question; then the next note, else the previous, else none (AC6).
-    private func deleteSelected() {
-        let names = selection
-        guard !names.isEmpty else { return }
-        let list = shown
-        let first = list.firstIndex { names.contains($0.fileName) } ?? 0
-        let rest = list.filter { !names.contains($0.fileName) }
-        let failed = notes.moveToTrash(list.filter { names.contains($0.fileName) }.map(\.fileName))
-        trashFailed = failed
+    /// Notes go to the Trash, without a question (AC6): the selected ones from the toolbar and the Delete key, the
+    /// clicked ones from the context menu. When the shown note goes, the next one in the list is shown, else the
+    /// previous, else none; a note that couldn't be moved stays selected. Another shown note stays as it is.
+    private func delete(_ names: [String]) {
+        let doomed = Set(names)
+        guard !doomed.isEmpty else { return }
+        let shownName = detail.shownURL?.lastPathComponent
+        let showsDoomed = shownName.map(doomed.contains) ?? false
+        let list = shown.contains(where: { doomed.contains($0.fileName) }) ? shown : all
+        let first = list.firstIndex { doomed.contains($0.fileName) } ?? 0
+        let rest = list.filter { !doomed.contains($0.fileName) }
+        let failed = Set(notes.moveToTrash(names))
+        trashFailed = Array(failed).sorted()
+        if !failed.isEmpty {
+            selection = failed
+            return
+        }
+        guard showsDoomed || selection.isSubset(of: doomed) && !selection.isEmpty else {
+            selection.subtract(doomed)
+            return
+        }
         let next = rest.isEmpty ? nil : rest[min(first, rest.count - 1)]
         selection = next.map { [$0.fileName] } ?? []
         detail.show(next.map { [notes.url(of: $0)] } ?? [])
