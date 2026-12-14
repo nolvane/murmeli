@@ -430,7 +430,7 @@ struct NoteDetailView: View {
         HStack(spacing: DesignScale.xs) {
             switch detail.status {
             case .failed(let reason):
-                Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(.look(.danger))
                     .uiProbe("notes.saveError")
             case .savedAsCopy:
                 Label("This note changed somewhere else. Your text was saved as a new note next to it.",
@@ -439,7 +439,7 @@ struct NoteDetailView: View {
             case .gone:
                 Label("This note was deleted somewhere else. Copy your text before you leave it.",
                       systemImage: "questionmark.folder")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.look(.danger))
                     .uiProbe("notes.goneWhileTyping")
             case .saved, .none:
                 if detail.status == .saved { Text("Saved").uiProbe("notes.saved") }
@@ -452,14 +452,14 @@ struct NoteDetailView: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
-                    .buttonStyle(.link)
+                    .buttonStyle(.look(.link))
                     .help("Show in Finder")
                 }
             }
             Spacer(minLength: 0)
         }
-        .font(.callout)
-        .foregroundStyle(.secondary)
+        .font(.look(.help))
+        .foregroundStyle(.look(.textSecondary))
         .lineLimit(2)
     }
 }
@@ -610,12 +610,12 @@ struct NoteTextView: NSViewRepresentable {
 /// Markdown styles over the note's own text, signs kept and dimmed. Line by line, so an edit restyles only its
 /// paragraphs.
 enum NoteStyler {
-    static let body = NSFont.systemFont(ofSize: 13)
+    static let body = NSFont.look(.body)
     static var baseAttributes: [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 2
         paragraph.paragraphSpacing = 4
-        return [.font: body, .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph]
+        return [.font: body, .foregroundColor: NSColor.look(.textPrimary), .paragraphStyle: paragraph]
     }
 
     private static let heading = try! NSRegularExpression(pattern: #"^(#{1,6})\s"#)
@@ -648,17 +648,17 @@ enum NoteStyler {
         let text = string.substring(with: line)
         let local = NSRange(location: 0, length: (text as NSString).length)
         func global(_ range: NSRange) -> NSRange { NSRange(location: line.location + range.location, length: range.length) }
-        func dim(_ range: NSRange) { storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: global(range)) }
+        func dim(_ range: NSRange) { storage.addAttribute(.foregroundColor, value: NSColor.look(.textSecondary), range: global(range)) }
         var base = body
         if let match = heading.firstMatch(in: text, range: local) {
             let level = match.range(at: 1).length
-            base = .systemFont(ofSize: [22, 17, 15, 13, 13, 13][level - 1], weight: level <= 2 ? .bold : .semibold)
+            base = .systemFont(ofSize: [22, 17, 16, 14, 14, 14][level - 1], weight: level <= 2 ? .bold : .semibold)
             storage.addAttribute(.font, value: base, range: line)
             dim(match.range)
         } else if let match = listMarker.firstMatch(in: text, range: local) {
             dim(match.range(at: 1))
         } else if let match = quote.firstMatch(in: text, range: local) {
-            storage.addAttribute(.foregroundColor, value: NSColor.secondaryLabelColor, range: line)
+            storage.addAttribute(.foregroundColor, value: NSColor.look(.textSecondary), range: line)
             dim(match.range)
         } else if line.location == 0 {
             // The first line is the note's title (#199), shown as one without a heading sign.

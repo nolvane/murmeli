@@ -10,7 +10,7 @@ struct WordsSection: View {
 
     var body: some View {
         Section {
-            LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.secondary) }
+            LabeledContent("Word boost") { Text(vocabularyStatus).foregroundStyle(.look(.textSecondary)) }
                 .settingsItem(.wordBoost)
             Toggle(isOn: $settings.useScreenWords) {
                 DetailLabel(title: "Use words on screen",

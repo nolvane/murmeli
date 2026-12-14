@@ -1315,7 +1315,7 @@ full-color figure as too loud. The artwork is drawn in code in this repository, 
 On 2026-12-11 the owner also chose the marmot for the menu bar icon, as a one-color template symbol with two whistle
 bars (`docs/design.md` 8.5, #156); this replaces #130's point that the menu bar icon stays unchanged.
 
-## D-70: The app style (#157) → D-95: rows without boxes
+## D-70: The app style (#157) → D-95: rows without boxes → D-108: controls of one look
 
 The owner chose the app style drawn on the design canvas on 2026-12-11: a settings window with a sidebar of panes and
 one page per pane, rows with the label and a line of help on the left and the control on the right, spacing in
@@ -1772,7 +1772,7 @@ and history rows, the search) follow.
   when it moves to another display; the pages scroll, so nothing is cut off. The README's screenshots of the main
   window and the settings are renewed with part 2, which changes the look again.
 
-## D-95: Settings as rows, without boxes (#181, part 2)
+## D-95: Settings as rows, without boxes (#181, part 2) → D-108: controls of one look
 The owner found the grouped form's boxed sections old-fashioned and described the rows to have instead.
 - `SettingsPane` lays its sections out with `SettingsRowsStyle`, a `FormStyle` that takes the form apart with
   `ForEach(sections:)` (macOS 15): a bold heading, the rows between thin dividers, the footer, no box. Rows use
@@ -1785,7 +1785,7 @@ The owner found the grouped form's boxed sections old-fashioned and described th
 - D-70's departure (the grouped form's own row heights) no longer applies on macOS 15 and later.
 - The README's pictures of the main window and Settings → Rewriting are rendered again (D-36).
 
-## D-96: The sidebar draws its own rows, for a light selection (#181, part 3) → D-101
+## D-96: The sidebar draws its own rows, for a light selection (#181, part 3) → D-101 → D-108: its ring
 The owner found the main window's solid indigo selection ugly and chose a light, rounded tint.
 - A sidebar `List` draws its selection itself (a full accent fill with white text), and SwiftUI offers no way to turn
   that drawing off. The sidebar is now a column of plain buttons: the shown section gets `SidebarTint.opacity` (0.16) of
@@ -2040,3 +2040,28 @@ D-42, D-80, D-86 and D-92 for their folders.
 - The Voice notes folder rows in Settings → Dictation and the old sync section's folder rows are gone; the settings
   search finds "Folder" in "Murmeli folder". The test session clears `murmeliFolder`, and the owner-data check covers it.
 
+## D-108: One look for every control (#213)
+The owner found the app inconsistent and the settings dated, and approved a revised design system with new screens. macOS's
+default controls next to each other were the cause: gray bezels, checkboxes next to switches, several text sizes, and a
+focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's controls in their default look) and D-96
+(when the sidebar's ring shows).
+
+- Native behavior, Murmeli's look: the controls stay macOS's underneath and one set of styles draws them
+  (`Sources/Murmeli/UI/Style`, `docs/design.md` 4.1.1). A button, switch or field takes a SwiftUI style; a pop-up menu is a
+  real `NSPopUpButton` that draws nothing, over a drawn surface, so its menu, type to select, check mark and VoiceOver are
+  the system's. The segments are one stop for Tab, moved with the arrows, and a segmented control for VoiceOver.
+- The colors are in code (`DesignColor`, MurmeliKit), not in the asset catalog: a unit test computes the contrast of every
+  text and ground pair, and a personal accent color has to be adjusted at run time. Only `AccentColor` stays in the
+  catalog, with the values under white text, because macOS draws menus and alerts with it; the same test holds it to them.
+- One root modifier (`murmeliLook()`) per hosted view, inside its `body`: nothing set on the main window reaches a settings
+  page or a popover, each of which is its own `NSHostingController`, and `NotesView` finds the main window by its view's
+  type. It sets one text color only: a second one would also color macOS's separators.
+- Focus ring only for the keyboard (`LastInput`, `KeyboardUse`): AppKit and SwiftUI have no such state on macOS, so the last
+  key or click decides. `PagedWindow.sendEvent` reports too, since an event monitor doesn't see what the UI checks send.
+- A unit test reads the views' source and refuses macOS's control looks, bare pickers, text styles and system colors
+  outside the shared styles, with a short list of exceptions: menus, the pill, text on the meeting cards' glass, the
+  statistics' period (until #214) and the rules' lists (until #215).
+- Tab through buttons and switches needs "Keyboard navigation" in System Settings, which SwiftUI reads past the process's
+  own defaults, so `demo check` tries it only on a Mac that has it on; else it is tried by hand, as are opening a pop-up
+  menu (an open menu holds the check and shows on a display, D-98) and VoiceOver.
+- Looked at on macOS 26 and later only; macOS 14 and 15 get the same styles, not looked at.

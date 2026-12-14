@@ -160,7 +160,8 @@ enum SettingsReveal {
         guard let layer = view.layer else { return true }
         // The layer stays clear; only the animation shows the tint, held for 1.2 s and faded in 0.6 s.
         layer.backgroundColor = NSColor.clear.cgColor
-        let tint = NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor
+        var tint = NSColor.clear.cgColor
+        view.effectiveAppearance.performAsCurrentDrawingAppearance { tint = NSColor.look(.accentSoft).cgColor }
         let light = CAKeyframeAnimation(keyPath: "backgroundColor")
         light.values = [tint, tint, NSColor.clear.cgColor]
         light.keyTimes = [0, 0.67, 1]

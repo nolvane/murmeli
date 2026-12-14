@@ -77,6 +77,8 @@ struct DictionaryTable: NSViewRepresentable {
         table.style = .plain
         table.rowHeight = Self.rowHeight
         table.usesAlternatingRowBackgroundColors = false
+        table.backgroundColor = .look(.surfaceContent)
+        table.gridColor = .look(.separator)
         table.gridStyleMask = .solidHorizontalGridLineMask
         table.intercellSpacing = NSSize(width: 12, height: 0)
         table.allowsMultipleSelection = true
@@ -325,7 +327,7 @@ struct DictionaryTable: NSViewRepresentable {
                 let count = entryRow?.count ?? 0
                 cell.show(text: entryRow == nil ? "" : count.formatted(), secondary: count == 0, editable: false)
                 cell.field.alignment = .right
-                cell.field.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+                cell.field.font = .monospacedDigitSystemFont(ofSize: DesignScale.body, weight: .regular)
             default:
                 if let date = entryRow?.lastUsed {
                     cell.show(text: date.formatted(.dateTime.day().month(.abbreviated).year()), secondary: false, editable: false)
@@ -378,7 +380,7 @@ struct DictionaryTable: NSViewRepresentable {
             // A rule's right side is edited as written in the file: `\n`, `\t`, or empty.
             if let kind, kind == .replacements, column == 1, row < rows.count {
                 cell?.field.stringValue = rows[row].fields[1]
-                cell?.field.textColor = .labelColor
+                cell?.field.textColor = .look(.textPrimary)
             }
             cell?.field.isEditable = true
             cell?.field.isSelectable = true
@@ -571,7 +573,8 @@ struct DictionaryTable: NSViewRepresentable {
             closeError()
             let label = NSTextField(wrappingLabelWithString: text)
             label.preferredMaxLayoutWidth = 260
-            label.textColor = .labelColor
+            label.textColor = .look(.textPrimary)
+            label.font = .look(.help)
             let controller = NSViewController()
             let container = NSView()
             label.translatesAutoresizingMaskIntoConstraints = false
@@ -681,11 +684,11 @@ final class DictionaryCell: NSTableCellView {
         field.focusRingType = .exterior
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         mark.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: String(localized: "Added from your corrections"))
-        mark.contentTintColor = .secondaryLabelColor
+        mark.contentTintColor = .look(.textSecondary)
         mark.toolTip = String(localized: "Added from your corrections")
         remove.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: String(localized: "Remove"))
         remove.isBordered = false
-        remove.contentTintColor = .secondaryLabelColor
+        remove.contentTintColor = .look(.textSecondary)
         remove.toolTip = String(localized: "Remove")
         remove.target = self
         remove.action = #selector(removeClicked)
@@ -707,12 +710,12 @@ final class DictionaryCell: NSTableCellView {
 
     func show(text: String, secondary: Bool, editable: Bool) {
         field.stringValue = text
-        field.textColor = secondary ? .secondaryLabelColor : .labelColor
+        field.textColor = .look(secondary ? .textSecondary : .textPrimary)
         field.isEditable = editable
         // Not selectable either: a click into a selected row's text would take the keys Return and Delete.
         field.isSelectable = editable
         field.alignment = .natural
-        field.font = .systemFont(ofSize: NSFont.systemFontSize)
+        field.font = .look(.body)
         field.toolTip = text.count > 40 ? text : nil
     }
 
@@ -741,31 +744,32 @@ struct SnippetTextEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignScale.s) {
-            Text("Murmeli pastes").font(.headline)
+            Text("Murmeli pastes").font(.look(.section))
             TextEditor(text: $text)
-                .font(.body)
+                .font(.look(.body))
                 .frame(width: 320, height: 110)
                 .scrollContentBackground(.hidden)
                 .padding(DesignScale.xs)
-                .background(Color(nsColor: .textBackgroundColor))
-                .overlay(RoundedRectangle(cornerRadius: DesignScale.controlRadius).stroke(Color.secondary.opacity(0.35)))
+                .background(.look(.fillControl), in: RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous))
                 .uiProbe("dictionary.snippetText")
             Text("Several lines are fine. {date} and {time} become today\u{2019}s date and the time when it is pasted.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.look(.help))
+                .foregroundStyle(.look(.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
             if let error {
-                Text(error).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                Text(error).font(.look(.help)).foregroundStyle(.look(.danger)).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel, action: cancel)
                     .keyboardShortcut(.cancelAction)
                 Button("Save") { error = save(text) }
+                    .buttonStyle(.look(.main))
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(DesignScale.l)
         .frame(width: 352)
+        .murmeliLook()
     }
 }

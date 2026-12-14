@@ -42,6 +42,12 @@ enum KeyNames {
         return shortcut.displayString(keyName: name(for:))
     }
 
+    /// One text per key for the caps of a shortcut field (#213): "⌥", "⇧", "Space"; a key on its own is one cap.
+    static func caps(_ shortcut: Shortcut) -> [String] {
+        if let key = shortcut.modifierKey { return [name(for: key)] }
+        return shortcut.modifiers.caps + [name(for: shortcut.keyCode)]
+    }
+
     /// "Right ⌥" in the user's language.
     static func name(for key: ModifierKey) -> String {
         let symbol = key.flag.symbols

@@ -261,7 +261,7 @@ enum SettingsPageWidth {
     static var value: CGFloat { SettingsPaneWidth.value + 2 * (DesignScale.pageSide - formInset) }
 }
 
-/// One settings page: its title at 22 pt, then the pane, 36 pt from the top and 48 pt from the sides (D-70).
+/// One settings page: its title at 24 pt, then the pane, 36 pt from the top and 48 pt from the sides (D-70).
 struct SettingsPage<Content: View>: View {
     let title: String
     /// The page's own height, each time it changes: a page that grows by itself (Languages when you add one) gets
@@ -272,7 +272,8 @@ struct SettingsPage<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: title)
-                .font(.system(size: DesignScale.pageTitle, weight: .semibold))
+                .font(.look(.pageTitle))
+                .foregroundStyle(.look(.textPrimary))
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, DesignScale.pageSide)
                 .padding(.top, DesignScale.pageTop)
@@ -501,7 +502,10 @@ final class PagedWindow: NSWindow {
     private var deciding = false
 
     override func sendEvent(_ event: NSEvent) {
-        guard event.type == .scrollWheel else { return super.sendEvent(event) }
+        guard event.type == .scrollWheel else {
+            LastInput.shared.saw(event)
+            return super.sendEvent(event)
+        }
         let starts = event.phase.contains(.began) || event.phase.contains(.mayBegin)
             || (event.phase.isEmpty && event.momentumPhase.isEmpty)
         if starts {

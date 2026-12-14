@@ -21,6 +21,10 @@ struct SettingsPane<Content: View>: View {
     static var width: CGFloat { SettingsPaneWidth.value }
 
     var body: some View {
+        pane.murmeliLook()
+    }
+
+    @ViewBuilder private var pane: some View {
         if fillsWindow {
             if #available(macOS 15, *) {
                 // The main window's Dictionary in the same rows as the settings (#181, D-95), scrolling itself.
@@ -73,20 +77,19 @@ extension SettingsPane {
 @available(macOS 15, *)
 struct SettingsRowsStyle: FormStyle {
     func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: DesignScale.xl) {
+        VStack(alignment: .leading, spacing: DesignScale.xxl) {
             ForEach(sections: configuration.content) { section in
                 VStack(alignment: .leading, spacing: DesignScale.s) {
                     if !section.header.isEmpty {
-                        // The heading's text in title 3; its buttons (info, menus) keep their own size and roles.
+                        // The heading's text in the section size; its buttons (info, menus) keep their own.
                         section.header
-                            .font(.title3.weight(.semibold))
-                            .imageScale(.small)
-                            .foregroundStyle(.primary)
+                            .font(.look(.section))
+                            .foregroundStyle(.look(.textPrimary))
                             .accessibilityElement(children: .contain)
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(section.content) { row in
-                            if row.id != section.content.first?.id { Divider() }
+                            if row.id != section.content.first?.id { RowDivider() }
                             row
                                 .padding(.vertical, DesignScale.m)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -108,13 +111,20 @@ struct SettingsRowsStyle: FormStyle {
     }
 }
 
+/// The thin line between two rows.
+struct RowDivider: View {
+    var body: some View {
+        Rectangle().fill(.look(.separator)).frame(height: 1).accessibilityHidden(true)
+    }
+}
+
 /// A row: the title (medium weight) with its line of help on the left, the control on the right.
 struct SettingsRowLabeledContent: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .center, spacing: DesignScale.l) {
-            // Medium for the title; a help line's own `.callout` stays regular.
+            // Medium for the title; a help line keeps its own size and weight.
             configuration.label
-                .font(.body.weight(.medium))
+                .font(.look(.rowLabel))
                 .frame(maxWidth: .infinity, alignment: .leading)
             // A control that would stretch (a pop-up menu) stops at a width the eye takes in; longer text wraps.
             // A smaller one (a switch, a button) keeps its own width, so the title has the rest of the row.
@@ -149,9 +159,7 @@ struct SettingsRowToggle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         LabeledContent {
             // The switch keeps its title for VoiceOver; only the eye sees it once, on the left.
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-                .labelsHidden()
-                .toggleStyle(.switch)
+            LookSwitch(isOn: configuration.$isOn) { configuration.label }
         } label: {
             configuration.label
         }
@@ -161,8 +169,8 @@ struct SettingsRowToggle: ToggleStyle {
 extension Text {
     /// The small explanation under a settings section.
     func settingsFootnote() -> some View {
-        font(.callout)
-            .foregroundStyle(.secondary)
+        font(.look(.help))
+            .foregroundStyle(.look(.textSecondary))
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -186,7 +194,7 @@ struct DetailLabel: View {
                 if beta { BetaTag().uiProbe("beta.tag", item: help?.rawValue ?? "") }
                 if let help { HelpButton(topic: help) }
             }
-            Text(detail).font(.callout).foregroundStyle(.secondary)
+            Text(detail).font(.look(.help)).foregroundStyle(.look(.textSecondary))
         }
     }
 }
@@ -195,11 +203,11 @@ struct DetailLabel: View {
 struct BetaTag: View {
     var body: some View {
         Text("Beta")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, DesignScale.xs)
+            .font(.look(.caption))
+            .foregroundStyle(.look(.textSecondary))
+            .padding(.horizontal, DesignScale.s)
             .padding(.vertical, 1)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: DesignScale.controlRadius))
+            .background(.look(.fillControl), in: Capsule())
     }
 }
 
@@ -212,9 +220,8 @@ struct HelpButton: View {
     var body: some View {
         Button { shown.toggle() } label: {
             Image(systemName: "info.circle")
-                .foregroundStyle(.secondary)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.look(.info))
         .help(Text(Self.label(of: topic)))
         .accessibilityLabel(Text(Self.label(of: topic)))
         .popover(isPresented: $shown, arrowEdge: .bottom) { HelpPopover(topic: topic) }
@@ -246,10 +253,13 @@ struct HelpPopover: View {
         VStack(alignment: .leading, spacing: DesignScale.m) {
             Text(Self.text(of: topic))
                 .fixedSize(horizontal: false, vertical: true)
+                .font(.look(.help))
             Link("Learn more", destination: topic.url)
+                .buttonStyle(.look(.link))
         }
         .padding(DesignScale.l)
         .frame(width: Self.width, alignment: .leading)
+        .murmeliLook()
     }
 
     static func text(of topic: HelpTopic) -> LocalizedStringKey {

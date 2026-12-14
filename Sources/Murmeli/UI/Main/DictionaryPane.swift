@@ -66,15 +66,11 @@ struct DictionaryPane: View {
             notices
             // Words, Replacements and Snippets above the table: in the toolbar they don't fit the smallest window
             // (#198, D-105, a departure from the design system's Word list).
-            Picker("Show", selection: $kind) {
-                ForEach(DictionaryKind.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            LookSegments("Show", selection: $kind, choices: DictionaryKind.allCases.map { (title: $0.title, value: $0) })
             .fixedSize()
-            .padding(.vertical, DesignScale.s)
+            .padding(.vertical, 5)
             .uiProbe("dictionary.kind", item: kind.rawValue)
-            Divider()
+            RowDivider()
             ZStack {
                 DictionaryTable(kind: kind, rows: shown, addRequests: addRequests, reveal: changedEntry,
                                 isEditable: dictionaryStore.isEditable, save: save, delete: delete, restore: restore,
@@ -90,9 +86,11 @@ struct DictionaryPane: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
+            RowDivider()
             bottomBar(all: all)
         }
+        .background(.look(.surfaceContent))
+        .murmeliLook()
         .uiProbe("dictionary.snippets", item: dictionary.snippets.isEmpty ? "empty" : "\(dictionary.snippets.count)")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -176,12 +174,12 @@ struct DictionaryPane: View {
                         .uiProbe("dictionary.readOnly")
                 }
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.look(.textSecondary))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, DesignScale.xl)
             .padding(.vertical, DesignScale.m)
-            .background(Color.secondary.opacity(0.08))
-            Divider()
+            .background(.look(.fillRow))
+            RowDivider()
         }
     }
 
@@ -195,7 +193,7 @@ struct DictionaryPane: View {
         }
         return VStack(spacing: DesignScale.m) {
             Text(text)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.look(.textSecondary))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Button(addTitle, action: add)
@@ -210,7 +208,7 @@ struct DictionaryPane: View {
     private func bottomBar(all: [DictionaryTableRow]) -> some View {
         HStack(spacing: DesignScale.m) {
             Text(verbatim: Self.countLine(kind: kind, count: all.count, added: all.filter(\.added).count))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.look(.textSecondary))
                 .monospacedDigit()
                 .lineLimit(1)
                 .uiProbe("dictionary.count", item: "\(all.count)")
@@ -229,7 +227,7 @@ struct DictionaryPane: View {
                 .uiProbe("dictionary.export")
         }
         .padding(.horizontal, DesignScale.xl)
-        .frame(height: 36)
+        .frame(height: 38)
     }
 
     /// The vocabulary packs, Open dictionary and Show in Finder (decision on #198).
@@ -254,12 +252,9 @@ struct DictionaryPane: View {
             Button("Show in Finder") { dictionaryStore.revealInFinder() }
                 .disabled(!dictionaryStore.isReachable)
         } label: {
-            Label("More", systemImage: "ellipsis.circle")
-                .labelStyle(.iconOnly)
+            Label("More", systemImage: "ellipsis")
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
+        .lookMenu(.symbol)
         .help(Text("More"))
         .accessibilityLabel(Text("More"))
         .uiProbe("dictionary.pack", item: state)
@@ -501,7 +496,7 @@ struct SectionHeader<Accessory: View>: View {
             Text(title)
             if let help { HelpButton(topic: help) }
             Spacer()
-            Text(count, format: .number).foregroundStyle(.secondary)
+            Text(count, format: .number).foregroundStyle(.look(.textSecondary))
             accessory()
         }
     }
@@ -520,7 +515,7 @@ extension View {
         listStyle(.bordered(alternatesRowBackgrounds: true))
             .overlay {
                 if isEmpty {
-                    Text(emptyText).foregroundStyle(.secondary)
+                    Text(emptyText).foregroundStyle(.look(.textSecondary))
                 }
             }
     }
@@ -594,7 +589,7 @@ struct PackSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignScale.m) {
-            Text(title).font(.headline)
+            Text(title).font(.look(.section))
             Text("Murmeli listens for these \(pack.words.count) words and spells them as written. They are not added to your word list, and turning the pack off takes them all out again.")
                 .fixedSize(horizontal: false, vertical: true)
             ScrollView {
@@ -605,11 +600,11 @@ struct PackSheet: View {
                     .uiProbe("pack.words", item: "\(pack.words.count)")
             }
             .frame(height: 180)
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: DesignScale.controlRadius))
+            .background(.look(.fillControl), in: RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous))
             if boostedAfter > Self.warningCount {
                 Label("Murmeli will boost \(boostedAfter) words. Dictation may take a little longer to finish.",
                       systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
                     .uiProbe("pack.warning")
             }
@@ -619,9 +614,11 @@ struct PackSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Add", action: add)
                     .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.look(.main))
             }
         }
         .padding(DesignScale.xl)
         .frame(width: 440)
+        .murmeliLook()
     }
 }

@@ -41,13 +41,13 @@ struct GeneralPane: View {
                     .settingsItem(.playSounds)
                 // The speed the time saved in Statistics is counted with (#203, D-102; there since D-23).
                 LabeledContent("Your typing speed") {
-                    HStack(spacing: 6) {
+                    HStack(spacing: DesignScale.s) {
                         TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
                             .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
                             .multilineTextAlignment(.trailing)
-                            .frame(width: 52)
-                        Text("words per minute").foregroundStyle(.secondary)
+                            .lookField()
+                            .frame(width: 56)
+                        Text("words per minute").foregroundStyle(.look(.textSecondary))
                         Stepper("Your typing speed", value: $settings.typingWordsPerMinute,
                                 in: DictationStats.typingWordsPerMinuteRange, step: 5)
                             .labelsHidden()
@@ -58,7 +58,7 @@ struct GeneralPane: View {
                     .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
                     .settingsItem(.openAtLogin)
                 if let launchError {
-                    Text(launchError).font(.callout).foregroundStyle(.red)
+                    Text(launchError).font(.look(.help)).foregroundStyle(.look(.danger))
                 }
             } header: {
                 Text("Behavior")
@@ -68,17 +68,17 @@ struct GeneralPane: View {
             }
 
             Section {
-                Picker("App language", selection: $settings.appLanguage) {
-                    Text("Same as macOS").tag(String?.none)
-                    ForEach(AppSettings.languages) { language in
-                        Text(verbatim: language.name).tag(String?.some(language.code))
-                    }
+                LabeledContent("App language") {
+                    LookPopUp(String(localized: "App language"), selection: $settings.appLanguage, groups: [
+                        [.init(String(localized: "Same as macOS"), String?.none)],
+                        AppSettings.languages.map { .init($0.name, String?.some($0.code)) },
+                    ])
                 }
                 .settingsItem(.appLanguage)
                 if settings.languageNeedsRestart {
                     HStack {
                         Text("Restart \(AppInfo.name) to use the new language.")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                         Spacer()
                         Button("Restart now") { AppRelauncher.relaunch() }
                     }
@@ -93,9 +93,9 @@ struct GeneralPane: View {
 
     private var permissionsSection: some View {
         Section {
-            MicrophonePermissionRow(permissions: permissions)
+            MicrophonePermissionRow(permissions: permissions, isMain: true)
                 .settingsItem(.microphone)
-            AccessibilityPermissionRow(permissions: permissions)
+            AccessibilityPermissionRow(permissions: permissions, isMain: permissions.microphone == .authorized)
                 .settingsItem(.accessibility)
         } header: {
             Text("Permissions")
@@ -135,12 +135,12 @@ struct SyncSection: View {
             LabeledContent("Folder") {
                 if let root = folders.root {
                     Text(verbatim: DictionaryPane.displayPath(of: root))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.look(.textSecondary))
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .help(Text(verbatim: root.path))
                 } else {
-                    Text("None yet").foregroundStyle(.secondary)
+                    Text("None yet").foregroundStyle(.look(.textSecondary))
                 }
             }
             .uiProbe("general.murmeliFolder")
@@ -150,13 +150,13 @@ struct SyncSection: View {
                     Text("Your dictionary is in \(DictionaryPane.displayPath(of: folders.dictionaryFolder)).")
                     Text("Your voice notes are in \(DictionaryPane.displayPath(of: folders.notesFolder)).")
                 }
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
                 .uiProbe("general.currentPlaces")
             } else if !folders.isReachable {
                 Label("The Murmeli folder can't be reached. Murmeli uses the dictionary it loaded last, and voice notes can't be saved until the folder is back.",
                       systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
                     .uiProbe("general.folderGone")
             }
@@ -196,7 +196,7 @@ struct SyncSection: View {
             if folders.documentsDeclined, folders.root == nil {
                 HStack {
                     Text("Access to Documents was declined, so your dictionary stays in Murmeli's own folder.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Button("Open System Settings") {
@@ -209,7 +209,7 @@ struct SyncSection: View {
             }
             if let report = folders.report {
                 Text(Self.describe(report))
-                    .font(.callout).foregroundStyle(report.notMoved.isEmpty ? Color.secondary : Color.red)
+                    .font(.look(.help)).foregroundStyle(.look(report.notMoved.isEmpty ? .textSecondary : .danger))
                     .fixedSize(horizontal: false, vertical: true)
                     .uiProbe("general.moveReport")
             }
@@ -221,12 +221,12 @@ struct SyncSection: View {
                 .settingsItem(.syncSettings)
             if sync.folder == nil {
                 Text("Move into the Murmeli folder first.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
             } else if settings.syncSettings, sync.isWaiting {
                 Label("The folder can't be reached or isn't downloaded yet. Changes are kept on this Mac and sync once it is back.",
                       systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {

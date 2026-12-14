@@ -2,7 +2,7 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// `Murmeli render-previews <folder>`
+/// `Murmeli render-previews <folder> [light|dark|light-contrast|dark-contrast] [accent as RRGGBB]`
 ///
 /// Renders the overlay states and the settings window to PNG files without touching the screen,
 /// for checking the UI and for the README.
@@ -18,6 +18,20 @@ enum PreviewRenderer {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
+        // Every picture in one appearance, Increase Contrast included (#213, D-108), and with a personal accent color.
+        let appearances: [String: NSAppearance.Name] = [
+            "light": .aqua, "dark": .darkAqua, "light-contrast": .aqua, "dark-contrast": .darkAqua,
+        ]
+        for argument in arguments.dropFirst(2) {
+            if let name = appearances[argument] {
+                NSApp.appearance = NSAppearance(named: name)
+                AccentWatch.shared.pretendContrast(argument.hasSuffix("-contrast"))
+            } else if argument.count == 6, let hex = UInt32(argument, radix: 16) {
+                AccentWatch.shared.pretend(PersonalAccent(light: SRGB(hex), dark: SRGB(hex)))
+            }
+        }
+        let sheet = LookSheet()
+        render(sheet, size: NSHostingView(rootView: sheet).fittingSize, to: folder.appendingPathComponent("controls.png"))
 
         let overlayStates: [(String, OverlayModel.Phase, String)] = [
             ("overlay-listening", .listening, "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren"),
@@ -120,13 +134,12 @@ enum PreviewRenderer {
                   text: "Bitte die neue Version vor dem Release noch einmal auf allen Geräten testen.", appName: nil),
         ]))
         let historyView = HistoryView(history: history, settings: appSettings, copy: { _ in })
-            .background(Color(nsColor: .windowBackgroundColor))
         render(historyView, size: NSSize(width: 520, height: 560), to: folder.appendingPathComponent("history.png"))
         // The empty history with the marmot's line mark (#130), light and dark.
         let emptyHistory = HistoryStore(retention: .week, directory: nil)
         for (name, scheme) in [("history-empty", ColorScheme.light), ("history-empty-dark", .dark)] {
             render(HistoryView(history: emptyHistory, settings: appSettings, copy: { _ in })
-                    .background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme),
+                    .environment(\.colorScheme, scheme),
                    size: NSSize(width: 520, height: 400), to: folder.appendingPathComponent("\(name).png"))
         }
 
@@ -211,7 +224,7 @@ enum PreviewRenderer {
                 assistant: assistant, settings: appSettings, permissions: setupPermissions, engine: setupEngine))))
         }
         for (name, pane) in panes {
-            let view = pane.background(Color(nsColor: .windowBackgroundColor))
+            let view = pane.background(Color.look(.surfaceContent))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
 
@@ -304,13 +317,13 @@ enum PreviewRenderer {
         }
         // What each info button shows (#66): popovers don't render off screen, so their content alone.
         for topic in HelpTopic.allCases {
-            let view = HelpPopover(topic: topic).background(Color(nsColor: .windowBackgroundColor))
+            let view = HelpPopover(topic: topic).background(Color.look(.surfaceRaised))
             render(view, size: NSHostingView(rootView: view).fittingSize,
                    to: folder.appendingPathComponent("help-\(topic.rawValue).png"))
         }
         // A snippet's text, edited in a popover at its row (#198).
         let snippetEditor = SnippetTextEditor(text: "Best regards\nAlex Example\n{date}", save: { _ in nil }, cancel: {})
-            .background(Color(nsColor: .windowBackgroundColor))
+            .background(Color.look(.surfaceRaised))
         render(snippetEditor, size: NSHostingView(rootView: snippetEditor).fittingSize,
                to: folder.appendingPathComponent("dictionary-snippet-editor.png"))
 
@@ -328,7 +341,7 @@ enum PreviewRenderer {
         meetings.showReminder()
         meetings.cancel()
         let backdrop = LinearGradient(colors: [Color(hex: 0x8C9EBF), Color(hex: 0xD1C7DB)], startPoint: .top, endPoint: .bottom)
-        let reminder = MeetingReminderCard(controller: meetings).padding(16).background(backdrop)
+        let reminder = MeetingReminderCard(controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
         render(reminder, size: NSHostingView(rootView: reminder).fittingSize, to: folder.appendingPathComponent("meeting-reminder.png"))
         let session = MeetingSession(
             appName: "Calls", appBundleID: "com.example.calls", microphone: Silent(), app: nil,
@@ -337,14 +350,14 @@ enum PreviewRenderer {
             names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
         for (name, paused) in [("meeting-recording", false), ("meeting-paused", true)] {
             if paused { session.pause() }
-            let bar = MeetingSessionBar(session: session, controller: meetings).padding(16).background(backdrop)
+            let bar = MeetingSessionBar(session: session, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
 
         // Speaker separation (#112, part 3, D-83): the reminder with an app and the switch, then the bar after the
         // meeting and its naming card.
         meetings.showForPreview(choices: [MeetingAppChoice(bundleID: "com.example.calls", name: "Calls", playsSound: true)])
-        let speakersReminder = MeetingReminderCard(controller: meetings).padding(16).background(backdrop)
+        let speakersReminder = MeetingReminderCard(controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
         render(speakersReminder, size: NSHostingView(rootView: speakersReminder).fittingSize,
                to: folder.appendingPathComponent("meeting-reminder-speakers.png"))
         let told = MeetingSession(
@@ -357,7 +370,7 @@ enum PreviewRenderer {
         meetings.present(told)
         for (name, naming) in [("meeting-saved-speakers", false), ("meeting-naming", true)] {
             meetings.showForPreview(naming: naming)
-            let bar = MeetingSessionBar(session: told, controller: meetings).padding(16).background(backdrop)
+            let bar = MeetingSessionBar(session: told, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
         meetings.cancel()

@@ -201,6 +201,8 @@ struct NotesView: View {
     var body: some View {
         list
             .frame(minWidth: 460, minHeight: 360)
+            .background(.look(.surfaceContent))
+            .murmeliLook()
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button {

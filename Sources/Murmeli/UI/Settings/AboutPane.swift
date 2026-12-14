@@ -15,13 +15,12 @@ struct AboutPane: View {
                 .frame(width: 96, height: 96)
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
             VStack(spacing: DesignScale.xs) {
-                Text(AppInfo.name).font(.title.weight(.semibold))
+                Text(AppInfo.name).font(.look(.pageTitle))
                 Text("Private dictation that runs entirely on this Mac")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
                 Text("Version \(AppInfo.version)")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.look(.help))
+                    .foregroundStyle(.look(.textSecondary))
                     .padding(.top, 2)
             }
             // Release builds only; a build from source does not update itself.
@@ -30,15 +29,16 @@ struct AboutPane: View {
             }
             HStack(spacing: DesignScale.l) {
                 Button("Show tutorial", action: showTutorial)
-                    .buttonStyle(.link)
+                    .buttonStyle(.look(.link))
                     .uiProbe("about.tutorial")
                     .settingsItem(.tutorial)
                 Link("How Murmeli works", destination: AppInfo.howItWorksURL)
                 Link("Source code", destination: AppInfo.repositoryURL)
             }
+            .buttonStyle(.look(.link))
             Text("Speech model: Parakeet Ultra by moondream, based on NVIDIA Parakeet TDT 0.6B v3, CC BY 4.0. Runs with FluidAudio (Apache 2.0).")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.look(.help))
+                .foregroundStyle(.look(.textSecondary))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, DesignScale.s)
@@ -46,6 +46,7 @@ struct AboutPane: View {
         .padding(.horizontal, DesignScale.xxl)
         .padding(.vertical, DesignScale.xxl)
         .frame(width: SettingsPane<EmptyView>.width)
+        .murmeliLook()
     }
 
     private var updates: some View {
@@ -55,10 +56,10 @@ struct AboutPane: View {
             Toggle("Check for updates automatically", isOn: Binding(
                 get: { updater.checksAutomatically },
                 set: { updater.checksAutomatically = $0 }))
-                .toggleStyle(.checkbox)
+                .fixedSize()
             Text("Once a day, Murmeli asks GitHub whether there is a new version. GitHub sees your IP address and the version you use, nothing else.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.look(.help))
+                .foregroundStyle(.look(.textSecondary))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
