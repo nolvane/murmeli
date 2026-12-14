@@ -185,6 +185,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             .removeDuplicates()
             .sink { [weak notesList] in notesList?.detail.dictation = $0 }
             .store(in: &cancellables)
+        dictation.$phase.combineLatest(dictation.$intoNote.map { $0 != nil })
+            .map { phase, intoNote in intoNote && phase == .recording(hold: false) }
+            .removeDuplicates()
+            .sink { [weak notesList] in notesList?.detail.canStopDictation = $0 }
+            .store(in: &cancellables)
         statusItem.isMeetingRecording = { meetings.isRecording }
         statusItem.toggleMeeting = { meetings.toggle() }
         dictation.isMeetingRecording = { meetings.isRecording }

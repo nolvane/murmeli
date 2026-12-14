@@ -49,12 +49,14 @@ struct NoteTextTests {
         #expect(VoiceNote.withTitleLine("", text: "Text") == "Text")
     }
 
-    @Test func dictationIsSpacedLikeTyping() {
-        #expect(VoiceNote.insertion(" buy milk ", before: nil, after: nil) == "buy milk")
-        #expect(VoiceNote.insertion("buy milk", before: "e", after: nil) == " buy milk")
-        #expect(VoiceNote.insertion("buy milk", before: "\n", after: "a") == "buy milk ")
-        #expect(VoiceNote.insertion("buy milk", before: " ", after: ".") == "buy milk")
-        #expect(VoiceNote.insertion("buy milk", before: "(", after: ")") == "buy milk")
+    @Test func dictationIsFittedLikeAPaste() {
+        // The engine's real output: a capital and a period.
+        #expect(VoiceNote.insertion(" Buy milk. ", before: "", after: "") == "Buy milk.")
+        #expect(VoiceNote.insertion("about the tires.", before: "Call Anna", after: ".") == " about the tires")
+        // A capital is never lowered, as in a paste.
+        #expect(VoiceNote.insertion("Ask about it.", before: "Call Anna.", after: "") == " Ask about it.")
+        #expect(VoiceNote.insertion("buy milk.", before: "Done. ", after: "") == "Buy milk.")
+        #expect(VoiceNote.insertion("Buy milk.", before: "Shopping\n", after: "\nEggs") == "Buy milk.")
         #expect(VoiceNote.insertion("   ", before: "a", after: "b") == "")
     }
 

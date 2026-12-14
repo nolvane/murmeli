@@ -61,15 +61,15 @@ extension VoiceNote {
         return plain.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
     }
 
-    /// Dictated text put into a note at the cursor (#199, AC13): a space before it after a word, a space after it
-    /// before a word, nothing at a line start or before punctuation, so it reads as if it were typed there.
-    public static func insertion(_ dictated: String, before: Character?, after: Character?) -> String {
-        let text = dictated.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Dictated text put into a note at the cursor (#199, AC13), fitted as a paste is (D-38): a capital at a sentence
+    /// start, its end and spaces fitted to the text after the cursor. `before` and `after` are a few characters around
+    /// the cursor, empty at the note's start and end.
+    public static func insertion(_ dictated: String, before: String, after: String) -> String {
+        var text = dictated.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return "" }
-        var result = text
-        if let before, !before.isWhitespace, !"([{\"'«".contains(before) { result = " " + result }
-        if let after, !after.isWhitespace, !after.isPunctuation { result += " " }
-        return result
+        let start = TextBeforeCursor.known(before)
+        if SentenceStart.startsSentence(after: start) { text = SentenceStart.capitalize(text) }
+        return SentenceFit.fit(text, before: start, after: .known(after))
     }
 
     /// Dictated text added to the end of a note's text, on a line of its own (#199): for a note left while it was

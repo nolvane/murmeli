@@ -222,7 +222,7 @@ struct NotesView: View {
                         }
                     }
                     .help(detail.dictation == .intoNote ? "Stop dictating" : "Dictate into this note")
-                    .disabled(detail.dictate == nil || detail.dictation == .busy
+                    .disabled(detail.dictate == nil || detail.dictation != .idle && !detail.canStopDictation
                               || detail.dictation == .idle && (detail.content != .note || !Self.canWrite(notes.state)))
                     .uiProbe("notes.dictate")
                     ShareLink(item: detail.text) {

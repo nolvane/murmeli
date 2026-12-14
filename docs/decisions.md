@@ -2001,7 +2001,9 @@ model-written title for typed notes, and D-54's "no note's text is read".
 - Delete moves notes to the Trash (`FileManager.trashItem`); the demo replaces it with removing its throwaway files.
 - Dictate into this note (part b): `DictationController.dictateIntoNote` starts a voice note's dictation (its notices for
   microphone, model and a meeting, its pill and Esc) whose transcript goes to a callback instead of a file: at the
-  editor's cursor as one undo step, spaced as if typed (`VoiceNote.insertion`), then saved like typing. It is put in as
+  editor's cursor as one undo step, fitted to the sentence as a paste is (`VoiceNote.insertion` with `SentenceStart` and
+  `SentenceFit`, D-38), then saved like typing. It is put in as
   dictated (no notes style, no title), never pasted, never on the clipboard, in the history or "Paste last dictation",
   and counted in the statistics. Nothing is pasted, so it needs no Accessibility, as a voice note doesn't. A note left
-  while it is dictated into gets the text at the end of its file; a new note left empty gets a note of its own.
+  while it is dictated into gets the text at the end of its file; a new note left empty, or one renamed or being
+  written meanwhile, gets a note of its own; a write that fails puts the text into the note shown, so it is never lost.

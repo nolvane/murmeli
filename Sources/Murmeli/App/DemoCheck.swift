@@ -2770,29 +2770,31 @@ enum DemoCheck {
         let editor = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
         editor.string = detail.text
         detail.insertAtCursor = { NoteTextView.insert($0, into: editor) }
-        editor.setSelectedRange(NSRange(location: ("Dictated\n\nCall Anna" as NSString).length, length: 0))
+        editor.setSelectedRange(NSRange(location: ("Dictated\n\nCall Anna." as NSString).length, length: 0))
         detail.dictateHere()
-        pending?(" about the tires ")
-        if editor.string != "Dictated\n\nCall Anna about the tires.\n" {
+        pending?("Ask about the tires.")
+        if editor.string != "Dictated\n\nCall Anna. Ask about the tires.\n" {
             fail("notes", "dictate", "the editor holds \(editor.string.debugDescription)")
         }
         detail.dictation = .intoNote
+        detail.canStopDictation = true
         detail.dictateHere()
         if presses != 2 { fail("notes", "dictate", "a second press didn't end the dictation: \(presses) presses") }
         detail.dictation = .busy
         detail.dictateHere()
         if presses != 2 { fail("notes", "dictate", "the button started a dictation while another one ran") }
         detail.dictation = .idle
+        detail.canStopDictation = false
         detail.insertAtCursor = nil
         detail.text = editor.string
         _ = detail.save()
-        if read(dictated) != "Dictated\n\nCall Anna about the tires.\n" { fail("notes", "dictate", "saved \(read(dictated).debugDescription)") }
+        if read(dictated) != "Dictated\n\nCall Anna. Ask about the tires.\n" { fail("notes", "dictate", "saved \(read(dictated).debugDescription)") }
         detail.dictateHere()
         _ = detail.mayLeave()
         detail.show([other])
         _ = await waitUntil { detail.content != .loading }
         pending?("And the brakes.")
-        if read(dictated) != "Dictated\n\nCall Anna about the tires.\nAnd the brakes.\n" || detail.text.contains("brakes") {
+        if read(dictated) != "Dictated\n\nCall Anna. Ask about the tires.\nAnd the brakes.\n" || detail.text.contains("brakes") {
             fail("notes", "dictate", "a note left while dictated into holds \(read(dictated).debugDescription)")
         }
         detail.dictate = nil
