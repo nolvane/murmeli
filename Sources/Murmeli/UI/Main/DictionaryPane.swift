@@ -17,7 +17,7 @@ struct DictionaryPane: View {
 
     @State private var query = ""
     @State private var failure: String?
-    /// Bumped by + and the empty state's Add button: the table adds a row.
+    /// Bumped by the header's and the empty state's Add button: the table adds a row.
     @State private var addRequests = 0
     /// An entry just added or changed, selected and scrolled to once the file is read back.
     @State private var changedEntry: DictionaryEntry?
@@ -63,14 +63,8 @@ struct DictionaryPane: View {
         let shown = all.filter { DictionarySearch.matches(query, in: $0.fields) }
         let isEmpty = all.isEmpty && addRequests == 0
         VStack(spacing: 0) {
+            header(isEmpty: isEmpty)
             notices
-            // Words, Replacements and Snippets above the table: in the toolbar they don't fit the smallest window
-            // (#198, D-105, a departure from the design system's Word list).
-            LookSegments("Show", selection: $kind, choices: DictionaryKind.allCases.map { (title: $0.title, value: $0) })
-            .fixedSize()
-            .padding(.vertical, 5)
-            .uiProbe("dictionary.kind", item: kind.rawValue)
-            RowDivider()
             ZStack {
                 DictionaryTable(kind: kind, rows: shown, addRequests: addRequests, reveal: changedEntry,
                                 isEditable: dictionaryStore.isEditable, save: save, delete: delete, restore: restore,
@@ -81,26 +75,19 @@ struct DictionaryPane: View {
                 if isEmpty {
                     emptyState
                 } else if shown.isEmpty, !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    ContentUnavailableView.search(text: query)
-                        .lookEmptyPage()
+                    NothingFound()
                         .uiProbe("dictionary.noResults")
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            RowDivider()
-            bottomBar(all: all)
+            // The table's text lines up with the page's name.
+            .padding(.leading, DesignScale.pageMargin - DictionaryTable.textInset)
+            .padding(.trailing, DesignScale.pageMargin - DictionaryTable.textInset)
+            countLine(all: all)
         }
         .background(.look(.surfaceContent))
         .murmeliLook()
         .uiProbe("dictionary.snippets", item: dictionary.snippets.isEmpty ? "empty" : "\(dictionary.snippets.count)")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(action: add) { Label(addTitle, systemImage: "plus") }
-                    .help(Text(addTitle))
-                    .disabled(!dictionaryStore.isEditable)
-            }
-        }
-        .searchable(text: $query, placement: .toolbar, prompt: Text(searchPrompt))
         .onChange(of: kind) { query = ""; changedEntry = nil; addRequests = 0 }
         // The folder watcher misses editors that save in place: look again when coming back.
         .onAppear {
@@ -141,7 +128,7 @@ struct DictionaryPane: View {
         }
     }
 
-    /// + and Add word: a new row at the end, with a search typed before cleared so it shows (AC6).
+    /// Add word: a new row at the top, with a search typed before cleared so it shows (AC6).
     private func add() {
         guard dictionaryStore.isEditable else { return }
         query = ""
@@ -177,66 +164,69 @@ struct DictionaryPane: View {
             }
             .foregroundStyle(.look(.textSecondary))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, DesignScale.xl)
+            .padding(.horizontal, DesignScale.l)
             .padding(.vertical, DesignScale.m)
-            .background(.look(.fillRow))
-            RowDivider()
+            .background(.look(.fillRow), in: RoundedRectangle(cornerRadius: DesignScale.groupRadius, style: .continuous))
+            .padding(.horizontal, DesignScale.pageMargin)
+            .padding(.bottom, DesignScale.l)
         }
     }
 
     /// The design system's Empty state (AC12), with its own text and button per list.
     private var emptyState: some View {
-        let text: LocalizedStringKey
+        let title: LocalizedStringKey, text: LocalizedStringKey, symbol: String
         switch kind {
-        case .words: text = "No words yet. Add names and terms Murmeli should know."
-        case .replacements: text = "No replacements yet. Add a word Murmeli should always write another way."
-        case .snippets: text = "No snippets yet. Add a phrase that pastes text you use often."
+        case .words: (title, text, symbol) = ("No words yet", "Add names and terms Murmeli should know.", "character.book.closed")
+        case .replacements:
+            (title, text, symbol) = ("No replacements yet", "Add a word Murmeli should always write another way.", "arrow.left.arrow.right")
+        case .snippets:
+            (title, text, symbol) = ("No snippets yet", "Add a phrase that pastes text you use often.", "text.insert")
         }
-        return VStack(spacing: DesignScale.m) {
-            Text(text)
-                .foregroundStyle(.look(.textSecondary))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+        return EmptyPage(title, symbol: symbol, text: text) {
             Button(addTitle, action: add)
                 .disabled(!dictionaryStore.isEditable)
         }
-        .frame(maxWidth: 360)
-        .padding(DesignScale.xl)
         .uiProbe("dictionary.empty", item: kind.rawValue)
     }
 
-    /// The count, the info button, a menu with the packs and the file, Import… and Export… (decision on #198).
-    private func bottomBar(all: [DictionaryTableRow]) -> some View {
-        HStack(spacing: DesignScale.m) {
-            Text(verbatim: Self.countLine(kind: kind, count: all.count, added: all.filter(\.added).count))
-                .foregroundStyle(.look(.textSecondary))
-                .monospacedDigit()
-                .lineLimit(1)
-                .uiProbe("dictionary.count", item: "\(all.count)")
+    /// The page's header: the search and Add word, and below Words, Replacements and Snippets, the info button and the menu
+    /// with what concerns the whole list (#214, D-109).
+    private func header(isEmpty: Bool) -> some View {
+        PageHeader(String(localized: "Dictionary")) {
+            LookSearchField(prompt: searchPrompt, text: $query).inHeader()
+            Button(action: add) { Text(addTitle) }
+                // An empty list has the button in its middle, which is then the main one.
+                .buttonStyle(.look(isEmpty ? .normal : .main))
+                .fixedSize()
+                .disabled(!dictionaryStore.isEditable)
+                .uiProbe("dictionary.add", item: dictionaryStore.isEditable ? "enabled" : "disabled")
+                .uiProbeFrame("page.main", item: "add")
+        } secondLine: {
+            LookSegments("Show", selection: $kind, choices: DictionaryKind.allCases.map { (title: $0.title, value: $0) })
+                .fixedSize()
+                .uiProbe("dictionary.kind", item: kind.rawValue)
+                .uiProbeFrame("page.segments", item: "kind")
             switch kind {
             case .words: HelpButton(topic: .wordsAndNames)
             case .snippets: HelpButton(topic: .snippets)
             case .replacements: HelpButton(topic: .replacements)
             }
-            Spacer()
+            Spacer(minLength: 0)
             moreMenu
-            Button("Import…") { importDictionary() }
-                .disabled(!dictionaryStore.isEditable)
-                .uiProbe("dictionary.import")
-            Button("Export…") { exportDictionary() }
-                .disabled(!dictionaryStore.isReachable)
-                .uiProbe("dictionary.export")
         }
-        .padding(.horizontal, DesignScale.xl)
-        .frame(height: 38)
     }
 
-    /// The vocabulary packs, Open dictionary and Show in Finder (decision on #198).
+    /// Import… and Export…, the vocabulary packs, Open dictionary file and Show in Finder.
     private var moreMenu: some View {
         let state = VocabularyPack.bundled
             .map { "\($0.id) \(dictionaryStore.dictionary.packs.contains($0.id) ? "on" : "off")" }
             .joined(separator: ",")
         return Menu {
+            Button("Import…") { importDictionary() }
+                .disabled(!dictionaryStore.isEditable)
+            Button("Export…") { exportDictionary() }
+                .disabled(!dictionaryStore.isReachable)
+            Divider()
             Section("Vocabulary packs") {
                 ForEach(VocabularyPack.bundled) { pack in
                     Toggle(isOn: Binding(
@@ -248,7 +238,7 @@ struct DictionaryPane: View {
                 }
             }
             Divider()
-            Button("Open dictionary") { dictionaryStore.open() }
+            Button("Open dictionary file") { dictionaryStore.open() }
                 .disabled(!dictionaryStore.isReachable)
             Button("Show in Finder") { dictionaryStore.revealInFinder() }
                 .disabled(!dictionaryStore.isReachable)
@@ -259,7 +249,23 @@ struct DictionaryPane: View {
         .help(Text("More"))
         .accessibilityLabel(Text("More"))
         .uiProbe("dictionary.pack", item: state)
+        .uiProbe("dictionary.import", item: dictionaryStore.isEditable ? "enabled" : "disabled")
+        .uiProbe("dictionary.export", item: dictionaryStore.isReachable ? "enabled" : "disabled")
+        .uiProbeFrame("page.more", item: "menu")
         .id(state + kind.rawValue)
+    }
+
+    /// How many entries the list has, always in view under the table.
+    private func countLine(all: [DictionaryTableRow]) -> some View {
+        Text(verbatim: Self.countLine(kind: kind, count: all.count, added: all.filter(\.added).count))
+            .font(.look(.help))
+            .foregroundStyle(.look(.textSecondary))
+            .monospacedDigit()
+            .lineLimit(1)
+            .uiProbe("dictionary.count", item: "\(all.count)")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DesignScale.pageMargin)
+            .padding(.vertical, DesignScale.m)
     }
 
     /// "142 words · 23 added from your corrections".

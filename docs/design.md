@@ -81,19 +81,18 @@ HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/se
 lists History, Notes, Dictionary and Statistics and, alone at its bottom, Settings, which switches the same window to
 the settings: their own sidebar with "‹ Murmeli" at the top (back to the section shown before, also ⌘[ and Esc once
 nothing nearer takes Esc), the settings search, then General, Dictation, Languages, Rewriting and About, each with its
-SF Symbol. The settings page is white (`surfaceContent`, #222229 in dark mode) up to the window's top, with no
-window title; in the app's sections the section's name is the window title, right of the sidebar. There is no settings
-window of its own. One page per pane
+SF Symbol. There is no settings window of its own. One page per pane
 (#157, D-70): the pane's name as a 24 pt semibold title, 36 pt from the top and 48 pt from the sides, then its sections
 as rows (#181, D-95): a bold section heading (16 pt, semibold), then rows between thin lines, each with its title in
 medium weight and a gray line of help on the left and its control on the right (a switch, a pop-up menu, a button; at
 most 260 pt wide, longer text wraps), 12 pt above and below; no box around a section; a footnote under a section for
-explanations. The main window's Dictionary uses the same rows; tables stay bordered tables. Statistics (#203, D-102) is the
-design system's Statistics component: the period as a segmented control in the toolbar, a quiet line "Day N with
-Murmeli · Since <date>", four tiles (26 pt semibold tabular figure, label, a context line; a 3.5 % fill of the text color (5 % in dark mode), 12 pt
-corners, no border) in one row, two by two below 560 pt of content, then "Words per day" (accent bars at most 24 pt
-wide, a stub for a day without dictation, weeks past a year of days) and "Activity" in cards of the same fill, and a
-bottom bar like History's with "Counts only, never what you said" and Reset statistics…. Departure, kept: the day
+explanations. Statistics (#203, D-102; #214, D-109) is the
+design system's Statistics component: the period as segments in the page's header, four tiles (26 pt semibold tabular
+figure, label, a context line; a hairline and 12 pt corners, no fill) in one row, two by two below 560 pt of content,
+then "Words per day" (accent bars at most 24 pt wide, a stub for a day without dictation, weeks past a year of days) and
+"Activity" in cards with the same line, and at the page's end a quiet line "Day N with Murmeli · Since <date> · Counts
+only, never what you said" with Reset statistics…. Departure, kept: "Since <date>" (#67), which the design system leaves
+out. Departure, kept: the day
 pointed at in the bars and the grid shows in a line under them instead of a tooltip, as the heatmap has since #184,
 because a tooltip waits for the pointer to rest. The label stays "Words per minute", as in the menu. Read aloud on Languages (#202, D-104): a row per language with a voice pop-up ("Automatic (name)" first, Premium and Enhanced marked) and a borderless play button at its right, which turns into stop while the sample plays; speed is a stepped slider between "Slower" and "Faster", 260 pt wide. On macOS 14
 the grouped form stays, which can't be taken apart into rows. Settings… opens the window on General (D-90), or keeps the settings page it shows, and the window keeps one
@@ -110,7 +109,10 @@ MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; ho
   (`lookField()`, `LookSearchField`), a shortcut as key caps (`KeyCaps`).
 - Focus ring: 2 pt in the accent color, 2 pt outside the control, only after Tab, an arrow, Home, End or a Page key, never
   after a click; a text field shows it whenever the cursor is in it.
-- Selected rows of the Dictionary and Notes are the light accent too (`LookRowView`), their text in its own color.
+- Rows of the Dictionary and Notes (`LookRowView`, #214, D-110) have the sidebar's grounds: light accent when chosen, stronger
+  while the arrow keys choose, a 3.5 % fill of the text color under the pointer; their text keeps its color.
+- An empty page or list (`EmptyPage`): a 32 pt symbol, a title, one line with the next step and at most one button, which is
+  then the page's only main one. A search without a match says "Nothing found" (`NothingFound`).
 - `murmeliLook()` sets them, the type and the text colors at the root of every window, page and popover.
 Spacing comes from 4, 8, 12, 16, 24 and 32 pt; corners are 6 pt inside a control, 8 pt for controls and rows and 12 pt for
 windows and grouped content; the pill keeps its own values (3). Gaps of 1 to 2 pt between the lines of one label, and the
@@ -123,9 +125,9 @@ menus and alerts) #5B4FE0, in dark mode #6A5DF0, and alone (symbols, links, ring
 lighter #978DFF. The first pair is the app's accent color in `Resources/Assets.xcassets`, named in Info.plist
 (`NSAccentColorName`). A color of your own from System Settings replaces both at once, while Murmeli runs: the fill gets
 darker until white text reads at 4.5:1, a light one such as yellow gets dark text, and a link moves until it can be read.
-The selected sidebar row is a light tint of it (13 %, in dark mode 24 %; with Increase Contrast 20 and 34 % plus a 1 pt edge; 8 pt corners)
-with its icon in the accent color and its title as it is, not the system's full accent fill with white text; the focus
-ring on it only while the keyboard is in use (#181, D-96; #213, D-108).
+The selected sidebar row is a light tint of it (13 %, in dark mode 24 %, 8 pt corners) with its icon in the accent color
+and its title in medium weight, not the system's full accent fill with white text. No border: while the arrow keys choose
+it the tint is stronger (20 and 34 %), and only Increase Contrast adds a 1 pt edge (#181, D-96; #214, D-109).
 4.1.4. Settings → General starts with the "Murmeli folder" section (#200, D-107): Folder with the path as secondary text,
 Change… and Show in Finder on one row, the sync switch, and a footer saying what is in the folder, that settings sync only
 when the folder is kept in step, and what syncs and what stays. Before a Murmeli folder is chosen, Folder reads "None yet",
@@ -139,50 +141,60 @@ and Show in Finder buttons.
 leaving the page drops the row.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
-is its only decoration. The main window (#118) is a standard split view: a sidebar of History, Notes, Dictionary and Statistics
-with SF Symbols and Settings at its bottom; the settings' own sidebar (4.1) has a search field above its pages (#181, D-97: a
-rounded field in a quaternary fill; while something is typed the sidebar lists the matching settings, title over page and
-section in gray, or "No settings found"; a click opens the page with the row in view, lit for a moment in a light accent
-tint), the content reaching under a unified
-toolbar that stays in every section, and `ContentUnavailableView` for empty states. The History section's toolbar has
-"Export history…" (`square.and.arrow.up`) next to "Clear history…" (#113), both off while the history is empty;
-its bottom bar holds "Keep dictations" as a standard pop-up menu (#182, D-90), and the off state points to it.
+is its only decoration. The main window (#118; #214, D-109) is two flat columns up to the window's top, a hairline between them:
+the sidebar (216 pt, `surfaceWindow`) and the page (`surfaceContent`). No window title, no toolbar, no bottom bar; the
+window's buttons sit in the sidebar's first 52 pt, and the sidebar always shows. Its rows are 32 pt high with a 14 pt SF
+Symbol, 10 pt, and the name: History, Notes, Dictionary and Statistics, and Settings at the bottom. The settings' own
+sidebar (4.1) has a search field above its pages (#181, D-97: while something is typed the sidebar lists the matching
+settings, title over page and section in gray, or "No settings found"; a click opens the page with the row in view, lit
+for a moment in a light accent tint).
+4.2.1. The page's header (`PageHeader`, the design system's Page header) is the same on all four pages: the page's name,
+24 pt semibold, 28 pt from the window's top and 32 pt from the page's sides; on its right the search (200 pt, down to
+140 pt in a small window) and at most one main button; where needed a second line 16 pt below, with segments or a filter
+on the left and a … menu on the right for what concerns the whole list. It stays while the page scrolls, a hairline shows
+once content is beneath, and its empty parts move the window, as the sidebar's top does. What can't act is off, not
+missing. History has the search, "Keep dictations" (#182, D-90) and a menu with Export history… and Clear history… (#113).
+In Notes the header is the list's, with New note and the search under the name; what you do with the note (Dictate, Share,
+Delete) is at the note's top right. Departure, kept: in the Dictionary the line under the header is the table's own, under
+its column titles.
 The Dictionary section (#169, D-86) is the former settings pane as it was, its grouped form filling the section and
 scrolling: the three lists keep their 96 pt (D-50), and the file section's folder line ends in "Change…", which opens
 Settings → General, where the folder is chosen. Its two switches and the word boost line are the "Words" section of
 Settings → Dictation.
 Departure (#135, D-67): the history and the notes list are not SwiftUI `List`s, which warn from about 400 rows. The
-notes are an AppKit table in the inset style; the history is a lazy stack drawn like the inset list, its day headers
-pinned on the list's background. Each history row (#162, D-85) starts with the icon of the app the dictation went
-to, 22 pt, level with the first line of text and 12 pt before it; an entry whose app is unknown, older than #162 or
+notes are an AppKit table; the history is a lazy stack, its day headers (13 pt semibold, secondary text) pinned on the page's
+ground, with a line between rows that starts at the text's edge and a light ground under the pointer that reaches 12 pt past
+the text. Each history row (#162, D-85) starts with the icon of the app the dictation went
+to, 24 pt, level with the first line of text and 12 pt before it; an entry whose app is unknown, older than #162 or
 no longer installed shows the system's generic app icon in the same place, so every row's text starts at the same
 position. The icon is hidden from VoiceOver, which reads the app's name in the details line.
 4.3. The Dictionary (#198, D-105) is the design system's Word list: one table that takes all the height of the
-section, an AppKit table (D-67) with 30 pt rows, hairlines between them, no border and no alternating rows, a header
-row whose titles sort, numbers right-aligned in tabular figures and "Never" in secondary text. Words show the word
-(with the ✨ mark and its remove for words from corrections, also on replacements), Used and Last used; replacements
+section, an AppKit table (D-67) with 40 pt rows, a hairline under each, no border, no alternating rows and nothing drawn below the
+last one, a header row (32 pt, 12 pt gray text on the page's ground) whose titles sort, numbers right-aligned in tabular figures and "Never" in secondary text. Words show the word
+(with a quiet pill "From your corrections" and its remove for words from corrections, also on replacements), Used and Last used; replacements
 what the model writes and what is written instead; snippets the phrase and the text's first line. Words,
-Replacements and Snippets are a segmented control on a slim bar above the table; + and the search are in the
-toolbar. Departure, kept: the design system puts the segmented control in the toolbar, where it doesn't fit next to
-+ and the search at the window's smallest size. + adds an empty row at the end with its field focused ("New word"); a
+Replacements and Snippets are segments on the header's second line, with the info button; the search and the main button
+Add word (Add replacement, Add snippet) are right of the name. Add opens an empty row at the top, next to the button, with its field
+focused ("New word"); Return there saves it and opens the next one, and Return in an empty one ends it. A
 double-click or Return edits a row in place, Return saves, Esc cancels, Tab goes to a replacement's second field; a
 refused entry keeps what was typed and says why in a popover at the row. A snippet's text is edited in a popover at
 its row with Cancel and Save. Delete removes the selected rows, ⌘Z puts them back. Empty, each list shows the Empty
-state with its own text and Add button; a search without match says so. The bottom bar holds the count ("142 words ·
-23 added from your corrections"), the info button, a "…" menu with the vocabulary packs (#110, D-68), Open
-dictionary and Show in Finder, then Import… and Export…. Another Mac's copy and a folder that can't be reached or a
+state with its own text and Add button; a search without match says so. Under the table a line says the count ("142 words ·
+23 added from your corrections"). The header's … menu has Import…, Export…, the vocabulary packs (#110, D-68), Open
+dictionary file and Show in Finder. Another Mac's copy and a folder that can't be reached or a
 read-only file show as a line above the table. Turning a pack on opens a sheet with every word of the pack, Cancel
 (Escape) and Add (Return); turning it off removes it. Lists inside settings pages stay standard tables (`Table`,
 bordered, alternating rows) until part 2 of #198.
-4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, each row the note's first line in
+4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 260 pt wide, each row the note's first line in
 medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
-always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 17 pt; Markdown is styled
-while you type (headings 22, 17, 16 and 14 pt, bold, italic, struck through, code monospaced, quotes in secondary text)
+always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines of at most 470 pt, 40 pt
+from the sides; Markdown is styled while you type (headings 20, 17, 16 and 14 pt, all semibold, bold, italic, struck through, code monospaced, quotes in secondary text)
 with its signs kept in secondary text. Under the text one line in secondary help text: "Saved" and the folder as a
 link to Finder, or in red why the note couldn't be saved, or that it changed elsewhere and your text became a new note.
-The toolbar has New note (`square.and.pencil`), Dictate into this note (`mic`, `mic.fill` and "Stop dictating" while it
-runs), Share (`square.and.arrow.up`, the system share menu), Delete (`trash`) and the search field. Empty, the section says how to dictate a note with your shortcut or write one, with a New note
-button; none or several selected show a standard empty state.
+New note (`square.and.pencil`) and the search are in the list's header; Dictate into this note (`mic`; `mic.fill` on the
+light accent and "Stop dictating" while it runs), Share (`square.and.arrow.up`, the system share menu) and Delete
+(`trash`) at the note's top right. Empty, the section says how to dictate a note with your shortcut or write one, with a New note
+button; none or several selected say so in an empty state.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 
@@ -265,8 +277,8 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 | Whistle | `#2BA6DE` `#6253E6` `#E2478F` | `#4DC7FF` `#786BFF` `#FF5C9E` | The three bars; dark equals `OverlayPalette` |
 
 8.4. Where it appears: the app icon, the setup assistant's last step (filled figure; it has no welcome step, D-75), and the history's
-"No dictations yet" (`marmot-line.svg`, one color, the system's secondary label color, at the size of a
-`ContentUnavailableView` symbol). Never in settings panes, menus or alerts.
+"No dictations yet" (`marmot-line.svg`, one color, the app's secondary text color, 60 × 64 pt in place of the empty
+page's symbol). Never in settings panes, menus or alerts.
 8.5. The menu bar icon is the marmot's head and shoulders (decided by the owner on 2026-12-13, #183, D-94, in place
 of D-73's profile with two whistle bars, whose cut-off bottom and bars looked crooked): the filled figure inside a
 circle around its head, so the bottom is round, no bars, one color, as a template image

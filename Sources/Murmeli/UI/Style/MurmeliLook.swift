@@ -18,9 +18,6 @@ extension View {
     /// Murmeli's ring around a control that stays macOS's own (a slider, a stepper). `always` for a text editor, as for a
     /// text field.
     func systemControlRing(always: Bool = false) -> some View { modifier(SystemControlRing(always: always)) }
-
-    /// An empty page's texts (`ContentUnavailableView`): its description in the secondary text color, not a paler one.
-    func lookEmptyPage() -> some View { foregroundStyle(.look(.textPrimary), .look(.textSecondary)) }
 }
 
 private struct SystemControlRing: ViewModifier {

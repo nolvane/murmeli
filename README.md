@@ -157,11 +157,11 @@ website rules, the voice note style, how long dictations are kept and the app la
 Shortcuts and the microphone stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
-the main window's Dictionary says so and Merge adds what it has that yours is missing. Export… in the Dictionary's bottom bar saves a copy of the file where you choose; Import… adds the
+the main window's Dictionary says so and Merge adds what it has that yours is missing. Export… in the Dictionary's … menu saves a copy of the file where you choose; Import… adds the
 words, replacements and snippets of such a file that your dictionary doesn't have yet (one already there,
 in any case, keeps your version), after showing you how many are new. The speech models and the history always stay on the Mac.
 
-Vocabulary packs: the … menu in the bottom bar of the main window's Dictionary lists the word packs that come
+Vocabulary packs: the … menu of the main window's Dictionary lists the word packs that come
 with Murmeli, for now "Developer terms" (126 English names of tools, languages and formats). Turning one on shows every word
 first; once added, Murmeli listens for them and spells them as written, without putting them in your word list.
 The pack is one line in the dictionary file (`# Murmeli pack: developer`), so it is on for your other Macs too, and
@@ -205,7 +205,7 @@ my signature => Best regards\nAlex Example
 - **Snippets** (`phrase => text`), see [Snippets](#snippets).
 - Lines starting with `#` are comments.
 
-<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: one table of words with how often and when last each was used, Words, Replacements and Snippets above it, and the count, Import and Export in the bottom bar"></p>
+<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: one table of words with how often and when last each was used, the search and Add word beside the page's name, Words, Replacements and Snippets above the table, and the count below it"></p>
 
 ### Snippets
 
@@ -252,7 +252,7 @@ one you said (not one only rewriting wrote), it notes the pair. Common words (kn
 checker in your languages), changed endings and plurals, several changes and bigger rewrites never
 count. The second time the same correction is seen, the right spelling goes into your dictionary file:
 as a word when the two spellings are at least 70 % alike or the wrong one is an ordinary word, else as a
-replacement. Added entries carry a ✨ mark in the main window's Dictionary, with a button that removes them;
+replacement. Added entries carry "From your corrections" in the main window's Dictionary, with a button that removes them;
 a removed word is not added again for 30 days. The menu says how many words were added since you last
 opened the dictionary; the line opens it.
 
@@ -303,15 +303,15 @@ it forward.
 
 | Section | What it shows |
 | --- | --- |
-| History | Your kept dictations by day, with search, copy, delete, Export history and Clear history. "Show history…" in the menu opens it |
-| Notes | Your notes in the notes folder, newest first, each with its first line, date and the start of its text, like a notebook: select one and type, it saves a moment after you stop and when you leave it, and its first line is its title, also in Finder (the file is renamed when you leave it, keeping its date). Markdown is styled as you type (headings, bold, lists, code), its signs kept. New note starts an empty one; Dictate into this note (microphone) puts what you say at the cursor, without the clipboard or the history, and a second click or Esc ends it; search finds notes by their text; Share and Delete (to the Trash) are in the toolbar. If the file changed elsewhere while you typed, your text is saved as a new note next to it. Double-click opens a note in its default app; the context menu has Show in Finder and Move to Trash. Works also with the voice note shortcut off |
-| Dictionary | Your words and names, replacements and snippets in one table that fills the window, with how often and when last each was used: Words, Replacements and Snippets above the table, + and search in the toolbar, double-click or Return to change a row in place, Delete to remove the selected rows (⌘Z brings them back), and in the bottom bar the count, the vocabulary packs, Open dictionary and Show in Finder, Import… and Export…. The folder is chosen in Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
-| Statistics | The period in the toolbar (7 days, 30 days, a year, or all once you have used Murmeli for more than a year), which day with Murmeli it is, then four figures of the period: words dictated (with the change on the period before), time saved (at your typing speed, set in Settings → General, 60 words per minute until you set it), words per minute (how many times as fast as typing) and days with dictation (days in a row and the longest run); the words per day as bars, a heatmap of the last 53 weeks, and Reset statistics, which starts all counts from zero, the dictionary's counts too |
+| History | Your kept dictations by day, with search, copy, delete, how long they are kept, and Export history and Clear history in the … menu. "Show history…" in the menu opens it |
+| Notes | Your notes in the notes folder, newest first, each with its first line, date and the start of its text, like a notebook: select one and type, it saves a moment after you stop and when you leave it, and its first line is its title, also in Finder (the file is renamed when you leave it, keeping its date). Markdown is styled as you type (headings, bold, lists, code), its signs kept. New note starts an empty one; Dictate into this note (microphone) puts what you say at the cursor, without the clipboard or the history, and a second click or Esc ends it; search finds notes by their text; Share and Delete (to the Trash) are at the note's top right. If the file changed elsewhere while you typed, your text is saved as a new note next to it. Double-click opens a note in its default app; the context menu has Show in Finder and Move to Trash. Works also with the voice note shortcut off |
+| Dictionary | Your words and names, replacements and snippets in one table that fills the window, with how often and when last each was used: Words, Replacements and Snippets, search and Add word above the table, double-click or Return to change a row in place, Delete to remove the selected rows (⌘Z brings them back), and in the … menu Import…, Export…, the vocabulary packs, Open dictionary file and Show in Finder. The folder is chosen in Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
+| Statistics | The period (7 days, 30 days, a year, or all once you have used Murmeli for more than a year), then four figures of the period: words dictated (with the change on the period before), time saved (at your typing speed, set in Settings → General, 60 words per minute until you set it), words per minute (how many times as fast as typing) and days with dictation (days in a row and the longest run); the words per day as bars, a heatmap of the last 53 weeks, which day with Murmeli it is, and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
 Settings at the bottom of the sidebar opens the settings (see [Settings](#settings)). Time saved in the statistics compares speaking
 with typing at your typing speed.
 
-<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics and Settings at its bottom, the period in the toolbar, the day with Murmeli, four figures of the last 7 days, the words per day as bars and a heatmap of the year"></p>
+<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics and Settings at its bottom, the period in the header, four figures of the last 7 days, the words per day as bars and a heatmap of the year"></p>
 
 ## Voice notes
 

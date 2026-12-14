@@ -13,10 +13,8 @@ final class HostingWindowController<Content: View> {
     /// D-19: the window comes to the desktop you are on and to the front even when macOS declines to
     /// activate the app (the setup assistant, #125, D-51, and the main window, #118, D-54).
     private let followsActiveSpace: Bool
-    /// The content reaches under the toolbar, as a sidebar needs (the main window, #118, D-54).
+    /// The content reaches the window's top edge under a clear title bar (the main window, #118, D-54; #214, D-109).
     private let fullSizeContent: Bool
-    /// Puts an empty toolbar back when SwiftUI removes the window's toolbar (#184).
-    private var toolbarKeeper: NSKeyValueObservation?
     /// The settings page the window shows, for the mouse wheel (#181, D-90); nil while it shows something else.
     var shownPage: () -> PaneScrollView? = { nil } {
         didSet { (window as? PagedWindow)?.shownPage = shownPage }
@@ -28,9 +26,6 @@ final class HostingWindowController<Content: View> {
     private let closeGuard = CloseGuard()
     /// Called each time the window is shown, after it is set up (the main window's title, #197).
     var didShow: (NSWindow) -> Void = { _ in }
-    /// Offers the sidebar's tracking separator to the toolbar put back for sections without toolbar items, so the
-    /// title stays right of the sidebar instead of over it (#197, D-101).
-    private let keptToolbar = KeptToolbarDelegate()
 
     init(title: String, size: NSSize, minimumSize: NSSize, resizable: Bool = true, followsActiveSpace: Bool = false,
          fullSizeContent: Bool = false, makeView: @escaping () -> Content) {
@@ -62,29 +57,25 @@ final class HostingWindowController<Content: View> {
     /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
     func show(activating: Bool) {
         if window == nil {
-            let hosting = NSHostingController(rootView: makeView())
-            // Toolbar items and the search field declared in SwiftUI go into the window's toolbar.
-            hosting.sceneBridgingOptions = [.toolbars]
+            // SwiftUI sets the window's smallest size from its content. With both ends given, that is always ours (and the
+            // title bar's height where the page reaches under it): a page with a
+            // wrapped text would ask for the height it needs without any width, and the window would grow past the screen.
+            let hosting = NSHostingController(rootView: makeView()
+                .frame(minWidth: minimumSize.width, maxWidth: .infinity, minHeight: minimumSize.height, maxHeight: .infinity))
+            // Pages have a header of their own, nothing goes into a toolbar (D-109).
+            hosting.sceneBridgingOptions = []
             let window = PagedWindow(contentViewController: hosting)
             window.shownPage = shownPage
             window.title = title
             window.styleMask = resizable ? [.titled, .closable, .miniaturizable, .resizable] : [.titled, .closable]
             if fullSizeContent {
                 window.styleMask.insert(.fullSizeContentView)
-                // A toolbar in every section, also one without buttons, so the content never jumps up. SwiftUI's
-                // toolbar bridging takes the toolbar away in a section without toolbar items (Dictionary); one
-                // with only the sidebar's separator goes back in its place, so the title, the window buttons and the
-                // sidebar stay where they are (#184, D-91).
-                let identifier = "\(title).toolbar"
-                let kept = keptToolbar
-                if window.toolbar == nil { window.toolbar = kept.toolbar(identifier) }
-                toolbarKeeper = window.observe(\.toolbar, options: [.new]) { window, _ in
-                    DispatchQueue.main.async {
-                        guard window.toolbar == nil else { return }
-                        window.toolbar = kept.toolbar(identifier)
-                        ToolbarKeeper.restores += 1
-                    }
-                }
+                // One empty toolbar, set once: it puts the window's buttons in the middle of the sidebar's top, and they
+                // never move from section to section (D-109). The title stays set, for VoiceOver and the Window menu.
+                window.toolbar = NSToolbar(identifier: "\(title).toolbar")
+                window.titleVisibility = .hidden
+                window.titlebarAppearsTransparent = true
+                window.titlebarSeparatorStyle = .none
             }
             if followsActiveSpace { window.collectionBehavior.insert(.moveToActiveSpace) }
             window.toolbarStyle = .unified
@@ -96,6 +87,7 @@ final class HostingWindowController<Content: View> {
             self.window = window
         }
         guard let window else { return }
+        if !window.isVisible { LastInput.shared.windowOpens() }
         (window as? PagedWindow)?.isClosed = false
         // A minimized window comes back, as a click on the Dock icon expects (#149).
         if window.isMiniaturized { window.deminiaturize(nil) }
@@ -181,31 +173,15 @@ enum WindowStage {
     }
 }
 
-/// The window's delegate, only to ask before it closes.
+/// The window's delegate: asks before it closes, and keeps the empty toolbar out of full screen.
 private final class CloseGuard: NSObject, NSWindowDelegate {
     var shouldClose: () -> Bool = { true }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool { shouldClose() }
-}
 
-/// How often an empty toolbar went back into a window, for `demo check` (#184): a few per section switch, never a loop.
-@MainActor
-enum ToolbarKeeper {
-    static var restores = 0
-}
-
-/// The toolbar put back by the toolbar keeper (D-91): only the sidebar's tracking separator, so the window title sits
-/// right of the sidebar as in the sections with toolbar items (#197, D-101).
-@MainActor
-final class KeptToolbarDelegate: NSObject, NSToolbarDelegate {
-    func toolbar(_ identifier: String) -> NSToolbar {
-        let toolbar = NSToolbar(identifier: identifier)
-        toolbar.delegate = self
-        return toolbar
+    func window(_ window: NSWindow, willUseFullScreenPresentationOptions proposed: NSApplication.PresentationOptions = [])
+        -> NSApplication.PresentationOptions {
+        // The page fills the screen; the bar with the window's buttons comes down with the menu bar (D-109).
+        proposed.union([.fullScreen, .autoHideMenuBar, .autoHideToolbar])
     }
-
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
-                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? { nil }
 }

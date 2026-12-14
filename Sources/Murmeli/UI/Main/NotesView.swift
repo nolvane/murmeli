@@ -182,6 +182,8 @@ struct NotesView: View {
     @State private var selection: Set<String> = []
     @State private var query = ""
     @State private var trashFailed: [String] = []
+    /// Notes are beneath the list's header.
+    @State private var scrolled = false
     @ObservedObject private var detail: NoteDetailModel
     @ObservedObject private var noteStore: NoteStore
     @ObservedObject private var settings: AppSettings
@@ -199,48 +201,10 @@ struct NotesView: View {
     static let emptyIdentifier = "notes.empty"
 
     var body: some View {
-        list
+        page
             .frame(minWidth: 460, minHeight: 360)
             .background(.look(.surfaceContent))
             .murmeliLook()
-            .toolbar {
-                ToolbarItemGroup(placement: .primaryAction) {
-                    Button {
-                        if detail.mayLeave() {
-                            selection = []
-                            detail.newNote()
-                        }
-                    } label: {
-                        Label("New note", systemImage: "square.and.pencil")
-                    }
-                    .help("New note")
-                    .disabled(!Self.canWrite(notes.state))
-                    .uiProbe("notes.new")
-                    Button { detail.dictateHere() } label: {
-                        if detail.dictation == .intoNote {
-                            Label("Stop dictating", systemImage: "mic.fill")
-                        } else {
-                            Label("Dictate into this note", systemImage: "mic")
-                        }
-                    }
-                    .help(detail.dictation == .intoNote ? "Stop dictating" : "Dictate into this note")
-                    .disabled(detail.dictate == nil || detail.dictation != .idle && !detail.canStopDictation
-                              || detail.dictation == .idle && (detail.content != .note || !Self.canWrite(notes.state)))
-                    .uiProbe("notes.dictate")
-                    ShareLink(item: detail.text) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                    }
-                    .help("Share")
-                    .disabled(detail.content != .note || detail.text.isEmpty)
-                    Button { delete(Array(selection)) } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                    .help("Move to Trash")
-                    .disabled(selection.isEmpty)
-                    .uiProbe("notes.delete")
-                }
-            }
-            .searchable(text: $query, placement: .toolbar, prompt: Text("Search notes"))
             .onChange(of: query) { _, new in notes.search(new) }
             .onAppear {
                 notes.reload()
@@ -272,52 +236,125 @@ struct NotesView: View {
     }
 
     @ViewBuilder
-    private var list: some View {
+    private var page: some View {
         switch notes.state {
         case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 0) {
+                PageHeader(String(localized: "Notes")) { newNoteButton }
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         case .missing:
-            ContentUnavailableView {
-                Label("The notes folder is gone", systemImage: "questionmark.folder")
-            } description: {
-                Text("Choose another Murmeli folder in Settings → General.")
-            } actions: {
-                Button("Open Settings", action: openSettings)
-            }
-            .lookEmptyPage()
-            .frame(maxHeight: .infinity)
-            .uiProbe(Self.missingIdentifier)
-        case .empty where !detail.isNew:
-            ContentUnavailableView {
-                Label("No notes yet", systemImage: "note.text")
-            } description: {
-                Text(emptyText)
-            } actions: {
-                Button("New note") { detail.newNote() }
-            }
-            .lookEmptyPage()
-            .frame(maxHeight: .infinity)
-            .uiProbe(Self.emptyIdentifier)
-        case .empty, .notes:
-            HSplitView {
-                Group {
-                    if !shown.isEmpty || query.isEmpty {
-                        NotesTable(notes: shown, heads: notes.heads, selection: guardedSelection,
-                                   open: { for note in $0 { notes.open(note) } },
-                                   reveal: { notes.reveal($0) },
-                                   delete: { delete($0.map(\.fileName)) })
-                    } else {
-                        ContentUnavailableView.search(text: query)
-                            .lookEmptyPage()
-                            .uiProbe("notes.noResults")
-                    }
+            VStack(spacing: 0) {
+                PageHeader(String(localized: "Notes")) { newNoteButton }
+                EmptyPage("The notes folder is gone", symbol: "questionmark.folder",
+                          text: "Choose another Murmeli folder in Settings → General.") {
+                    Button("Open Settings", action: openSettings)
                 }
-                .frame(minWidth: 200, idealWidth: 260, maxWidth: 380)
-                NoteDetailView(detail: detail)
-                    .frame(minWidth: 300)
+                .uiProbe(Self.missingIdentifier)
+            }
+        case .empty where !detail.isNew:
+            VStack(spacing: 0) {
+                PageHeader(String(localized: "Notes")) { newNoteButton }
+                EmptyPage("No notes yet", symbol: "note.text", text: emptyText) {
+                    Button("New note") { detail.newNote() }
+                }
+                .uiProbe(Self.emptyIdentifier)
+            }
+        case .empty, .notes:
+            HStack(spacing: 0) {
+                list
+                    .frame(width: DesignScale.notesList)
+                Rectangle().fill(.look(.separator)).frame(width: 1).accessibilityHidden(true)
+                VStack(spacing: 0) {
+                    noteActions
+                    NoteDetailView(detail: detail)
+                }
+                .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    /// The page's name, New note and the search over the list (#214, D-109).
+    private var list: some View {
+        VStack(spacing: 0) {
+            PageHeader(String(localized: "Notes"), scrolled: scrolled, trailingMargin: DesignScale.l) {
+                newNoteButton
+            } secondLine: {
+                LookSearchField(prompt: "Search notes", text: $query)
+                    .uiProbeFrame("page.search", item: "field")
+            }
+            Group {
+                if !shown.isEmpty || query.isEmpty {
+                    NotesTable(notes: shown, heads: notes.heads, selection: guardedSelection,
+                               open: { for note in $0 { notes.open(note) } },
+                               reveal: { notes.reveal($0) },
+                               delete: { delete($0.map(\.fileName)) },
+                               scrolled: { scrolled = $0 })
+                        .onDisappear { scrolled = false }
+                } else {
+                    NothingFound()
+                        .uiProbe("notes.noResults")
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var newNoteButton: some View {
+        Button {
+            if detail.mayLeave() {
+                selection = []
+                detail.newNote()
+            }
+        } label: {
+            Label("New note", systemImage: "square.and.pencil")
+        }
+        .buttonStyle(.look(.symbol))
+        .help("New note")
+        .disabled(!Self.canWrite(notes.state))
+        .uiProbe("notes.new")
+        .uiProbeFrame("page.action", item: "new")
+    }
+
+    /// What you do with the shown note, at its top right.
+    private var noteActions: some View {
+        HStack(spacing: DesignScale.s) {
+            Spacer(minLength: 0)
+            Button { detail.dictateHere() } label: {
+                if detail.dictation == .intoNote {
+                    Label("Stop dictating", systemImage: "mic.fill")
+                        .foregroundStyle(.look(.accent))
+                        .frame(width: DesignScale.controlHeight, height: DesignScale.controlHeight)
+                        .background(.look(.accentSoft), in: RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous))
+                } else {
+                    Label("Dictate into this note", systemImage: "mic")
+                }
+            }
+            .help(detail.dictation == .intoNote ? "Stop dictating" : "Dictate into this note")
+            .disabled(detail.dictate == nil || detail.dictation != .idle && !detail.canStopDictation
+                      || detail.dictation == .idle && (detail.content != .note || !Self.canWrite(notes.state)))
+            .uiProbe("notes.dictate")
+            .uiProbeFrame("page.action", item: "dictate")
+            ShareLink(item: detail.text) {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+            .help("Share")
+            .disabled(detail.content != .note || detail.text.isEmpty)
+            .uiProbeFrame("page.action", item: "share")
+            Button { delete(Array(selection)) } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            .help("Move to Trash")
+            .disabled(selection.isEmpty)
+            .uiProbe("notes.delete")
+            .uiProbeFrame("page.action", item: "delete")
+        }
+        .buttonStyle(.look(.symbol))
+        .frame(height: DesignScale.controlHeight)
+        .padding(.horizontal, DesignScale.l)
+        .padding(.top, DesignScale.headerTop)
+        .background(WindowDragArea())
     }
 
     private var all: [VoiceNote.Listed] {
@@ -332,11 +369,11 @@ struct NotesView: View {
     }
 
     /// With the user's own note shortcut, without it when it is off (AC10).
-    private var emptyText: String {
+    private var emptyText: LocalizedStringKey {
         if let shortcut = settings.note {
-            return String(localized: "No notes yet. Press \(KeyNames.display(shortcut)) to dictate one, or click New note to write one.")
+            return "Press \(KeyNames.display(shortcut)) to dictate one, or click New note to write one."
         }
-        return String(localized: "Click New note to write one.")
+        return "Click New note to write one."
     }
 
     /// New notes need a folder that is there, not the shortcut (#185); the default folder is made on save.
@@ -347,7 +384,7 @@ struct NotesView: View {
         }
     }
 
-    /// Notes go to the Trash, without a question (AC6): the selected ones from the toolbar and the Delete key, the
+    /// Notes go to the Trash, without a question (AC6): the selected ones from the Delete button and key, the
     /// clicked ones from the context menu. When the shown note goes, the next one in the list is shown, else the
     /// previous, else none; a note that couldn't be moved stays selected. Another shown note stays as it is.
     private func delete(_ names: [String]) {

@@ -1,10 +1,10 @@
 import MurmeliKit
 import SwiftUI
 
-/// Long-term statistics as the design system's Statistics component (#203, D-102): the period in the toolbar, a
-/// quiet line since when Murmeli is used (#67), four tiles of the chosen period (D-34), the words per day as bars,
-/// the year as an activity grid, and a bottom bar with Reset statistics…. The typing speed lives in Settings →
-/// General. Shown as the main window's Statistics section (#118, D-54).
+/// Long-term statistics as the design system's Statistics component (#203, D-102; #214, D-109): the period in the page's
+/// header, four tiles of the chosen period (D-34), the words per day as bars, the year as an activity grid, and at the end a
+/// quiet line since when Murmeli is used (#67) with Reset statistics…. The typing speed lives in Settings → General.
+/// Shown as the main window's Statistics section (#118, D-54).
 struct StatisticsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
@@ -18,6 +18,8 @@ struct StatisticsPane: View {
     @State private var period: StatsPeriod = .week
     @State private var confirmingStatsReset = false
     @State private var width: CGFloat = 0
+    /// Tiles or charts are beneath the header.
+    @State private var scrolled = false
 
     /// Below this content width the tiles go two by two.
     static let tilesInOneRowWidth: CGFloat = 560
@@ -27,21 +29,24 @@ struct StatisticsPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            PageHeader(String(localized: "Statistics"), scrolled: scrolled) {
+            } secondLine: {
+                periodControl
+            }
             if isEmpty {
                 empty
+                closing
+                    .padding(.horizontal, DesignScale.pageMargin)
+                    .padding(.bottom, DesignScale.xl)
             } else if fillsWindow {
-                ScrollView(.vertical) { content }
+                ScrollView(.vertical) { content.background(ScrollWatch(scrolled: $scrolled)) }
+                    .onDisappear { scrolled = false }
             } else {
                 content
             }
-            RowDivider()
-            bottomBar
         }
         .background(.look(.surfaceContent))
         .murmeliLook()
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) { periodControl }
-        }
     }
 
     // MARK: - Period
@@ -52,16 +57,13 @@ struct StatisticsPane: View {
     }
 
     private var periodControl: some View {
-        Picker("Period", selection: Binding(get: { shownPeriod }, set: { period = $0 })) {
-            ForEach(stats.stats.availablePeriods(), id: \.self) { period in
-                Text(Self.title(of: period)).tag(period)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .disabled(isEmpty)
-        .uiProbe("stats.periodControl", item: isEmpty ? "disabled" : shownPeriod.rawValue)
+        LookSegments("Period", selection: Binding(get: { shownPeriod }, set: { period = $0 }),
+                     choices: stats.stats.availablePeriods().map { (title: Self.title(of: $0), value: $0) })
+            .fixedSize()
+            .disabled(isEmpty)
+            .uiProbe("stats.periodControl", item: isEmpty ? "disabled" : shownPeriod.rawValue)
+            .uiProbeValue("stats.period", value: shownPeriod.rawValue)
+            .uiProbeFrame("page.segments", item: "period")
     }
 
     static func title(of period: StatsPeriod) -> LocalizedStringKey {
@@ -77,10 +79,7 @@ struct StatisticsPane: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: DesignScale.xl) {
-            VStack(alignment: .leading, spacing: DesignScale.m) {
-                journey
-                tiles
-            }
+            tiles
             card(title: "Words per day") {
                 let bars = stats.stats.wordBars(in: shownPeriod)
                 WordBarsView(bars: bars, weekly: bars.count < stats.stats.wordsPerDay(in: shownPeriod).count,
@@ -90,9 +89,11 @@ struct StatisticsPane: View {
                 HeatmapView(heatmap: StatsHeatmap(stats: stats.stats), previewHoveredDay: previewHoveredDay)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            closing
         }
-        .padding(.horizontal, DesignScale.xl)
-        .padding(.vertical, DesignScale.xl)
+        .padding(.horizontal, DesignScale.pageMargin)
+        .padding(.top, DesignScale.xs)
+        .padding(.bottom, DesignScale.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             GeometryReader { proxy in
@@ -104,23 +105,44 @@ struct StatisticsPane: View {
         .uiProbeFrame(Self.identifier, item: "content")
     }
 
-    /// "Day N with Murmeli · Since <date>", quiet, from the pieces #67 already says.
-    @ViewBuilder private var journey: some View {
-        let data = stats.stats
-        if let day = data.daysUsingMurmeli(), let first = data.firstDay() {
-            Text(verbatim: String(localized: "Day \(day) with Murmeli") + " · "
-                 + String(localized: "Since \(first.formatted(date: .long, time: .omitted))"))
+    /// The page's end: "Day N with Murmeli · Since <date> · Counts only, never what you said", quiet, from the pieces #67
+    /// already says, and Reset statistics….
+    private var closing: some View {
+        HStack(alignment: .center, spacing: DesignScale.l) {
+            Text(verbatim: closingLine)
                 .font(.look(.help))
                 .foregroundStyle(.look(.textSecondary))
-                .uiProbe("stats.journey")
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .uiProbe(stats.stats.daysUsingMurmeli() == nil ? "stats.noJourney" : "stats.journey")
+            Button("Reset statistics…") { confirmingStatsReset = true }
+                .disabled(isEmpty)
+                .uiProbe("stats.reset", item: isEmpty ? "disabled" : "enabled")
+                .uiProbeFrame("stats.reset", item: "button")
+                .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
+                    Button("Reset", role: .destructive) { stats.reset() }
+                } message: {
+                    Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation, and how often each dictionary entry was used. Your typing speed stays as it is.")
+                }
         }
+    }
+
+    private var closingLine: String {
+        var parts: [String] = []
+        let data = stats.stats
+        if let day = data.daysUsingMurmeli(), let first = data.firstDay() {
+            parts.append(String(localized: "Day \(day) with Murmeli"))
+            parts.append(String(localized: "Since \(first.formatted(date: .long, time: .omitted))"))
+        }
+        parts.append(String(localized: "Counts only, never what you said"))
+        return parts.joined(separator: " · ")
     }
 
     // MARK: - Tiles
 
     private var tiles: some View {
         let all = tileContents
-        let oneRow = width == 0 || width - 2 * DesignScale.xl >= Self.tilesInOneRowWidth
+        let oneRow = width == 0 || width - 2 * DesignScale.pageMargin >= Self.tilesInOneRowWidth
         return Group {
             if oneRow {
                 HStack(alignment: .top, spacing: DesignScale.m) {
@@ -202,7 +224,7 @@ struct StatisticsPane: View {
         }
         .padding(DesignScale.m)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: DesignScale.groupRadius).fill(.look(.fillRow)))
+        .overlay(RoundedRectangle(cornerRadius: DesignScale.groupRadius, style: .continuous).strokeBorder(.look(.separator)))
         .accessibilityElement(children: .combine)
         .uiProbe("stats.tile", item: content.id)
         .uiProbeValue("stats.tile.value.\(content.id)", value: content.value)
@@ -216,44 +238,15 @@ struct StatisticsPane: View {
         }
         .padding(DesignScale.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: DesignScale.groupRadius).fill(.look(.fillRow)))
+        .overlay(RoundedRectangle(cornerRadius: DesignScale.groupRadius, style: .continuous).strokeBorder(.look(.separator)))
     }
 
-    // MARK: - Empty and the bottom bar
+    // MARK: - Empty
 
     private var empty: some View {
-        VStack(spacing: DesignScale.s) {
-            Image(systemName: "chart.bar")
-                .font(.system(size: 32, weight: .regular))
-                .foregroundStyle(.look(.textSecondary))
-                .accessibilityHidden(true)
-            Text("No dictations yet. Your first one shows up here.")
-                .foregroundStyle(.look(.textSecondary))
-                .multilineTextAlignment(.center)
-        }
-        .padding(DesignScale.xxl)
-        .frame(maxWidth: .infinity, maxHeight: fillsWindow ? .infinity : nil)
-        .uiProbe("stats.empty.page")
-    }
-
-    private var bottomBar: some View {
-        HStack {
-            Text("Counts only, never what you said")
-                .font(.look(.help))
-                .foregroundStyle(.look(.textSecondary))
-                .lineLimit(2)
-            Spacer()
-            Button("Reset statistics…") { confirmingStatsReset = true }
-                .disabled(isEmpty)
-                .uiProbe("stats.reset", item: isEmpty ? "disabled" : "enabled")
-                .confirmationDialog("Reset the statistics?", isPresented: $confirmingStatsReset) {
-                    Button("Reset", role: .destructive) { stats.reset() }
-                } message: {
-                    Text("Everything starts again from zero: words dictated, time saved, words per minute, days with dictation, the activity, days in a row, the longest run and the days with Murmeli, which start again at day 1 with your next dictation, and how often each dictionary entry was used. Your typing speed stays as it is.")
-                }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        EmptyPage("No dictations yet", symbol: "chart.bar", text: "Your first one shows up here.")
+            .frame(maxHeight: fillsWindow ? .infinity : nil)
+            .uiProbe("stats.empty.page")
     }
 }
 

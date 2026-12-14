@@ -18,6 +18,11 @@ final class LastInput: ObservableObject {
         }
     }
 
+    /// A window that was closed opens without a ring, whatever was pressed before it closed.
+    func windowOpens() {
+        if isKeyboard { isKeyboard = false }
+    }
+
     func saw(_ event: NSEvent) {
         let now: Bool
         switch event.type {

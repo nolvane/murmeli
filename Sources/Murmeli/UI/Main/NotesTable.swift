@@ -14,22 +14,26 @@ struct NotesTable: NSViewRepresentable {
     let reveal: (VoiceNote.Listed) -> Void
     /// Delete and the context menu's Move to Trash (#199, AC6).
     var delete: ([VoiceNote.Listed]) -> Void = { _ in }
+    /// Notes are beneath the header above the table, or not.
+    var scrolled: (Bool) -> Void = { _ in }
+
+    /// A row's ground starts 12 pt before its text, which lines up with the page's name.
+    static let groundInset = DesignScale.pageMargin - DesignScale.m
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSScrollView {
         let table = NotesTableView()
         table.headerView = nil
-        table.style = .inset
+        table.style = .plain
+        table.intercellSpacing = .zero
         table.usesAutomaticRowHeights = true
         table.allowsMultipleSelection = true
-        table.gridStyleMask = .solidHorizontalGridLineMask
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         let column = NSTableColumn(identifier: Coordinator.column)
         column.resizingMask = .autoresizingMask
         table.addTableColumn(column)
         table.backgroundColor = .look(.surfaceContent)
-        table.gridColor = .look(.separator)
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
         table.target = context.coordinator
@@ -47,8 +51,14 @@ struct NotesTable: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         context.coordinator.table = table
+        context.coordinator.observer.changed = scrolled
+        context.coordinator.observer.watch(scroll)
         context.coordinator.reload(notes, heads: heads)
         return scroll
+    }
+
+    static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
+        coordinator.observer.stop()
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
@@ -63,6 +73,7 @@ struct NotesTable: NSViewRepresentable {
 
         var parent: NotesTable
         weak var table: NSTableView?
+        let observer = ScrollObserver()
         private var notes: [VoiceNote.Listed] = []
         private var heads: [String: NotesList.Head] = [:]
         private var updatingSelection = false
@@ -96,7 +107,8 @@ struct NotesTable: NSViewRepresentable {
         func numberOfRows(in tableView: NSTableView) -> Int { notes.count }
 
         func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-            LookRowView.row(in: tableView, inset: 10)
+            LookRowView.row(in: tableView, left: NotesTable.groundInset, right: DesignScale.xs,
+                            lineStart: DesignScale.pageMargin, lineEnd: DesignScale.l)
         }
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -157,7 +169,7 @@ struct NotesTable: NSViewRepresentable {
 }
 
 /// Return opens the selected notes, as it did in the list; Delete moves them to the Trash (#199).
-private final class NotesTableView: NSTableView {
+final class NotesTableView: NSTableView {
     var onReturn: () -> Void = {}
     var onDelete: () -> Void = {}
 
@@ -198,10 +210,10 @@ private final class NoteCell: NSTableCellView {
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: DesignScale.pageMargin),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -DesignScale.l),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -11),
         ])
         textField = title
     }
