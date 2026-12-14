@@ -1846,7 +1846,8 @@ enum DemoCheck {
             return
         }
         if listed.map(\.fileName) != names { fail("main", "notes", "not newest first: \(listed.map(\.fileName))") }
-        if searchFields() != 0 { fail("main", "notes", "the history's search field stayed in the toolbar") }
+        // Notes have a search of their own (#199): one field, not the history's left over.
+        if searchFields() != 1 { fail("main", "notes", "\(searchFields()) search fields in the toolbar, expected the notes' own") }
         main.notes.open(listed[0])
         main.notes.reveal(listed[0])
         let expected = main.folder.appendingPathComponent(names[0])
@@ -1896,6 +1897,46 @@ enum DemoCheck {
         if case .notes(let list) = main.notes.state { after = list } else { after = [] }
         if after.count != names.count + 1 || after.first?.title != "Neu gespeichert" {
             fail("main", "notes", "a saved note did not appear on top: \(main.notes.state)")
+        }
+        // ... selected and shown (#199, AC8).
+        _ = await waitUntil(timeout: 2) { main.notes.detail.content == .note }
+        if main.notes.detail.shownURL?.lastPathComponent != after.first?.fileName {
+            fail("main", "notes", "the dictated note was not shown: \(main.notes.detail.shownURL?.lastPathComponent ?? "nothing")")
+        }
+        // Each row: the first line as its title, the start of the text below (AC4).
+        let sampleTitle = VoiceNote.parse(fileName: names[1])?.title ?? ""
+        if main.notes.heads[names[1]]?.title != sampleTitle || main.notes.heads[names[1]]?.preview.isEmpty != false {
+            fail("main", "notes", "row shows \(String(describing: main.notes.heads[names[1]])), expected \(sampleTitle) and a preview")
+        }
+        // Search by title and text; none found; cleared (AC5).
+        main.notes.search("zeilen zu \(sampleTitle)")
+        _ = await waitUntil(timeout: 2) { main.notes.matches != nil }
+        if main.notes.matches != [names[1]] { fail("main", "notes", "searching the text found \(main.notes.matches ?? [])") }
+        main.notes.search("zzzz-nothing")
+        _ = await waitUntil(timeout: 2) { main.notes.matches?.isEmpty == true }
+        if main.notes.matches != [] { fail("main", "notes", "a search without a match found \(main.notes.matches ?? [])") }
+        main.notes.search("")
+        if main.notes.matches != nil { fail("main", "notes", "clearing the search didn't show all notes") }
+        // Delete in the table moves the note away and shows the next one (AC6).
+        if let window = controller.window, let table = Self.views(of: NSTableView.self, in: window.contentView).first,
+           table.numberOfRows > 2 {
+            table.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+            await pause(0.4)
+            let doomed = after[1].fileName
+            window.makeFirstResponder(table)
+            if let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                          windowNumber: window.windowNumber, context: nil, characters: "\u{8}",
+                                          charactersIgnoringModifiers: "\u{8}", isARepeat: false, keyCode: 51) {
+                table.keyDown(with: key)
+            }
+            await pause(0.8)
+            let left: [VoiceNote.Listed]
+            if case .notes(let list) = main.notes.state { left = list } else { left = [] }
+            if FileManager.default.fileExists(atPath: main.folder.appendingPathComponent(doomed).path)
+                || left.contains(where: { $0.fileName == doomed })
+                || main.notes.detail.shownURL?.lastPathComponent != after[2].fileName {
+                fail("main", "notes", "Delete left \(doomed) or didn't show the next note: \(main.notes.detail.shownURL?.lastPathComponent ?? "nothing")")
+            }
         }
 
         // Many notes are listed off the main thread, without holding it.
@@ -2547,11 +2588,12 @@ enum DemoCheck {
         b.sync.stop()
     }
 
-    /// A note shown formatted, edited and written in the main window (#147, D-79), with answers given without a dialog:
-    /// formatted without Markdown signs, a plain note's line breaks, an edit saved to the same file with one line break
-    /// at the end, a change made elsewhere kept or overwritten, a new note saved under its first line and never over
-    /// another, a new note cancelled leaving no file, leaving unsaved changes asked about, a deleted note not made
-    /// again, an unreadable one not editable, and a long note read off the main thread.
+    /// A note always editable like a notebook (#199, D-106), with answers given without a dialog: shown ready to type
+    /// in, saved after a pause and on leaving to the same file with one line break at the end, renamed after its first
+    /// line on leaving (date kept, never over another file), a new note getting a file only with text, a note changed
+    /// elsewhere shown fresh or, when you typed too, your text saved as a new note next to it, a deleted note not made
+    /// again, a failed save asking before leaving, Markdown styled with its signs kept, and a long note read off the
+    /// main thread.
     private static func checkNoteDetail(settings: AppSettings) async {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-detail-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -2563,6 +2605,7 @@ enum DemoCheck {
         settings.notesFolder = folder.path
         let store = NoteStore(settings: settings)
         let detail = NoteDetailModel(noteStore: store)
+        detail.savePause = .milliseconds(200)
         DemoMode.keepAlive.append(contentsOf: [store, detail] as [AnyObject])
         func file(_ name: String, _ text: String) -> URL {
             let url = folder.appendingPathComponent(name)
@@ -2570,182 +2613,159 @@ enum DemoCheck {
             return url
         }
         func read(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
-        func shown(_ url: URL) async -> NoteDetailModel.Loaded? {
+        func names() -> Set<String> { Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) }
+        func shown(_ url: URL) async -> Bool {
             detail.show([url])
             _ = await waitUntil { detail.content != .loading }
-            if case let .shown(loaded) = detail.content { return loaded }
-            return nil
+            return detail.content == .note
         }
 
-        // Formatted: no Markdown signs, headings larger, links kept (AC4).
-        let markdown = file("2026-12-07 14.32 Plan.md", "# Plan\n\n- **milk**\n- [shop](https://example.com)\n")
-        guard await shown(markdown) != nil, let formatted = detail.formatted else {
-            return fail("notes", "formatted", "the note was not shown: \(detail.content)")
+        // Shown ready to type in, no edit mode (AC1).
+        let plain = file("2026-12-07 14.40 Garage.md", "Garage\n\nCall the garage.\nAsk about the tires.\n")
+        guard await shown(plain), detail.text == read(plain) else {
+            return fail("notes", "shown", "the note was not shown in the editor: \(detail.content)")
         }
-        if formatted.string.contains("#") || formatted.string.contains("**") || formatted.string.contains("](") {
-            fail("notes", "formatted", "Markdown signs left: \(formatted.string.debugDescription)")
-        }
-        let titleSize = (formatted.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.pointSize ?? 0
-        if titleSize <= 13 { fail("notes", "formatted", "the heading is \(titleSize) pt, not larger than the text") }
-        let linkAt = (formatted.string as NSString).range(of: "shop").location
-        if linkAt == NSNotFound || formatted.attribute(.link, at: linkAt, effectiveRange: nil) == nil {
-            fail("notes", "formatted", "the link is not clickable")
-        }
-        // A plain voice note keeps its line breaks (AC5).
-        let plain = file("2026-12-07 14.40 Garage.md", "Call the garage.\nAsk about the tires.\n")
-        _ = await shown(plain)
-        // A line break inside a paragraph is a line separator, so it doesn't get a paragraph's spacing.
-        if detail.formatted?.string != "Call the garage.\u{2028}Ask about the tires." {
-            fail("notes", "plain", "shown as \(detail.formatted?.string.debugDescription ?? "nothing")")
-        }
-        // Several and none (AC6).
-        detail.show([markdown, plain])
+        // Several and none.
+        let other = file("2026-12-07 14.32 Plan.md", "# Plan\n\n- **milk**\n")
+        detail.show([plain, other])
         if detail.content != .several(2) { fail("notes", "several", "\(detail.content)") }
         detail.show([])
         if detail.content != .none { fail("notes", "none", "\(detail.content)") }
 
-        // Edit and save to the same file, one line break at the end (AC7, AC8).
+        // Typing saves after a pause to the same file, one line break at the end (AC2).
         _ = await shown(plain)
-        detail.edit()
-        detail.draft = "Call the garage.\nAsk about the brakes.\n\n\n"
-        if !detail.save() { fail("notes", "edit", "save failed: \(detail.saveError ?? "")") }
-        if read(plain) != "Call the garage.\nAsk about the brakes.\n" { fail("notes", "edit", "file holds \(read(plain).debugDescription)") }
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.sorted() ?? []
-        if names.count != 2 { fail("notes", "edit", "the folder holds \(names), expected the same two files") }
-        _ = await waitUntil { detail.formatted?.string.contains("brakes") == true }
-        if detail.formatted?.string.contains("brakes") != true { fail("notes", "edit", "the formatted view did not show the change") }
+        detail.text = "Garage\n\nCall the garage.\nAsk about the brakes.\n\n\n"
+        if detail.status == .saved { fail("notes", "autosave", "saved before the pause") }
+        _ = await waitUntil(timeout: 3) { detail.status == .saved }
+        if read(plain) != "Garage\n\nCall the garage.\nAsk about the brakes.\n" {
+            fail("notes", "autosave", "file holds \(read(plain).debugDescription), status \(detail.status)")
+        }
+        if names() != [plain.lastPathComponent, other.lastPathComponent] { fail("notes", "autosave", "the folder holds \(names())") }
+        // Leaving saves at once, without a question.
+        detail.text = "Garage\n\nSaved on leaving.\n"
+        detail.askToLeaveUnsaved = { fail("notes", "leave", "asked although the save worked"); return false }
+        if !detail.mayLeave() || read(plain) != "Garage\n\nSaved on leaving.\n" { fail("notes", "leave", "leaving didn't save") }
 
-        // Changed elsewhere after the editor opened (AC9): Cancel keeps both, Keep the other version drops mine,
-        // Overwrite writes mine.
+        // The first line names the file when you leave the note: date kept, never over another file (owner's decision).
+        _ = file("2026-12-07 14.40 Workshop.md", "Workshop\n")
         _ = await shown(plain)
-        detail.edit()
-        detail.draft = "Mine"
+        detail.text = "Workshop\n\nSaved on leaving.\n"
+        var renamedTo: URL?
+        detail.onFilesChanged = { renamedTo = $0 }
+        _ = detail.mayLeave()
+        if renamedTo?.lastPathComponent != "2026-12-07 14.40 Workshop 2.md" || FileManager.default.fileExists(atPath: plain.path)
+            || read(folder.appendingPathComponent("2026-12-07 14.40 Workshop.md")) != "Workshop\n" {
+            fail("notes", "rename", "renamed to \(renamedTo?.lastPathComponent ?? "nothing"); folder \(names().sorted())")
+        }
+        let renamed = folder.appendingPathComponent("2026-12-07 14.40 Workshop 2.md")
+        // A note a meeting still writes is not renamed under it.
+        detail.isBeingWritten = { $0.lastPathComponent == renamed.lastPathComponent }
+        _ = await shown(renamed)
+        detail.text = "Meeting\n\nStill being written.\n"
+        _ = detail.mayLeave()
+        if !FileManager.default.fileExists(atPath: renamed.path) { fail("notes", "rename", "a note a meeting writes was renamed") }
+        detail.isBeingWritten = { _ in false }
+
+        // A new note: a file only once it has text, named after its first line, never over another (AC3).
+        let before = names()
+        detail.newNote()
+        if detail.content != .note || !detail.isNew { fail("notes", "new", "\(detail.content)") }
+        detail.text = "   \n"
+        _ = detail.mayLeave()
+        if names() != before { fail("notes", "new", "an empty new note wrote a file") }
+        var created: [URL] = []
+        detail.onFilesChanged = { if let url = $0 { created.append(url) } }
+        for _ in 0..<2 {
+            detail.newNote()
+            detail.text = "# Shopping list\n- milk"
+            _ = await waitUntil(timeout: 3) { detail.status == .saved }
+        }
+        if created.count != 2 || Set(created).count != 2 || !created.allSatisfy({ $0.lastPathComponent.contains(" Shopping list") }) {
+            fail("notes", "new", "saved as \(created.map(\.lastPathComponent)), expected two files named Shopping list")
+        }
+        if store.lastNote != created.last { fail("notes", "new", "the list was not told about the new note") }
+        // Typing on in the new note writes the same file.
+        detail.text += "\n- eggs"
+        _ = detail.save()
+        if let last = created.last, read(last)?.contains("eggs") != true || created.count != 2 {
+            fail("notes", "new", "typing on made another file: \(names().sorted())")
+        }
+
+        // No save by the pause while the other app changes the note.
+        detail.savePause = .seconds(60)
+        // Changed elsewhere and not typed in: the new text shows (AC11).
+        _ = await shown(other)
         try? await Task.sleep(for: .milliseconds(1100))
-        _ = file(plain.lastPathComponent, "Theirs\n")
-        detail.askAboutConflict = { .cancel }
-        if detail.save() || read(plain) != "Theirs\n" || !detail.editing { fail("notes", "conflict", "Cancel did not keep both") }
-        detail.askAboutConflict = { .overwrite }
-        if !detail.save() || read(plain) != "Mine\n" { fail("notes", "conflict", "Overwrite wrote \(read(plain).debugDescription)") }
-        _ = await shown(plain)
-        detail.edit()
-        detail.draft = "Mine again"
+        _ = file(other.lastPathComponent, "# Plan\n\nchanged in another app\n")
+        detail.refreshFromDisk()
+        if detail.text != "# Plan\n\nchanged in another app\n" { fail("notes", "changed", "shown \(detail.text.debugDescription)") }
+        // Changed elsewhere while you typed: theirs stays, yours is saved as a new note next to it (owner's decision).
+        detail.text = "# Plan\n\nmine"
         try? await Task.sleep(for: .milliseconds(1100))
-        _ = file(plain.lastPathComponent, "Theirs again\n")
-        detail.askAboutConflict = { .keepTheirs }
-        if !detail.save() || read(plain) != "Theirs again\n" { fail("notes", "conflict", "Keep the other version wrote \(read(plain).debugDescription)") }
-        // Changed in the same second, on a disk that keeps whole seconds: the text tells, not the date.
+        _ = file(other.lastPathComponent, "# Plan\n\ntheirs\n")
+        let beforeConflict = names()
+        if !detail.save() || read(other) != "# Plan\n\ntheirs\n" || detail.status != .savedAsCopy {
+            fail("notes", "conflict", "theirs \(read(other).debugDescription), status \(detail.status)")
+        }
+        let copies = names().subtracting(beforeConflict)
+        if copies.count != 1 || copies.first.map({ read(folder.appendingPathComponent($0)) }) != "# Plan\n\nmine\n" {
+            fail("notes", "conflict", "mine was saved as \(copies.sorted())")
+        }
+        // In the same second, on a disk that keeps whole seconds: the text tells, not the date.
         let wholeSecond = Date(timeIntervalSince1970: 1_800_000_000)
-        try? FileManager.default.setAttributes([.modificationDate: wholeSecond], ofItemAtPath: plain.path)
-        if let loaded = await shown(plain), loaded.modified == wholeSecond {
-            detail.edit()
-            detail.draft = "Mine, same second"
-            _ = file(plain.lastPathComponent, "Theirs, same second\n")
-            try? FileManager.default.setAttributes([.modificationDate: wholeSecond], ofItemAtPath: plain.path)
-            var asked = false
-            detail.askAboutConflict = { asked = true; return .cancel }
-            if detail.save() || !asked || read(plain) != "Theirs, same second\n" {
-                fail("notes", "conflict", "a change in the same second was overwritten without asking")
+        try? FileManager.default.setAttributes([.modificationDate: wholeSecond], ofItemAtPath: other.path)
+        if await shown(other), detail.loaded?.modified == wholeSecond {
+            detail.text = "# Plan\n\nmine, same second"
+            _ = file(other.lastPathComponent, "# Plan\n\ntheirs, same second\n")
+            try? FileManager.default.setAttributes([.modificationDate: wholeSecond], ofItemAtPath: other.path)
+            _ = detail.save()
+            if read(other) != "# Plan\n\ntheirs, same second\n" || detail.status != .savedAsCopy {
+                fail("notes", "conflict", "a change in the same second was overwritten")
             }
-            detail.cancelEditing()
         } else {
             fail("notes", "conflict", "the note's date could not be set to a whole second")
         }
-        // Edit takes the note as it is on disk now.
-        if await shown(plain) != nil {
-            _ = file(plain.lastPathComponent, "Changed after it was shown\n")
-            detail.edit()
-            if detail.draft != "Changed after it was shown\n" { fail("notes", "edit", "Edit opened older text: \(detail.draft.debugDescription)") }
-            detail.cancelEditing()
+
+        // Deleted elsewhere while typed in: not written again, the text kept, said so (AC12).
+        let doomed = file("2026-12-07 16.00 Doomed.md", "Doomed\n")
+        _ = await shown(doomed)
+        try? FileManager.default.removeItem(at: doomed)
+        detail.text = "Doomed\n\nLost?"
+        detail.askToLeaveUnsaved = { false }
+        if detail.save() || FileManager.default.fileExists(atPath: doomed.path) || detail.status != .gone
+            || detail.text != "Doomed\n\nLost?" {
+            fail("notes", "gone", "a deleted note was written again or its text dropped: \(detail.status)")
+        }
+        // A save that fails asks before leaving; Stay keeps the note.
+        if detail.mayLeave() { fail("notes", "gone", "left a note whose text couldn't be saved without asking") }
+        detail.askToLeaveUnsaved = { true }
+        if !detail.mayLeave() { fail("notes", "gone", "Leave anyway didn't leave") }
+        // Not typed in: the note says it is gone.
+        let gone = file("2026-12-07 16.10 Gone.md", "Gone\n")
+        _ = await shown(gone)
+        try? FileManager.default.removeItem(at: gone)
+        detail.refreshFromDisk()
+        if detail.content != .gone { fail("notes", "gone", "\(detail.content), expected gone") }
+
+        // Not text: a message, no editor.
+        let binary = folder.appendingPathComponent("2026-12-07 15.00 Binary.md")
+        try? Data([0xFF, 0xFE, 0x00, 0xC3, 0x28]).write(to: binary)
+        detail.show([binary])
+        _ = await waitUntil { detail.content != .loading }
+        if detail.content != .unreadable { fail("notes", "unreadable", "\(detail.content)") }
+
+        // Markdown styled while typing, its signs kept and dimmed (owner's decision on #199).
+        let storage = NSTextStorage(string: "# Plan\n- **milk** and `code`\n> quote")
+        NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length))
+        let headingSize = (storage.attribute(.font, at: 2, effectiveRange: nil) as? NSFont)?.pointSize ?? 0
+        let boldFont = storage.attribute(.font, at: (storage.string as NSString).range(of: "milk").location, effectiveRange: nil) as? NSFont
+        let signColor = storage.attribute(.foregroundColor, at: (storage.string as NSString).range(of: "**").location, effectiveRange: nil) as? NSColor
+        if storage.string != "# Plan\n- **milk** and `code`\n> quote" || headingSize <= 13
+            || boldFont?.fontDescriptor.symbolicTraits.contains(.bold) != true || signColor != .tertiaryLabelColor {
+            fail("notes", "styled", "heading \(headingSize) pt, bold \(String(describing: boldFont)), sign \(String(describing: signColor))")
         }
 
-        // Unsaved changes ask before leaving (AC10).
-        _ = await shown(markdown)
-        detail.edit()
-        detail.draft = "# Plan\nchanged"
-        detail.askToLeave = { .cancel }
-        if detail.mayLeave() || !detail.editing { fail("notes", "leave", "Cancel let the note go") }
-        detail.askToLeave = { .discard }
-        if !detail.mayLeave() || detail.editing || read(markdown)?.contains("changed") == true {
-            fail("notes", "leave", "Don't save did not drop the change")
-        }
-        _ = await shown(markdown)
-        detail.edit()
-        detail.draft = "# Plan\nsaved on leaving"
-        detail.askToLeave = { .save }
-        if !detail.mayLeave() || read(markdown)?.contains("saved on leaving") != true { fail("notes", "leave", "Save did not save") }
-
-        // A new note: named after its first line, never over another; cancelled leaves no file (AC1 to AC3).
-        let before = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
-        detail.newNote()
-        detail.draft = "Some text"
-        detail.cancelEditing()
-        if Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) != before {
-            fail("notes", "new", "cancelling a new note wrote a file")
-        }
-        var saved: [URL] = []
-        detail.onSaved = { saved.append($0) }
-        for _ in 0..<2 {
-            detail.newNote()
-            detail.draft = "# Shopping list\n- milk"
-            if !detail.save() { fail("notes", "new", "save failed: \(detail.saveError ?? "")") }
-        }
-        if saved.count != 2 || Set(saved).count != 2 || !saved.allSatisfy({ $0.lastPathComponent.contains("Shopping list") }) {
-            fail("notes", "new", "saved as \(saved.map(\.lastPathComponent)), expected two files named Shopping list")
-        }
-        if store.lastNote != saved.last { fail("notes", "new", "the list was not told about the new note") }
-
-        // The title (owner's decision on #147): the model's while you write, yours once you type it, the first words
-        // when the model gives none. A stand-in model, so the check needs no model on disk.
-        var modelTitle: String? = "Tires and brakes"
-        var modelCalls = 0
-        detail.titleWriter = .init(isAvailable: { true }, write: { _ in modelCalls += 1; return modelTitle })
-        detail.titlePause = .milliseconds(50)
-        saved = []
-        detail.newNote()
-        detail.draft = "Call the garage about the winter tires and the brakes."
-        _ = await waitUntil { detail.title == "Tires and brakes" }
-        if detail.title != "Tires and brakes" { fail("notes", "title", "the model's title was not shown: \(detail.title.debugDescription)") }
-        detail.typeTitle("Garage")
-        detail.draft += " Today."
-        await pause(0.2)
-        if detail.title != "Garage" { fail("notes", "title", "the model replaced a typed title: \(detail.title.debugDescription)") }
-        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Garage.md") != true {
-            fail("notes", "title", "saved as \(saved.map(\.lastPathComponent)), expected the typed title")
-        }
-        // Save before the pause is over waits for the model's title.
-        detail.titlePause = .seconds(60)
-        detail.newNote()
-        detail.draft = "Ask Anna for the book about the mountains."
-        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Tires and brakes.md") != true {
-            fail("notes", "title", "saved as \(saved.last?.lastPathComponent ?? "nothing"), expected the model's title")
-        }
-        // No title from the model: the first words.
-        modelTitle = nil
-        detail.newNote()
-        detail.draft = "Buy bread, milk and eggs."
-        if !(await detail.saveInBackground()) || saved.last?.lastPathComponent.hasSuffix(" Buy bread.md") != true {
-            fail("notes", "title", "saved as \(saved.last?.lastPathComponent ?? "nothing"), expected the first words")
-        }
-        if modelCalls == 0 { fail("notes", "title", "the model was never asked") }
-        // A save waiting for a slow title: Cancel and leaving wait for it, and it writes only the new note.
-        detail.titleWriter = .init(isAvailable: { true }, write: { _ in
-            try? await Task.sleep(for: .milliseconds(400))
-            return "Slow title"
-        })
-        let otherBefore = read(plain)
-        detail.newNote()
-        detail.draft = "A note saved while I click elsewhere."
-        let pending = Task { await detail.saveInBackground() }
-        await pause(0.1)
-        detail.cancelEditing()
-        let left = detail.mayLeave()
-        let savedSlow = await pending.value
-        if left || !savedSlow || saved.last?.lastPathComponent.hasSuffix(" Slow title.md") != true || read(plain) != otherBefore {
-            fail("notes", "title", "a save waiting for the title was cancelled, left or wrote elsewhere: \(saved.last?.lastPathComponent ?? "nothing")")
-        }
-        detail.titleWriter = nil
-
-        // Copied as plain text, a line break inside a paragraph is a line break again.
+        // Copied as plain text, a line separator is a line break again.
         let copyView = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
         copyView.string = "Main street 1\u{2028}8000 Zurich"
         copyView.selectAll(nil)
@@ -2757,50 +2777,40 @@ enum DemoCheck {
         }
         board.releaseGlobally()
 
-        // Leaving Notes in the sidebar (AC10): asked first, kept on Cancel, and a deselecting click stays.
+        // Leaving Notes in the sidebar waits for the note to be saved, and a deselecting click stays.
         if MainWindowView.sectionChange(from: .notes, to: .history, mayLeave: { false }) != nil
             || MainWindowView.sectionChange(from: .notes, to: .history, mayLeave: { true }) != .history
             || MainWindowView.sectionChange(from: .notes, to: nil, mayLeave: { true }) != nil
             || MainWindowView.sectionChange(from: .history, to: .notes, mayLeave: { false }) != .notes {
-            fail("notes", "leave", "the sidebar left Notes without asking, or emptied the window")
+            fail("notes", "leave", "the sidebar left Notes before the note was saved, or emptied the window")
         }
 
-        // Deleted while edited: Save makes no file and says so (AC12).
-        _ = await shown(markdown)
-        detail.edit()
-        try? FileManager.default.removeItem(at: markdown)
-        detail.draft = "Lost?"
-        if detail.save() || FileManager.default.fileExists(atPath: markdown.path) || detail.saveError == nil {
-            fail("notes", "gone", "Save of a deleted note wrote it or said nothing")
-        }
-        detail.cancelEditing()
-        detail.checkStillThere()
-        if detail.content != .gone { fail("notes", "gone", "\(detail.content), expected gone") }
-
-        // Not text: a message, and no editing (AC13).
-        let binary = folder.appendingPathComponent("2026-12-07 15.00 Binary.md")
-        try? Data([0xFF, 0xFE, 0x00, 0xC3, 0x28]).write(to: binary)
-        detail.show([binary])
-        _ = await waitUntil { detail.content != .loading }
-        if detail.content != .unreadable || detail.canEdit { fail("notes", "unreadable", "\(detail.content), editable \(detail.canEdit)") }
-
-        // A long note is read and formatted off the main thread (AC14).
+        // A long note is read off the main thread and styled in its editor (AC15).
         let long = file("2026-12-07 15.10 Long.md", (1...5000).map { "- line \($0) with **bold** text" }.joined(separator: "\n"))
         let started = CACurrentMediaTime()
         detail.show([long])
         let held = CACurrentMediaTime() - started
         _ = await waitUntil(timeout: 20) { detail.content != .loading }
         if held > 0.05 { fail("notes", "long", String(format: "showing held the main thread %.0f ms", held * 1000)) }
-        if (detail.formatted?.length ?? 0) < 5000 * 10 { fail("notes", "long", "the long note was not formatted") }
+        if detail.text.count < 5000 * 10 { fail("notes", "long", "the long note was not loaded") }
+        let typing = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 400, height: 400))
+        typing.string = detail.text
+        typing.textStorage.map { NoteStyler.style($0, in: NSRange(location: 0, length: $0.length)) }
+        let edit = CACurrentMediaTime()
+        typing.textStorage?.replaceCharacters(in: NSRange(location: 20, length: 0), with: "x")
+        typing.textStorage.map { NoteStyler.style($0, in: NSRange(location: 20, length: 1)) }
+        let editHeld = CACurrentMediaTime() - edit
+        if editHeld > 0.05 { fail("notes", "long", String(format: "a keystroke held the main thread %.0f ms", editHeld * 1000)) }
 
-        // The folder gone: no new note is written and no folder is made (AC15).
+        // The folder gone: no new note is written and no folder is made (AC14).
         try? FileManager.default.removeItem(at: folder)
         detail.newNote()
-        detail.draft = "Nowhere"
-        if detail.save() || FileManager.default.fileExists(atPath: folder.path) || detail.saveError == nil {
+        detail.text = "Nowhere"
+        if detail.save() || FileManager.default.fileExists(atPath: folder.path) {
             fail("notes", "folder gone", "a new note was written or the folder made again")
         }
-        detail.cancelEditing()
+        if case .failed = detail.status {} else { fail("notes", "folder gone", "no reason shown: \(detail.status)") }
+        detail.show([])
     }
 
     /// Transcribing files (#117, D-78), without the model: only audio and video files are taken; a damaged file says

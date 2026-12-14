@@ -2097,6 +2097,34 @@
         }
       }
     },
+    "Click New note to write one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicke auf «Neue Notiz», um eine zu schreiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en «Nueva nota» para escribir una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez sur «Nouvelle note» pour en écrire une."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fai clic su «Nuova nota» per scriverne una."
+          }
+        }
+      }
+    },
     "Could not use this folder": {
       "localizations": {
         "de": {
@@ -2570,6 +2598,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scarica voci…"
+          }
+        }
+      }
+    },
+    "If you leave it, the text you typed since the last save is lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du sie verlässt, geht der Text verloren, den du seit dem letzten Sichern getippt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si la dejas, se pierde el texto que escribiste desde el último guardado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous la quittez, le texte saisi depuis le dernier enregistrement est perdu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se la lasci, il testo scritto dall'ultimo salvataggio va perso."
           }
         }
       }
@@ -3778,6 +3834,34 @@
         }
       }
     },
+    "Leave anyway": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem verlassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir de todos modos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter quand même"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esci comunque"
+          }
+        }
+      }
+    },
     "Listen": {
       "localizations": {
         "de": {
@@ -3830,6 +3914,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puoi scaricare gratis voci più naturali."
+          }
+        }
+      }
+    },
+    "Move to Trash": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Papierkorb legen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trasladar a la papelera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placer dans la corbeille"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta nel cestino"
           }
         }
       }
@@ -3946,6 +4058,34 @@
         }
       }
     },
+    "No notes yet. Press %@ to dictate one, or click New note to write one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Notizen. Drücke %@, um eine zu diktieren, oder klicke auf «Neue Notiz», um eine zu schreiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay notas. Pulsa %@ para dictar una o haz clic en «Nueva nota» para escribir una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune note pour l'instant. Appuyez sur %@ pour en dicter une ou cliquez sur «Nouvelle note» pour en écrire une."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna nota. Premi %@ per dettarne una o fai clic su «Nuova nota» per scriverne una."
+          }
+        }
+      }
+    },
     "No replacements yet. Add a word Murmeli should always write another way.": {
       "localizations": {
         "de": {
@@ -4030,6 +4170,34 @@
         }
       }
     },
+    "Or click New note to write one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder klicke auf «Neue Notiz», um eine zu schreiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O haz clic en «Nueva nota» para escribir una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ou cliquez sur «Nouvelle note» pour en écrire une."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oppure fai clic su «Nuova nota» per scriverne una."
+          }
+        }
+      }
+    },
     "Premium": {
       "localizations": {
         "de": {
@@ -4082,6 +4250,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "quita las palabras"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesichert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvata"
+          }
+        }
+      }
+    },
+    "Search notes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizen durchsuchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar notas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des notes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca note"
           }
         }
       }
@@ -7568,6 +7792,34 @@
         }
       }
     },
+    "Share": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi"
+          }
+        }
+      }
+    },
     "Short": {
       "localizations": {
         "de": {
@@ -8236,6 +8488,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estado"
+          }
+        }
+      }
+    },
+    "Stay": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedarse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rester"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resta"
           }
         }
       }
@@ -8912,6 +9192,34 @@
         }
       }
     },
+    "These notes couldn't be moved to the Trash": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Notizen konnten nicht in den Papierkorb gelegt werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido trasladar estas notas a la papelera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces notes n'ont pas pu être placées dans la corbeille"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile spostare queste note nel cestino"
+          }
+        }
+      }
+    },
     "This app can't be added": {
       "localizations": {
         "de": {
@@ -9104,6 +9412,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este Mac tiene menos de 16 GB de memoria. La reescritura puede hacerlo más lento."
+          }
+        }
+      }
+    },
+    "This note changed somewhere else. Your text was saved as a new note next to it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Notiz wurde anderswo geändert. Dein Text wurde als neue Notiz daneben gesichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta nota se cambió en otro lugar. Tu texto se guardó como una nota nueva junto a ella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette note a été modifiée ailleurs. Votre texte a été enregistré dans une nouvelle note à côté."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa nota è stata modificata altrove. Il tuo testo è stato salvato come nuova nota accanto."
+          }
+        }
+      }
+    },
+    "This note couldn't be saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Notiz konnte nicht gesichert werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido guardar esta nota"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette note n'a pas pu être enregistrée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile salvare questa nota"
+          }
+        }
+      }
+    },
+    "This note was deleted somewhere else. Copy your text before you leave it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Notiz wurde anderswo gelöscht. Kopiere deinen Text, bevor du sie verlässt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta nota se eliminó en otro lugar. Copia tu texto antes de salir de ella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette note a été supprimée ailleurs. Copiez votre texte avant de la quitter."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa nota è stata eliminata altrove. Copia il tuo testo prima di lasciarla."
           }
         }
       }
@@ -12412,90 +12804,6 @@
         }
       }
     },
-    "Don't save": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht sichern"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ne pas enregistrer"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non salvare"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No guardar"
-          }
-        }
-      }
-    },
-    "Edit the note's Markdown": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Markdown der Notiz bearbeiten"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier le Markdown de la note"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifica il Markdown della nota"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar el Markdown de la nota"
-          }
-        }
-      }
-    },
-    "It changed after you started editing, in another app or on another device.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sie wurde geändert, nachdem du mit dem Bearbeiten begonnen hast, in einer anderen App oder auf einem anderen Gerät."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elle a été modifiée après le début de votre modification, dans une autre app ou sur un autre appareil."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "È stata modificata dopo che hai iniziato a modificarla, in un'altra app o su un altro dispositivo."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ha cambiado después de que empezaras a editarla, en otra app o en otro dispositivo."
-          }
-        }
-      }
-    },
     "Its file isn't plain text.": {
       "localizations": {
         "de": {
@@ -12552,62 +12860,6 @@
         }
       }
     },
-    "Its text appears here, formatted.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ihr Text erscheint hier, formatiert."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son texte apparaît ici, mis en forme."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il suo testo appare qui, formattato."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Su texto aparece aquí, con formato."
-          }
-        }
-      }
-    },
-    "Keep the other version": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andere Version behalten"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Garder l'autre version"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantieni l'altra versione"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conservar la otra versión"
-          }
-        }
-      }
-    },
     "New note": {
       "localizations": {
         "de": {
@@ -12632,62 +12884,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nueva nota"
-          }
-        }
-      }
-    },
-    "Overwrite with mine": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit meiner überschreiben"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remplacer par la mienne"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sovrascrivi con la mia"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sobrescribir con la mía"
-          }
-        }
-      }
-    },
-    "Save the changes to this note?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Änderungen an dieser Notiz sichern?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer les modifications de cette note ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salvare le modifiche a questa nota?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Guardar los cambios de esta nota?"
           }
         }
       }
@@ -12860,146 +13056,6 @@
         }
       }
     },
-    "This note is gone. Copy your text before you leave the editor.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Notiz ist weg. Kopiere deinen Text, bevor du den Editor verlässt."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette note a disparu. Copiez votre texte avant de quitter l'éditeur."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questa nota non c'è più. Copia il tuo testo prima di uscire dall'editor."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta nota ya no está. Copia tu texto antes de salir del editor."
-          }
-        }
-      }
-    },
-    "This note was changed somewhere else": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Notiz wurde anderswo geändert"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette note a été modifiée ailleurs"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questa nota è stata modificata altrove"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta nota se ha cambiado en otro lugar"
-          }
-        }
-      }
-    },
-    "Write something before you save the note.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schreib etwas, bevor du die Notiz sicherst."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrivez quelque chose avant d'enregistrer la note."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scrivi qualcosa prima di salvare la nota."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribe algo antes de guardar la nota."
-          }
-        }
-      }
-    },
-    "Your changes are lost if you don't save them.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Änderungen gehen verloren, wenn du sie nicht sicherst."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos modifications seront perdues si vous ne les enregistrez pas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le modifiche andranno perse se non le salvi."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tus cambios se perderán si no los guardas."
-          }
-        }
-      }
-    },
-    "Your voice notes appear here. New note writes one here.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Sprachnotizen erscheinen hier. Mit «Neue Notiz» schreibst du hier eine."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos notes vocales apparaissent ici. Nouvelle note en crée une ici."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le tue note vocali appaiono qui. Nuova nota ne scrive una qui."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tus notas de voz aparecen aquí. Nueva nota escribe una aquí."
-          }
-        }
-      }
-    },
     "Note text": {
       "localizations": {
         "de": {
@@ -13024,146 +13080,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Texto de la nota"
-          }
-        }
-      }
-    },
-    "Title": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titel"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titre"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titolo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Título"
-          }
-        }
-      }
-    },
-    "Title, from its first words": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titel, aus den ersten Worten"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titre, tiré des premiers mots"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titolo, dalle prime parole"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Título, de las primeras palabras"
-          }
-        }
-      }
-    },
-    "Title, written from your note": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titel, aus deiner Notiz geschrieben"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titre, rédigé à partir de votre note"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titolo, scritto dalla tua nota"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Título, escrito a partir de tu nota"
-          }
-        }
-      }
-    },
-    "Writing a title": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titel wird geschrieben"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rédaction d'un titre"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scrittura del titolo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribiendo un título"
-          }
-        }
-      }
-    },
-    "Edit note": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notiz bearbeiten"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier la note"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifica nota"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar nota"
           }
         }
       }

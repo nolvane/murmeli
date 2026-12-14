@@ -129,21 +129,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         mainModel = MainWindowModel()
         let notesList = NotesList(settings: settings, noteStore: notes)
         self.notesList = notesList
-        // A new note's title is written by the rewriting model when it is on and ready (#147), with the checks and
-        // time limit of voice notes' titles (D-42); the note's text goes only to the local model.
-        notesList.detail.titleWriter = .init(
-            isAvailable: { [unowned self] in settings.rewriteByApp && rewriteModel.isReady },
-            write: { [unowned self] text in
-                let language = LanguageGuess.detect(text, among: settings.spokenLanguages,
-                                                    usage: languageUsage.usage).language
-                let swiss = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)
-                let rewriter = rewriter!
-                let outcome = await NoteTitle.run(text, language: language) { prompt in
-                    try await rewriter.rewrite(prompt, maxTokens: NoteTitle.maxTokens)
-                }
-                Log.engine.info("New note title \(outcome.title == nil ? String(describing: outcome) : "by the model", privacy: .public)")
-                return outcome.title.map { swiss ? SwissSpelling.apply($0) : $0 }
-            })
         mainWindow = HostingWindowController(
             title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
             followsActiveSpace: true, fullSizeContent: true
@@ -160,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         settingsWindow.hostWindow = { [unowned self] in mainWindow.window }
         settingsWindow.hostPane = { [unowned self] in mainModel.section?.pane }
         mainWindow.shownPage = { [unowned self] in settingsWindow.shownPage }
-        // An unsaved note asks before the window closes (#147, AC10).
+        // The note typed in is saved and named after its first line before the window closes (#199, D-106).
         mainWindow.shouldClose = { notesList.detail.mayLeave() }
         // The section's name as the window title, none in the settings (#197, D-101).
         MainWindowChrome.follow(mainModel, in: mainWindow).store(in: &cancellables)
@@ -187,6 +172,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
                                     removeDisfluencies: settings.removeDisfluencies, usage: languageUsage.usage)
         }
         self.meetings = meetings
+        // A note a meeting still writes is never renamed under it (#199).
+        notesList.detail.isBeingWritten = { meetings.isWriting($0) }
         statusItem.isMeetingRecording = { meetings.isRecording }
         statusItem.toggleMeeting = { meetings.toggle() }
         dictation.isMeetingRecording = { meetings.isRecording }

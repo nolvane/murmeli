@@ -86,7 +86,7 @@ Do not open a public issue for security problems.
   on Electron (such as Slack) are asked to expose their text, which they keep doing until they
   quit. The dictation itself goes to the history as always.
 - Voice notes (shortcut ⌥⇧N in a new installation; an older one keeps it off until you set it): a note is saved as a plain Markdown file in
-  `Documents/Murmeli Notes` or the folder you choose, holding only the note's text (what you said, or its
+  `Documents/Murmeli Notes` or the folder you choose, holding only the note's title and text (what you said, or its
   rewrite when you set a style for notes), and stays there until
   you delete it. In iCloud Drive, or in Documents when iCloud's Desktop & Documents Folders is on, it
   syncs to iCloud like any file there, and Time Machine backs it up. A note is never pasted, never goes to
@@ -94,11 +94,12 @@ Do not open a public issue for security problems.
   the clipboard so it isn't lost. macOS asks once for access to Documents the first time Murmeli uses the
   notes folder there: when you open Notes, save a first note, use Show notes folder or turn the shortcut on in
   Settings. Murmeli doesn't touch Documents at launch.
-- Notes in the main window: the list reads only file names. The note you select is read from its file to show it,
-  kept in memory while it is shown, and never logged. Save writes your change to that same file, or a new note as a
-  new file in the notes folder; a file changed elsewhere meanwhile is overwritten only when you choose to. With
-  rewriting on, a new note's text goes to the local rewriting model for its title, as a voice note's does; only
-  whether it gave one is logged.
+- Notes in the main window: the list reads the first kilobyte of each note's file for its title and the start of its
+  text, and a search reads the notes' text; both stay in memory on your Mac, are never logged and go nowhere. The note
+  you select is read from its file, kept in memory while it is shown, and never logged. Typing saves it to that same
+  file a moment after you stop and when you leave it, and renames the file after its first line; a new note becomes a
+  new file in the notes folder, never over another. A file changed elsewhere while you typed is never overwritten:
+  your text is saved as a new note next to it. Delete moves notes to the Trash.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.
 - Read aloud (off until you set its shortcut): the text you select is read through Accessibility, or, in an app

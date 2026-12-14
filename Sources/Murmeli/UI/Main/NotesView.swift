@@ -3,8 +3,9 @@ import Combine
 import MurmeliKit
 import SwiftUI
 
-/// The voice notes in the notes folder (#118, D-54), listed by file name only; only the note you select is read, to
-/// show it (#147, D-79).
+/// The notes in the notes folder (#118, D-54), newest first. Each row shows the note's first line and the start of its
+/// text, read from the first kilobyte of its file off the main thread and kept by modification date; a search reads
+/// the notes' text off the main thread too (#199, D-106). Texts stay in memory on this Mac only.
 @MainActor
 final class NotesList: ObservableObject {
     enum State: Equatable {
@@ -17,26 +18,40 @@ final class NotesList: ObservableObject {
         var isList: Bool { if case .notes = self { true } else { false } }
     }
 
+    /// What a row shows of a note's text.
+    struct Head: Equatable, Sendable {
+        let title: String
+        let preview: String
+        let modified: Date?
+    }
+
     @Published private(set) var state: State = .loading
-    /// The selected note, shown formatted or edited (#147).
+    @Published private(set) var heads: [String: Head] = [:]
+    /// The file names a search matched, nil without a search.
+    @Published private(set) var matches: Set<String>?
+    /// The selected note, always editable (#199).
     let detail: NoteDetailModel
+    let noteStore: NoteStore
 
     private let settings: AppSettings
-    private let noteStore: NoteStore
     private let open: (URL) -> Void
     private let reveal: (URL) -> Void
+    private let trash: (URL) throws -> Void
     private var cancellables: Set<AnyCancellable> = []
     private var generation = 0
+    private var searchGeneration = 0
 
-    /// `open` and `reveal` are NSWorkspace's, replaced in `demo check`.
+    /// `open`, `reveal` and `trash` are NSWorkspace's and FileManager's, replaced in `demo check`.
     init(settings: AppSettings, noteStore: NoteStore,
          open: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
-         reveal: @escaping (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }) {
+         reveal: @escaping (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
+         trash: @escaping (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) {
         self.settings = settings
         self.noteStore = noteStore
         detail = NoteDetailModel(noteStore: noteStore)
         self.open = open
         self.reveal = reveal
+        self.trash = trash
         // A note saved while the window is open, or another folder, lists again. The voice note shortcut doesn't
         // matter: notes are listed and written by hand without it (#185, D-92).
         noteStore.$lastNote.dropFirst()
@@ -45,6 +60,7 @@ final class NotesList: ObservableObject {
         settings.$notesFolder.dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.reload() } }
             .store(in: &cancellables)
+        detail.onFilesChanged = { [weak self] _ in self?.reload() }
     }
 
     var folder: URL { noteStore.folder }
@@ -57,18 +73,34 @@ final class NotesList: ObservableObject {
 
     func showFolder() { noteStore.showFolder() }
 
-    /// Lists the folder off the main thread (D-31); names and creation dates only.
+    /// Lists the folder off the main thread (D-31), then reads the start of each note that changed since.
     func reload() {
         // A listing still running is dropped by every reload.
         generation += 1
         let current = generation
         let folder = folder
         let chosen = !noteStore.usesDefaultFolder
+        let known = heads
         Task.detached {
             let state = Self.list(folder, chosen: chosen)
+            var heads: [String: Head] = [:]
+            if case let .notes(notes) = state {
+                for note in notes {
+                    let url = folder.appendingPathComponent(note.fileName)
+                    let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                    if let head = known[note.fileName], head.modified == modified, modified != nil {
+                        heads[note.fileName] = head
+                    } else if let head = Self.head(of: url, modified: modified) {
+                        heads[note.fileName] = head
+                    }
+                }
+            }
+            let found = heads
             await MainActor.run { [weak self] in
                 guard let self, current == self.generation else { return }
                 self.state = state
+                self.heads = found
+                self.detail.refreshFromDisk()
             }
         }
     }
@@ -88,6 +120,59 @@ final class NotesList: ObservableObject {
         let notes = VoiceNote.listed(files)
         return notes.isEmpty ? .empty : .notes(notes)
     }
+
+    /// The first line and the start of the text, from the file's first kilobyte.
+    nonisolated private static func head(of url: URL, modified: Date?) -> Head? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard var data = try? handle.read(upToCount: 1024) else { return nil }
+        // A character cut at the end of the kilobyte is dropped, not the whole start.
+        var text = String(data: data, encoding: .utf8)
+        while text == nil, !data.isEmpty {
+            data.removeLast()
+            text = String(data: data, encoding: .utf8)
+        }
+        guard let text else { return nil }
+        return Head(title: VoiceNote.title(ofText: text), preview: VoiceNote.preview(ofText: text), modified: modified)
+    }
+
+    /// Filters the list by title and text (AC5); the texts are read off the main thread.
+    func search(_ query: String) {
+        searchGeneration += 1
+        let current = searchGeneration
+        let query = query.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty, case let .notes(notes) = state else {
+            matches = nil
+            return
+        }
+        let folder = folder
+        Task.detached {
+            let found = Set(notes.compactMap { note -> String? in
+                let url = folder.appendingPathComponent(note.fileName)
+                guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
+                    return note.title.localizedStandardContains(query) ? note.fileName : nil
+                }
+                return text.localizedStandardContains(query) || note.title.localizedStandardContains(query)
+                    ? note.fileName : nil
+            })
+            await MainActor.run { [weak self] in
+                guard let self, current == self.searchGeneration else { return }
+                self.matches = found
+            }
+        }
+    }
+
+    /// Moves notes to the Trash (AC6); the file names that couldn't be moved come back.
+    func moveToTrash(_ names: [String]) -> [String] {
+        let urls = names.map { folder.appendingPathComponent($0) }
+        detail.forget(urls)
+        var failed: [String] = []
+        for url in urls {
+            do { try trash(url) } catch { failed.append(url.lastPathComponent) }
+        }
+        reload()
+        return failed
+    }
 }
 
 struct NotesView: View {
@@ -95,12 +180,18 @@ struct NotesView: View {
     let openSettings: () -> Void
 
     @State private var selection: Set<String> = []
+    @State private var query = ""
+    @State private var trashFailed: [String] = []
     @ObservedObject private var detail: NoteDetailModel
+    @ObservedObject private var noteStore: NoteStore
+    @ObservedObject private var settings: AppSettings
 
-    init(notes: NotesList, openSettings: @escaping () -> Void) {
+    init(notes: NotesList, settings: AppSettings, openSettings: @escaping () -> Void) {
         self.notes = notes
         self.openSettings = openSettings
         detail = notes.detail
+        noteStore = notes.noteStore
+        self.settings = settings
     }
 
     static let rowIdentifier = "notes.row"
@@ -108,70 +199,63 @@ struct NotesView: View {
     static let emptyIdentifier = "notes.empty"
 
     var body: some View {
-        content
+        list
             .frame(minWidth: 460, minHeight: 360)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
-                    if detail.editing {
-                        Button("Cancel") { detail.cancelEditing() }
-                            .keyboardShortcut(.cancelAction)
-                            .disabled(detail.saving)
-                        Button("Save") { Task { await detail.saveInBackground() } }
-                            .keyboardShortcut("s")
-                            .disabled(detail.saving)
-                            .uiProbe("notes.save")
-                    } else {
-                        Button {
-                            if detail.mayLeave() {
-                                selection = []
-                                detail.newNote()
-                            }
-                        } label: {
-                            Label("New note", systemImage: "square.and.pencil")
-                        }
-                        .help("New note")
-                        .disabled(!Self.canWrite(notes.state))
-                        Button {
-                            detail.edit()
-                        } label: {
-                            Label("Edit note", systemImage: "pencil")
-                        }
-                        .help("Edit the note's Markdown")
-                        .disabled(!detail.canEdit)
-                    }
-                }
-                ToolbarItem(placement: .primaryAction) {
                     Button {
-                        notes.showFolder()
+                        if detail.mayLeave() {
+                            selection = []
+                            detail.newNote()
+                        }
                     } label: {
-                        Label("Show notes folder", systemImage: "folder")
+                        Label("New note", systemImage: "square.and.pencil")
                     }
-                    .help("Show notes folder")
-                    .disabled(notes.state == .missing)
+                    .help("New note")
+                    .disabled(!Self.canWrite(notes.state))
+                    .uiProbe("notes.new")
+                    ShareLink(item: detail.text) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                    .help("Share")
+                    .disabled(detail.content != .note || detail.text.isEmpty)
+                    Button(action: deleteSelected) {
+                        Label("Delete", systemImage: "trash")
+                    }
+                    .help("Move to Trash")
+                    .disabled(selection.isEmpty)
+                    .uiProbe("notes.delete")
                 }
             }
+            .searchable(text: $query, placement: .toolbar, prompt: Text("Search notes"))
+            .onChange(of: query) { _, new in notes.search(new) }
             .onAppear {
                 notes.reload()
-                detail.onSaved = { url in selection = [url.lastPathComponent] }
+                detail.onFilesChanged = { [notes] url in
+                    notes.reload()
+                    if let url { selection = [url.lastPathComponent] }
+                }
             }
-            .onChange(of: notes.state) { _, _ in detail.checkStillThere() }
+            .onChange(of: notes.state) { _, _ in if !query.isEmpty { notes.search(query) } }
+            // A voice note dictated while Notes is open is shown, selected, after the note you typed in is saved (AC8).
+            .onReceive(noteStore.$lastNote.dropFirst()) { url in
+                guard let url, url != detail.shownURL, detail.mayLeave() else { return }
+                query = ""
+                selection = [url.lastPathComponent]
+                detail.show([url])
+            }
             // Notes added in Finder appear when you come back to the main window (not to another window).
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
                 if (notification.object as? NSWindow)?.contentViewController is NSHostingController<MainWindowView> {
                     notes.reload()
                 }
             }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if detail.editing, !notes.state.isList {
-            // A note being written stays in front while the list can't show (the folder gone), so Save and Cancel act
-            // on what you see.
-            NoteDetailView(detail: detail)
-        } else {
-            list
-        }
+            .alert("These notes couldn't be moved to the Trash", isPresented: Binding(
+                get: { !trashFailed.isEmpty }, set: { if !$0 { trashFailed = [] } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(verbatim: trashFailed.joined(separator: "\n"))
+            }
     }
 
     @ViewBuilder
@@ -190,22 +274,53 @@ struct NotesView: View {
             }
             .frame(maxHeight: .infinity)
             .uiProbe(Self.missingIdentifier)
-        case .empty:
-            ContentUnavailableView(
-                "No notes yet", systemImage: "note.text",
-                description: Text("Your voice notes appear here. New note writes one here."))
-                .frame(maxHeight: .infinity)
-                .uiProbe(Self.emptyIdentifier)
-        case .notes(let list):
+        case .empty where !detail.isNew:
+            ContentUnavailableView {
+                Label("No notes yet", systemImage: "note.text")
+            } description: {
+                Text(emptyText)
+            } actions: {
+                Button("New note") { detail.newNote() }
+            }
+            .frame(maxHeight: .infinity)
+            .uiProbe(Self.emptyIdentifier)
+        case .empty, .notes:
             HSplitView {
-                NotesTable(notes: list, selection: guardedSelection,
-                           open: { for note in $0 { notes.open(note) } },
-                           reveal: { notes.reveal($0) })
-                    .frame(minWidth: 200, idealWidth: 260, maxWidth: 380)
+                Group {
+                    if !shown.isEmpty || query.isEmpty {
+                        NotesTable(notes: shown, heads: notes.heads, selection: guardedSelection,
+                                   open: { for note in $0 { notes.open(note) } },
+                                   reveal: { notes.reveal($0) },
+                                   delete: { _ in deleteSelected() })
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                            .uiProbe("notes.noResults")
+                    }
+                }
+                .frame(minWidth: 200, idealWidth: 260, maxWidth: 380)
                 NoteDetailView(detail: detail)
                     .frame(minWidth: 300)
             }
         }
+    }
+
+    private var all: [VoiceNote.Listed] {
+        if case let .notes(list) = notes.state { return list }
+        return []
+    }
+
+    /// The notes the search found, or all.
+    private var shown: [VoiceNote.Listed] {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty, let matches = notes.matches else { return all }
+        return all.filter { matches.contains($0.fileName) }
+    }
+
+    /// With the user's own note shortcut, without it when it is off (AC10).
+    private var emptyText: String {
+        if let shortcut = settings.note {
+            return String(localized: "No notes yet. Press \(KeyNames.display(shortcut)) to dictate one, or click New note to write one.")
+        }
+        return String(localized: "Click New note to write one.")
     }
 
     /// New notes need a folder that is there, not the shortcut (#185); the default folder is made on save.
@@ -216,7 +331,21 @@ struct NotesView: View {
         }
     }
 
-    /// Another note is shown only after unsaved changes were saved or dropped (AC10).
+    /// The selected notes go to the Trash, without a question; then the next note, else the previous, else none (AC6).
+    private func deleteSelected() {
+        let names = selection
+        guard !names.isEmpty else { return }
+        let list = shown
+        let first = list.firstIndex { names.contains($0.fileName) } ?? 0
+        let rest = list.filter { !names.contains($0.fileName) }
+        let failed = notes.moveToTrash(list.filter { names.contains($0.fileName) }.map(\.fileName))
+        trashFailed = failed
+        let next = rest.isEmpty ? nil : rest[min(first, rest.count - 1)]
+        selection = next.map { [$0.fileName] } ?? []
+        detail.show(next.map { [notes.url(of: $0)] } ?? [])
+    }
+
+    /// Another note is shown once the note shown so far is saved (AC2).
     private var guardedSelection: Binding<Set<String>> {
         Binding(
             get: { selection },

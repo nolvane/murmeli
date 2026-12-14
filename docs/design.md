@@ -152,15 +152,15 @@ dictionary and Show in Finder, then Import… and Export…. Another Mac's copy 
 read-only file show as a line above the table. Turning a pack on opens a sheet with every word of the pack, Cancel
 (Escape) and Add (Return); turning it off removes it. Lists inside settings pages stay standard tables (`Table`,
 bordered, alternating rows) until part 2 of #198.
-4.3.1. Notes (#147, D-79): the list on the left, the selected note on the right, formatted from its Markdown in a
-text view (headings 22, 17 and 15 pt, list markers in secondary text, quotes indented in secondary text, code
-monospaced, links in the link color); the toolbar has New note (`square.and.pencil`), Edit (`pencil`) and Show notes
-folder, and while editing Cancel (Esc) and Save (⌘S) in their place, the Markdown in the same spot as plain text.
-A new note has a standard title field above it, its placeholder saying where the title comes from ("Title, written from
-your note" or "Title, from its first words"), and a small spinner while the model writes it. A line break inside a
-paragraph is a line break, not a new paragraph with its spacing.
-None or several selected show a standard empty state. The issue asked for an arrow to the editor; a pencil is what
-macOS uses for editing in place, so the arrow is not used.
+4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, each row the note's first line in
+semibold on one line and its date and the start of its text in secondary text below; the selected note on the right,
+always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 17 pt; Markdown is styled
+while you type (headings 22, 17 and 15 pt, bold, italic, struck through, code monospaced, quotes in secondary text)
+with its signs kept in tertiary text. Under the text one line in secondary callout text: "Saved" and the folder as a
+link to Finder, or in red why the note couldn't be saved, or that it changed elsewhere and your text became a new note.
+The toolbar has New note (`square.and.pencil`), Share (`square.and.arrow.up`, the system share menu), Delete (`trash`)
+and the search field. Empty, the section says how to dictate a note with your shortcut or write one, with a New note
+button; none or several selected show a standard empty state.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 

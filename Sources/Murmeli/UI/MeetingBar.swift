@@ -61,6 +61,12 @@ final class MeetingController: ObservableObject {
         return false
     }
 
+    /// Whether the meeting under way writes this file.
+    func isWriting(_ url: URL) -> Bool {
+        guard case .session(let session) = stage, session.isBusy, let file = session.fileURL else { return false }
+        return file.standardizedFileURL == url.standardizedFileURL
+    }
+
     /// The menu item: shows the reminder, stops the meeting under way, or shows the bar while it saves.
     func toggle() {
         if case .session(let session) = stage, session.isBusy {

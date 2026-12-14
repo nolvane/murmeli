@@ -336,7 +336,9 @@ enum DemoMode {
         settings.notesFolder = folder.path
         if settings.note == nil { settings.note = .defaultNote }
         let noteStore = NoteStore(settings: settings)
-        let notes = NotesList(settings: settings, noteStore: noteStore, open: open, reveal: reveal)
+        // The demo's notes are throwaway files: Delete removes them instead of filling the Trash.
+        let notes = NotesList(settings: settings, noteStore: noteStore, open: open, reveal: reveal,
+                              trash: { try FileManager.default.removeItem(at: $0) })
         let model = MainWindowModel(defaults: defaults)
         if let section { model.section = section }
         let (dictionaryStore, corrections) = sampleDictionary(stats: stats)
@@ -393,8 +395,10 @@ enum DemoMode {
 
     static func writeSampleNotes(to folder: URL, names: [String] = sampleNoteNames) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Each note starts with its title, as voice notes do (#199), then a line of text for the list's preview.
         for name in names {
-            try? Data("Notiz\n".utf8).write(to: folder.appendingPathComponent(name))
+            let title = VoiceNote.parse(fileName: name)?.title ?? "Notiz"
+            try? Data("\(title)\n\nEin paar Zeilen zu \(title).\n".utf8).write(to: folder.appendingPathComponent(name))
         }
     }
 

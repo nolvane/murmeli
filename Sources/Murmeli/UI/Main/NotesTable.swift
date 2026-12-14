@@ -7,9 +7,13 @@ import SwiftUI
 /// the list's selection, keyboard, type-to-select and VoiceOver, because they are the table's own.
 struct NotesTable: NSViewRepresentable {
     let notes: [VoiceNote.Listed]
+    /// The first line and start of each note's text, by file name; the file name's title until it is read (#199).
+    var heads: [String: NotesList.Head] = [:]
     @Binding var selection: Set<String>
     let open: ([VoiceNote.Listed]) -> Void
     let reveal: (VoiceNote.Listed) -> Void
+    /// Delete and the context menu's Move to Trash (#199, AC6).
+    var delete: ([VoiceNote.Listed]) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -29,6 +33,7 @@ struct NotesTable: NSViewRepresentable {
         table.target = context.coordinator
         table.doubleAction = #selector(Coordinator.openClicked)
         table.onReturn = { [weak coordinator = context.coordinator] in coordinator?.openSelected() }
+        table.onDelete = { [weak coordinator = context.coordinator] in coordinator?.deleteSelected() }
         let menu = NSMenu()
         menu.delegate = context.coordinator
         table.menu = menu
@@ -40,13 +45,13 @@ struct NotesTable: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         context.coordinator.table = table
-        context.coordinator.reload(notes)
+        context.coordinator.reload(notes, heads: heads)
         return scroll
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.parent = self
-        context.coordinator.reload(notes)
+        context.coordinator.reload(notes, heads: heads)
     }
 
     @MainActor
@@ -57,6 +62,7 @@ struct NotesTable: NSViewRepresentable {
         var parent: NotesTable
         weak var table: NSTableView?
         private var notes: [VoiceNote.Listed] = []
+        private var heads: [String: NotesList.Head] = [:]
         private var updatingSelection = false
         /// The table's own selection while it waits to reach SwiftUI; the table is not reset to an older one meanwhile.
         private var pendingFromTable: Set<String>?
@@ -64,11 +70,17 @@ struct NotesTable: NSViewRepresentable {
         init(_ parent: NotesTable) { self.parent = parent }
 
         /// Reloads only when the notes changed, keeping the selection by file name.
-        func reload(_ new: [VoiceNote.Listed]) {
+        func reload(_ new: [VoiceNote.Listed], heads newHeads: [String: NotesList.Head]) {
             guard let table else { return }
             if new != notes {
                 notes = new
+                heads = newHeads
                 table.reloadData()
+            } else if newHeads != heads {
+                // Only the rows whose text changed are drawn again.
+                let changed = IndexSet(notes.indices.filter { heads[notes[$0].fileName] != newHeads[notes[$0].fileName] })
+                heads = newHeads
+                table.reloadData(forRowIndexes: changed, columnIndexes: IndexSet(integer: 0))
             }
             guard pendingFromTable == nil else { return }
             let rows = IndexSet(notes.indices.filter { parent.selection.contains(notes[$0].fileName) })
@@ -84,7 +96,7 @@ struct NotesTable: NSViewRepresentable {
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             let view = tableView.makeView(withIdentifier: Self.cell, owner: nil) as? NoteCell ?? NoteCell()
             view.identifier = Self.cell
-            view.show(notes[row])
+            view.show(notes[row], head: heads[notes[row].fileName])
             UIProbe.saw(NotesView.rowIdentifier, item: notes[row].fileName)
             return view
         }
@@ -113,6 +125,13 @@ struct NotesTable: NSViewRepresentable {
             parent.open(table.selectedRowIndexes.map { notes[$0] })
         }
 
+        func deleteSelected() {
+            guard let table, !table.selectedRowIndexes.isEmpty else { return }
+            let chosen = table.selectedRowIndexes.filter { $0 < notes.count }.map { notes[$0] }
+            // After this delegate call, so the table is never changed from inside one.
+            DispatchQueue.main.async { [weak self] in self?.parent.delete(chosen) }
+        }
+
         /// The context menu acts on the clicked row, as the list's did.
         func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
@@ -120,35 +139,48 @@ struct NotesTable: NSViewRepresentable {
             let note = notes[table.clickedRow]
             menu.addItem(ClosureMenuItem(String(localized: "Open")) { [weak self] in self?.parent.open([note]) })
             menu.addItem(ClosureMenuItem(String(localized: "Show in Finder")) { [weak self] in self?.parent.reveal(note) })
+            menu.addItem(.separator())
+            menu.addItem(ClosureMenuItem(String(localized: "Move to Trash")) { [weak self] in
+                guard let self, let table = self.table else { return }
+                let rows = table.selectedRowIndexes.contains(table.clickedRow)
+                    ? table.selectedRowIndexes : IndexSet(integer: table.clickedRow)
+                self.parent.delete(rows.filter { $0 < self.notes.count }.map { self.notes[$0] })
+            })
         }
     }
 }
 
-/// Return opens the selected notes, as it did in the list.
+/// Return opens the selected notes, as it did in the list; Delete moves them to the Trash (#199).
 private final class NotesTableView: NSTableView {
     var onReturn: () -> Void = {}
+    var onDelete: () -> Void = {}
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 36 || event.keyCode == 76, !selectedRowIndexes.isEmpty,
-           event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
+        let plain = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function]).isEmpty
+        if event.keyCode == 36 || event.keyCode == 76, !selectedRowIndexes.isEmpty, plain {
             onReturn()
+        } else if event.keyCode == 51 || event.keyCode == 117, !selectedRowIndexes.isEmpty, plain {
+            onDelete()
         } else {
             super.keyDown(with: event)
         }
     }
+
+    /// Edit → Delete too.
+    @objc func delete(_ sender: Any?) { onDelete() }
 }
 
-/// A note's title (up to two lines) above its date, as the list's row showed them.
+/// A note's title on one line, its date and the start of its text on the second (#199, AC4).
 private final class NoteCell: NSTableCellView {
-    private let title = NSTextField(wrappingLabelWithString: "")
+    private let title = NSTextField(labelWithString: "")
     private let date = NSTextField(labelWithString: "")
 
     init() {
         super.init(frame: .zero)
-        title.maximumNumberOfLines = 2
+        title.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         title.lineBreakMode = .byTruncatingTail
-        title.cell?.truncatesLastVisibleLine = true
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        date.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         date.font = .preferredFont(forTextStyle: .callout)
         date.textColor = .secondaryLabelColor
         date.lineBreakMode = .byTruncatingTail
@@ -169,10 +201,13 @@ private final class NoteCell: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func show(_ note: VoiceNote.Listed) {
-        title.stringValue = note.title
-        date.stringValue = note.date.formatted(date: .complete, time: .shortened)
-        setAccessibilityLabel("\(note.title), \(date.stringValue)")
+    func show(_ note: VoiceNote.Listed, head: NotesList.Head?) {
+        let name = head?.title ?? note.title
+        title.stringValue = name
+        let when = note.date.formatted(date: .abbreviated, time: .shortened)
+        let preview = head?.preview ?? ""
+        date.stringValue = preview.isEmpty ? when : "\(when)  \(preview)"
+        setAccessibilityLabel("\(name), \(when). \(preview)")
     }
 }
 
