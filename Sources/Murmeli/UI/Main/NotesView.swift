@@ -214,6 +214,17 @@ struct NotesView: View {
                     .help("New note")
                     .disabled(!Self.canWrite(notes.state))
                     .uiProbe("notes.new")
+                    Button { detail.dictateHere() } label: {
+                        if detail.dictation == .intoNote {
+                            Label("Stop dictating", systemImage: "mic.fill")
+                        } else {
+                            Label("Dictate into this note", systemImage: "mic")
+                        }
+                    }
+                    .help(detail.dictation == .intoNote ? "Stop dictating" : "Dictate into this note")
+                    .disabled(detail.dictate == nil || detail.dictation == .busy
+                              || detail.dictation == .idle && (detail.content != .note || !Self.canWrite(notes.state)))
+                    .uiProbe("notes.dictate")
                     ShareLink(item: detail.text) {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }

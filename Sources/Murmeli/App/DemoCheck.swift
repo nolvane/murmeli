@@ -2759,6 +2759,44 @@ enum DemoCheck {
         _ = await waitUntil { detail.content != .loading }
         if detail.content != .unreadable { fail("notes", "unreadable", "\(detail.content)") }
 
+        // Dictate into this note (#199, AC13), with a stand-in dictation: the text at the cursor, spaced as typed,
+        // saved like typing; pressed again it ends; while another dictation runs the button waits; a note left while
+        // dictated into gets the text at its end.
+        var pending: ((String) -> Void)?
+        var presses = 0
+        detail.dictate = { insert in presses += 1; pending = insert }
+        let dictated = file("2026-12-07 17.00 Dictated.md", "Dictated\n\nCall Anna.\n")
+        _ = await shown(dictated)
+        let editor = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        editor.string = detail.text
+        detail.insertAtCursor = { NoteTextView.insert($0, into: editor) }
+        editor.setSelectedRange(NSRange(location: ("Dictated\n\nCall Anna" as NSString).length, length: 0))
+        detail.dictateHere()
+        pending?(" about the tires ")
+        if editor.string != "Dictated\n\nCall Anna about the tires.\n" {
+            fail("notes", "dictate", "the editor holds \(editor.string.debugDescription)")
+        }
+        detail.dictation = .intoNote
+        detail.dictateHere()
+        if presses != 2 { fail("notes", "dictate", "a second press didn't end the dictation: \(presses) presses") }
+        detail.dictation = .busy
+        detail.dictateHere()
+        if presses != 2 { fail("notes", "dictate", "the button started a dictation while another one ran") }
+        detail.dictation = .idle
+        detail.insertAtCursor = nil
+        detail.text = editor.string
+        _ = detail.save()
+        if read(dictated) != "Dictated\n\nCall Anna about the tires.\n" { fail("notes", "dictate", "saved \(read(dictated).debugDescription)") }
+        detail.dictateHere()
+        _ = detail.mayLeave()
+        detail.show([other])
+        _ = await waitUntil { detail.content != .loading }
+        pending?("And the brakes.")
+        if read(dictated) != "Dictated\n\nCall Anna about the tires.\nAnd the brakes.\n" || detail.text.contains("brakes") {
+            fail("notes", "dictate", "a note left while dictated into holds \(read(dictated).debugDescription)")
+        }
+        detail.dictate = nil
+
         // Markdown styled while typing, its signs kept and dimmed (owner's decision on #199).
         let storage = NSTextStorage(string: "# Plan\n- **milk** and `code`\n> quote")
         NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length))

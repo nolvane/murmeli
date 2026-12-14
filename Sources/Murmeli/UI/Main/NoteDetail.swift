@@ -57,6 +57,19 @@ final class NoteDetailModel: ObservableObject {
     var isBeingWritten: (URL) -> Bool = { _ in false }
     /// A note's file was made, renamed or copied: the list shows it, selected when it is the one shown.
     var onFilesChanged: (_ shown: URL?) -> Void = { _ in }
+    /// Starts or ends a dictation into the shown note (#199, AC13); the app's dictation, nil where there is none.
+    var dictate: ((@escaping (String) -> Void) -> Void)?
+    /// Whether a dictation runs, and whether it is the one into a note; set by the app.
+    @Published var dictation: Dictation = .idle
+    /// Puts text at the editor's cursor; set by the editor while it is shown.
+    var insertAtCursor: ((String) -> Void)?
+
+    enum Dictation: Equatable {
+        case idle
+        case intoNote
+        /// Another dictation, voice note or meeting: the button waits.
+        case busy
+    }
 
     private let noteStore: NoteStore
     /// The note as it was last read or written.
@@ -67,6 +80,8 @@ final class NoteDetailModel: ObservableObject {
     /// You typed in the shown note: only then is its file renamed after its first line, so browsing older notes never
     /// renames them.
     private var typed = false
+    /// The file each shown note had when it was left, so text dictated into it meanwhile still reaches it.
+    private var leftAt: [Int: URL] = [:]
 
     init(noteStore: NoteStore) {
         self.noteStore = noteStore
@@ -88,6 +103,7 @@ final class NoteDetailModel: ObservableObject {
     /// Shows what is selected: one note's text, a count, or nothing. Reads off the main thread (D-31). Call `mayLeave`
     /// first, so the note shown so far is saved.
     func show(_ urls: [URL]) {
+        remember()
         generation += 1
         saveTask?.cancel()
         typed = false
@@ -164,6 +180,7 @@ final class NoteDetailModel: ObservableObject {
 
     /// An empty note with the cursor in it; it gets a file with its first text (AC3).
     func newNote() {
+        remember()
         generation += 1
         saveTask?.cancel()
         loaded = nil
@@ -172,6 +189,43 @@ final class NoteDetailModel: ObservableObject {
         isNew = true
         content = .note
         focusRequest += 1
+    }
+
+    private func remember() {
+        if let url = loaded?.url { leftAt[generation] = url }
+    }
+
+    // MARK: Dictating into the note (#199, AC13)
+
+    /// Dictate into this note: the text goes to the cursor when it arrives, or, when you left the note meanwhile, to
+    /// the end of its file. Pressed again, the dictation ends.
+    func dictateHere() {
+        guard let dictate, dictation != .busy else { return }
+        guard dictation == .idle else { return dictate { _ in } }
+        guard case .note = content else { return }
+        let token = generation
+        dictate { [weak self] text in self?.receive(text, for: token) }
+    }
+
+    func receive(_ dictated: String, for token: Int) {
+        if token == generation, case .note = content {
+            if let insertAtCursor {
+                insertAtCursor(dictated)
+            } else {
+                text = VoiceNote.appending(dictated, to: text)
+            }
+            return
+        }
+        if let url = leftAt[token], let current = Self.read(url) {
+            try? Self.write(VoiceNote.content(VoiceNote.appending(dictated, to: current.text)), to: url)
+            onFilesChanged(nil)
+        } else if let url = try? NoteStore.write(VoiceNote.content(dictated), title: VoiceNote.title(ofText: dictated),
+                                                  date: Date(), to: noteStore.folder,
+                                                  createFolder: noteStore.usesDefaultFolder) {
+            // A new note left empty: the dictation becomes a note of its own.
+            noteStore.saved(url)
+            onFilesChanged(nil)
+        }
     }
 
     private func scheduleSave() {
@@ -330,7 +384,7 @@ struct NoteDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .note:
                 VStack(alignment: .leading, spacing: DesignScale.s) {
-                    NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew)
+                    NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew, model: detail)
                         .uiProbe(Self.editorIdentifier)
                     statusLine
                         .padding(.horizontal, DesignScale.l)
@@ -397,6 +451,8 @@ struct NoteTextView: NSViewRepresentable {
     var focusRequest = 0
     /// A new note shown in a fresh editor gets the cursor too (#199, AC3).
     var focusOnAppear = false
+    /// The note's model, given the editor's way to put dictated text at the cursor (#199, AC13).
+    var model: NoteDetailModel?
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -425,6 +481,8 @@ struct NoteTextView: NSViewRepresentable {
         context.coordinator.view = note
         context.coordinator.set(text, in: note)
         context.coordinator.focusRequest = focusRequest
+        model?.insertAtCursor = { [weak note] text in note.map { NoteTextView.insert(text, into: $0) } }
+        context.coordinator.onDismantle = { [weak model] in model?.insertAtCursor = nil }
         if focusOnAppear { DispatchQueue.main.async { note.window?.makeFirstResponder(note) } }
         return scroll
     }
@@ -439,6 +497,25 @@ struct NoteTextView: NSViewRepresentable {
         }
     }
 
+    static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
+        coordinator.onDismantle()
+    }
+
+    /// Dictated text at the cursor, replacing a selection, spaced as if typed; one undo step, saved like typing.
+    static func insert(_ dictated: String, into view: NSTextView) {
+        let string = view.string as NSString
+        let range = view.selectedRange()
+        let before = range.location > 0 ? (string.substring(with: NSRange(location: range.location - 1, length: 1))).first : nil
+        let end = range.location + range.length
+        let after = end < string.length ? (string.substring(with: NSRange(location: end, length: 1))).first : nil
+        let text = VoiceNote.insertion(dictated, before: before, after: after)
+        guard !text.isEmpty, view.shouldChangeText(in: range, replacementString: text) else { return }
+        view.replaceCharacters(in: range, with: text)
+        view.didChangeText()
+        view.setSelectedRange(NSRange(location: range.location + (text as NSString).length, length: 0))
+        view.scrollRangeToVisible(view.selectedRange())
+    }
+
     @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate, NSTextStorageDelegate {
         var text: Binding<String>
@@ -449,6 +526,9 @@ struct NoteTextView: NSViewRepresentable {
         private let undo = UndoManager()
 
         func undoManager(for view: NSTextView) -> UndoManager? { undo }
+
+        /// The editor left: dictated text goes to the note's text from now on.
+        var onDismantle: () -> Void = {}
 
         init(text: Binding<String>) { self.text = text }
 

@@ -48,4 +48,19 @@ struct NoteTextTests {
         #expect(VoiceNote.withTitleLine("Call them tomorrow", text: "Call them tomorrow") == "Call them tomorrow")
         #expect(VoiceNote.withTitleLine("", text: "Text") == "Text")
     }
+
+    @Test func dictationIsSpacedLikeTyping() {
+        #expect(VoiceNote.insertion(" buy milk ", before: nil, after: nil) == "buy milk")
+        #expect(VoiceNote.insertion("buy milk", before: "e", after: nil) == " buy milk")
+        #expect(VoiceNote.insertion("buy milk", before: "\n", after: "a") == "buy milk ")
+        #expect(VoiceNote.insertion("buy milk", before: " ", after: ".") == "buy milk")
+        #expect(VoiceNote.insertion("buy milk", before: "(", after: ")") == "buy milk")
+        #expect(VoiceNote.insertion("   ", before: "a", after: "b") == "")
+    }
+
+    @Test func dictationAppendedOnItsOwnLine() {
+        #expect(VoiceNote.appending("eggs", to: "Shopping\n\n- milk\n") == "Shopping\n\n- milk\neggs\n")
+        #expect(VoiceNote.appending("eggs", to: "") == "eggs\n")
+        #expect(VoiceNote.appending(" ", to: "Shopping\n") == "Shopping\n")
+    }
 }

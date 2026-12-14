@@ -174,6 +174,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         self.meetings = meetings
         // A note a meeting still writes is never renamed under it (#199).
         notesList.detail.isBeingWritten = { meetings.isWriting($0) }
+        // Dictate into this note (#199, AC13): the button follows the dictation; a meeting says so on a press, as the
+        // dictation shortcuts do.
+        notesList.detail.dictate = { [unowned self] insert in dictation.dictateIntoNote(insert) }
+        dictation.$phase.combineLatest(dictation.$intoNote.map { $0 != nil })
+            .map { phase, intoNote -> NoteDetailModel.Dictation in
+                if intoNote { return .intoNote }
+                return phase == .idle ? .idle : .busy
+            }
+            .removeDuplicates()
+            .sink { [weak notesList] in notesList?.detail.dictation = $0 }
+            .store(in: &cancellables)
         statusItem.isMeetingRecording = { meetings.isRecording }
         statusItem.toggleMeeting = { meetings.toggle() }
         dictation.isMeetingRecording = { meetings.isRecording }
