@@ -68,6 +68,7 @@ enum DemoCheck {
             await checkScreenText()
             Unseen.step = "checkNoteDetail"
             await checkNoteDetail(settings: settings)
+            await checkMurmeliFolder()
             Unseen.step = "checkFileTranscription"
             await checkFileTranscription()
             Unseen.step = "checkMeetings"
@@ -338,12 +339,13 @@ enum DemoCheck {
                     fail("settings", pane.rawValue, "the hint to more natural voices is \(plain ? "missing" : "shown without a plain-only language")")
                 }
             }
-            // Voice notes (#85): the folder row.
+            // Voice notes (#85): the style; their folder is the Murmeli folder's since #200.
             if pane == .rewriting, UIProbe.count("rewriting.notes") != 1 {
                 fail("settings", pane.rawValue, "the notes style appeared \(UIProbe.count("rewriting.notes")) times, expected once")
             }
-            if pane == .dictation, UIProbe.count("notes.folder") != 1 {
-                fail("settings", pane.rawValue, "the notes folder appeared \(UIProbe.count("notes.folder")) times, expected once")
+            // One folder choice, the Murmeli folder at the top of General (#200, AC1): no other page has one.
+            if pane != .general, UIProbe.count("general.murmeliFolder") + UIProbe.count("notes.folder") != 0 {
+                fail("settings", pane.rawValue, "has a folder choice of its own")
             }
             // Mute sound while dictating (#74).
             if pane == .dictation, UIProbe.count("dictation.mute") != 1 {
@@ -353,9 +355,12 @@ enum DemoCheck {
             if pane == .dictation, UIProbe.count("dictionary.corrections") != 1 {
                 fail("settings", pane.rawValue, "the corrections switch appeared \(UIProbe.count("dictionary.corrections")) times, expected once")
             }
-            // The dictionary's folder is chosen in Settings → General since #169.
-            if pane == .general, UIProbe.count("general.chooseFolder") != 1 {
-                fail("settings", pane.rawValue, "Choose folder… appeared \(UIProbe.count("general.chooseFolder")) times, expected once")
+            // The Murmeli folder (#200): first in General; before one is chosen, where the files are and the move.
+            if pane == .general {
+                if UIProbe.count("general.murmeliFolder") != 1 || UIProbe.count("general.move") != 1
+                    || UIProbe.count("general.currentPlaces") != 1 {
+                    fail("settings", pane.rawValue, "the Murmeli folder row, the move or the current places are missing")
+                }
             }
             // No settings page shows the dictionary's lists any more (#169).
             if UIProbe.count("dictionary.snippets") != 0 {
@@ -1325,6 +1330,9 @@ enum DemoCheck {
                     if UIProbe.count("setup.pushOff") + UIProbe.count("setup.toggleOff") != 0 {
                         fail("setup", part, "a set shortcut reads as off")
                     }
+                case .folder:
+                    // A check never touches Documents: no folder model, so only the explanation.
+                    if UIProbe.count("setup.step") != 1 { fail("setup", part, "the folder step is missing") }
                 case .done:
                     if UIProbe.count("setup.learnMore") != 1 { fail("setup", part, "no \"Learn more\" link") }
                 case .model:
@@ -2586,6 +2594,104 @@ enum DemoCheck {
         }
         a.sync.stop()
         b.sync.stop()
+    }
+
+    /// The Murmeli folder (#200, D-107) with stand-in folders and throwaway settings: an installation from before moves
+    /// in (the dictionary copied, notes moved, a taken name kept, this Mac's sync file moved, the old dictionary still
+    /// there), settings sync reads the folder's `Settings`, a folder whose dictionary is there already keeps it, a move
+    /// that can't make its folders changes nothing, and a meeting holds the move.
+    private static func checkMurmeliFolder() async {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-folder-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        func folder(_ name: String) -> URL {
+            let url = base.appendingPathComponent(name, isDirectory: true)
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            return url
+        }
+        func write(_ text: String, _ url: URL) { try? Data(text.utf8).write(to: url) }
+        func read(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
+        let suite = "murmeli-check-folder-\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else { return fail("folder", "setup", "no defaults") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        let support = folder("Support"), shared = folder("Shared"), oldNotes = folder("Old notes")
+        write("Raclette\n", support.appendingPathComponent("Dictionary.txt"))
+        let store = DictionaryStore(fileURL: support.appendingPathComponent("Dictionary.txt"), folder: shared)
+        settings.dictionaryFolder = shared.path
+        settings.notesFolder = oldNotes.path
+        settings.syncSettings = true
+        let sync = SettingsSyncer(settings: settings, dictionaryStore: store, defaults: defaults)
+        DemoMode.keepAlive.append(contentsOf: [store, sync] as [AnyObject])
+        let model = sync.folders
+        model.trash = { try FileManager.default.removeItem(at: $0) }
+        write("Garage\n", oldNotes.appendingPathComponent("2026-12-07 14.40 Garage.md"))
+        write("Plan\n", oldNotes.appendingPathComponent("2026-12-07 14.32 Plan.md"))
+        let ownSync = shared.appendingPathComponent(SettingsSync.fileName(device: settings.syncDevice))
+        write("{}", ownSync)
+        let root = base.appendingPathComponent("Murmeli", isDirectory: true)
+        // A note of the same name already there keeps its text; the moved one gets " 2".
+        try? FileManager.default.createDirectory(at: root.appendingPathComponent("Notes"), withIntermediateDirectories: true)
+        write("Theirs\n", root.appendingPathComponent("Notes/2026-12-07 14.40 Garage.md"))
+        let sharedDictionary = read(shared.appendingPathComponent("Dictionary.txt"))
+        if await model.notesToMove() != 2 { fail("folder", "move", "counted \(await model.notesToMove()) notes, expected 2") }
+
+        // A meeting holds the move.
+        model.isBusy = { true }
+        if await model.use(root) || settings.murmeliFolder != nil { fail("folder", "meeting", "moved during a meeting") }
+        model.isBusy = { false }
+
+        guard await model.use(root) else { return fail("folder", "move", "failed: \(model.failure ?? "")") }
+        let layout = MurmeliFolder.Layout(root: root)
+        if settings.murmeliFolder != root.path || settings.notesFolder != layout.notes.path
+            || store.fileURL != layout.dictionary.appendingPathComponent("Dictionary.txt") {
+            fail("folder", "move", "in use: dictionary \(store.fileURL.path), notes \(settings.notesFolder ?? "none")")
+        }
+        if read(layout.dictionary.appendingPathComponent("Dictionary.txt")) != sharedDictionary
+            || read(shared.appendingPathComponent("Dictionary.txt")) != sharedDictionary {
+            fail("folder", "move", "the dictionary was not copied, or the old one is gone")
+        }
+        let notes = Set((try? FileManager.default.contentsOfDirectory(atPath: layout.notes.path)) ?? [])
+        if notes != ["2026-12-07 14.40 Garage.md", "2026-12-07 14.40 Garage 2.md", "2026-12-07 14.32 Plan.md"]
+            || read(layout.notes.appendingPathComponent("2026-12-07 14.40 Garage.md")) != "Theirs\n"
+            || model.report != MurmeliFolderModel.Report(notesMoved: 2, notMoved: [], usedExistingDictionary: false) {
+            fail("folder", "move", "notes \(notes.sorted()), report \(String(describing: model.report))")
+        }
+        if FileManager.default.fileExists(atPath: ownSync.path)
+            || !FileManager.default.fileExists(atPath: layout.settings.appendingPathComponent(ownSync.lastPathComponent).path) {
+            fail("folder", "move", "this Mac's sync file was not moved")
+        }
+        if sync.folder != layout.settings || !sync.isOn { fail("folder", "sync", "syncs through \(sync.folder?.path ?? "nothing")") }
+
+        // Change… to a folder whose dictionary is there already (another Mac's): it is used as it is.
+        let other = base.appendingPathComponent("Other", isDirectory: true)
+        try? FileManager.default.createDirectory(at: other.appendingPathComponent("Dictionary"), withIntermediateDirectories: true)
+        write("Fondue\n", other.appendingPathComponent("Dictionary/Dictionary.txt"))
+        if !(await model.use(other)) || read(other.appendingPathComponent("Dictionary/Dictionary.txt")) != "Fondue\n"
+            || model.report?.usedExistingDictionary != true || model.report?.notesMoved != 3 {
+            fail("folder", "change", "report \(String(describing: model.report)), failure \(model.failure ?? "")")
+        }
+
+        // A source that can't be reached, a folder too broad, and the setup step that moves nothing.
+        let away = base.appendingPathComponent("Away", isDirectory: true)
+        settings.notesFolder = away.path
+        if await model.use(base.appendingPathComponent("Third")) || settings.murmeliFolder != other.path {
+            fail("folder", "unreachable", "moved from a notes folder that is gone")
+        }
+        settings.notesFolder = MurmeliFolder.Layout(root: other).notes.path
+        if await model.use(FileManager.default.homeDirectoryForCurrentUser) { fail("folder", "broad", "home became the Murmeli folder") }
+        let fresh = base.appendingPathComponent("Fresh", isDirectory: true)
+        if !(await model.use(fresh, moving: false)) || model.report != nil
+            || ((try? FileManager.default.contentsOfDirectory(atPath: MurmeliFolder.Layout(root: other).notes.path))?.count ?? 0) != 3 {
+            fail("folder", "setup", "the setup step moved notes: \(String(describing: model.report))")
+        }
+
+        // Folders that can't be made: nothing changes.
+        let blocked = base.appendingPathComponent("blocked")
+        write("not a folder", blocked)
+        if await model.use(blocked) || settings.murmeliFolder != fresh.path || model.failure == nil {
+            fail("folder", "failure", "a failed move changed the folder: \(settings.murmeliFolder ?? "none")")
+        }
+        sync.stop()
     }
 
     /// A note always editable like a notebook (#199, D-106), with answers given without a dialog: shown ready to type

@@ -36,6 +36,7 @@ final class AppSettings: ObservableObject {
         static let websiteTemplates = "websiteTemplates"
         static let hasLaunchedBefore = "hasLaunchedBefore"
         static let syncSettings = "syncSettings"
+        static let murmeliFolder = "murmeliFolder"
         static let syncDevice = "syncDevice"
         /// The system key for an app's own language, read by Foundation at launch.
         static let appleLanguages = "AppleLanguages"
@@ -161,6 +162,9 @@ final class AppSettings: ObservableObject {
 
     /// Settings sync between Macs through the dictionary's folder (#121, D-80); this Mac's choice, never synced.
     @Published var syncSettings: Bool { didSet { defaults.set(syncSettings, forKey: Key.syncSettings) } }
+    /// The Murmeli folder (#200, D-107) with `Dictionary`, `Notes` and `Settings`; nil until one is chosen or moved
+    /// into, while an installation from before keeps its folders.
+    @Published var murmeliFolder: String? { didSet { defaults.set(murmeliFolder, forKey: Key.murmeliFolder) } }
 
     /// A random ID for this Mac's settings file in the sync folder, made once; never the Mac's name.
     var syncDevice: String {
@@ -233,6 +237,7 @@ final class AppSettings: ObservableObject {
         appLanguage = language
         languageAtLaunch = language
         syncSettings = defaults.object(forKey: Key.syncSettings) as? Bool ?? false
+        murmeliFolder = defaults.string(forKey: Key.murmeliFolder)
         isFirstLaunch = firstLaunch
         defaults.set(true, forKey: Key.hasLaunchedBefore)
     }

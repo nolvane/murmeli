@@ -279,7 +279,7 @@ struct NotesView: View {
             ContentUnavailableView {
                 Label("The notes folder is gone", systemImage: "questionmark.folder")
             } description: {
-                Text("Choose another folder for voice notes in Settings → Dictation.")
+                Text("Choose another Murmeli folder in Settings → General.")
             } actions: {
                 Button("Open Settings", action: openSettings)
             }

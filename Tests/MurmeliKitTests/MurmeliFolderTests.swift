@@ -1,0 +1,77 @@
+import Foundation
+import Testing
+@testable import MurmeliKit
+
+struct MurmeliFolderTests {
+    private func folder() -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-folder-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private func write(_ text: String, _ name: String, in folder: URL) {
+        try? Data(text.utf8).write(to: folder.appendingPathComponent(name))
+    }
+
+    private func read(_ name: String, in folder: URL) -> String? {
+        try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+    }
+
+    @Test func createsTheThreeSubfolders() throws {
+        let root = folder().appendingPathComponent("Murmeli")
+        let layout = try MurmeliFolder.create(root)
+        for sub in [layout.dictionary, layout.notes, layout.settings] {
+            var isFolder: ObjCBool = false
+            #expect(FileManager.default.fileExists(atPath: sub.path, isDirectory: &isFolder) && isFolder.boolValue)
+        }
+        #expect(layout.dictionary.lastPathComponent == "Dictionary")
+        #expect(layout.notes.lastPathComponent == "Notes")
+        #expect(layout.settings.lastPathComponent == "Settings")
+        // Again: nothing changes, nothing fails.
+        _ = try MurmeliFolder.create(root)
+    }
+
+    @Test func movesNotesNeverOverAFile() {
+        let source = folder(), target = folder()
+        write("Garage\n", "2026-12-07 14.40 Garage.md", in: source)
+        write("Plan\n", "2026-12-07 14.32 Plan.md", in: source)
+        write("keep", "notes.txt", in: source)
+        write("Theirs\n", "2026-12-07 14.40 Garage.md", in: target)
+        let moved = MurmeliFolder.moveNotes(from: source, to: target)
+        #expect(moved == MurmeliFolder.Moved(count: 2, failed: []))
+        #expect(read("2026-12-07 14.40 Garage.md", in: target) == "Theirs\n")
+        #expect(read("2026-12-07 14.40 Garage 2.md", in: target) == "Garage\n")
+        #expect(read("2026-12-07 14.32 Plan.md", in: target) == "Plan\n")
+        // Only notes move.
+        #expect(read("notes.txt", in: source) == "keep")
+        #expect(read("2026-12-07 14.32 Plan.md", in: source) == nil)
+    }
+
+    @Test func sameFolderOrNoSourceMovesNothing() {
+        let source = folder()
+        write("Garage\n", "a.md", in: source)
+        #expect(MurmeliFolder.moveNotes(from: source, to: source).count == 0)
+        #expect(read("a.md", in: source) == "Garage\n")
+        #expect(MurmeliFolder.moveNotes(from: source.appendingPathComponent("gone"), to: source).count == 0)
+    }
+
+    @Test func aNoteThatCantMoveStaysAndIsNamed() throws {
+        let source = folder(), target = folder()
+        write("Garage\n", "a.md", in: source)
+        // The target is read-only: nothing can be put there.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: target.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path) }
+        let moved = MurmeliFolder.moveNotes(from: source, to: target)
+        #expect(moved.count == 0 && moved.failed == ["a.md"])
+        #expect(read("a.md", in: source) == "Garage\n")
+    }
+
+    @Test func freeNameCountsUp() throws {
+        let target = folder()
+        write("x", "Murmeli Settings A.json", in: target)
+        write("x", "Murmeli Settings A 2.json", in: target)
+        #expect(try MurmeliFolder.freeName(for: "Murmeli Settings A.json", in: target).lastPathComponent
+            == "Murmeli Settings A 3.json")
+        #expect(try MurmeliFolder.freeName(for: "README", in: target).lastPathComponent == "README")
+    }
+}

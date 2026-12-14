@@ -865,6 +865,34 @@
         }
       }
     },
+    "A meeting is being recorded. Move the folder after it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Meeting wird aufgenommen. Verschiebe den Ordner danach."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se está grabando una reunión. Mueve la carpeta después."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une réunion est en cours d'enregistrement. Déplacez le dossier ensuite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È in corso la registrazione di una riunione. Sposta la cartella dopo."
+          }
+        }
+      }
+    },
     "A rewrite adds about a second after you let go. After 10 minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.": {
       "localizations": {
         "de": {
@@ -1169,6 +1197,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Informazioni sulle tue lingue"
+          }
+        }
+      }
+    },
+    "Access to Documents was declined, so your dictionary stays in Murmeli's own folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zugriff auf Dokumente wurde abgelehnt, deshalb bleibt dein Wörterbuch in Murmelis eigenem Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se rechazó el acceso a Documentos, así que tu diccionario se queda en la carpeta propia de Murmeli."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'accès à Documents a été refusé, votre dictionnaire reste donc dans le dossier de Murmeli."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'accesso a Documenti è stato negato, quindi il tuo dizionario resta nella cartella di Murmeli."
           }
         }
       }
@@ -2097,30 +2153,86 @@
         }
       }
     },
-    "Choose another folder for voice notes in Settings → Dictation.": {
+    "Change…": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähl in Einstellungen → Diktieren einen anderen Ordner für Sprachnotizen."
+            "value": "Ändern …"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige otra carpeta para las notas de voz en Ajustes → Dictado."
+            "value": "Cambiar…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un autre dossier pour les notes vocales dans Réglages → Dictée."
+            "value": "Modifier…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli un’altra cartella per le note vocali in Impostazioni → Dettatura."
+            "value": "Cambia…"
+          }
+        }
+      }
+    },
+    "Choose another Murmeli folder in Settings → General.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle in Einstellungen → Allgemein einen anderen Murmeli-Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige otra carpeta de Murmeli en Ajustes → General."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez un autre dossier Murmeli dans Réglages → Général."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli un'altra cartella di Murmeli in Impostazioni → Generali."
+          }
+        }
+      }
+    },
+    "Choose or make a folder of its own for Murmeli, not your home, Documents or Desktop folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle oder erstelle einen eigenen Ordner für Murmeli, nicht deinen Benutzer-, Dokumente- oder Schreibtischordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige o crea una carpeta propia para Murmeli, no tu carpeta de inicio, Documentos o Escritorio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez ou créez un dossier propre à Murmeli, pas votre dossier personnel, Documents ou Bureau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli o crea una cartella apposta per Murmeli, non la cartella Inizio, Documenti o Scrivania."
           }
         }
       }
@@ -2346,34 +2458,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dizionario importato"
-          }
-        }
-      }
-    },
-    "Each note is saved as a Markdown file named with the date, the time and a short title. Nothing is pasted, and notes don't go to the history.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jede Notiz wird als Markdown-Datei gespeichert, benannt mit Datum, Uhrzeit und einem kurzen Titel. Nichts wird eingefügt, und Notizen kommen nicht in den Verlauf."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada nota se guarda como archivo Markdown con la fecha, la hora y un título corto en el nombre. No se pega nada y las notas no van al historial."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque note est enregistrée comme fichier Markdown nommé avec la date, l’heure et un titre court. Rien n’est collé, et les notes ne vont pas dans l’historique."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni nota viene salvata come file Markdown con la data, l’ora e un titolo breve nel nome. Non viene incollato nulla e le note non finiscono nella cronologia."
           }
         }
       }
@@ -3974,6 +4058,118 @@
         }
       }
     },
+    "Move": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta"
+          }
+        }
+      }
+    },
+    "Move into the Murmeli folder first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiebe zuerst alles in den Murmeli-Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero muévelo todo a la carpeta de Murmeli."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacez d'abord tout dans le dossier Murmeli."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima sposta tutto nella cartella di Murmeli."
+          }
+        }
+      }
+    },
+    "Move into the Murmeli folder?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Murmeli-Ordner verschieben?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Mover a la carpeta de Murmeli?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer dans le dossier Murmeli ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spostare nella cartella di Murmeli?"
+          }
+        }
+      }
+    },
+    "Move into the Murmeli folder…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Murmeli-Ordner verschieben …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover a la carpeta de Murmeli…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer dans le dossier Murmeli…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta nella cartella di Murmeli…"
+          }
+        }
+      }
+    },
     "Move to Trash": {
       "localizations": {
         "de": {
@@ -3998,6 +4194,184 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sposta nel cestino"
+          }
+        }
+      }
+    },
+    "Moved %lld notes.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Moved %lld note."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Moved %lld notes."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Notiz verschoben."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Notizen verschoben."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nota movida."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notas movidas."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld note déplacée."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notes déplacées."
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nota spostata."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld note spostate."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Murmeli can't make its folders there. If you declined access to Documents, allow it in System Settings → Privacy & Security → Files and Folders, or choose another folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli kann dort seine Ordner nicht anlegen. Wenn du den Zugriff auf Dokumente abgelehnt hast, erlaube ihn in Systemeinstellungen → Datenschutz & Sicherheit → Dateien und Ordner, oder wähle einen anderen Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli no puede crear sus carpetas ahí. Si rechazaste el acceso a Documentos, permítelo en Ajustes del Sistema → Privacidad y seguridad → Archivos y carpetas, o elige otra carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli ne peut pas y créer ses dossiers. Si vous avez refusé l'accès à Documents, autorisez-le dans Réglages Système → Confidentialité et sécurité → Fichiers et dossiers, ou choisissez un autre dossier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli non può creare lì le sue cartelle. Se hai negato l'accesso a Documenti, consentilo in Impostazioni di Sistema → Privacy e sicurezza → File e cartelle, oppure scegli un'altra cartella."
+          }
+        }
+      }
+    },
+    "Murmeli folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli-Ordner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta de Murmeli"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossier Murmeli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartella di Murmeli"
+          }
+        }
+      }
+    },
+    "Murmeli keeps your dictionary, voice notes and synced settings in this folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli legt dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen in diesen Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli guarda tu diccionario, tus notas de voz y los ajustes sincronizados en esta carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli conserve votre dictionnaire, vos notes vocales et vos réglages synchronisés dans ce dossier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli tiene il tuo dizionario, le note vocali e le impostazioni sincronizzate in questa cartella."
           }
         }
       }
@@ -4222,6 +4596,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ancora nessuna parola. Aggiungi nomi e termini che Murmeli deve conoscere."
+          }
+        }
+      }
+    },
+    "None yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keiner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna todavía"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna per ora"
+          }
+        }
+      }
+    },
+    "Not moved, still in the old folder: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verschoben, noch im alten Ordner: %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han movido, siguen en la carpeta antigua: %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non déplacés, toujours dans l'ancien dossier : %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non spostati, ancora nella vecchia cartella: %@."
           }
         }
       }
@@ -5206,34 +5636,6 @@
         }
       }
     },
-    "Murmeli can't write to this folder. Choose another one.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli kann in diesen Ordner nicht schreiben. Wähle einen anderen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli no puede escribir en esta carpeta. Elige otra."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli ne peut pas écrire dans ce dossier. Choisissez-en un autre."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli non può scrivere in questa cartella. Scegline un’altra."
-          }
-        }
-      }
-    },
     "Murmeli dictionary": {
       "localizations": {
         "de": {
@@ -5370,62 +5772,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli incolla"
-          }
-        }
-      }
-    },
-    "Murmeli saves your voice notes in this folder.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli speichert deine Sprachnotizen in diesem Ordner."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli guarda tus notas de voz en esta carpeta."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli enregistre vos notes vocales dans ce dossier."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli salva le tue note vocali in questa cartella."
-          }
-        }
-      }
-    },
-    "Murmeli uses the dictionary in this folder, or puts a copy of yours there.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli nutzt das Wörterbuch in diesem Ordner oder legt eine Kopie deines Wörterbuchs dort ab."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli utilise le dictionnaire de ce dossier, ou y place une copie du vôtre."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli usa il dizionario in questa cartella, oppure vi mette una copia del tuo."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Murmeli usa el diccionario de esta carpeta, o pone ahí una copia del tuyo."
           }
         }
       }
@@ -8940,6 +9286,34 @@
         }
       }
     },
+    "The folder already had a dictionary, which Murmeli uses now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner hatte schon ein Wörterbuch, das Murmeli jetzt verwendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta ya tenía un diccionario, que Murmeli usa ahora."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier contenait déjà un dictionnaire, que Murmeli utilise maintenant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cartella aveva già un dizionario, che Murmeli ora usa."
+          }
+        }
+      }
+    },
     "The history could not be exported": {
       "localizations": {
         "de": {
@@ -9052,6 +9426,34 @@
         }
       }
     },
+    "The Murmeli folder can't be reached. Murmeli uses the dictionary it loaded last, and voice notes can't be saved until the folder is back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Murmeli-Ordner ist nicht erreichbar. Murmeli verwendet das zuletzt geladene Wörterbuch, und Sprachnotizen können erst gesichert werden, wenn der Ordner wieder da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede acceder a la carpeta de Murmeli. Murmeli usa el último diccionario cargado y las notas de voz no se pueden guardar hasta que vuelva la carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier Murmeli est inaccessible. Murmeli utilise le dernier dictionnaire chargé, et les notes vocales ne peuvent pas être enregistrées tant que le dossier n'est pas revenu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cartella di Murmeli non è raggiungibile. Murmeli usa l'ultimo dizionario caricato e le note vocali non possono essere salvate finché la cartella non torna."
+          }
+        }
+      }
+    },
     "The notes folder is gone": {
       "localizations": {
         "de": {
@@ -9080,6 +9482,34 @@
         }
       }
     },
+    "The notes folder is gone. Choose another Murmeli folder in Settings → General.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Notizenordner ist weg. Wähle in Einstellungen → Allgemein einen anderen Murmeli-Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta de notas ya no está. Elige otra carpeta de Murmeli en Ajustes → General."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier des notes a disparu. Choisissez un autre dossier Murmeli dans Réglages → Général."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cartella delle note non c'è più. Scegli un'altra cartella di Murmeli in Impostazioni → Generali."
+          }
+        }
+      }
+    },
     "The read-aloud shortcut is set in Settings → Dictation. Voices are added and removed in System Settings → Accessibility; Murmeli uses the most natural one installed unless you pick one.": {
       "localizations": {
         "de": {
@@ -9104,34 +9534,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La scorciatoia per leggere ad alta voce si imposta in Impostazioni → Dettatura. Le voci si aggiungono e si rimuovono in Impostazioni di Sistema → Accessibilità; Murmeli usa la più naturale installata, a meno che tu non ne scelga una."
-          }
-        }
-      }
-    },
-    "The shared dictionary could not be copied back, so Murmeli uses this Mac's dictionary as it was.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das gemeinsame Wörterbuch konnte nicht zurückkopiert werden. Murmeli nutzt deshalb das Wörterbuch dieses Macs, wie es war."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le dictionnaire partagé n'a pas pu être recopié, Murmeli utilise donc le dictionnaire de ce Mac tel qu'il était."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non è stato possibile ricopiare il dizionario condiviso, quindi Murmeli usa il dizionario di questo Mac com'era."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo copiar de vuelta el diccionario compartido, así que Murmeli usa el diccionario de este Mac tal como estaba."
           }
         }
       }
@@ -9976,34 +10378,6 @@
         }
       }
     },
-    "Use default folder": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standardordner verwenden"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser le dossier par défaut"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa cartella predefinita"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar carpeta predeterminada"
-          }
-        }
-      }
-    },
     "Use this folder": {
       "localizations": {
         "de": {
@@ -10508,6 +10882,34 @@
         }
       }
     },
+    "Without access to Documents, your dictionary stays in Murmeli's own folder. You can choose a folder later in Settings → General.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Zugriff auf Dokumente bleibt dein Wörterbuch in Murmelis eigenem Ordner. Du kannst später in Einstellungen → Allgemein einen Ordner wählen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin acceso a Documentos, tu diccionario se queda en la carpeta propia de Murmeli. Puedes elegir una carpeta más tarde en Ajustes → General."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans accès à Documents, votre dictionnaire reste dans le dossier de Murmeli. Vous pourrez choisir un dossier plus tard dans Réglages → Général."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza accesso a Documenti, il tuo dizionario resta nella cartella di Murmeli. Puoi scegliere una cartella più tardi in Impostazioni → Generali."
+          }
+        }
+      }
+    },
     "Word boost": {
       "localizations": {
         "de": {
@@ -10840,6 +11242,174 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayer"
+          }
+        }
+      }
+    },
+    "Your dictionary is copied to %@, and your voice notes (%lld) and this Mac's synced settings are moved there. Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wörterbuch wird nach %1$@ kopiert, deine Sprachnotizen (%2$lld) und die abgeglichenen Einstellungen dieses Macs werden dorthin verschoben. Jeder Mac, der diese Ordner teilt, braucht zuerst diese Version von Murmeli, sonst verwendet er weiter die alten Dateien."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu diccionario se copia a %1$@, y tus notas de voz (%2$lld) y los ajustes sincronizados de este Mac se mueven allí. Cada Mac que comparta estas carpetas necesita primero esta versión de Murmeli; si no, sigue usando los archivos antiguos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dictionnaire est copié dans %1$@, et vos notes vocales (%2$lld) et les réglages synchronisés de ce Mac y sont déplacés. Chaque Mac qui partage ces dossiers doit d'abord avoir cette version de Murmeli, sinon il continue d'utiliser les anciens fichiers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dizionario viene copiato in %1$@, e le note vocali (%2$lld) e le impostazioni sincronizzate di questo Mac vengono spostate lì. Ogni Mac che condivide queste cartelle deve prima avere questa versione di Murmeli, altrimenti continua a usare i vecchi file."
+          }
+        }
+      }
+    },
+    "Your dictionary is in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wörterbuch ist in %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu diccionario está en %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dictionnaire est dans %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dizionario è in %@."
+          }
+        }
+      }
+    },
+    "Your dictionary or notes folder can't be reached right now. Move once it is back, so nothing stays behind.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wörterbuch oder Notizenordner ist gerade nicht erreichbar. Verschiebe, sobald er wieder da ist, damit nichts zurückbleibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no se puede acceder a tu diccionario o a tu carpeta de notas. Muévelo cuando vuelva, para que no se quede nada atrás."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dictionnaire ou votre dossier de notes est inaccessible pour l'instant. Déplacez-les quand il sera de retour, pour que rien ne reste derrière."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dizionario o la cartella delle note non sono raggiungibili ora. Sposta quando tornano, così non resta indietro nulla."
+          }
+        }
+      }
+    },
+    "Your dictionary, voice notes and synced settings are in this folder, each in its own folder. Settings sync between Macs only when the folder is kept in step, by iCloud Drive or another sync tool. With sync on: your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept and the app language (after a restart). Shortcuts and the microphone stay on each Mac. The history, statistics and models stay in Murmeli's own folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen sind in diesem Ordner, jedes in einem eigenen Ordner. Einstellungen gleichen sich zwischen Macs nur ab, wenn der Ordner abgeglichen wird, durch iCloud Drive oder ein anderes Sync-Programm. Mit Abgleich: deine gesprochenen Sprachen, die Einstellungen für Verhalten und Umschreiben mit ihren App- und Website-Regeln, der Stil für Sprachnotizen, die Übersetzungssprache, die Vorlesestimmen und das Tempo, wie lange Diktate behalten werden und die Sprache der App (nach einem Neustart). Kurzbefehle und das Mikrofon bleiben auf jedem Mac. Verlauf, Statistik und Modelle bleiben in Murmelis eigenem Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu diccionario, tus notas de voz y los ajustes sincronizados están en esta carpeta, cada uno en su propia carpeta. Los ajustes se sincronizan entre Macs solo si la carpeta se mantiene sincronizada, con iCloud Drive u otra herramienta. Con la sincronización: tus idiomas hablados, los ajustes de comportamiento y reescritura con sus reglas de apps y sitios web, el estilo de las notas de voz, el idioma de traducción, las voces y la velocidad de lectura, cuánto tiempo se guardan los dictados y el idioma de la app (tras reiniciar). Los atajos y el micrófono se quedan en cada Mac. El historial, las estadísticas y los modelos se quedan en la carpeta propia de Murmeli."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dictionnaire, vos notes vocales et vos réglages synchronisés sont dans ce dossier, chacun dans son propre dossier. Les réglages se synchronisent entre Mac uniquement si le dossier est tenu à jour, par iCloud Drive ou un autre outil. Avec la synchronisation : vos langues parlées, les réglages de comportement et de réécriture avec leurs règles d'apps et de sites web, le style des notes vocales, la langue de traduction, les voix et la vitesse de lecture, la durée de conservation des dictées et la langue de l'app (après un redémarrage). Les raccourcis et le micro restent sur chaque Mac. L'historique, les statistiques et les modèles restent dans le dossier de Murmeli."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dizionario, le note vocali e le impostazioni sincronizzate sono in questa cartella, ciascuno in una propria cartella. Le impostazioni si sincronizzano tra i Mac solo se la cartella viene tenuta allineata, da iCloud Drive o da un altro strumento. Con la sincronizzazione: le lingue che parli, le impostazioni di comportamento e riscrittura con le regole per app e siti web, lo stile delle note vocali, la lingua di traduzione, le voci e la velocità di lettura, per quanto tempo si tengono le dettature e la lingua dell'app (dopo un riavvio). Le scorciatoie e il microfono restano su ogni Mac. Cronologia, statistiche e modelli restano nella cartella di Murmeli."
+          }
+        }
+      }
+    },
+    "Your dictionary, voice notes and synced settings are kept together in Documents/Murmeli, where you find them in Finder. macOS asks once for access to Documents.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen liegen zusammen in Dokumente/Murmeli, wo du sie im Finder findest. macOS fragt einmal nach dem Zugriff auf Dokumente."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu diccionario, tus notas de voz y los ajustes sincronizados se guardan juntos en Documentos/Murmeli, donde los encuentras en el Finder. macOS pide una vez acceso a Documentos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dictionnaire, vos notes vocales et vos réglages synchronisés sont réunis dans Documents/Murmeli, où vous les trouvez dans le Finder. macOS demande une fois l'accès à Documents."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dizionario, le note vocali e le impostazioni sincronizzate stanno insieme in Documenti/Murmeli, dove li trovi nel Finder. macOS chiede una volta l'accesso a Documenti."
+          }
+        }
+      }
+    },
+    "Your Murmeli folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Murmeli-Ordner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu carpeta de Murmeli"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dossier Murmeli"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua cartella di Murmeli"
           }
         }
       }
@@ -12020,6 +12590,34 @@
         }
       }
     },
+    "Your voice notes are in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Sprachnotizen sind in %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus notas de voz están en %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos notes vocales sont dans %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tue note vocali sono in %@."
+          }
+        }
+      }
+    },
     "Zoom": {
       "localizations": {
         "de": {
@@ -13056,34 +13654,6 @@
         }
       }
     },
-    "The notes folder is gone. Choose another folder in Settings → Dictation.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Notizordner ist weg. Wähle einen anderen Ordner in Einstellungen → Diktieren."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le dossier des notes a disparu. Choisissez un autre dossier dans Réglages → Dictée."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La cartella delle note non c'è più. Scegli un'altra cartella in Impostazioni → Dettatura."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La carpeta de notas ya no está. Elige otra carpeta en Ajustes → Dictado."
-          }
-        }
-      }
-    },
     "This note can't be read": {
       "localizations": {
         "de": {
@@ -13224,62 +13794,6 @@
         }
       }
     },
-    "None chosen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keiner gewählt"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun choisi"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessuna scelta"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ninguna elegida"
-          }
-        }
-      }
-    },
-    "Sync between Macs": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwischen Macs abgleichen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synchronisation entre Mac"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizzazione tra Mac"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizar entre Macs"
-          }
-        }
-      }
-    },
     "Sync settings through this folder": {
       "localizations": {
         "de": {
@@ -13304,34 +13818,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sincronizar los ajustes mediante esta carpeta"
-          }
-        }
-      }
-    },
-    "The dictionary, replacements and snippets are in this folder. With sync on, so are your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept and the app language (after a restart). Shortcuts, the microphone and the folders stay on each Mac. The history, statistics and models never go there.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wörterbuch, Ersetzungen und Textbausteine liegen in diesem Ordner. Mit Abgleich auch deine gesprochenen Sprachen, die Einstellungen zu Verhalten und Umschreiben mit ihren Regeln für Apps und Websites, der Stil für Sprachnotizen, die Sprache der Übersetzung, Stimmen und Tempo fürs Vorlesen, wie lange Diktate behalten werden, und die Sprache der App (nach einem Neustart). Kürzel, Mikrofon und Ordner bleiben auf jedem Mac. Verlauf, Statistik und Modelle kommen nie dorthin."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le dictionnaire, les remplacements et les blocs de texte se trouvent dans ce dossier. Avec la synchronisation, aussi vos langues parlées, les réglages de comportement et de réécriture avec leurs règles par app et par site web, le style des notes vocales, la langue de traduction, les voix et la vitesse de lecture, la durée de conservation des dictées et la langue de l'app (après un redémarrage). Les raccourcis, le micro et les dossiers restent sur chaque Mac. L'historique, les statistiques et les modèles n'y vont jamais."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dizionario, sostituzioni e blocchi di testo si trovano in questa cartella. Con la sincronizzazione anche le tue lingue parlate, le impostazioni di comportamento e di riscrittura con le loro regole per app e siti web, lo stile delle note vocali, la lingua di traduzione, le voci e la velocità di lettura, per quanto tempo si conservano le dettature e la lingua dell'app (dopo un riavvio). Scorciatoie, microfono e cartelle restano su ogni Mac. Cronologia, statistiche e modelli non ci vanno mai."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El diccionario, las sustituciones y los fragmentos de texto están en esta carpeta. Con la sincronización, también tus idiomas hablados, los ajustes de comportamiento y de reescritura con sus reglas por app y sitio web, el estilo de las notas de voz, el idioma de traducción, las voces y la velocidad de lectura, cuánto tiempo se guardan los dictados y el idioma de la app (tras reiniciar). Los atajos, el micrófono y las carpetas se quedan en cada Mac. El historial, las estadísticas y los modelos nunca van allí."
           }
         }
       }
@@ -14763,34 +15249,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los nombres no se guardaron: la nota cambió desde entonces o no se puede escribir. Cambia el nombre de las personas en la nota."
-          }
-        }
-      }
-    },
-    "Choose a folder first, for example one in iCloud Drive, on each Mac.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähl zuerst auf jedem Mac einen Ordner, zum Beispiel einen in iCloud Drive."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez d'abord un dossier sur chaque Mac, par exemple un dossier dans iCloud Drive."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli prima una cartella su ogni Mac, per esempio una in iCloud Drive."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige primero una carpeta en cada Mac, por ejemplo una en iCloud Drive."
           }
         }
       }

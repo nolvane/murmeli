@@ -20,13 +20,13 @@ public enum FirstLaunch: Equatable, Sendable {
 /// every step can be skipped and finished later in Settings.
 public struct SetupSteps: Equatable, Sendable {
     public enum Step: String, CaseIterable, Sendable {
-        case microphone, accessibility, model, howToDictate, done
+        case microphone, accessibility, model, folder, howToDictate, done
     }
 
     public let steps: [Step]
     public private(set) var index = 0
 
-    public static let full = SetupSteps(steps: [.microphone, .accessibility, .model, .howToDictate, .done])
+    public static let full = SetupSteps(steps: [.microphone, .accessibility, .model, .folder, .howToDictate, .done])
     /// Opened again from Settings → About: only the tutorial.
     public static let tutorial = SetupSteps(steps: [.howToDictate, .done])
 

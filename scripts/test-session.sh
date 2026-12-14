@@ -36,7 +36,7 @@ fail() {
 # dictionary's checksums, and the model folders' names and sizes (no checksums of gigabytes).
 owner_state() {
   local key
-  for key in shortcut.pushToTalk shortcut.toggle spokenLanguages historyRetention dictionaryFolder stats languageUsage; do
+  for key in shortcut.pushToTalk shortcut.toggle spokenLanguages historyRetention dictionaryFolder murmeliFolder notesFolder stats languageUsage; do
     printf '%s ' "$key"
     defaults read "$OWNER_DOMAIN" "$key" 2>/dev/null | shasum -a 256 || true
   done
@@ -44,6 +44,11 @@ owner_state() {
   local folder
   folder="$(defaults read "$OWNER_DOMAIN" dictionaryFolder 2>/dev/null || echo "$OWNER_SUPPORT")"
   if [ -f "$folder/Dictionary.txt" ]; then shasum -a 256 "$folder/Dictionary.txt"; fi
+  # The Murmeli folder (#200, AC11): its dictionary, and its notes' names and sizes.
+  local root
+  root="$(defaults read "$OWNER_DOMAIN" murmeliFolder 2>/dev/null || true)"
+  if [ -n "$root" ] && [ -f "$root/Dictionary/Dictionary.txt" ]; then shasum -a 256 "$root/Dictionary/Dictionary.txt"; fi
+  if [ -n "$root" ] && [ -d "$root/Notes" ]; then (cd "$root/Notes" && find . -maxdepth 1 -type f -exec stat -f '%z %N' {} + | sort); fi
   [ -d "$OWNER_MODELS" ] && (cd "$OWNER_MODELS" && find . -type f -exec stat -f '%z %N' {} + | sort)
   # FluidAudio's shared folder: only whether it and its model folders are there (other apps may write in it).
   [ -d "$SHARED_MODELS" ] && (cd "$SHARED_MODELS" && find . -maxdepth 2 -type d | sort)

@@ -49,9 +49,43 @@ final class SettingsSyncer: ObservableObject {
         })
     }
 
-    /// The folder in use: the dictionary's chosen folder; none for Murmeli's own folder.
+    /// The folder in use: the Murmeli folder's `Settings` (#200, D-107); before one is chosen, the dictionary's chosen
+    /// folder, none for Murmeli's own folder.
     var folder: URL? {
-        dictionaryStore.usesCustomFolder ? dictionaryStore.fileURL.deletingLastPathComponent() : nil
+        if let root = settings.murmeliFolder {
+            return MurmeliFolder.Layout(root: URL(fileURLWithPath: root, isDirectory: true)).settings
+        }
+        return dictionaryStore.usesCustomFolder ? dictionaryStore.fileURL.deletingLastPathComponent() : nil
+    }
+
+    /// The Murmeli folder and its move, for Settings → General.
+    lazy var folders: MurmeliFolderModel = {
+        let model = MurmeliFolderModel(settings: settings, dictionaryStore: dictionaryStore)
+        model.syncer = self
+        return model
+    }()
+
+    private var settingsWatcher: DispatchSourceFileSystemObject?
+    private var watchedFolder: URL?
+
+    /// The Murmeli folder's `Settings` is not the dictionary's folder, so it is watched on its own: another Mac's file
+    /// arriving is read at once. A folder that can't be opened is tried again on the next look.
+    private func watchSettingsFolder() {
+        let wanted = settings.murmeliFolder != nil && isOn ? folder : nil
+        guard wanted != watchedFolder else { return }
+        settingsWatcher?.cancel()
+        settingsWatcher = nil
+        watchedFolder = nil
+        guard let wanted else { return }
+        let descriptor = open(wanted.path, O_EVTONLY)
+        guard descriptor >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: [.write, .rename, .delete],
+                                                               queue: .main)
+        source.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.readFolder() } }
+        source.setCancelHandler { close(descriptor) }
+        source.resume()
+        settingsWatcher = source
+        watchedFolder = wanted
     }
 
     var isOn: Bool { settings.syncSettings && folder != nil }
@@ -156,6 +190,7 @@ final class SettingsSyncer: ObservableObject {
 
     /// Reads the other Macs' files off the main thread and takes what changed there later.
     func readFolder() {
+        watchSettingsFolder()
         guard isOn, let folder else {
             if isWaiting { isWaiting = false }
             return

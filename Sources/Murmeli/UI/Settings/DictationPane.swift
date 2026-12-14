@@ -8,12 +8,10 @@ struct DictationPane: View {
     @ObservedObject var hotkeys: HotkeyManager
     /// Where voice notes go when no folder is chosen (#85, D-42). The pane only shows the path; it touches the
     /// folder only through "Show in Finder" and choosing a folder.
-    var notesDefaultFolder: URL = NoteStore.documentsFolder
     /// Word boost, words on screen and words from corrections (#169); nil where a picture leaves them out.
     var words: WordsSection?
 
     @State private var microphones: [AudioInputDevice] = []
-    @State private var notesFailure: String?
 
     var body: some View {
         SettingsPane {
@@ -88,31 +86,6 @@ struct DictationPane: View {
             // the main window.
             if let words { words }
 
-            Section {
-                LabeledContent("Folder") {
-                    Text(verbatim: DictionaryPane.displayPath(of: notesFolder))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(Text(verbatim: notesFolder.path))
-                }
-                .uiProbe("notes.folder")
-                .settingsItem(.notesFolder)
-                HStack {
-                    Button("Choose folder…") { chooseNotesFolder() }
-                    Button("Show in Finder") { showNotesFolder() }
-                    if settings.notesFolder != nil {
-                        Button("Use default folder") { settings.notesFolder = nil }
-                    }
-                    Spacer()
-                }
-            } header: {
-                Text("Voice notes")
-            } footer: {
-                Text("Each note is saved as a Markdown file named with the date, the time and a short title. Nothing is pasted, and notes don't go to the history.")
-                    .settingsFootnote()
-            }
-
             Section("Microphone") {
                 Picker("Input", selection: $settings.microphoneUID) {
                     Text("System default").tag(String?.none)
@@ -134,51 +107,6 @@ struct DictationPane: View {
 
         }
         .onAppear { microphones = AudioDevices.inputDevices() }
-        .alert(String(localized: "Could not use this folder"), isPresented: Binding(
-            get: { notesFailure != nil }, set: { if !$0 { notesFailure = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(notesFailure ?? "")
-        }
-    }
-
-    private var notesFolder: URL {
-        settings.notesFolder.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? notesDefaultFolder
-    }
-
-    private func chooseNotesFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = String(localized: "Use this folder")
-        panel.message = String(localized: "Murmeli saves your voice notes in this folder.")
-        // The default folder may not exist yet: start in its parent then.
-        panel.directoryURL = FileManager.default.fileExists(atPath: notesFolder.path) ? notesFolder
-            : notesFolder.deletingLastPathComponent()
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        // A test write now, so macOS asks for access here and not during a note.
-        Task.detached {
-            let writable = NoteStore.tryWriting(in: url)
-            await MainActor.run {
-                if writable {
-                    settings.notesFolder = url.path
-                } else {
-                    notesFailure = String(localized: "Murmeli can't write to this folder. Choose another one.")
-                }
-            }
-        }
-    }
-
-    private func showNotesFolder() {
-        let folder = notesFolder
-        let isDefault = settings.notesFolder == nil
-        Task.detached {
-            if isDefault { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
-            await MainActor.run { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
-        }
     }
 
     private func shortcutLabel(_ title: LocalizedStringKey, detail: LocalizedStringKey, role: HotkeyManager.Role) -> some View {

@@ -30,6 +30,8 @@ struct SetupAssistantView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var permissions: Permissions
     @ObservedObject var engine: TranscriptionEngine
+    /// The Murmeli folder made on the folder step (#200); nil in pictures and checks, which never touch Documents.
+    var folders: MurmeliFolderModel? = nil
 
     /// 500 pt tall since the 30 pt step titles (#157), so the longest step still fits in every language.
     static let size = NSSize(width: 540, height: 500)
@@ -79,6 +81,12 @@ struct SetupAssistantView: View {
                 Text("You can go on: the download keeps running.").settingsFootnote()
             }
             .uiProbe("setup.step", item: "model")
+        case .folder:
+            StepPage(symbol: "folder", title: "Your Murmeli folder",
+                     text: "Your dictionary, voice notes and synced settings are kept together in Documents/Murmeli, where you find them in Finder. macOS asks once for access to Documents.") {
+                if let folders { Card { FolderStepRow(folders: folders) } }
+            }
+            .uiProbe("setup.step", item: "folder")
         case .howToDictate:
             howToDictate.uiProbe("setup.step", item: "howToDictate")
         case .done:
@@ -237,5 +245,40 @@ private struct StepDots: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// The folder step's row (#200, owner's decision): `Documents/Murmeli` is made when the step shows, so macOS asks for
+/// Documents next to this explanation. Declined, the dictionary stays in Murmeli's own folder and General says so.
+private struct FolderStepRow: View {
+    @ObservedObject var folders: MurmeliFolderModel
+    @State private var declined = false
+
+    var body: some View {
+        LabeledContent("Folder") {
+            if let root = folders.root {
+                Label(DictionaryPane.displayPath(of: root), systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.secondary)
+            } else if folders.isMoving {
+                ProgressView().controlSize(.small)
+            } else if declined {
+                Button("Try again") { make() }
+            }
+        }
+        .task { if folders.root == nil { make() } }
+        if declined, folders.root == nil {
+            Text("Without access to Documents, your dictionary stays in Murmeli's own folder. You can choose a folder later in Settings → General.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func make() {
+        Task {
+            // Only the folders: notes left by an earlier installation move only on a click in General.
+            declined = !(await folders.use(MurmeliFolder.defaultRoot, moving: false))
+            // The reason is said here, not in an alert over the assistant.
+            folders.failure = nil
+        }
     }
 }

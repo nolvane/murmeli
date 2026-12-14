@@ -109,9 +109,14 @@ buttons and focus rings show it while the person keeps the default accent, and t
 System Settings. The selected sidebar row is a light tint of it (16 % opacity, 30 % with Increase Contrast plus a 1 pt edge,
 7 pt corners) with its icon in the accent color and its title as it is, not the system's full accent fill with white
 text; a focus ring on it while the sidebar has the keyboard (#181, D-96).
-4.1.4. Settings → General has a "Sync between Macs" section (#121, D-80): the folder as secondary text, Choose folder… and Use default folder on one row (#169), one switch,
-disabled without a chosen folder with one line asking to choose one first, and a footer listing what syncs and what
-stays. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge
+4.1.4. Settings → General starts with the "Murmeli folder" section (#200, D-107): Folder with the path as secondary text,
+Change… and Show in Finder on one row, the sync switch, and a footer saying what is in the folder, that settings sync only
+when the folder is kept in step, and what syncs and what stays. Before a Murmeli folder is chosen, Folder reads "None yet",
+two callout lines say where the dictionary and the voice notes are now, and the row has "Move into the Murmeli folder…"
+and Choose folder…; both ask first in a standard alert (Move, Cancel) that names what moves and warns about other Macs.
+After a move one callout line says how many notes moved, in red when something stayed behind. A folder that can't be
+reached shows a warning line. The setup assistant has a step "Your Murmeli folder" between the speech model and how to
+dictate. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge
 and Show in Finder buttons.
 4.1.5. Lists inside a settings page (Settings → Rewriting's Apps and Websites, #198) show six rows before they scroll inside. An added app is selected and scrolled into view; the lists stay sorted by name. + under Websites adds a row with a focused address field in place, no sheet: Return saves it, an invalid address or one that already has a rule says why in red under the list (gone as you type) and keeps the text; Esc, Return in the empty field or
 leaving the page drops the row.

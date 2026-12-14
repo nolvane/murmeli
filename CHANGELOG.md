@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- One Murmeli folder, `Documents/Murmeli`, for the dictionary, the voice notes and the synced settings, chosen once
+  at the top of Settings → General; "Move into the Murmeli folder…" takes an existing installation's files along
+  (#200).
 - Notes like a notebook: always editable, saved as you type and when you leave a note, the first line is the title
   in the list and the file name, Markdown styled as you type, search, Share and Delete in the toolbar, and each
   row shows the start of the note (#199).
