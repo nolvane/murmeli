@@ -29,7 +29,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - Audio is never written to disk. No network access except model downloads (the rewriting model only
   after the user turns rewriting on and confirms) and Sparkle's update check, which only release builds
   (`RELEASE=1`, with `SUPublicEDKey`) make, once a day by default and switchable in Settings → About (D-39).
-- Voice notes (#85, D-42): saved as `.md` files in `Documents/Murmeli Notes` or a chosen folder, never pasted,
+- Voice notes (#85, D-42): saved as `.md` files in the Murmeli folder's `Notes` (#200, D-107: `Documents/Murmeli` with
+  `Dictionary`, `Notes`, `Settings`; an installation from before keeps its folders until it moves), never pasted,
   never in the history; files are created with `.withoutOverwriting`, off the main thread. With rewriting on,
   `NoteTitle` (MurmeliKit) has the model write the title, checked, with the first words as fallback.
 - Settings sync (#121, D-80): off by default; each Mac writes only its own `Murmeli Settings <random ID>.json` into the

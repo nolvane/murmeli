@@ -85,15 +85,18 @@ Do not open a public issue for security problems.
   shows as plain text could be read, but strings shaped like keys or tokens are never picked. Apps built
   on Electron (such as Slack) are asked to expose their text, which they keep doing until they
   quit. The dictation itself goes to the history as always.
+- The Murmeli folder (#200): `Documents/Murmeli` or a folder you choose holds the dictionary, the voice notes and the
+  synced settings files, each in its own folder; history, statistics, corrections and models stay in
+  `~/Library/Application Support/Murmeli`. macOS asks for access to Documents in the setup assistant or when you move
+  into the folder. Nothing moves on its own: "Move into the Murmeli folder…" copies the dictionary (the old file stays),
+  moves the notes and this Mac's settings file, never over another file, and logs only counts.
 - Voice notes (shortcut ⌥⇧N in a new installation; an older one keeps it off until you set it): a note is saved as a plain Markdown file in
-  `Documents/Murmeli Notes` or the folder you choose, holding only the note's title and text (what you said, or its
+  `Notes` in the Murmeli folder (`Documents/Murmeli Notes` in an installation from before), holding only the note's title and text (what you said, or its
   rewrite when you set a style for notes), and stays there until
   you delete it. In iCloud Drive, or in Documents when iCloud's Desktop & Documents Folders is on, it
   syncs to iCloud like any file there, and Time Machine backs it up. A note is never pasted, never goes to
   the history and leaves the clipboard alone, except when it can't be saved: then the text is put on
-  the clipboard so it isn't lost. macOS asks once for access to Documents the first time Murmeli uses the
-  notes folder there: when you open Notes, save a first note, use Show notes folder or turn the shortcut on in
-  Settings. Murmeli doesn't touch Documents at launch.
+  the clipboard so it isn't lost. Murmeli doesn't touch Documents at launch.
 - Notes in the main window: the list reads the first kilobyte of each note's file for its title and the start of its
   text, and a search reads the notes' text; both stay in memory on your Mac, are never logged and go nowhere. The note
   you select is read from its file, kept in memory while it is shown, and never logged. Typing saves it to that same

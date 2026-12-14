@@ -2007,3 +2007,30 @@ model-written title for typed notes, and D-54's "no note's text is read".
   and counted in the statistics. Nothing is pasted, so it needs no Accessibility, as a voice note doesn't. A note left
   while it is dictated into gets the text at the end of its file; a new note left empty, or one renamed or being
   written meanwhile, gets a note of its own; a write that fails puts the text into the note shown, so it is never lost.
+
+## D-107: One Murmeli folder (#200)
+
+The dictionary, the voice notes and the synced settings had three folder choices on two pages (D-25, D-42, D-80, D-86).
+The owner wanted one folder, chosen once at the top of Settings → General, and decided: nothing moves except on a click
+("Move into the Murmeli folder…", with a warning about other Macs), and macOS asks for Documents in the setup assistant
+and when moving; declined, the dictionary stays in Murmeli's own folder and General says so. This changes D-15, D-25,
+D-42, D-80, D-86 and D-92 for their folders.
+
+- `MurmeliFolder` (MurmeliKit) is the layout: `<root>/Dictionary`, `Notes`, `Settings`, default `Documents/Murmeli`. The
+  setting `murmeliFolder` stays nil until a folder is chosen or moved into; an installation from before keeps
+  `dictionaryFolder` and `notesFolder` exactly as they were until then. A Murmeli folder sets both keys to its subfolders,
+  so the dictionary, notes and meeting code paths stay as they are.
+- The move (`MurmeliFolderModel.use`): folders made off the main thread (the Documents question comes here); the
+  dictionary through `DictionaryStore.choose` (D-25: a folder that has one uses it as it is, else a copy), and only if
+  that worked do the notes and the sync file follow. The dictionary is copied, not moved: the file in Murmeli's own folder
+  stays the fallback while a folder can't be reached (D-25), and a Mac still on an older version keeps a working file.
+  Notes (`.md` only) and this Mac's settings file are moved: renamed on the same disk, across disks copied, compared and
+  the original to the Trash; never over a file (` 2`). This Mac's file is never put next to a copy of its own, since a
+  numbered name would read as another Mac. What could not be moved stays and is named. A running meeting holds the move.
+- Settings sync works with any Murmeli folder (also the default) and reads and writes `Settings/`, watched on its own;
+  before one is chosen it works as D-80 did.
+- The setup assistant's folder step makes `Documents/Murmeli` when it shows, so macOS asks next to the explanation;
+  `demo check` and the preview renderer give it no folder model, so checks never touch Documents.
+- The Voice notes folder rows in Settings → Dictation and the old sync section's folder rows are gone; the settings
+  search finds "Folder" in "Murmeli folder". The test session clears `murmeliFolder`, and the owner-data check covers it.
+

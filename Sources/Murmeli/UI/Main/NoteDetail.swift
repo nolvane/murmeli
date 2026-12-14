@@ -372,7 +372,7 @@ final class NoteDetailModel: ObservableObject {
 
     private static func describe(_ error: Error) -> String {
         if case NoteStore.SaveError.folderMissing = error {
-            return String(localized: "The notes folder is gone. Choose another folder in Settings → Dictation.")
+            return String(localized: "The notes folder is gone. Choose another Murmeli folder in Settings → General.")
         }
         return String(localized: "The note couldn't be saved: \(error.localizedDescription)")
     }

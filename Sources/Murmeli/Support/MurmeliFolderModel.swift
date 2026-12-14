@@ -1,0 +1,113 @@
+import AppKit
+import Foundation
+import MurmeliKit
+
+/// The Murmeli folder (#200, D-107): one folder with `Dictionary`, `Notes` and `Settings`, chosen in Settings → General.
+/// Nothing moves on its own: an installation from before keeps its folders until you click "Move into the Murmeli
+/// folder…" (owner's decision). The dictionary is copied in (D-25's rule: a folder that already has one uses it as it
+/// is), the notes and this Mac's sync file are moved, and what could not be moved stays where it was and is named.
+@MainActor
+final class MurmeliFolderModel: ObservableObject {
+    /// What a move did, shown under the folder.
+    struct Report: Equatable {
+        var notesMoved = 0
+        var notMoved: [String] = []
+        /// The folder already had a dictionary (another Mac's), which is used as it is.
+        var usedExistingDictionary = false
+    }
+
+    @Published private(set) var isMoving = false
+    @Published var report: Report?
+    @Published var failure: String?
+
+    private let settings: AppSettings
+    private let dictionaryStore: DictionaryStore
+    weak var syncer: SettingsSyncer?
+    /// Where an installation from before keeps its notes without a chosen folder.
+    var notesDefaultFolder: URL = NoteStore.documentsFolder
+    /// A running meeting writes into the notes folder: nothing moves meanwhile (#112).
+    var isBusy: () -> Bool = { false }
+    /// Moves originals across disks to the Trash; `demo check` replaces it.
+    var trash: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+
+    init(settings: AppSettings, dictionaryStore: DictionaryStore) {
+        self.settings = settings
+        self.dictionaryStore = dictionaryStore
+    }
+
+    /// The Murmeli folder in use; nil until one is chosen or moved into.
+    var root: URL? { settings.murmeliFolder.map { URL(fileURLWithPath: $0, isDirectory: true) } }
+    var isReachable: Bool { root.map { FileManager.default.fileExists(atPath: $0.path) } ?? true }
+    /// Where the notes are now.
+    var notesFolder: URL { settings.notesFolder.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? notesDefaultFolder }
+    /// Where the dictionary is now.
+    var dictionaryFolder: URL { dictionaryStore.fileURL.deletingLastPathComponent() }
+
+    /// How many notes a move takes along, read off the main thread.
+    func notesToMove() async -> Int {
+        let folder = notesFolder
+        return await Task.detached {
+            ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+                .filter { $0.lowercased().hasSuffix(".md") && !$0.hasPrefix(".") }.count
+        }.value
+    }
+
+    /// Uses `root` as the Murmeli folder, taking the dictionary, the notes and this Mac's sync file along. False, with
+    /// `failure` set, when nothing changed: the folders couldn't be made (Documents declined, no access) or the
+    /// dictionary couldn't be put there; the old places stay in use then.
+    @discardableResult
+    func use(_ root: URL) async -> Bool {
+        guard !isMoving else { return false }
+        if isBusy() {
+            failure = String(localized: "A meeting is being recorded. Move the folder after it.")
+            return false
+        }
+        isMoving = true
+        defer { isMoving = false }
+        report = nil
+        failure = nil
+        let oldNotes = notesFolder
+        let oldSync = syncer?.folder
+        let device = settings.syncDevice
+        let trash = trash
+        // The folders first, off the main thread: in Documents, macOS asks for access here (owner's decision).
+        let layout: MurmeliFolder.Layout
+        do {
+            layout = try await Task.detached { try MurmeliFolder.create(root) }.value
+        } catch {
+            failure = String(localized: "Murmeli can't make its folders there. If you declined access to Documents, allow it in System Settings → Privacy & Security → Files and Folders, or choose another folder.")
+            return false
+        }
+        // The dictionary: on failure nothing changes and it keeps working from where it is (AC5).
+        let adoption: DictionaryLocation.Adoption?
+        do {
+            adoption = try dictionaryStore.choose(layout.dictionary, settings: settings)
+        } catch {
+            failure = DictionaryPane.message(for: error)
+            return false
+        }
+        settings.notesFolder = layout.notes.path
+        settings.murmeliFolder = root.path
+        var result = Report(usedExistingDictionary: adoption == .usedExisting)
+        let moved = await Task.detached { () -> (MurmeliFolder.Moved, String?) in
+            let notes = MurmeliFolder.moveNotes(from: oldNotes, to: layout.notes, trash: trash)
+            // This Mac's sync file, never over one already there (another copy of its own).
+            var syncFailed: String?
+            if let oldSync, !MurmeliFolder.sameFolder(oldSync, layout.settings) {
+                let name = SettingsSync.fileName(device: device)
+                let file = oldSync.appendingPathComponent(name)
+                let target = layout.settings.appendingPathComponent(name)
+                if FileManager.default.fileExists(atPath: file.path), !FileManager.default.fileExists(atPath: target.path) {
+                    do { _ = try MurmeliFolder.move(file, into: layout.settings, trash: trash) } catch { syncFailed = name }
+                }
+            }
+            return (notes, syncFailed)
+        }.value
+        result.notesMoved = moved.0.count
+        result.notMoved = moved.0.failed + (moved.1.map { [$0] } ?? [])
+        report = result
+        Log.app.notice("Murmeli folder in use: \(result.notesMoved) notes moved, \(result.notMoved.count) not moved")
+        syncer?.readFolder()
+        return true
+    }
+}

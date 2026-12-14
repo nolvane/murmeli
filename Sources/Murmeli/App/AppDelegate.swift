@@ -122,7 +122,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             size: SetupAssistantView.size, minimumSize: SetupAssistantView.size,
             resizable: false, followsActiveSpace: true
         ) { [unowned self] in
-            SetupAssistantView(assistant: setupAssistant, settings: settings, permissions: permissions, engine: engine)
+            SetupAssistantView(assistant: setupAssistant, settings: settings, permissions: permissions, engine: engine,
+                               folders: settingsSync?.folders)
         }
         setupAssistant.onFinish = { [unowned self] in setupWindow.close() }
         // The main window with history, notes and statistics (#118, D-54); it replaces the history window.
@@ -174,6 +175,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         self.meetings = meetings
         // A note a meeting still writes is never renamed under it (#199).
         notesList.detail.isBeingWritten = { meetings.isWriting($0) }
+        // Nothing moves into the Murmeli folder while a meeting writes its transcript (#200).
+        settingsSync?.folders.isBusy = { meetings.isRecording }
         // Dictate into this note (#199, AC13): the button follows the dictation; a meeting says so on a press, as the
         // dictation shortcuts do.
         notesList.detail.dictate = { [unowned self] insert in dictation.dictateIntoNote(insert) }
@@ -316,6 +319,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         // Voice notes (#85) into the session's own folder.
         settings.note = TestSession.note
         settings.notesFolder = nil
+        // Never the owner's Murmeli folder (#200, AC11).
+        settings.murmeliFolder = nil
         // Translation (#65) into English.
         settings.translate = TestSession.translate
         // Read aloud (#132), silent: the check follows the steps, not the speakers.

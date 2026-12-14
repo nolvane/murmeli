@@ -29,7 +29,7 @@ import Testing
 @Suite struct SetupStepsTests {
     @Test func fullFlowGoesThroughEveryStepInOrder() {
         // AC1: one step per screen, permissions first, then the model, then the tutorial.
-        #expect(SetupSteps.full.steps == [.microphone, .accessibility, .model, .howToDictate, .done])
+        #expect(SetupSteps.full.steps == [.microphone, .accessibility, .model, .folder, .howToDictate, .done])
     }
 
     @Test func tutorialModeShowsOnlyTheTutorial() {

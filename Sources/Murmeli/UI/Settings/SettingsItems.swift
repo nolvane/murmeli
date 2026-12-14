@@ -8,12 +8,11 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     // General
     case microphone, accessibility
     case removeFillers, liveText, smartSpacing, capitalize, restoreClipboard, playSounds, typingSpeed, openAtLogin
-    case syncFolder, syncSettings
+    case murmeliFolder, syncSettings
     case appLanguage
     // Dictation
     case pushToTalk, handsFree, pasteLast, voiceNoteShortcut, translateShortcut, readAloud
     case wordBoost, screenWords, correctionWords
-    case notesFolder
     case translateInto
     case microphoneInput, muteWhileDictating
     // Languages
@@ -29,10 +28,10 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     var pane: SettingsWindowController.Pane {
         switch self {
         case .microphone, .accessibility, .removeFillers, .liveText, .smartSpacing, .capitalize, .restoreClipboard,
-             .playSounds, .typingSpeed, .openAtLogin, .syncFolder, .syncSettings, .appLanguage:
+             .playSounds, .typingSpeed, .openAtLogin, .murmeliFolder, .syncSettings, .appLanguage:
             return .general
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud, .wordBoost,
-             .screenWords, .correctionWords, .notesFolder, .microphoneInput, .muteWhileDictating:
+             .screenWords, .correctionWords, .microphoneInput, .muteWhileDictating:
             return .dictation
         case .spokenLanguages, .addLanguage, .translateInto, .readAloudVoice, .readAloudSpeed, .speechModel:
             return .languages
@@ -56,7 +55,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .playSounds: return String(localized: "Play sounds")
         case .typingSpeed: return String(localized: "Your typing speed")
         case .openAtLogin: return String(localized: "Open at login")
-        case .syncFolder, .notesFolder: return String(localized: "Folder")
+        case .murmeliFolder: return String(localized: "Folder")
         case .syncSettings: return String(localized: "Sync settings through this folder")
         case .appLanguage: return String(localized: "App language")
         case .pushToTalk: return String(localized: "Push to talk")
@@ -85,18 +84,17 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The section the row is in, also searched ("folder voice" finds the notes folder), or the page's name.
+    /// The section the row is in, also searched, or the page's name.
     var section: String {
         switch self {
         case .microphone, .accessibility: return String(localized: "Permissions")
         case .removeFillers, .liveText, .smartSpacing, .capitalize, .restoreClipboard, .playSounds, .typingSpeed,
              .openAtLogin:
             return String(localized: "Behavior")
-        case .syncFolder, .syncSettings: return String(localized: "Sync between Macs")
+        case .murmeliFolder, .syncSettings: return String(localized: "Murmeli folder")
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud:
             return String(localized: "Shortcuts")
         case .wordBoost, .screenWords, .correctionWords: return String(localized: "Words")
-        case .notesFolder: return String(localized: "Voice notes")
         case .translateInto: return String(localized: "Translation")
         case .microphoneInput, .muteWhileDictating: return String(localized: "Microphone")
         case .speechModel: return String(localized: "Speech model")

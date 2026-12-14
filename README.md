@@ -146,13 +146,15 @@ Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Add, cha
 words, replacements and snippets in the main window's Dictionary (Open Murmeli… in the menu bar, then Dictionary), or
 open the file with its Open dictionary button and edit it with any text editor; changes apply as soon as you save.
 Both edit the same file, and an edit in the window leaves your comments and the order of your lines alone, so the file is
-also what you back up or copy to another Mac. To use the same dictionary on several Macs, choose a
-folder in iCloud Drive in Settings → General → Sync between Macs (Choose folder…) on each of them: a folder that already
-has a dictionary is used as it is, an empty one gets a copy of yours. Use default folder copies the
-shared dictionary back to this Mac. With such a folder chosen, Settings → General → Sync between Macs can
-sync your settings through it too: spoken languages, the behavior and rewriting settings with their app and
+also what you back up or copy to another Mac. Your dictionary, voice notes and synced settings live in one Murmeli
+folder, `Documents/Murmeli` (with `Dictionary`, `Notes` and `Settings` in it), made in the setup assistant. An
+installation from before keeps its folders until you click "Move into the Murmeli folder…" in Settings → General, which
+says what moves and copies the dictionary, moves the notes and names anything it could not move. To use the same
+dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) on each of them: a folder that already has a
+dictionary is used as it is. Settings → General → "Sync settings through this folder" syncs your settings through it
+too: spoken languages, the behavior and rewriting settings with their app and
 website rules, the voice note style, how long dictations are kept and the app language (after a restart).
-Shortcuts, the microphone and the folders stay on each Mac; the history, statistics and models never go there.
+Shortcuts and the microphone stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
 the main window's Dictionary says so and Merge adds what it has that yours is missing. Export… in the Dictionary's bottom bar saves a copy of the file where you choose; Import… adds the
@@ -273,7 +275,6 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Setting | What it does |
 | --- | --- |
 | Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; Voice note is ⌥⇧N in a new installation; Paste last dictation, Translate and Read aloud are off until you set them (Translate needs macOS 26) |
-| Voice notes folder | Where notes are saved: Documents/Murmeli Notes, or a folder you choose, for example in iCloud Drive |
 | Microphone | System default or a specific input |
 | Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
@@ -289,7 +290,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
-| Folder (Sync between Macs) | Where the dictionary file is: Murmeli's folder, or one you choose, for example in iCloud Drive |
+| Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Move into the Murmeli folder…" for an installation from before |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
@@ -324,9 +325,9 @@ with the date, the time and that title, for example `2026-12-07 14.32 Call the g
 and can rewrite the note in a style of its own; otherwise, or when its title fails the check, the title is the
 note's first words. Nothing is
 pasted, the clipboard stays as it is, and notes don't go to the history (the statistics count them). Esc
-drops a note. Notes go to `Documents/Murmeli Notes` (macOS asks once for access to Documents the first time
-Murmeli uses that folder: opening Notes, a first note, Show in Finder or turning the shortcut on in Settings,
-never at launch), or a folder you choose, for example in iCloud Drive to read them on your iPhone. Notes are
+drops a note. Notes go to `Notes` in the Murmeli folder, `Documents/Murmeli` (macOS asks once for access to
+Documents in the setup assistant or when you move into it), or one you choose, for example in iCloud Drive to read them
+on your iPhone; an installation from before keeps `Documents/Murmeli Notes` until you move. Notes are
 ordinary files: they sync to iCloud when their folder does (also Documents with iCloud's Desktop & Documents
 Folders on), Time Machine backs them up, and they stay until you delete them. A file is never
 overwritten: a second note with the same name gets a number. If a note can't be saved, the pill says so and
@@ -544,8 +545,8 @@ also removes the speech and rewriting models, your dictionary, the history and t
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
 2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, your dictionary and the history are all
-   in there. A dictionary in a folder you chose stays where it is; delete it there if you want. Voice notes stay
-   in `Documents/Murmeli Notes` or the folder you chose, and history exports where you saved them.
+   in there. The Murmeli folder (`Documents/Murmeli` or the one you chose, with your dictionary, voice notes and
+   synced settings) stays where it is; delete it there if you want. History exports stay where you saved them.
 3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics, the dictionary's counts too), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 
