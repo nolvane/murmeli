@@ -15,18 +15,20 @@ extension View {
 let disabledOpacity = 0.45
 
 extension View {
-    /// Murmeli's ring around a control that stays macOS's own (a slider, a stepper).
-    func systemControlRing() -> some View { modifier(SystemControlRing()) }
+    /// Murmeli's ring around a control that stays macOS's own (a slider, a stepper). `always` for a text editor, as for a
+    /// text field.
+    func systemControlRing(always: Bool = false) -> some View { modifier(SystemControlRing(always: always)) }
 
     /// An empty page's texts (`ContentUnavailableView`): its description in the secondary text color, not a paler one.
     func lookEmptyPage() -> some View { foregroundStyle(.look(.textPrimary), .look(.textSecondary)) }
 }
 
 private struct SystemControlRing: ViewModifier {
+    let always: Bool
     @FocusState private var focused: Bool
 
     func body(content: Content) -> some View {
-        content.focused($focused).focusRing(focused)
+        content.focused($focused).focusRing(focused, always: always)
     }
 }
 

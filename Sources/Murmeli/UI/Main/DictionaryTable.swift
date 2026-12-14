@@ -754,6 +754,7 @@ struct SnippetTextEditor: View {
                 .scrollContentBackground(.hidden)
                 .padding(DesignScale.xs)
                 .background(.look(.fillControl), in: RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous))
+                .systemControlRing(always: true)
                 .uiProbe("dictionary.snippetText")
             Text("Several lines are fine. {date} and {time} become today\u{2019}s date and the time when it is pasted.")
                 .font(.look(.help))

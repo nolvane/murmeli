@@ -176,7 +176,7 @@ struct MainWindowView: View {
             .padding(.horizontal, DesignScale.s)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.look(.plain))
         .keyboardShortcut("[", modifiers: .command)
         .accessibilityLabel(Text("Back to \(AppInfo.name)"))
         .padding(.horizontal, DesignScale.s)
@@ -200,7 +200,7 @@ struct MainWindowView: View {
             .padding(.horizontal, DesignScale.s)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.look(.plain))
         .padding(.horizontal, DesignScale.s)
         .padding(.bottom, DesignScale.s)
         .uiProbe("main.settings")
@@ -263,6 +263,8 @@ struct MainWindowView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                // The arrow keys in the search field move through them.
+                .focusable(false)
                 .accessibilityAddTraits(index == model.searchHighlight ? .isSelected : [])
                 .uiProbe("main.search.result", item: item.rawValue)
                 .uiProbeFrame("main.search.result.frame", item: item.rawValue)
@@ -346,6 +348,8 @@ struct MainWindowView: View {
             }
         }
         .buttonStyle(.plain)
+        // One stop for Tab: the sidebar itself, whose arrow keys move through the rows.
+        .focusable(false)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .uiProbe("main.section", item: section.rawValue)
         .uiProbeFrame("main.section.frame", item: section.rawValue)

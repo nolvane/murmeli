@@ -132,7 +132,8 @@ struct SharedControlsTests {
         let refused = [
             // macOS's own control looks; a pop-up menu is `LookPopUp`, a switch `LookSwitch`, a field `lookField()`.
             ".bordered", ".borderless", ".borderedProminent", "toggleStyle(.checkbox)", "toggleStyle(.switch)",
-            ".roundedBorder", ".buttonStyle(.link)", "pickerStyle(.segmented)", " Picker(", "menuStyle(",
+            // `.plain` has no focus ring here: `.look(.plain)` does.
+            ".roundedBorder", ".buttonStyle(.link)", ".buttonStyle(.plain)", "pickerStyle(.segmented)", " Picker(", "menuStyle(",
             // Text styles of macOS instead of the type scale.
             ".font(.callout", ".font(.body", ".font(.headline", ".font(.title", ".font(.caption", ".font(.subheadline",
             "preferredFont(forTextStyle",
@@ -147,6 +148,8 @@ struct SharedControlsTests {
         let allowed: [String: [String]] = [
             "StatisticsPane.swift": ["pickerStyle(.segmented)", " Picker("],
             "MeetingBar.swift": ["foregroundStyle(.secondary)"],
+            // The rows the arrow keys move through, and the hidden button that gives Esc its shortcut.
+            "MainWindowView.swift": [".buttonStyle(.plain)"],
             // The rules' lists get their own look with #215.
             "DictionaryPane.swift": [".bordered"],
             // The marmot's line drawing, drawn in a canvas.

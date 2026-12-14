@@ -541,7 +541,7 @@ struct MeetingSessionBar: View {
                 .background(Circle().fill(tint ?? Color.secondary.opacity(0.18)))
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.look(.plain))
         .accessibilityLabel(Text(label))
         .help(Text(label))
     }

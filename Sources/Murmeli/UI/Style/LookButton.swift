@@ -14,6 +14,8 @@ enum LookButtonKind {
     case info
     /// Text in the accent color, for a link.
     case link
+    /// A surface that draws itself (a sidebar's row, a round button): only the keyboard's ring is added.
+    case plain
 }
 
 /// Every button in Murmeli's windows: flat, 30 pt high, 8 pt corners (`docs/design.md` 4.1.1).
@@ -113,6 +115,8 @@ struct LookButtonFace<Label: View>: View {
             label
                 .foregroundStyle(.look(.accentText))
                 .underline(hovered && isEnabled)
+        case .plain:
+            label
         }
     }
 
