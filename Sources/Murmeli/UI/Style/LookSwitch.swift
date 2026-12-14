@@ -15,7 +15,7 @@ struct LookSwitch<Label: View>: View {
         }
         .buttonStyle(SwitchButtonStyle())
         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isOn)
-        .accessibilityRepresentation { Toggle(isOn: $isOn) { label } }
+        .accessibilityRepresentation { Toggle(isOn: $isOn) { label }.toggleStyle(.switch) }
     }
 
     private struct SwitchButtonStyle: ButtonStyle {
@@ -53,13 +53,14 @@ struct LookSwitchFace: View {
     }
 }
 
-/// A toggle outside the settings rows: its label, then the switch at the right end.
+/// A toggle outside the settings rows: its label, then the switch at the right end. A click on the label works it too.
 struct LookSwitchStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: DesignScale.m) {
             configuration.label
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityHidden(true)
+                .contentShape(Rectangle())
+                .onTapGesture { configuration.isOn.toggle() }
             LookSwitch(isOn: configuration.$isOn) { configuration.label }
         }
     }

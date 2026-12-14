@@ -216,6 +216,8 @@ struct DictionaryTable: NSViewRepresentable {
             table.selectRowIndexes(keep, byExtendingSelection: false)
         }
 
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { LookRowView.row(in: tableView) }
+
         private func configureColumns(of table: NSTableView, for kind: DictionaryKind) {
             for column in table.tableColumns { table.removeTableColumn(column) }
             func add(_ id: String, _ title: String, width: CGFloat, min: CGFloat, max: CGFloat = 10_000,
@@ -226,6 +228,7 @@ struct DictionaryTable: NSViewRepresentable {
                 column.minWidth = min
                 column.maxWidth = max
                 column.resizingMask = [.autoresizingMask, .userResizingMask]
+                column.headerCell.font = .look(.caption)
                 if trailing { column.headerCell.alignment = .right }
                 if sortable {
                     column.sortDescriptorPrototype = NSSortDescriptor(key: id, ascending: true)

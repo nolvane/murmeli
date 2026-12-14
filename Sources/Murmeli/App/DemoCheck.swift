@@ -1670,7 +1670,7 @@ enum DemoCheck {
                 fail("history", item.name, "keep dictations \(UIProbe.seen[HistoryView.retentionIdentifier]?.sorted() ?? []), expected \(item.retention.rawValue)")
             }
             // The rows' copy buttons are symbols; a button with words would be one that sends you to Settings.
-            if UIProbe.count("look.normal") + UIProbe.count("look.main") != 0 {
+            if UIProbe.count("look.normal") + UIProbe.count("look.main") + UIProbe.count("look.link") != 0 {
                 fail("history", item.name, "a button still sends you to Settings")
             }
             // "Export history…" (#113): on with dictations, off without; it hands over every dictation, also
@@ -2220,6 +2220,10 @@ enum DemoCheck {
         table.scrollRowToVisible(last)
         await pause(0.3)
         if !table.visibleRect.intersects(table.rect(ofRow: last)) { fail("dictionary", "table", "the last of 2,000 rows did not scroll into view") }
+        // The light selection, its text in its own color (#213): macOS's full accent fill would take dark text with it.
+        if !(table.rowView(atRow: last, makeIfNecessary: true) is LookRowView) {
+            fail("dictionary", "selection", "a selected row is drawn by macOS, not in the light accent")
+        }
 
         func type(_ text: String, end selector: Selector = #selector(NSResponder.insertNewline(_:))) async {
             guard coordinator.editingRow >= 0, let editor = window.firstResponder as? NSTextView else {

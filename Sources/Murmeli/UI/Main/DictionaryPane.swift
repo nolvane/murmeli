@@ -82,6 +82,7 @@ struct DictionaryPane: View {
                     emptyState
                 } else if shown.isEmpty, !query.trimmingCharacters(in: .whitespaces).isEmpty {
                     ContentUnavailableView.search(text: query)
+                        .lookEmptyPage()
                         .uiProbe("dictionary.noResults")
                 }
             }

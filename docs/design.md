@@ -81,7 +81,7 @@ HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/se
 lists History, Notes, Dictionary and Statistics and, alone at its bottom, Settings, which switches the same window to
 the settings: their own sidebar with "‹ Murmeli" at the top (back to the section shown before, also ⌘[ and Esc once
 nothing nearer takes Esc), the settings search, then General, Dictation, Languages, Rewriting and About, each with its
-SF Symbol. The settings page is white (the text background color, dark in Dark Mode) up to the window's top, with no
+SF Symbol. The settings page is white (`surfaceContent`, #222229 in dark mode) up to the window's top, with no
 window title; in the app's sections the section's name is the window title, right of the sidebar. There is no settings
 window of its own. One page per pane
 (#157, D-70): the pane's name as a 24 pt semibold title, 36 pt from the top and 48 pt from the sides, then its sections
@@ -90,7 +90,7 @@ medium weight and a gray line of help on the left and its control on the right (
 most 260 pt wide, longer text wraps), 12 pt above and below; no box around a section; a footnote under a section for
 explanations. The main window's Dictionary uses the same rows; tables stay bordered tables. Statistics (#203, D-102) is the
 design system's Statistics component: the period as a segmented control in the toolbar, a quiet line "Day N with
-Murmeli · Since <date>", four tiles (26 pt semibold tabular figure, label, a context line; a 5 % primary fill, 12 pt
+Murmeli · Since <date>", four tiles (26 pt semibold tabular figure, label, a context line; a 3.5 % fill of the text color (5 % in dark mode), 12 pt
 corners, no border) in one row, two by two below 560 pt of content, then "Words per day" (accent bars at most 24 pt
 wide, a stub for a day without dictation, weeks past a year of days) and "Activity" in cards of the same fill, and a
 bottom bar like History's with "Counts only, never what you said" and Reset statistics…. Departure, kept: the day
@@ -110,6 +110,7 @@ MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; ho
   (`lookField()`, `LookSearchField`), a shortcut as key caps (`KeyCaps`).
 - Focus ring: 2 pt in the accent color, 2 pt outside the control, only after Tab, an arrow, Home, End or a Page key, never
   after a click; a text field shows it whenever the cursor is in it.
+- Selected rows of the Dictionary and Notes are the light accent too (`LookRowView`), their text in its own color.
 - `murmeliLook()` sets them, the type and the text colors at the root of every window, page and popover.
 Spacing comes from 4, 8, 12, 16, 24 and 32 pt; corners are 6 pt inside a control, 8 pt for controls and rows and 12 pt for
 windows and grouped content; the pill keeps its own values (3). Gaps of 1 to 2 pt between the lines of one label, and the
@@ -122,7 +123,7 @@ menus and alerts) #5B4FE0, in dark mode #6A5DF0, and alone (symbols, links, ring
 lighter #978DFF. The first pair is the app's accent color in `Resources/Assets.xcassets`, named in Info.plist
 (`NSAccentColorName`). A color of your own from System Settings replaces both at once, while Murmeli runs: the fill gets
 darker until white text reads at 4.5:1, a light one such as yellow gets dark text, and a link moves until it can be read.
-The selected sidebar row is a light tint of it (16 % opacity, 30 % with Increase Contrast plus a 1 pt edge, 8 pt corners)
+The selected sidebar row is a light tint of it (13 %, in dark mode 24 %; with Increase Contrast 20 and 34 % plus a 1 pt edge; 8 pt corners)
 with its icon in the accent color and its title as it is, not the system's full accent fill with white text; the focus
 ring on it only while the keyboard is in use (#181, D-96; #213, D-108).
 4.1.4. Settings → General starts with the "Murmeli folder" section (#200, D-107): Folder with the path as secondary text,
@@ -174,7 +175,7 @@ read-only file show as a line above the table. Turning a pack on opens a sheet w
 (Escape) and Add (Return); turning it off removes it. Lists inside settings pages stay standard tables (`Table`,
 bordered, alternating rows) until part 2 of #198.
 4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, each row the note's first line in
-semibold on one line and its date and the start of its text in secondary text below; the selected note on the right,
+medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
 always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 17 pt; Markdown is styled
 while you type (headings 22, 17, 16 and 14 pt, bold, italic, struck through, code monospaced, quotes in secondary text)
 with its signs kept in secondary text. Under the text one line in secondary help text: "Saved" and the folder as a

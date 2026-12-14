@@ -51,6 +51,7 @@ struct GeneralPane: View {
                         Stepper("Your typing speed", value: $settings.typingWordsPerMinute,
                                 in: DictationStats.typingWordsPerMinuteRange, step: 5)
                             .labelsHidden()
+                            .systemControlRing()
                     }
                 }
                 .settingsItem(.typingSpeed)

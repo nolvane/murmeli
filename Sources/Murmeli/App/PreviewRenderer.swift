@@ -303,6 +303,11 @@ enum PreviewRenderer {
             controller.show(activating: false)
             controller.window?.alphaValue = 0
             RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            // One picture with a selected row.
+            if name == "dictionary-replacements" {
+                table(in: controller.window?.contentView)?.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            }
             if let frame = controller.window?.contentView?.superview,
                let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.bounds.width * 2),
                                           pixelsHigh: Int(frame.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
@@ -377,6 +382,11 @@ enum PreviewRenderer {
 
         print("Wrote previews to \(folder.path)")
         return 0
+    }
+
+    private static func table(in view: NSView?) -> NSTableView? {
+        guard let view else { return nil }
+        return view as? NSTableView ?? view.subviews.lazy.compactMap { table(in: $0) }.first
     }
 
     private static func render<V: View>(_ view: V, size: NSSize, to url: URL) {

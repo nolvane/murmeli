@@ -435,8 +435,11 @@ private struct StyleRow: View {
     let icon: Image
     let name: String
     @Binding var style: RewriteStyle
+    /// Increased on a selected row, whose full accent fill is the list's own until #215.
+    @Environment(\.backgroundProminence) private var prominence
 
     var body: some View {
+        let onFill = prominence == .increased
         HStack(spacing: DesignScale.s) {
             icon
                 .resizable()
@@ -445,9 +448,15 @@ private struct StyleRow: View {
             Text(verbatim: name)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .foregroundStyle(onFill ? Color(nsColor: .alternateSelectedControlTextColor) : .look(.textPrimary))
             Spacer(minLength: 4)
             LookPopUp(String(localized: "Style"), selection: $style, choices: RewriteStyle.allCases.map { .init($0.title, $0) },
                       width: Self.styleWidth)
+                .background {
+                    if onFill {
+                        RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous).fill(.look(.surfaceContent))
+                    }
+                }
         }
     }
 

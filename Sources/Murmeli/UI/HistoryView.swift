@@ -98,6 +98,7 @@ struct HistoryView: View {
                 } description: {
                     Text("Choose how long to keep your dictations below. They stay on this Mac and are left out of backups.")
                 }
+                .lookEmptyPage()
                 .frame(maxHeight: .infinity)
                 .uiProbe(Self.offIdentifier)
             } else {
@@ -111,11 +112,13 @@ struct HistoryView: View {
                 } description: {
                     Text("What you dictate appears here, so you can copy it again.")
                 }
+                .lookEmptyPage()
                     .frame(maxHeight: .infinity)
                     .uiProbe(Self.emptyIdentifier)
             }
         } else if entries.isEmpty {
             ContentUnavailableView.search(text: query)
+                .lookEmptyPage()
                 .frame(maxHeight: .infinity)
                 .uiProbe(Self.noMatchIdentifier)
         } else {

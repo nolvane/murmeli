@@ -20,11 +20,11 @@ extension DemoCheck {
 
         var body: some View {
             VStack(alignment: .leading, spacing: DesignScale.xl) {
-                TextField("Address", text: $values.text).lookField().uiProbeFrame("control", item: "field")
-                Button("Add") { values.pressed += 1 }.uiProbeFrame("control", item: "button")
+                TextField(text: $values.text) { Text(verbatim: "Address") }.lookField().uiProbeFrame("control", item: "field")
+                Button { values.pressed += 1 } label: { Text(verbatim: "Add") }.uiProbeFrame("control", item: "button")
                 LookPopUp("Style", selection: $values.style, choices: ["Formal", "Informal", "Short"].map { .init($0, $0) })
                     .uiProbeFrame("control", item: "popup")
-                LookSwitch(isOn: $values.on) { Text("Sounds") }.uiProbeFrame("control", item: "switch")
+                LookSwitch(isOn: $values.on) { Text(verbatim: "Sounds") }.uiProbeFrame("control", item: "switch")
                 LookSegments("Show", selection: $values.kind, choices: DictionaryKind.allCases.map { (title: $0.title, value: $0) })
                     .uiProbeFrame("control", item: "segments")
             }

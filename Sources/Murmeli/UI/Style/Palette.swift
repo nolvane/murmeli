@@ -18,8 +18,10 @@ struct PersonalAccent: Equatable {
             }
             return found.map { SRGB(red: $0.redComponent, green: $0.greenComponent, blue: $0.blueComponent) }
         }
+        // The catalog's own color, which has a second value with Increase Contrast.
+        let own = [false, true].map { DesignColor.ownFill(dark: false, increasedContrast: $0) }
         guard let light = color(.aqua), let dark = color(.darkAqua),
-              !light.isClose(to: DesignColor.ownFill(dark: false, increasedContrast: false)) else { return nil }
+              !own.contains(where: { light.isClose(to: $0) }) else { return nil }
         return PersonalAccent(light: light, dark: dark)
     }
 }

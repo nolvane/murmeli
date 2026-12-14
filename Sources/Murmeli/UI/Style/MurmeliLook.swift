@@ -14,6 +14,22 @@ extension View {
 /// Every control that is off.
 let disabledOpacity = 0.45
 
+extension View {
+    /// Murmeli's ring around a control that stays macOS's own (a slider, a stepper).
+    func systemControlRing() -> some View { modifier(SystemControlRing()) }
+
+    /// An empty page's texts (`ContentUnavailableView`): its description in the secondary text color, not a paler one.
+    func lookEmptyPage() -> some View { foregroundStyle(.look(.textPrimary), .look(.textSecondary)) }
+}
+
+private struct SystemControlRing: ViewModifier {
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        content.focused($focused).focusRing(focused)
+    }
+}
+
 private struct MurmeliLook: ViewModifier {
     let onGlass: Bool
     @ObservedObject private var accent = AccentWatch.shared
@@ -30,6 +46,8 @@ private struct MurmeliLook: ViewModifier {
             .font(.look(.body))
             .buttonStyle(.look)
             .toggleStyle(LookSwitchStyle())
+            // macOS would draw its own ring around a focused button besides Murmeli's, also after a click.
+            .focusEffectDisabled()
             .environment(\.personalAccent, accent.personal)
             .environment(\.pretendContrast, accent.pretendsContrast)
     }

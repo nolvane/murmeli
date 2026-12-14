@@ -37,6 +37,7 @@ struct StatisticsPane: View {
             RowDivider()
             bottomBar
         }
+        .background(.look(.surfaceContent))
         .murmeliLook()
         .toolbar {
             ToolbarItem(placement: .primaryAction) { periodControl }

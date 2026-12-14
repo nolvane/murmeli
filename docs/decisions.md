@@ -2058,6 +2058,9 @@ focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's
   type. It sets one text color only: a second one would also color macOS's separators.
 - Focus ring only for the keyboard (`LastInput`, `KeyboardUse`): AppKit and SwiftUI have no such state on macOS, so the last
   key or click decides. `PagedWindow.sendEvent` reports too, since an event monitor doesn't see what the UI checks send.
+- A selected row of the two AppKit tables draws the light accent itself (`LookRowView`): macOS's full accent fill only turns
+  its own label colors light, so text in the design system's colors would be unreadable on it. The rest of the tables' look
+  is #214's. The rules' lists in Settings → Rewriting keep macOS's fill until #215, with their text and menus set for it.
 - A unit test reads the views' source and refuses macOS's control looks, bare pickers, text styles and system colors
   outside the shared styles, with a short list of exceptions: menus, the pill, text on the meeting cards' glass, the
   statistics' period (until #214) and the rules' lists (until #215).

@@ -221,6 +221,7 @@ struct LanguagesPane: View {
                     Text("Faster").fixedSize()
                 }
                 .labelsHidden()
+                .systemControlRing()
                 .frame(width: SettingsPaneWidth.control)
             }
             .settingsItem(.readAloudSpeed)

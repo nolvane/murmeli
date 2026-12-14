@@ -95,6 +95,10 @@ struct NotesTable: NSViewRepresentable {
 
         func numberOfRows(in tableView: NSTableView) -> Int { notes.count }
 
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            LookRowView.row(in: tableView, inset: 10)
+        }
+
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             let view = tableView.makeView(withIdentifier: Self.cell, owner: nil) as? NoteCell ?? NoteCell()
             view.identifier = Self.cell
