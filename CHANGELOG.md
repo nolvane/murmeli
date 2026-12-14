@@ -99,6 +99,9 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- One look for every control: flat buttons, pop-up menus, switches, segments and text fields in the same size, color and
+  type in all windows, light and dark; switches instead of checkboxes; a focus ring only when you use the keyboard, no
+  longer after a click; your own accent color is followed while Murmeli runs and always stays readable (#213).
 - Translation writes in German, French or Italian too, chosen under Translate into, which moved to Settings →
   Languages; the suggested translate shortcut is ⌥⇧T, and a shortcut you set before stays (#201).
 - Statistics as the design system draws them: the period in the toolbar (7 days, 30 days, Year, All), four tiles with

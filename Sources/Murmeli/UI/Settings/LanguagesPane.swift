@@ -20,7 +20,7 @@ struct LanguagesPane: View {
             Section {
                 if settings.spokenLanguages.isEmpty {
                     Text("All languages")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.look(.textSecondary))
                 }
                 // One row per language; German keeps its row when you switch its spelling.
                 ForEach(settings.spokenLanguages.map(SpeechLanguages.baseCode), id: \.self) { base in
@@ -28,12 +28,10 @@ struct LanguagesPane: View {
                     LabeledContent {
                         HStack(spacing: DesignScale.m) {
                             if base == "de" {
-                                Picker("Spelling", selection: spelling(of: code)) {
-                                    Text("Standard").tag("de")
-                                    Text("Swiss").tag(SpeechLanguages.swissGerman)
-                                }
-                                .labelsHidden()
-                                .fixedSize()
+                                LookPopUp(String(localized: "Spelling"), selection: spelling(of: code), choices: [
+                                    .init(String(localized: "Standard"), "de"),
+                                    .init(String(localized: "Swiss"), SpeechLanguages.swissGerman),
+                                ])
                                 .help("Spelling")
                             }
                             removeButton(code)
@@ -44,10 +42,10 @@ struct LanguagesPane: View {
                                 Text(verbatim: Self.name(of: "de"))
                                 if code == SpeechLanguages.swissGerman {
                                     Text("Swiss spelling: ss instead of ß, 30'000")
-                                        .font(.callout).foregroundStyle(.secondary)
+                                        .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                                 } else {
                                     Text("Standard spelling: ß, 30.000")
-                                        .font(.callout).foregroundStyle(.secondary)
+                                        .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                                 }
                             }
                         } else {
@@ -61,14 +59,14 @@ struct LanguagesPane: View {
                             Button(language.name) { add(language.code) }
                         }
                     }
-                    .fixedSize()
+                    .lookMenu()
                     .disabled(addable.isEmpty)
                     Spacer()
                 }
                 .settingsItem(.addLanguage)
                 if let mostUsed {
                     LabeledContent("Used most") {
-                        Text(verbatim: mostUsed).foregroundStyle(.secondary)
+                        Text(verbatim: mostUsed).foregroundStyle(.look(.textSecondary))
                     }
                 }
             } header: {
@@ -85,10 +83,9 @@ struct LanguagesPane: View {
             // What the translate shortcut writes in, and the languages macOS still has to download (#65, D-52; under Languages since #201, D-103).
             Section {
                 if AppleTranslator.isAvailable {
-                    Picker("Translate into", selection: $settings.translationTarget) {
-                        ForEach(TranslateFlow.targets, id: \.self) { language in
-                            Text(verbatim: TranslationPair.name(language)).tag(language)
-                        }
+                    LabeledContent("Translate into") {
+                        LookPopUp(String(localized: "Translate into"), selection: $settings.translationTarget,
+                                  choices: TranslateFlow.targets.map { .init(TranslationPair.name($0), $0) })
                     }
                     .uiProbe("translation.target")
                     .settingsItem(.translateInto)
@@ -97,7 +94,7 @@ struct LanguagesPane: View {
                     }
                 } else {
                     Label("Translating needs macOS 26 or later.", systemImage: "character.bubble")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.look(.textSecondary))
                         .uiProbe("translation.unavailable")
                 }
             } header: {
@@ -114,7 +111,7 @@ struct LanguagesPane: View {
                 LabeledContent("Model") {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(TranscriptionEngine.modelName)
-                        Text(TranscriptionEngine.modelSummary).font(.callout).foregroundStyle(.secondary)
+                        Text(TranscriptionEngine.modelSummary).font(.look(.help)).foregroundStyle(.look(.textSecondary))
                     }
                 }
                 .settingsItem(.speechModel)
@@ -165,12 +162,9 @@ struct LanguagesPane: View {
         Button {
             withAnimation(.snappy) { settings.spokenLanguages.removeAll { $0 == code } }
         } label: {
-            Image(systemName: "minus.circle.fill")
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.red)
-                .imageScale(.large)
+            Image(systemName: "minus.circle")
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.look(.symbol))
         .help("Remove")
         .accessibilityLabel(Text("Remove \(Self.name(of: code))"))
     }
@@ -211,7 +205,7 @@ struct LanguagesPane: View {
             if readAloudLanguages.contains(where: { ReadAloud.onlyPlainVoices(for: $0, in: voices) }) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("More natural voices can be downloaded for free.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.look(.textSecondary))
                     Spacer()
                     Button("Get voices…") { Self.openVoiceSettings() }
                 }
@@ -227,6 +221,7 @@ struct LanguagesPane: View {
                     Text("Faster").fixedSize()
                 }
                 .labelsHidden()
+                .systemControlRing()
                 .frame(width: SettingsPaneWidth.control)
             }
             .settingsItem(.readAloudSpeed)
@@ -253,7 +248,7 @@ struct LanguagesPane: View {
         let shown = chosen ?? automatic
         return LabeledContent {
             HStack(spacing: DesignScale.s) {
-                Picker(Self.name(of: base), selection: Binding(
+                LookPopUp(Self.name(of: base), selection: Binding(
                     get: { chosen?.identifier ?? "" },
                     set: { id in
                         preview.stop()
@@ -262,25 +257,18 @@ struct LanguagesPane: View {
                         // before you keep it.
                         let picked = id.isEmpty ? automatic : offered.first { $0.identifier == id }
                         if let picked { preview.toggle(picked, rate: settings.readAloudRate) }
-                    })) {
-                    // Names the voice Automatic reads with, so the choice is clear.
-                    Text(verbatim: automatic.map { String(localized: "Automatic (\($0.name))") } ?? String(localized: "Automatic"))
-                        .tag("")
-                    Divider()
-                    ForEach(offered) { voice in
-                        Text(verbatim: Self.label(of: voice)).tag(voice.identifier)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: SettingsPaneWidth.control - 28)
+                    }), groups: [
+                        // Names the voice Automatic reads with, so the choice is clear.
+                        [.init(automatic.map { String(localized: "Automatic (\($0.name))") } ?? String(localized: "Automatic"), "")],
+                        offered.map { .init(Self.label(of: $0), $0.identifier) },
+                    ], width: SettingsPaneWidth.control - DesignScale.controlHeight - DesignScale.s)
                 if let shown {
                     Button {
                         preview.toggle(shown, rate: settings.readAloudRate)
                     } label: {
                         Image(systemName: preview.playing == shown.identifier ? "stop.circle" : "play.circle")
-                            .imageScale(.large)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.look(.symbol))
                     .help(preview.playing == shown.identifier ? "Stop" : "Listen")
                     .accessibilityLabel(Text(preview.playing == shown.identifier ? "Stop" : "Listen"))
                 }

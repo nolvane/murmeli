@@ -24,8 +24,9 @@ struct RewritingPane: View {
     @State private var appsTable = TableHandle()
     @State private var websitesTable = TableHandle()
 
-    /// Six rows before a list scrolls (#198, AC21): a row with its style popup is 28 pt, plus the list's insets.
-    static let listHeight: CGFloat = 6 * 28 + 12
+    /// Six rows before a list scrolls (#198, AC21): a row is its style's pop-up menu with the list's room around it, plus
+    /// the list's insets.
+    static let listHeight: CGFloat = 6 * (DesignScale.controlHeight + 8) + 12
 
     var body: some View {
         SettingsPane(innerScrolling: true) {
@@ -40,17 +41,17 @@ struct RewritingPane: View {
                 .settingsItem(.languageModel)
                 Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below or for a voice note, and freed after 10 minutes without a rewrite.",
                       systemImage: "memorychip")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
                 // What the 10 minutes mean for the time until the text appears (#81).
                 Label("A rewrite adds about a second after you let go. After 10 minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.",
                       systemImage: "timer")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
                 if !model.hasComfortableMemory {
                     Label("This Mac has less than 16 GB of memory. Rewriting may slow it down.",
                           systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.look(.textSecondary))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } footer: {
@@ -86,17 +87,16 @@ struct RewritingPane: View {
                             if !Self.runningApps(excluding: settings.appTemplates).isEmpty { Divider() }
                             Button("Other app…", action: chooseApp)
                         } label: {
-                            Image(systemName: "plus").frame(width: 16, height: 16)
+                            Image(systemName: "plus")
                         }
-                        .menuIndicator(.hidden)
-                        .fixedSize()
+                        .lookMenu(.symbol)
                         .accessibilityLabel(Text("Add"))
-                        Button(action: removeSelected) { Image(systemName: "minus").frame(width: 16, height: 16) }
+                        Button(action: removeSelected) { Image(systemName: "minus") }
                             .accessibilityLabel(Text("Remove"))
                             .disabled(selection == nil)
                         Spacer()
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.look(.symbol))
                 }
             } header: {
                 SectionHeader(title: "Apps", count: settings.appTemplates.count)
@@ -132,20 +132,20 @@ struct RewritingPane: View {
                     .uiProbe("rewriting.websites")
                     if let websiteError {
                         Text(websiteError)
-                            .font(.callout)
-                            .foregroundStyle(.red)
+                            .font(.look(.help))
+                            .foregroundStyle(.look(.danger))
                             .fixedSize(horizontal: false, vertical: true)
                             .uiProbe("rewriting.websiteError")
                     }
                     HStack(spacing: DesignScale.xs) {
-                        Button(action: startAddingWebsite) { Image(systemName: "plus").frame(width: 16, height: 16) }
+                        Button(action: startAddingWebsite) { Image(systemName: "plus") }
                             .accessibilityLabel(Text("Add"))
-                        Button(action: removeSelectedWebsite) { Image(systemName: "minus").frame(width: 16, height: 16) }
+                        Button(action: removeSelectedWebsite) { Image(systemName: "minus") }
                             .accessibilityLabel(Text("Remove"))
                             .disabled(websiteSelection == nil)
                         Spacer()
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.look(.symbol))
                 }
             } header: {
                 SectionHeader(title: "Websites", count: settings.websiteTemplates.count)
@@ -160,15 +160,12 @@ struct RewritingPane: View {
                 HStack(spacing: DesignScale.s) {
                     Image(systemName: "note.text")
                         .frame(width: 18, height: 18)
-                    Text("Voice notes").font(.body.weight(.medium))
+                    Text("Voice notes").font(.look(.rowLabel))
                     Spacer(minLength: 4)
-                    Picker("Style", selection: $settings.noteStyle) {
-                        Text("As spoken").tag(RewriteStyle?.none)
-                        ForEach(RewriteStyle.allCases, id: \.self) { style in
-                            Text(style.title).tag(RewriteStyle?.some(style))
-                        }
-                    }
-                    .labelsHidden()
+                    LookPopUp(String(localized: "Style"), selection: $settings.noteStyle, groups: [
+                        [.init(String(localized: "As spoken"), RewriteStyle?.none)],
+                        RewriteStyle.allCases.map { .init($0.title, RewriteStyle?.some($0)) },
+                    ])
                     .fixedSize()
                     .uiProbe("rewriting.notes")
                 }
@@ -215,7 +212,7 @@ struct RewritingPane: View {
             TextField("Address", text: Binding(get: { newWebsite ?? "" }, set: { newWebsite = $0; websiteError = nil }),
                       prompt: Text(verbatim: "mail.google.com"))
                 .labelsHidden()
-                .textFieldStyle(.plain)
+                .lookField(inRow: true)
                 .focused($newWebsiteFocused)
                 .onSubmit(commitWebsite)
                 .onExitCommand(perform: dropNewWebsite)
@@ -339,7 +336,7 @@ struct RewritingPane: View {
         switch model.state {
         case .absent:
             HStack {
-                Text("Not downloaded").foregroundStyle(.secondary)
+                Text("Not downloaded").foregroundStyle(.look(.textSecondary))
                 Button("Download…") { confirmingDownload = true }
             }
             .uiProbe("rewriting.modelAbsent")
@@ -347,17 +344,17 @@ struct RewritingPane: View {
             HStack {
                 ProgressView(value: fraction).frame(width: 120)
                 Text(fraction, format: .percent.precision(.fractionLength(0)))
-                    .foregroundStyle(.secondary).monospacedDigit()
+                    .foregroundStyle(.look(.textSecondary)).monospacedDigit()
                 Button("Cancel") { model.cancelDownload() }
             }
         case .verifying:
             HStack {
                 ProgressView().controlSize(.small)
-                Text("Checking…").foregroundStyle(.secondary)
+                Text("Checking…").foregroundStyle(.look(.textSecondary))
             }
         case .ready:
             HStack {
-                Text("Qwen3.5 4B, \(Self.size(model.file.size))").foregroundStyle(.secondary)
+                Text("Qwen3.5 4B, \(Self.size(model.file.size))").foregroundStyle(.look(.textSecondary))
                 Button("Remove") {
                     unloadModel()
                     settings.rewriteByApp = false
@@ -366,7 +363,7 @@ struct RewritingPane: View {
             }
         case .failed:
             HStack {
-                Text("Download failed").foregroundStyle(.secondary)
+                Text("Download failed").foregroundStyle(.look(.textSecondary))
                 Button("Try again") { model.download() }
             }
         }
@@ -438,8 +435,11 @@ private struct StyleRow: View {
     let icon: Image
     let name: String
     @Binding var style: RewriteStyle
+    /// Increased on a selected row, whose full accent fill is the list's own until #215.
+    @Environment(\.backgroundProminence) private var prominence
 
     var body: some View {
+        let onFill = prominence == .increased
         HStack(spacing: DesignScale.s) {
             icon
                 .resizable()
@@ -448,25 +448,20 @@ private struct StyleRow: View {
             Text(verbatim: name)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .foregroundStyle(onFill ? Color(nsColor: .alternateSelectedControlTextColor) : .look(.textPrimary))
             Spacer(minLength: 4)
-            Picker("Style", selection: $style) {
-                ForEach(RewriteStyle.allCases, id: \.self) { style in
-                    Text(style.title).tag(style)
+            LookPopUp(String(localized: "Style"), selection: $style, choices: RewriteStyle.allCases.map { .init($0.title, $0) },
+                      width: Self.styleWidth)
+                .background {
+                    if onFill {
+                        RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous).fill(.look(.surfaceContent))
+                    }
                 }
-            }
-            .labelsHidden()
-            .frame(width: Self.styleWidth)
         }
     }
 
-    /// As wide as the popup needs for the longest style name: the list's cells don't keep a popup's own width,
-    /// so after removing an app a row could show only "F" (#55). The same width in every row keeps them lined up.
-    private static let styleWidth: CGFloat = {
-        let popup = NSPopUpButton(frame: .zero, pullsDown: false)
-        popup.addItems(withTitles: RewriteStyle.allCases.map(\.title))
-        popup.sizeToFit()
-        return popup.frame.width.rounded(.up)
-    }()
+    /// As wide as the longest style name needs, the same in every row, so they line up and none is cut (#55).
+    private static let styleWidth = LookPopUpFace.width(for: RewriteStyle.allCases.map(\.title))
 }
 
 /// The pane's add steps for the UI checks, set only while a check records (#198).

@@ -201,6 +201,8 @@ struct NotesView: View {
     var body: some View {
         list
             .frame(minWidth: 460, minHeight: 360)
+            .background(.look(.surfaceContent))
+            .murmeliLook()
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button {
@@ -283,6 +285,7 @@ struct NotesView: View {
             } actions: {
                 Button("Open Settings", action: openSettings)
             }
+            .lookEmptyPage()
             .frame(maxHeight: .infinity)
             .uiProbe(Self.missingIdentifier)
         case .empty where !detail.isNew:
@@ -293,6 +296,7 @@ struct NotesView: View {
             } actions: {
                 Button("New note") { detail.newNote() }
             }
+            .lookEmptyPage()
             .frame(maxHeight: .infinity)
             .uiProbe(Self.emptyIdentifier)
         case .empty, .notes:
@@ -305,6 +309,7 @@ struct NotesView: View {
                                    delete: { delete($0.map(\.fileName)) })
                     } else {
                         ContentUnavailableView.search(text: query)
+                            .lookEmptyPage()
                             .uiProbe("notes.noResults")
                     }
                 }

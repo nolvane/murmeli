@@ -44,9 +44,12 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   secure fields or password apps. FluidAudio's own logs stay below error level for that reason.
   Transcripts are stored as before.
 - The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
-- The look follows Apple's Human Interface Guidelines and `docs/design.md` (standard controls, the menu bar icon,
+- The look follows Apple's Human Interface Guidelines and `docs/design.md` (the shared controls, the menu bar icon,
   the pill's colors and motion, departures); a change to the look updates that page in the same pull request. It
   starts from the owner's design system, whose version in the code `docs/design.md` is (D-74).
+- Views take the shared styles of `Sources/Murmeli/UI/Style` (#213, D-108: `.buttonStyle(.look)`, `LookPopUp`, `LookSwitch`,
+  `LookSegments`, `lookField()`, `.font(.look(…))`, `.look(…)` colors), with `murmeliLook()` inside the body of every
+  hosted view; a unit test refuses macOS's default looks. `controls.png` of `render-previews` shows all states.
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
 - `Murmeli rewrite --input <file.jsonl>` runs rewriting with the real model (`scripts/test-rewriting.sh`).
   `--style-file <file.json>` tries a candidate style that is not in the app (#100, D-44); report only, no baseline.
@@ -73,7 +76,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   speaker with FluidAudio's offline diarizer and dropped; the speaker model downloads only after the reminder's switch
   is turned on. `Murmeli meeting-speakers <audio file>` runs that step on a file (model test, not in Local CI).
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
-  Add `-AppleLanguages "(de)"` to render another language.
+  Add `-AppleLanguages "(de)"` to render another language, and `light`, `dark`, `light-contrast` or `dark-contrast` and an
+  accent color (`FFC600`) after the folder for another look.
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it
   must leave alone.
   `scripts/test-disfluencies.sh` scores the tuning and held-out sets (`scripts/disfluencies/`) against their

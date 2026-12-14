@@ -23,14 +23,14 @@ struct ModelStatusView: View {
         case .ready where !engine.modelOnDisk:
             // Still loaded, so dictation works until Murmeli quits; the next start downloads it again (#83).
             Label("Files deleted, downloaded again at the next start", systemImage: "exclamationmark.triangle")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.look(.textSecondary))
                 .uiProbe("languages.filesDeleted")
         case .ready:
-            Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.look(.stateOk))
                 .uiProbe("model.status", item: "ready")
         case .failed(let message):
             VStack(alignment: .trailing, spacing: DesignScale.xs) {
-                Text(message).font(.callout).foregroundStyle(.red).multilineTextAlignment(.trailing)
+                Text(message).font(.look(.help)).foregroundStyle(.look(.danger)).multilineTextAlignment(.trailing)
                 Button("Retry") { Task { await engine.prepare() } }
             }
             .uiProbe("model.status", item: "failed")

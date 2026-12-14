@@ -87,18 +87,18 @@ struct DictationPane: View {
             if let words { words }
 
             Section("Microphone") {
-                Picker("Input", selection: $settings.microphoneUID) {
-                    Text("System default").tag(String?.none)
-                    ForEach(microphones) { device in
-                        Text(device.name).tag(String?.some(device.uid))
-                    }
+                LabeledContent("Input") {
+                    LookPopUp(String(localized: "Input"), selection: $settings.microphoneUID, groups: [
+                        [.init(String(localized: "System default"), String?.none)],
+                        microphones.map { .init($0.name, String?.some($0.uid)) },
+                    ])
                 }
                 .settingsItem(.microphoneInput)
                 Toggle(isOn: $settings.muteWhileDictating) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Mute sound while dictating")
                         Text("Music and videos go quiet while you dictate and are heard again when you stop")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                     }
                 }
                 .uiProbe("dictation.mute")
@@ -112,9 +112,9 @@ struct DictationPane: View {
     private func shortcutLabel(_ title: LocalizedStringKey, detail: LocalizedStringKey, role: HotkeyManager.Role) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-            Text(detail).font(.callout).foregroundStyle(.secondary)
+            Text(detail).font(.look(.help)).foregroundStyle(.look(.textSecondary))
             if hotkeys.unavailable.contains(role) {
-                Text("Used by another app, pick a different one").font(.callout).foregroundStyle(.red)
+                Text("Used by another app, pick a different one").font(.look(.help)).foregroundStyle(.look(.danger))
             }
         }
         .uiProbe("shortcut.row", item: String(describing: role))

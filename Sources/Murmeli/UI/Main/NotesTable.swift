@@ -28,6 +28,8 @@ struct NotesTable: NSViewRepresentable {
         let column = NSTableColumn(identifier: Coordinator.column)
         column.resizingMask = .autoresizingMask
         table.addTableColumn(column)
+        table.backgroundColor = .look(.surfaceContent)
+        table.gridColor = .look(.separator)
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
         table.target = context.coordinator
@@ -92,6 +94,10 @@ struct NotesTable: NSViewRepresentable {
         }
 
         func numberOfRows(in tableView: NSTableView) -> Int { notes.count }
+
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            LookRowView.row(in: tableView, inset: 10)
+        }
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             let view = tableView.makeView(withIdentifier: Self.cell, owner: nil) as? NoteCell ?? NoteCell()
@@ -177,12 +183,13 @@ private final class NoteCell: NSTableCellView {
 
     init() {
         super.init(frame: .zero)
-        title.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        title.font = .look(.rowLabel)
+        title.textColor = .look(.textPrimary)
         title.lineBreakMode = .byTruncatingTail
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         date.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        date.font = .preferredFont(forTextStyle: .callout)
-        date.textColor = .secondaryLabelColor
+        date.font = .look(.help)
+        date.textColor = .look(.textSecondary)
         date.lineBreakMode = .byTruncatingTail
         let stack = NSStackView(views: [title, date])
         stack.orientation = .vertical

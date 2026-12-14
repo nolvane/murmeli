@@ -31,6 +31,12 @@ public struct Shortcut: Codable, Hashable, Sendable {
             if contains(.command) { result += "⌘" }
             return result
         }
+
+        /// One text per key, in the same order, for the key caps of a shortcut field (#213).
+        public var caps: [String] {
+            [(Modifiers.function, "fn"), (.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+                .filter { contains($0.0) }.map(\.1)
+        }
     }
 
     public var kind: Kind

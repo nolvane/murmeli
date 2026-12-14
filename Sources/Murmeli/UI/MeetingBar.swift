@@ -341,6 +341,7 @@ struct MeetingBarView: View {
         }
         .padding(16)
         .fixedSize()
+        .murmeliLook(onGlass: true)
     }
 }
 
@@ -372,30 +373,30 @@ struct MeetingReminderCard: View {
                 .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 8) {
                 Text("Let everyone know you are recording")
-                    .font(.headline)
+                    .font(.look(.section))
                 Text("Murmeli records and transcribes this meeting. Tell the others before you start; in some places everyone has to agree first.")
-                    .font(.callout)
+                    .font(.look(.help))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Picker("Record", selection: $controller.selection) {
-                    ForEach(controller.choices) { choice in
-                        Text(choice.name).tag(Optional(choice.bundleID))
-                    }
-                    if !controller.choices.isEmpty { Divider() }
-                    Text("Only my microphone").tag(String?.none)
+                HStack(spacing: DesignScale.s) {
+                    Text("Record")
+                    LookPopUp(String(localized: "Record"), selection: $controller.selection, groups: [
+                        controller.choices.map { .init($0.name, Optional($0.bundleID)) },
+                        [.init(String(localized: "Only my microphone"), String?.none)],
+                    ])
+                    .fixedSize()
                 }
-                .fixedSize()
                 if controller.canTapApps, SpeakerSeparator.isSupported, controller.selection != nil {
                     MeetingSpeakersToggle(controller: controller, separator: controller.speakers)
                 }
                 Text(footnote)
-                    .font(.caption)
+                    .font(.look(.help))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let error = controller.startError {
                     Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                        .font(.look(.help))
+                        .foregroundStyle(.look(.danger))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack {
@@ -404,11 +405,11 @@ struct MeetingReminderCard: View {
                         .keyboardShortcut(.cancelAction)
                     Button("Start recording") { controller.start() }
                         .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.look(.main))
                 }
                 .padding(.top, 4)
             }
-            .frame(width: 330, alignment: .leading)
+            .frame(width: 380, alignment: .leading)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
@@ -443,12 +444,10 @@ struct MeetingSpeakersToggle: View {
         VStack(alignment: .leading, spacing: 2) {
             Toggle("Tell the other speakers apart", isOn: Binding(
                 get: { settings.meetingSpeakers }, set: { controller.setSpeakers($0) }))
-            .toggleStyle(.checkbox)
             Text(caption)
-                .font(.caption)
+                .font(.look(.help))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 20)
         }
     }
 
@@ -514,10 +513,10 @@ struct MeetingSessionBar: View {
         case .finishing:
             ProgressView().controlSize(.small)
             Text(session.separating ? "Telling the speakers apart…" : "Saving the transcript…")
-                .font(.callout.weight(.medium))
+                .font(.look(.rowLabel))
         case .finished(let url):
             Text(url == nil ? "Nothing was said." : "Transcript saved in your notes.")
-                .font(.callout.weight(.medium))
+                .font(.look(.rowLabel))
             if url != nil {
                 if !session.speakers.isEmpty, !controller.naming {
                     Button("Name speakers…") { controller.startNaming() }
@@ -526,7 +525,7 @@ struct MeetingSessionBar: View {
             }
             roundButton("xmark", label: "Close") { controller.close() }
         case .failed(let message):
-            Text(message).font(.callout).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 280)
+            Text(message).font(.look(.help)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 280)
             Button("Copy transcript") { controller.copyTranscript() }
             roundButton("xmark", label: "Close") { controller.close() }
         }
@@ -542,7 +541,7 @@ struct MeetingSessionBar: View {
                 .background(Circle().fill(tint ?? Color.secondary.opacity(0.18)))
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.look(.plain))
         .accessibilityLabel(Text(label))
         .help(Text(label))
     }
@@ -555,12 +554,14 @@ struct MeetingNamesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Who spoke?").font(.headline)
+            Text("Who spoke?").font(.look(.section))
             ForEach(session.speakers, id: \.self) { number in
                 TextField(String(localized: "Speaker \(number)"), text: Binding(
                     get: { controller.typedNames[number] ?? "" },
-                    set: { controller.typedNames[number] = $0 }))
-                .textFieldStyle(.roundedBorder)
+                    set: { controller.typedNames[number] = $0 }),
+                    prompt: Text(verbatim: ""))
+                .lookPrompt(Text("Speaker \(number)"), isEmpty: (controller.typedNames[number] ?? "").isEmpty)
+                .lookField()
                 .frame(width: 240)
             }
             HStack {
@@ -569,7 +570,7 @@ struct MeetingNamesCard: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Save") { controller.saveNames() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.look(.main))
             }
         }
         .padding(14)
@@ -584,10 +585,9 @@ struct MeetingNoticeView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(text).font(.caption).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.look(.help)).fixedSize(horizontal: false, vertical: true)
             if case .noAppSound = notice {
                 Button("Open System Settings") { controller.openSoundPermission() }
-                    .controlSize(.small)
             }
         }
         .frame(maxWidth: 340)

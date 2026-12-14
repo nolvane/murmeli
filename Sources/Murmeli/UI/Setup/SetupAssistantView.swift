@@ -33,8 +33,8 @@ struct SetupAssistantView: View {
     /// The Murmeli folder made on the folder step (#200); nil in pictures and checks, which never touch Documents.
     var folders: MurmeliFolderModel? = nil
 
-    /// 500 pt tall since the 30 pt step titles (#157), so the longest step still fits in every language.
-    static let size = NSSize(width: 540, height: 500)
+    /// 540 pt tall since the 14 pt text (#213), so the longest step still fits in every language.
+    static let size = NSSize(width: 540, height: 540)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -47,7 +47,7 @@ struct SetupAssistantView: View {
                 .padding(.top, DesignScale.xl)
                 .id(assistant.flow.current)
                 .transition(.opacity)
-            Divider()
+            RowDivider()
             buttons
                 .uiProbeFrame("setup.buttons", item: "")
                 .padding(.horizontal, DesignScale.xl)
@@ -55,6 +55,7 @@ struct SetupAssistantView: View {
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .animation(.easeInOut(duration: 0.2), value: assistant.flow.current)
+        .murmeliLook()
         .onAppear { permissions.refresh() }
     }
 
@@ -93,6 +94,7 @@ struct SetupAssistantView: View {
             StepPage(symbol: nil, marmot: true, title: "You're all set",
                      text: "Settings, the history and help are in the Murmeli icon in the menu bar. You can see this tutorial again in Settings → About.") {
                 Link("Learn more", destination: AppInfo.howItWorksURL)
+                    .buttonStyle(.look(.link))
                     .uiProbe("setup.learnMore")
             }
             .uiProbe("setup.step", item: "done")
@@ -118,19 +120,19 @@ struct SetupAssistantView: View {
                 if permissions.microphone != .authorized {
                     Label("Dictating works once the microphone is allowed, in Settings → General.",
                           systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                        .symbolRenderingMode(.multicolor)
                         .uiProbe("setup.microphoneMissing")
                 }
                 if !permissions.accessibility {
                     Label("The shortcut works once Accessibility is allowed, in Settings → General.",
                           systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                        .symbolRenderingMode(.multicolor)
                         .uiProbe("setup.accessibilityMissing")
                 }
                 if !engine.isReady {
                     Label("Dictating works once the speech model is ready. The menu bar icon shows how far it is.",
                           systemImage: "arrow.down.circle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.look(.textSecondary))
                         .uiProbe("setup.modelNotReady")
                 }
             }
@@ -153,7 +155,7 @@ struct SetupAssistantView: View {
             }
             Spacer()
             Button(assistant.flow.isLast ? "Finish" : "Continue") { assistant.next() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.look(.main))
                 .keyboardShortcut(.defaultAction)
                 // Marked again on every step (the button itself stays), so `demo check` sees it per step.
                 .background(Color.clear.uiProbe(assistant.flow.isLast ? "setup.finish" : "setup.continue",
@@ -179,14 +181,14 @@ private struct StepPage<Content: View>: View {
             } else if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: 30, weight: .regular))
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(.look(.accent))
             }
             // The app style's setup title (#157, D-70).
-            Text(title).font(.system(size: DesignScale.setupTitle, weight: .bold))
+            Text(title).font(.look(.setupTitle))
                 .fixedSize(horizontal: false, vertical: true)
             if let text {
                 Text(text)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
             content
@@ -202,9 +204,10 @@ private struct Card<Content: View>: View {
         content
             .padding(.horizontal, DesignScale.l)
             .padding(.vertical, DesignScale.m)
+            .labeledContentStyle(SettingsRowLabeledContent())
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: DesignScale.groupRadius))
-            .overlay(RoundedRectangle(cornerRadius: DesignScale.groupRadius).strokeBorder(Color.secondary.opacity(0.2)))
+            .background(.look(.surfaceContent), in: RoundedRectangle(cornerRadius: DesignScale.groupRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: DesignScale.groupRadius, style: .continuous).strokeBorder(.look(.separator)))
             .padding(.top, DesignScale.xs)
     }
 }
@@ -240,7 +243,7 @@ private struct StepDots: View {
         HStack(spacing: DesignScale.s) {
             ForEach(0..<count, id: \.self) { index in
                 Circle()
-                    .fill(index == current ? Color.accentColor : Color.secondary.opacity(0.35))
+                    .fill(.look(index == current ? .accent : .fillSwitch))
                     .frame(width: 7, height: 7)
             }
         }
@@ -258,7 +261,7 @@ private struct FolderStepRow: View {
         LabeledContent("Folder") {
             if let root = folders.root {
                 Label(DictionaryPane.displayPath(of: root), systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
             } else if folders.isMoving {
                 ProgressView().controlSize(.small)
             } else if declined {
@@ -268,7 +271,7 @@ private struct FolderStepRow: View {
         .task { if folders.root == nil { make() } }
         if declined, folders.root == nil {
             Text("Without access to Documents, your dictionary stays in Murmeli's own folder. You can choose a folder later in Settings → General.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

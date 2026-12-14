@@ -26,15 +26,13 @@ struct HistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             content
-            Divider()
+            RowDivider()
 
             // How long dictations are kept, here rather than in Settings (#182, D-90).
             HStack {
-                Picker("Keep dictations", selection: $settings.historyRetention) {
-                    ForEach(HistoryRetention.allCases, id: \.self) { retention in
-                        Text(verbatim: retention.label).tag(retention)
-                    }
-                }
+                Text("Keep dictations")
+                LookPopUp(String(localized: "Keep dictations"), selection: $settings.historyRetention,
+                          choices: HistoryRetention.allCases.map { .init($0.label, $0) })
                 .fixedSize()
                 .help("A shorter time deletes older dictations right away.")
                 .uiProbe(Self.retentionIdentifier, item: settings.historyRetention.rawValue)
@@ -44,6 +42,8 @@ struct HistoryView: View {
             .padding(.vertical, 9)
         }
         .frame(minWidth: 460, minHeight: 360)
+        .background(.look(.surfaceContent))
+        .murmeliLook()
         .searchable(text: $query, placement: .toolbar, prompt: Text("Search"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -98,6 +98,7 @@ struct HistoryView: View {
                 } description: {
                     Text("Choose how long to keep your dictations below. They stay on this Mac and are left out of backups.")
                 }
+                .lookEmptyPage()
                 .frame(maxHeight: .infinity)
                 .uiProbe(Self.offIdentifier)
             } else {
@@ -111,11 +112,13 @@ struct HistoryView: View {
                 } description: {
                     Text("What you dictate appears here, so you can copy it again.")
                 }
+                .lookEmptyPage()
                     .frame(maxHeight: .infinity)
                     .uiProbe(Self.emptyIdentifier)
             }
         } else if entries.isEmpty {
             ContentUnavailableView.search(text: query)
+                .lookEmptyPage()
                 .frame(maxHeight: .infinity)
                 .uiProbe(Self.noMatchIdentifier)
         } else {
@@ -129,24 +132,23 @@ struct HistoryView: View {
                             ForEach(group.entries) { entry in
                                 row(entry)
                                 // A line under every row but the very last, as the inset list drew them.
-                                if entry.id != days.last?.entries.last?.id { Divider() }
+                                if entry.id != days.last?.entries.last?.id { RowDivider() }
                             }
                         } header: {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(verbatim: Self.title(forDay: group.day))
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                Divider()
+                                    .font(.look(.section))
+                                RowDivider()
                             }
                             .padding(.top, group.day == days.first?.day ? 10 : 24)
-                            .background(Color(nsColor: .controlBackgroundColor))
+                            .background(.look(.surfaceContent))
                         }
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
             }
-            .background(Color(nsColor: .controlBackgroundColor))
+            .background(.look(.surfaceContent))
             .animation(.snappy, value: entries.count)
         }
     }
@@ -174,8 +176,8 @@ struct HistoryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .uiProbeFrame(Self.textIdentifier, item: entry.id.uuidString)
                 Text(verbatim: Self.details(of: entry))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.look(.help))
+                    .foregroundStyle(.look(.textSecondary))
             }
             // The text takes all the row leaves it, before anything else: a text measured narrow was cut after its
             // first word (#181, AC11).
@@ -186,9 +188,8 @@ struct HistoryView: View {
             } label: {
                 Image(systemName: copiedID == entry.id ? "checkmark" : "doc.on.doc")
                     .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 18, height: 18)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.look(.symbol))
             .help("Copy")
         }
         .padding(.vertical, 8)

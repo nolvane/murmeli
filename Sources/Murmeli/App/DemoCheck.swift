@@ -21,9 +21,9 @@ enum DemoCheck {
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical],
                                                          reason: "Murmeli UI checks")
         // A check that hangs (a window that never appears) fails instead of holding Local CI up. The whole run takes
-        // about 175 s since the Dictionary's table checks (#198), so the guard is 240 s; it names the step it stopped in.
-        DemoMode.onMenuRunLoop(after: 240) {
-            fail("check", "-", "did not finish within 240 s (at \(Unseen.step))")
+        // about 205 s since the checks of the shared controls (#213), so the guard is 300 s; it names the step it stopped in.
+        DemoMode.onMenuRunLoop(after: 300) {
+            fail("check", "-", "did not finish within 300 s (at \(Unseen.step))")
             finish()
         }
         Task { @MainActor in
@@ -36,6 +36,8 @@ enum DemoCheck {
             NSApp.setActivationPolicy(.prohibited)
             Unseen.start()
             let panes = DemoMode.samplePanes(settings: settings, history: history)
+            Unseen.step = "checkControls"
+            await checkControls()
             Unseen.step = "checkPanes"
             await checkPanes(defaults: defaults, makePane: panes)
             Unseen.step = "checkRewritingStyles"
@@ -277,6 +279,8 @@ enum DemoCheck {
             if help != Self.helpTopics(of: pane) {
                 fail("settings", pane.rawValue, "info buttons \(help.map(\.rawValue).sorted()), expected \(Self.helpTopics(of: pane).map(\.rawValue).sorted())")
             }
+            // At most one main button per page (#213, AC3).
+            if UIProbe.count("look.main") > 1 { fail("settings", pane.rawValue, "\(UIProbe.count("look.main")) main buttons") }
             // Only the settings still being tried out show the Beta tag; words from corrections no longer does (D-49).
             let betas = UIProbe.seen["beta.tag"] ?? []
             let expectedBetas = Set(Self.betaTopics(of: pane).map(\.rawValue))
@@ -421,6 +425,10 @@ enum DemoCheck {
             // A list on the page that scrolls by itself (Rewriting's app and website rules) keeps the wheel (D-90).
             var listsTried = 0
             for list in innerScrollViews(in: shown) where !list.isHiddenOrHasHiddenAncestor {
+                // Into view first: the list may start below the edge of the small window.
+                list.scrollToVisible(list.bounds)
+                await pause(0.2)
+                let page = shown.contentView.bounds.minY
                 let visible = list.documentVisibleRect
                 guard let height = list.documentView?.frame.height, height > visible.height + 0.5 else { continue }
                 let center = list.convert(NSPoint(x: list.bounds.midX, y: list.bounds.midY), to: nil)
@@ -431,7 +439,7 @@ enum DemoCheck {
                 await pause(0.3)
                 // The window leaves the gesture to the list; whether a SwiftUI list then moves for a synthetic event
                 // depends on where the real pointer is, so the check holds what the window decides (#184, D-91).
-                if !shown.isAtTop { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list scrolled the page") }
+                if abs(shown.contentView.bounds.minY - page) > 0.5 { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list scrolled the page") }
                 list.contentView.scroll(to: NSPoint(x: 0, y: before))
                 list.reflectScrolledClipView(list.contentView)
                 shown.scrollToTop()
@@ -660,6 +668,9 @@ enum DemoCheck {
             }
             window.appearance = nil
         }
+        // No ring after the click that opened the settings, one after an arrow key (#213).
+        func ringed() -> [String] { MainSection.settings.map(\.rawValue).filter { UIProbe.values["main.section.ring.\($0)"] == "yes" } }
+        if !ringed().isEmpty { fail("main", "settings view", "a ring after a click: \(ringed())") }
         // The arrows stay in the settings' rows.
         key("\u{F700}", 126, [.numericPad, .function])
         await pause(0.3)
@@ -894,7 +905,7 @@ enum DemoCheck {
         if let event = NSEvent(cgEvent: cg) { window.sendEvent(event) }
     }
 
-    private static func click(_ window: NSWindow, at point: NSPoint) {
+    static func click(_ window: NSWindow, at point: NSPoint) {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                               windowNumber: window.windowNumber, context: nil, eventNumber: 0,
@@ -961,10 +972,10 @@ enum DemoCheck {
             if popups.isEmpty { fail("settings", "rewriting styles", "no style picker \(moment)") }
             for popup in popups {
                 // The title's own width against the room the popup gives it next to its arrows.
-                guard let cell = popup.cell as? NSPopUpButtonCell else { continue }
+                // The surface under the button draws the title (#213): its font, and the room it leaves beside its arrow.
                 let title = popup.titleOfSelectedItem ?? "?"
-                let needed = (title as NSString).size(withAttributes: [.font: cell.font ?? NSFont.systemFont(ofSize: 0)]).width
-                let room = cell.titleRect(forBounds: popup.bounds).width
+                let needed = LookPopUpFace.titleWidth(title)
+                let room = LookPopUpFace.titleRoom(in: popup.bounds.width)
                 UICheck.labelFailures([title: needed], columnWidth: room)
                     .forEach { fail("settings", "rewriting style \(moment)", $0) }
             }
@@ -1190,6 +1201,9 @@ enum DemoCheck {
             controller.show(.general, activating: false)
             await pause(0.7)
             let shown = UIProbe.count("permissions.allowed"), requested = UIProbe.count("permissions.allow")
+            if UIProbe.count("look.main") != (granted ? 0 : 1) {
+                fail("settings", "permissions", "\(UIProbe.count("look.main")) main buttons, expected \(granted ? 0 : 1)")
+            }
             if granted ? (shown != 2 || requested != 0) : (shown != 0 || requested != 2) {
                 fail("settings", "permissions", "\(granted ? "allowed" : "not allowed"): "
                      + "expected \(granted ? 2 : 0) × \"Allowed\" and \(granted ? 0 : 2) × \"Allow…\", "
@@ -1278,6 +1292,7 @@ enum DemoCheck {
             assistant.start(.full)
             // The buttons are measured when the window opens and stay where they are (the window is not resizable).
             var buttonsFrame: CGRect?
+            var mainButtons: Set<String> = []
             for step in SetupSteps.full.steps {
                 UIProbe.reset()
                 // The first step is drawn when the window opens; the others when the assistant moves on.
@@ -1309,6 +1324,9 @@ enum DemoCheck {
                 } else {
                     fail("setup", part, "step or buttons not measured")
                 }
+                // Continue stays the same button from step to step, so a step of its own main button would add one.
+                mainButtons.formUnion(UIProbe.seen["look.main"] ?? [])
+                if mainButtons.count != 1 { fail("setup", part, "\(mainButtons.count) main buttons, expected one") }
                 switch step {
                 case .microphone, .accessibility:
                     let shown = UIProbe.count("permissions.allowed"), requested = UIProbe.count("permissions.allow")
@@ -1588,10 +1606,10 @@ enum DemoCheck {
             let needed = (entry.text as NSString).boundingRect(
                 with: NSSize(width: text.width, height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading],
-                attributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).height
-            let lineHeight = NSFont.systemFont(ofSize: NSFont.systemFontSize).boundingRectForFont.height
+                attributes: [.font: NSFont.look(.body)]).height
+            let lineHeight = NSFont.look(.body).boundingRectForFont.height
             let wanted = min(needed, 6 * lineHeight)
-            if text.width < expected && (entry.text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width > text.width {
+            if text.width < expected && (entry.text as NSString).size(withAttributes: [.font: NSFont.look(.body)]).width > text.width {
                 fail("history", "text width \(size)", "\(entry.appName ?? "no app"): text \(Int(text.width)) pt wide in a \(Int(windowWidth)) pt window, expected at least \(Int(expected))")
             }
             if text.height + 2 < wanted * 0.9 {
@@ -1651,8 +1669,8 @@ enum DemoCheck {
             if UIProbe.seen[HistoryView.retentionIdentifier] != [item.retention.rawValue] {
                 fail("history", item.name, "keep dictations \(UIProbe.seen[HistoryView.retentionIdentifier]?.sorted() ?? []), expected \(item.retention.rawValue)")
             }
-            if let content = controller.window?.contentView,
-               allButtons(in: content).contains(where: { $0.title == String(localized: "Open Settings") }) {
+            // The rows' copy buttons are symbols; a button with words would be one that sends you to Settings.
+            if UIProbe.count("look.normal") + UIProbe.count("look.main") + UIProbe.count("look.link") != 0 {
                 fail("history", item.name, "a button still sends you to Settings")
             }
             // "Export history…" (#113): on with dictations, off without; it hands over every dictation, also
@@ -2134,11 +2152,6 @@ enum DemoCheck {
         settingsWindow.window?.close()
     }
 
-    /// Every button in a view and the views inside it.
-    private static func allButtons(in view: NSView) -> [NSButton] {
-        ((view as? NSButton).map { [$0] } ?? []) + view.subviews.flatMap { allButtons(in: $0) }
-    }
-
     // MARK: - The Dictionary's table (#198, D-105)
 
     /// The Dictionary as one table (#198): it fills the section at the smallest and a large window size, 30 pt rows with
@@ -2194,7 +2207,7 @@ enum DemoCheck {
             await pause(0.4)
             let scroll = table.enclosingScrollView?.frame.height ?? 0
             let content = window.contentLayoutRect.height
-            // Only the lists' bar above (about 38 pt) and the bottom bar below (36 pt), with their lines, take height
+            // Only the lists' bar above (40 pt) and the bottom bar below (38 pt), with their lines, take height
             // from the table.
             if scroll < content - 80 {
                 fail("dictionary", "table", "the table is \(Int(scroll)) pt high in \(Int(content)) pt of window (\(Int(size.width))×\(Int(size.height)))")
@@ -2207,6 +2220,10 @@ enum DemoCheck {
         table.scrollRowToVisible(last)
         await pause(0.3)
         if !table.visibleRect.intersects(table.rect(ofRow: last)) { fail("dictionary", "table", "the last of 2,000 rows did not scroll into view") }
+        // The light selection, its text in its own color (#213): macOS's full accent fill would take dark text with it.
+        if !(table.rowView(atRow: last, makeIfNecessary: true) is LookRowView) {
+            fail("dictionary", "selection", "a selected row is drawn by macOS, not in the light accent")
+        }
 
         func type(_ text: String, end selector: Selector = #selector(NSResponder.insertNewline(_:))) async {
             guard coordinator.editingRow >= 0, let editor = window.firstResponder as? NSTextView else {
@@ -2911,8 +2928,9 @@ enum DemoCheck {
         let headingSize = (storage.attribute(.font, at: 2, effectiveRange: nil) as? NSFont)?.pointSize ?? 0
         let boldFont = storage.attribute(.font, at: (storage.string as NSString).range(of: "milk").location, effectiveRange: nil) as? NSFont
         let signColor = storage.attribute(.foregroundColor, at: (storage.string as NSString).range(of: "**").location, effectiveRange: nil) as? NSColor
-        if storage.string != "# Plan\n- **milk** and `code`\n> quote" || headingSize <= 13
-            || boldFont?.fontDescriptor.symbolicTraits.contains(.bold) != true || signColor != .tertiaryLabelColor {
+        if storage.string != "# Plan\n- **milk** and `code`\n> quote" || headingSize <= NoteStyler.body.pointSize
+            || boldFont?.fontDescriptor.symbolicTraits.contains(.bold) != true
+            || signColor?.usingColorSpace(.sRGB) != NSColor.look(.textSecondary).usingColorSpace(.sRGB) {
             fail("notes", "styled", "heading \(headingSize) pt, bold \(String(describing: boldFont)), sign \(String(describing: signColor))")
         }
 
@@ -3706,7 +3724,7 @@ enum DemoCheck {
 
     // MARK: - Helpers
 
-    private static func fail(_ window: String, _ part: String, _ message: String) {
+    static func fail(_ window: String, _ part: String, _ message: String) {
         failures += 1
         print("FAIL \(window) \(part) \(language): \(message)")
         fflush(stdout)
@@ -3719,17 +3737,17 @@ enum DemoCheck {
     }
 
     /// Every view of a type in a view tree, depth first.
-    private static func views<T: NSView>(of type: T.Type, in root: NSView?) -> [T] {
+    static func views<T: NSView>(of type: T.Type, in root: NSView?) -> [T] {
         guard let root else { return [] }
         return (root as? T).map { [$0] } ?? [] + root.subviews.flatMap { views(of: type, in: $0) }
     }
 
-    private static func pause(_ seconds: Double) async {
+    static func pause(_ seconds: Double) async {
         try? await Task.sleep(for: .seconds(seconds))
     }
 
     /// Checks `condition` every 0.1 s until it holds or `timeout` passes; `true` when it held.
-    private static func waitUntil(timeout: Double = 3, _ condition: () -> Bool) async -> Bool {
+    static func waitUntil(timeout: Double = 3, _ condition: () -> Bool) async -> Bool {
         let end = Date().addingTimeInterval(timeout)
         while Date() < end {
             if condition() { return true }

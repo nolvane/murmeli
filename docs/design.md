@@ -21,8 +21,10 @@ Contents
 9. [Proposals](#9-proposals)
 
 ## 1. Principles
-1.1. Standard first: settings, menus, alerts, lists and pickers are the system's own controls with their default
-look, so they follow light and dark mode, the accent color and accessibility settings without extra code.
+1.1. Native behavior, Murmeli's look (#213, D-108): the windows' buttons, pop-up menus, switches, segments and text
+fields are macOS's controls underneath, so the keyboard, VoiceOver, menus and undo work as everywhere, drawn with one
+flat surface of Murmeli's own (4.1.1). Menus, popovers, alerts, share sheets, sliders, steppers and scroll bars are the
+system's own in their default look.
 1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, `ignoresMouseEvents`), the
 menu bar icon changes as little as possible, and nothing animates without a reason.
 1.3. One look per state: every state of the pill and the icon has one look, defined once in code
@@ -79,16 +81,16 @@ HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/se
 lists History, Notes, Dictionary and Statistics and, alone at its bottom, Settings, which switches the same window to
 the settings: their own sidebar with "‹ Murmeli" at the top (back to the section shown before, also ⌘[ and Esc once
 nothing nearer takes Esc), the settings search, then General, Dictation, Languages, Rewriting and About, each with its
-SF Symbol. The settings page is white (the text background color, dark in Dark Mode) up to the window's top, with no
+SF Symbol. The settings page is white (`surfaceContent`, #222229 in dark mode) up to the window's top, with no
 window title; in the app's sections the section's name is the window title, right of the sidebar. There is no settings
 window of its own. One page per pane
-(#157, D-70): the pane's name as a 22 pt semibold title, 36 pt from the top and 48 pt from the sides, then its sections
-as rows (#181, D-95): a bold section heading (title 3, semibold), then rows between thin lines, each with its title in
+(#157, D-70): the pane's name as a 24 pt semibold title, 36 pt from the top and 48 pt from the sides, then its sections
+as rows (#181, D-95): a bold section heading (16 pt, semibold), then rows between thin lines, each with its title in
 medium weight and a gray line of help on the left and its control on the right (a switch, a pop-up menu, a button; at
 most 260 pt wide, longer text wraps), 12 pt above and below; no box around a section; a footnote under a section for
 explanations. The main window's Dictionary uses the same rows; tables stay bordered tables. Statistics (#203, D-102) is the
 design system's Statistics component: the period as a segmented control in the toolbar, a quiet line "Day N with
-Murmeli · Since <date>", four tiles (26 pt semibold tabular figure, label, a context line; a 5 % primary fill, 12 pt
+Murmeli · Since <date>", four tiles (26 pt semibold tabular figure, label, a context line; a 3.5 % fill of the text color (5 % in dark mode), 12 pt
 corners, no border) in one row, two by two below 560 pt of content, then "Words per day" (accent bars at most 24 pt
 wide, a stub for a day without dictation, weeks past a year of days) and "Activity" in cards of the same fill, and a
 bottom bar like History's with "Counts only, never what you said" and Reset statistics…. Departure, kept: the day
@@ -97,24 +99,39 @@ because a tooltip waits for the pointer to rest. The label stays "Words per minu
 the grouped form stays, which can't be taken apart into rows. Settings… opens the window on General (D-90), or keeps the settings page it shows, and the window keeps one
 size while you switch; every page scrolls from its top (D-50),
 with the mouse wheel and the trackpad anywhere on it (D-90).
-4.1.1. Spacing comes from 4, 8, 12, 16, 24 and 36 pt, corners are 7 pt for controls and rows and 12 pt for windows and
-grouped content (`DesignScale` in MurmeliKit); the pill keeps its own values (3). Gaps of 1 to 2 pt between the lines
-of one label, and the statistics heatmap's cells, are type and chart measures, not spacing.
-4.1.2. The rows are drawn by a form style of our own (`SettingsRowsStyle`, macOS 15 and later), which keeps the
-system's controls, so light and dark, Increase Contrast, VoiceOver and the keyboard work as in a grouped form; only the
-boxes go (#181, D-95, replacing D-70's departure).
-4.1.3. The accent color is Murmeli indigo (#5B4FE0 light, #786BFF dark, #4A3FC8 and #8A7FFF with Increase Contrast),
-the app's accent color in `Resources/Assets.xcassets` named in Info.plist (`NSAccentColorName`): toggles, default
-buttons and focus rings show it while the person keeps the default accent, and their own color when they picked one in
-System Settings. The selected sidebar row is a light tint of it (16 % opacity, 30 % with Increase Contrast plus a 1 pt edge,
-7 pt corners) with its icon in the accent color and its title as it is, not the system's full accent fill with white
-text; a focus ring on it while the sidebar has the keyboard (#181, D-96).
+4.1.1. The shared controls (#213, D-108; `Sources/Murmeli/UI/Style`, values in `DesignColor` and `DesignScale` in
+MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; hover and pressed one step stronger, off at
+45 %; with Increase Contrast a 1 pt edge. A view takes them, never a control look of macOS's (a unit test holds that):
+- Button (`.buttonStyle(.look)`): normal on a light neutral fill; the main button (`.look(.main)`) on the accent fill, at
+  most one per page; a symbol alone, 30 by 30 pt, its ground only under the pointer; the info button; a link. "Allow…" is
+  the main button for the first permission missing in Settings, a normal one in the setup assistant.
+- Pop-up menu (`LookPopUp`): the choice and a chevron, at least 120 pt, as wide as its widest choice; the menu is
+  macOS's. Segments (`LookSegments`), switch (`LookSwitch`, 38 by 22 pt, no checkboxes), text and search field
+  (`lookField()`, `LookSearchField`), a shortcut as key caps (`KeyCaps`).
+- Focus ring: 2 pt in the accent color, 2 pt outside the control, only after Tab, an arrow, Home, End or a Page key, never
+  after a click; a text field shows it whenever the cursor is in it.
+- Selected rows of the Dictionary and Notes are the light accent too (`LookRowView`), their text in its own color.
+- `murmeliLook()` sets them, the type and the text colors at the root of every window, page and popover.
+Spacing comes from 4, 8, 12, 16, 24 and 32 pt; corners are 6 pt inside a control, 8 pt for controls and rows and 12 pt for
+windows and grouped content; the pill keeps its own values (3). Gaps of 1 to 2 pt between the lines of one label, and the
+statistics heatmap's cells, are type and chart measures, not spacing. Departure, kept: in dark mode the main button gets
+darker under the pointer, since lighter takes white text below 4.5:1.
+4.1.2. The rows are drawn by a form style of our own (`SettingsRowsStyle`, macOS 15 and later) around the shared controls;
+macOS 14 keeps the grouped form with the same controls (#181, D-95; #213, D-108).
+4.1.3. The accent color is Murmeli indigo, in two values: under white text (the main button, a switch that is on, macOS's
+menus and alerts) #5B4FE0, in dark mode #6A5DF0, and alone (symbols, links, rings, bars) #5B4FE0, in dark mode the
+lighter #978DFF. The first pair is the app's accent color in `Resources/Assets.xcassets`, named in Info.plist
+(`NSAccentColorName`). A color of your own from System Settings replaces both at once, while Murmeli runs: the fill gets
+darker until white text reads at 4.5:1, a light one such as yellow gets dark text, and a link moves until it can be read.
+The selected sidebar row is a light tint of it (13 %, in dark mode 24 %; with Increase Contrast 20 and 34 % plus a 1 pt edge; 8 pt corners)
+with its icon in the accent color and its title as it is, not the system's full accent fill with white text; the focus
+ring on it only while the keyboard is in use (#181, D-96; #213, D-108).
 4.1.4. Settings → General starts with the "Murmeli folder" section (#200, D-107): Folder with the path as secondary text,
 Change… and Show in Finder on one row, the sync switch, and a footer saying what is in the folder, that settings sync only
 when the folder is kept in step, and what syncs and what stays. Before a Murmeli folder is chosen, Folder reads "None yet",
-two callout lines say where the dictionary and the voice notes are now, and the row has "Move into the Murmeli folder…"
+two help lines say where the dictionary and the voice notes are now, and the row has "Move into the Murmeli folder…"
 and Choose folder…; both ask first in a standard alert (Move, Cancel) that names what moves and warns about other Macs.
-After a move one callout line says how many notes moved, in red when something stayed behind. A folder that can't be
+After a move one help line says how many notes moved, in red when something stayed behind. A folder that can't be
 reached shows a warning line. The setup assistant has a step "Your Murmeli folder" between the speech model and how to
 dictate. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge
 and Show in Finder buttons.
@@ -158,10 +175,10 @@ read-only file show as a line above the table. Turning a pack on opens a sheet w
 (Escape) and Add (Return); turning it off removes it. Lists inside settings pages stay standard tables (`Table`,
 bordered, alternating rows) until part 2 of #198.
 4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, each row the note's first line in
-semibold on one line and its date and the start of its text in secondary text below; the selected note on the right,
+medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
 always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 17 pt; Markdown is styled
-while you type (headings 22, 17 and 15 pt, bold, italic, struck through, code monospaced, quotes in secondary text)
-with its signs kept in tertiary text. Under the text one line in secondary callout text: "Saved" and the folder as a
+while you type (headings 22, 17, 16 and 14 pt, bold, italic, struck through, code monospaced, quotes in secondary text)
+with its signs kept in secondary text. Under the text one line in secondary help text: "Saved" and the folder as a
 link to Finder, or in red why the note couldn't be saved, or that it changed elsewhere and your text became a new note.
 The toolbar has New note (`square.and.pencil`), Dictate into this note (`mic`, `mic.fill` and "Stop dictating" while it
 runs), Share (`square.and.arrow.up`, the system share menu), Delete (`trash`) and the search field. Empty, the section says how to dictate a note with your shortcut or write one, with a New note
@@ -171,7 +188,7 @@ button; none or several selected show a standard empty state.
 
 4.5. File transcripts (#117, D-78): a standard window per file, titled with the file's name; while it runs a
 headline, a linear progress bar with the percentage in secondary text and Cancel (Esc); when done the transcript in a
-bordered, selectable text view with Copy and Save as Markdown… (⌘S) at the bottom right;
+selectable text view with Copy and, as the main button, Save as Markdown… (⌘S) at the bottom right;
 a failure as a warning symbol with the reason, and Try again where trying again can help. No color of its own.
 
 4.6. Meetings (#112, D-82), the design system's MeetingBar: a borderless, non-activating panel that floats at the top
@@ -187,11 +204,11 @@ after 20 s; a failure says why, with Copy transcript and Close.
 4.6.1. Departures, kept: the reminder card has the app pop-up and a caption the design's card doesn't show, because
 the app has to be chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.
-4.6.2. Speakers (#112, D-83): below the Record pop-up, on macOS 15 or later, a standard checkbox "Tell the other speakers apart" with a
-caption in small secondary text that says the model's size before it downloads, then its state. After Stop the capsule
+4.6.2. Speakers (#112, D-83): below the Record pop-up, on macOS 15 or later, a switch "Tell the other speakers apart" with a
+caption in help text that says the model's size before it downloads, then its state. After Stop the capsule
 says "Telling the speakers apart…" with a small spinner; when the transcript has speakers, the saved capsule adds
 "Name speakers…" next to Open. That opens a card in glass (16 pt corners) under the bar: "Who spoke?" as the headline,
-one rounded text field per speaker with "Speaker 1" and so on as placeholder, then Cancel (Esc) and Save (Return, the
+one text field per speaker with "Speaker 1" and so on as placeholder, then Cancel (Esc) and Save (Return, the
 prominent accent button). Departure, kept: the design system has no speaker view yet; this follows its card and
 button rules.
 
@@ -207,10 +224,12 @@ then try again"). No possessive brand names ("Apple's"), no emoji in the interfa
 ## 6. Accessibility
 HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), read on
 2026-12-09.
-6.1. Text sizes: macOS's default is 13 pt and its minimum 10 pt; Murmeli uses 12 to 14 pt, 22 pt semibold for a settings
-page's title and 30 pt bold for the setup assistant's step title (the step symbol is 30 pt too).
-6.2. Contrast at least 4.5:1 for text up to 17 pt and 3:1 from 18 pt or bold, in light and dark mode; system colors
-are preferred, since they adapt to Increase Contrast.
+6.1. Text sizes (`LookText`, #213): body 14 pt, a row's title 14 pt medium, help 13 pt, captions 12 pt medium, a section
+16 pt semibold, a page's title 24 pt semibold, a figure 26 pt semibold and the setup assistant's step title 30 pt bold
+(the step symbol is 30 pt too). macOS's minimum is 10 pt.
+6.2. Contrast at least 4.5:1 for text, in light and dark mode, at rest and under the pointer, also with an accent color of
+your own: a unit test computes it for the colors of `DesignColor`. Menus and the pill use system colors, and so does text
+on the meeting cards' glass, since these adapt to what is behind them.
 6.3. Never color alone: every state of the pill also has a symbol or words (a microphone, a checkmark, a message).
 6.4. Reduce Motion is followed in the pill (3.4). The UI checks (`Murmeli demo check`) read every pane's controls
 and labels in five languages.

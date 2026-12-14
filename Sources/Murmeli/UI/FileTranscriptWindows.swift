@@ -126,7 +126,7 @@ struct FileTranscriptView: View {
     @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DesignScale.l) {
             switch transcriber.phase {
             case .queued:
                 waiting("Waiting for the file before this one…", value: nil)
@@ -147,6 +147,7 @@ struct FileTranscriptView: View {
                     }
                     Button("Save as Markdown…") { save(text) }
                         .keyboardShortcut("s")
+                        .buttonStyle(.look(.main))
                 }
             case let .failed(message, canRetry):
                 Spacer()
@@ -164,18 +165,20 @@ struct FileTranscriptView: View {
                 Spacer()
             }
         }
-        .padding(20)
+        .padding(DesignScale.xl)
         .frame(minWidth: 420, minHeight: 220)
+        .background(.look(.surfaceContent))
+        .murmeliLook()
     }
 
     private func waiting(_ title: LocalizedStringKey, value: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignScale.m) {
             Spacer()
-            Text(title).font(.headline)
+            Text(title).font(.look(.section))
             if let value {
                 ProgressView(value: value)
                 Text(value, format: .percent.precision(.fractionLength(0)))
-                    .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                    .font(.look(.help)).foregroundStyle(.look(.textSecondary)).monospacedDigit()
             } else {
                 ProgressView().progressViewStyle(.linear)
             }
@@ -191,11 +194,14 @@ private struct TranscriptText: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
-        scroll.borderType = .lineBorder
+        scroll.borderType = .noBorder
+        scroll.drawsBackground = false
+        (scroll.documentView as? NSTextView)?.drawsBackground = false
         if let view = scroll.documentView as? NSTextView {
             view.isEditable = false
             view.isSelectable = true
-            view.font = .systemFont(ofSize: NSFont.systemFontSize)
+            view.font = .look(.body)
+            view.textColor = .look(.textPrimary)
             view.textContainerInset = NSSize(width: 8, height: 8)
             view.string = text
         }

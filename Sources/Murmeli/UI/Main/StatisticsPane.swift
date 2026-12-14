@@ -34,9 +34,11 @@ struct StatisticsPane: View {
             } else {
                 content
             }
-            Divider()
+            RowDivider()
             bottomBar
         }
+        .background(.look(.surfaceContent))
+        .murmeliLook()
         .toolbar {
             ToolbarItem(placement: .primaryAction) { periodControl }
         }
@@ -108,8 +110,8 @@ struct StatisticsPane: View {
         if let day = data.daysUsingMurmeli(), let first = data.firstDay() {
             Text(verbatim: String(localized: "Day \(day) with Murmeli") + " · "
                  + String(localized: "Since \(first.formatted(date: .long, time: .omitted))"))
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.look(.help))
+                .foregroundStyle(.look(.textSecondary))
                 .uiProbe("stats.journey")
         }
     }
@@ -182,18 +184,17 @@ struct StatisticsPane: View {
     private func tile(_ content: TileContent) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: content.value)
-                .font(.system(size: 26, weight: .semibold))
+                .font(.look(.figure))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(content.label)
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.look(.rowLabel))
                 .lineLimit(2)
             if let context = content.context {
                 Text(verbatim: context)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.look(.help))
+                    .foregroundStyle(.look(.textSecondary))
                     .lineLimit(3)
                     .padding(.top, 2)
                     .uiProbeValue("stats.tile.context.\(content.id)", value: context)
@@ -201,7 +202,7 @@ struct StatisticsPane: View {
         }
         .padding(DesignScale.m)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: DesignScale.groupRadius).fill(Color.primary.opacity(0.05)))
+        .background(RoundedRectangle(cornerRadius: DesignScale.groupRadius).fill(.look(.fillRow)))
         .accessibilityElement(children: .combine)
         .uiProbe("stats.tile", item: content.id)
         .uiProbeValue("stats.tile.value.\(content.id)", value: content.value)
@@ -210,12 +211,12 @@ struct StatisticsPane: View {
 
     private func card(title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: DesignScale.m) {
-            Text(title).font(.headline)
+            Text(title).font(.look(.section))
             content()
         }
         .padding(DesignScale.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: DesignScale.groupRadius).fill(Color.primary.opacity(0.05)))
+        .background(RoundedRectangle(cornerRadius: DesignScale.groupRadius).fill(.look(.fillRow)))
     }
 
     // MARK: - Empty and the bottom bar
@@ -224,10 +225,10 @@ struct StatisticsPane: View {
         VStack(spacing: DesignScale.s) {
             Image(systemName: "chart.bar")
                 .font(.system(size: 32, weight: .regular))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.look(.textSecondary))
                 .accessibilityHidden(true)
             Text("No dictations yet. Your first one shows up here.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.look(.textSecondary))
                 .multilineTextAlignment(.center)
         }
         .padding(DesignScale.xxl)
@@ -238,8 +239,8 @@ struct StatisticsPane: View {
     private var bottomBar: some View {
         HStack {
             Text("Counts only, never what you said")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.look(.help))
+                .foregroundStyle(.look(.textSecondary))
                 .lineLimit(2)
             Spacer()
             Button("Reset statistics…") { confirmingStatsReset = true }
@@ -285,7 +286,7 @@ struct WordBarsView: View {
                         if let index, bars.indices.contains(index) {
                             let step = proxy.size.width / CGFloat(max(bars.count, 1))
                             RoundedRectangle(cornerRadius: 2)
-                                .stroke(Color.primary.opacity(0.85), lineWidth: 1)
+                                .stroke(.look(.textPrimary), lineWidth: 1)
                                 .frame(width: max(step, 3), height: proxy.size.height)
                                 .offset(x: CGFloat(index) * step - (step < 3 ? (3 - step) / 2 : 0))
                                 .allowsHitTesting(false)
@@ -324,7 +325,7 @@ struct WordBarsView: View {
                 }
             }
             Text(verbatim: index.flatMap { bars.indices.contains($0) ? Self.description(of: bars[$0], weekly: weekly) : nil } ?? " ")
-                .font(.caption2)
+                .font(.look(.caption))
                 .lineLimit(1)
                 .uiProbeValue("stats.bars.hovered",
                               value: index.flatMap { bars.indices.contains($0) ? Self.description(of: bars[$0], weekly: weekly) : nil } ?? "")
@@ -365,7 +366,7 @@ private struct WordBarsDrawing: View, Equatable {
                 let height = bar.words == 0 ? 2 : max(3, size.height * CGFloat(bar.words) / most)
                 let rect = CGRect(x: x, y: size.height - height, width: max(step - gap, 0.5), height: height)
                 let path = Path(roundedRect: rect, cornerRadius: min(2, (step - gap) / 2))
-                context.fill(path, with: .color(bar.words == 0 ? Color.primary.opacity(0.08) : Color.accentColor))
+                context.fill(path, with: .style(.look(bar.words == 0 ? .fillControl : .accent)))
             }
         }
         .accessibilityHidden(true)
@@ -426,7 +427,7 @@ struct HeatmapView: View {
             .equatable()
             .overlay(alignment: .topLeading) {
                 if let cell {
-                    RoundedRectangle(cornerRadius: 2).stroke(Color.primary.opacity(0.85), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 2).stroke(.look(.textPrimary), lineWidth: 1)
                         .frame(width: Self.cell + 2, height: Self.cell + 2)
                         .offset(x: CGFloat(cell.column) * Self.step - 1, y: CGFloat(cell.row) * Self.step - 1)
                         .allowsHitTesting(false)
@@ -466,8 +467,8 @@ struct HeatmapView: View {
             Color.clear.frame(width: gridWidth, height: 12)
             ForEach(shown, id: \.column) { month in
                 Text(month.date.formatted(.dateTime.month(.abbreviated)))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.look(.caption))
+                    .foregroundStyle(.look(.textSecondary))
                     .fixedSize()
                     .offset(x: CGFloat(month.column) * Self.step)
             }
@@ -481,13 +482,13 @@ struct HeatmapView: View {
         HStack(spacing: 8) {
             Text(verbatim: shownDay.map(Self.description(of:)) ?? " ")
                 .uiProbeValue("stats.hovered", value: shownDay.map(Self.description(of:)) ?? "")
-                .foregroundStyle(.primary)
+                .foregroundStyle(.look(.textPrimary))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
             legend.fixedSize()
         }
-        .font(.caption2)
+        .font(.look(.caption))
         .frame(width: gridWidth)
         .accessibilityHidden(true)
     }
@@ -498,7 +499,7 @@ struct HeatmapView: View {
             ForEach(0...StatsHeatmap.levels, id: \.self) { HeatmapSquares.square(level: $0) }
             Text("More").padding(.leading, 2)
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.look(.textSecondary))
     }
 
     static func description(of day: StatsHeatmap.Day) -> String {
@@ -540,8 +541,8 @@ private struct HeatmapSquares: View, Equatable {
 
     static func square(level: Int) -> some View {
         RoundedRectangle(cornerRadius: 1.5)
-            .fill(level == 0 ? Color.primary.opacity(0.08)
-                             : Color.accentColor.opacity(0.25 + 0.75 * Double(level - 1) / Double(StatsHeatmap.levels - 1)))
+            .fill(.look(level == 0 ? .fillControl : .accent)
+                .opacity(level == 0 ? 1 : 0.25 + 0.75 * Double(level - 1) / Double(StatsHeatmap.levels - 1)))
             .frame(width: HeatmapView.cell, height: HeatmapView.cell)
     }
 }

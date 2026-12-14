@@ -33,36 +33,38 @@ struct ShortcutRecorder: View {
     }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
-            HStack(spacing: 6) {
+        VStack(alignment: .trailing, spacing: DesignScale.xs) {
+            HStack(spacing: DesignScale.s) {
                 Button(action: { isRecording ? stop() : start() }) {
                     Group {
                         if isRecording {
-                            Text("Press a shortcut…")
+                            Text("Press a shortcut…").foregroundStyle(.look(.textSecondary))
+                        } else if let shortcut {
+                            KeyCaps(caps: KeyNames.caps(shortcut))
+                                .accessibilityElement()
+                                .accessibilityLabel(Text(verbatim: KeyNames.display(shortcut)))
                         } else {
-                            Text(verbatim: KeyNames.display(shortcut))
+                            Text(verbatim: KeyNames.display(nil)).foregroundStyle(.look(.textSecondary))
                         }
                     }
-                        .font(.system(.body, design: .rounded).weight(.medium))
-                        .frame(minWidth: 130)
+                        .frame(minWidth: 110)
                 }
-                .buttonStyle(.bordered)
-                .tint(isRecording ? .accentColor : nil)
+                // The ring while it waits for the new shortcut, also after the click that started it.
+                .focusRing(isRecording, always: true)
 
                 if !isRecording, shortcut != defaultShortcut {
                     Button("Default") { shortcut = defaultShortcut }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.look(.link))
                         .help("Use \(KeyNames.display(defaultShortcut))")
                 }
                 if !isRecording, shortcut != nil {
                     Button { shortcut = nil } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(.secondary)
+                        .buttonStyle(.look(.info))
                         .help("Turn this shortcut off")
                 }
             }
             if let hint {
-                Text(hint.text).font(.caption).foregroundStyle(.secondary)
+                Text(hint.text).font(.look(.help)).foregroundStyle(.look(.textSecondary))
             }
         }
         .onDisappear { stop() }

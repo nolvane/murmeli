@@ -92,9 +92,11 @@ final class MainWindowModel: ObservableObject {
 /// (#181, D-93; #197, D-101), opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
-    /// Whether the sidebar has the keyboard: its selected row then shows a focus ring (#181, D-96).
+    /// Whether the sidebar has the keyboard: its selected row then shows a focus ring (#181, D-96), only when the keyboard
+    /// was used last (#213, D-108).
     @FocusState private var sidebarFocused: Bool
-    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var input = LastInput.shared
+    @Environment(\.increasedContrast) private var contrast
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
@@ -124,7 +126,9 @@ struct MainWindowView: View {
                     // recorded takes its keys before the window (ShortcutRecorder's monitor), a sheet is its own window.
                     Button(action: {
                         if SettingsSearch.isEmpty(model.searchQuery) { goBack() } else { model.searchQuery = "" }
-                    }, label: { EmptyView() })
+                    }, label: { Color.clear })
+                    // A style that draws nothing for an empty label would also lose the shortcut.
+                    .buttonStyle(.plain)
                     .keyboardShortcut(.cancelAction)
                     .frame(width: 0, height: 0)
                     .opacity(0)
@@ -142,11 +146,12 @@ struct MainWindowView: View {
                     settingsRow
                 }
             }
+            .murmeliLook()
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Sidebar"))
             // A closed window opens on the sections, not on an old search.
             .onDisappear { model.searchQuery = "" }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: Self.sidebarMaximum)
+            .navigationSplitViewColumnWidth(min: 190, ideal: Self.sidebarMaximum, max: Self.sidebarMaximum)
         } detail: {
             detail
         }
@@ -165,13 +170,13 @@ struct MainWindowView: View {
             } icon: {
                 Image(systemName: "chevron.left").frame(width: 20)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.look(.textSecondary))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 5)
             .padding(.horizontal, DesignScale.s)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.look(.plain))
         .keyboardShortcut("[", modifiers: .command)
         .accessibilityLabel(Text("Back to \(AppInfo.name)"))
         .padding(.horizontal, DesignScale.s)
@@ -188,14 +193,14 @@ struct MainWindowView: View {
             Label {
                 Text("Settings")
             } icon: {
-                Image(systemName: "gearshape").foregroundStyle(Color.secondary).frame(width: 20)
+                Image(systemName: "gearshape").foregroundStyle(.look(.textSecondary)).frame(width: 20)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 5)
             .padding(.horizontal, DesignScale.s)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.look(.plain))
         .padding(.horizontal, DesignScale.s)
         .padding(.bottom, DesignScale.s)
         .uiProbe("main.settings")
@@ -209,35 +214,18 @@ struct MainWindowView: View {
 
     /// The search field at the sidebar's top: it finds every setting by its row's title (#181, D-97).
     private var searchField: some View {
-        HStack(spacing: DesignScale.xs) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-            TextField("Search settings", text: $model.searchQuery)
-                .textFieldStyle(.plain)
-                .onExitCommand { model.searchQuery = "" }
-                // Return opens the highlighted result. In the field, the arrow keys move through the results while
-                // something is typed, and through the sections, as in the sidebar itself, while nothing is.
-                .onSubmit { openHighlighted() }
-                .onKeyPress(.downArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: 1) : moveHighlight(1) }
-                .onKeyPress(.upArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: -1) : moveHighlight(-1) }
-                .uiProbeValue("main.search.query", value: model.searchQuery)
-            if !model.searchQuery.isEmpty {
-                Button {
-                    model.searchQuery = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Clear"))
-            }
-        }
-        .padding(.vertical, 5)
-        .padding(.horizontal, DesignScale.s)
-        .background(RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
-            .fill(Color(nsColor: .quaternaryLabelColor).opacity(0.5)))
-        .padding(.horizontal, DesignScale.s)
-        .padding(.top, DesignScale.xs)
-        .padding(.bottom, DesignScale.s)
-        .uiProbe("main.search")
+        LookSearchField(prompt: "Search settings", text: $model.searchQuery)
+            .onExitCommand { model.searchQuery = "" }
+            // Return opens the highlighted result. In the field, the arrow keys move through the results while
+            // something is typed, and through the sections, as in the sidebar itself, while nothing is.
+            .onSubmit { openHighlighted() }
+            .onKeyPress(.downArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: 1) : moveHighlight(1) }
+            .onKeyPress(.upArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: -1) : moveHighlight(-1) }
+            .uiProbeValue("main.search.query", value: model.searchQuery)
+            .padding(.horizontal, DesignScale.s)
+            .padding(.top, DesignScale.xs)
+            .padding(.bottom, DesignScale.s)
+            .uiProbe("main.search")
     }
 
     /// The settings matching the search, each with its page; choosing one opens the page with the row in view.
@@ -246,7 +234,7 @@ struct MainWindowView: View {
         return VStack(alignment: .leading, spacing: 2) {
             if found.isEmpty {
                 Text("No settings found")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.look(.textSecondary))
                     .padding(.horizontal, DesignScale.s)
                     .padding(.vertical, 5)
                     .uiProbe("main.search.none")
@@ -258,8 +246,8 @@ struct MainWindowView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.title).lineLimit(2)
                         Text(item.section == item.pane.title ? item.pane.title : "\(item.pane.title) · \(item.section)")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .font(.look(.help))
+                            .foregroundStyle(.look(.textSecondary))
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -270,12 +258,13 @@ struct MainWindowView: View {
                         // The result Return opens, in the sidebar's light tint.
                         if index == model.searchHighlight {
                             RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
-                                .fill(Color.accentColor.opacity(contrast == .increased ? SidebarTint.increasedOpacity
-                                                                                        : SidebarTint.opacity))
+                                .fill(.look(contrast ? .accentSoftStrong : .accentSoft))
                         }
                     }
                 }
                 .buttonStyle(.plain)
+                // The arrow keys in the search field move through them.
+                .focusable(false)
                 .accessibilityAddTraits(index == model.searchHighlight ? .isSelected : [])
                 .uiProbe("main.search.result", item: item.rawValue)
                 .uiProbeFrame("main.search.result.frame", item: item.rawValue)
@@ -334,7 +323,7 @@ struct MainWindowView: View {
                 Text(section.title)
             } icon: {
                 Image(systemName: section.systemImage)
-                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(.look(selected ? .accent : .textSecondary))
                     // One width for every icon, so the titles line up.
                     .frame(width: 20)
             }
@@ -345,25 +334,28 @@ struct MainWindowView: View {
             .background {
                 if selected {
                     RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
-                        .fill(Color.accentColor.opacity(contrast == .increased ? SidebarTint.increasedOpacity
-                                                                                : SidebarTint.opacity))
+                        .fill(.look(contrast ? .accentSoftStrong : .accentSoft))
                 }
             }
             .overlay {
-                // Where the arrow keys go: a focus ring on the selected row while the sidebar has the keyboard, and a
-                // plain edge with Increase Contrast.
-                if selected && (sidebarFocused || contrast == .increased) {
+                // Where the arrow keys go: a focus ring on the selected row while the sidebar has the keyboard and the
+                // keyboard is in use, never after a click, and a plain edge with Increase Contrast.
+                let ring = sidebarFocused && input.isKeyboard
+                if selected && (ring || contrast) {
                     RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
-                        .strokeBorder(sidebarFocused ? Color(nsColor: .keyboardFocusIndicatorColor) : Color.accentColor,
-                                      lineWidth: sidebarFocused ? 3 : 1)
+                        .strokeBorder(.look(.accent), lineWidth: ring ? FocusRing.width : 1)
                 }
             }
         }
         .buttonStyle(.plain)
+        // One stop for Tab: the sidebar itself, whose arrow keys move through the rows.
+        .focusable(false)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .uiProbe("main.section", item: section.rawValue)
         .uiProbeFrame("main.section.frame", item: section.rawValue)
         .uiProbeValue("main.section.tinted.\(section.rawValue)", value: selected ? "yes" : "no")
+        .uiProbeValue("main.section.ring.\(section.rawValue)",
+                      value: selected && sidebarFocused && input.isKeyboard ? "yes" : "no")
     }
 
     /// The section above or below the shown one, for the arrow keys.
@@ -407,7 +399,7 @@ struct MainWindowView: View {
             // One view for every settings page, so switching between them keeps the pages in place.
             SettingsDetail(controller: settingsPages, pane: section.pane ?? .general)
                 // A white page up to the window's top edge, as the design system draws it (#197, D-101).
-                .background(Color(nsColor: .textBackgroundColor).ignoresSafeArea())
+                .background(Rectangle().fill(.look(.surfaceContent)).ignoresSafeArea())
                 .ignoresSafeArea(edges: .top)
         case .history:
             HistoryView(history: history, settings: settings, copy: copy)
@@ -424,13 +416,6 @@ struct MainWindowView: View {
             EmptyView()
         }
     }
-}
-
-/// The selected sidebar row's light indigo (#181, D-96): the accent color at this opacity, light and dark.
-enum SidebarTint {
-    static let opacity = 0.16
-    /// With Increase Contrast, together with an edge in the accent color.
-    static let increasedOpacity = 0.3
 }
 
 /// The main window's title bar for the shown section (#197, D-101): an app section's name as the title, right of the
