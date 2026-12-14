@@ -13,6 +13,8 @@ struct HistoryView: View {
     @State private var query: String
     @State private var copiedID: DictationHistory.Entry.ID?
     @State private var confirmingClear = false
+    /// Dictations are beneath the header.
+    @State private var scrolled = false
 
     init(history: HistoryStore, settings: AppSettings, copy: @escaping (String) -> Void, initialQuery: String = "",
          export: @escaping @MainActor ([DictationHistory.Entry]) -> Void = { HistoryExporter.export($0) }) {
@@ -25,48 +27,16 @@ struct HistoryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            header
             content
-            RowDivider()
-
-            // How long dictations are kept, here rather than in Settings (#182, D-90).
-            HStack {
-                Text("Keep dictations")
-                LookPopUp(String(localized: "Keep dictations"), selection: $settings.historyRetention,
-                          choices: HistoryRetention.allCases.map { .init($0.label, $0) })
-                .fixedSize()
-                .help("A shorter time deletes older dictations right away.")
-                .uiProbe(Self.retentionIdentifier, item: settings.historyRetention.rawValue)
-                Spacer()
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 460, minHeight: 360)
         .background(.look(.surfaceContent))
         .murmeliLook()
-        .searchable(text: $query, placement: .toolbar, prompt: Text("Search"))
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                // Every kept dictation, also while a search is typed.
-                Button {
-                    export(history.history.entries)
-                } label: {
-                    Label("Export history…", systemImage: "square.and.arrow.up")
-                }
-                .help("Export history…")
-                .disabled(history.history.entries.isEmpty)
-                .uiProbe(Self.exportIdentifier, item: history.history.entries.isEmpty ? "disabled" : "enabled")
-                .uiProbeFrame(Self.exportIdentifier, item: "button")
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    confirmingClear = true
-                } label: {
-                    Label("Clear history…", systemImage: "trash")
-                }
-                .help("Clear history…")
-                .disabled(history.history.entries.isEmpty)
-            }
+        .onAppear {
+            // The UI checks can't open a menu unseen (D-98), so they take its Export… here.
+            if UIProbe.isRecording { HistoryViewHooks.export = { export(history.history.entries) } }
         }
         .confirmationDialog("Clear the history?", isPresented: $confirmingClear) {
             Button("Clear history", role: .destructive) { history.clear() }
@@ -74,6 +44,43 @@ struct HistoryView: View {
             Text("All saved dictations are deleted from this Mac.")
         }
     }
+
+    private var header: some View {
+        PageHeader(String(localized: "History"), scrolled: scrolled) {
+            LookSearchField(prompt: "Search", text: $query).inHeader()
+        } secondLine: {
+            // How long dictations are kept, here rather than in Settings (#182, D-90).
+            Text("Keep dictations")
+            LookPopUp(String(localized: "Keep dictations"), selection: $settings.historyRetention,
+                      choices: HistoryRetention.allCases.map { .init($0.label, $0) })
+                .fixedSize()
+                .help("A shorter time deletes older dictations right away.")
+                .uiProbe(Self.retentionIdentifier, item: settings.historyRetention.rawValue)
+            Spacer(minLength: 0)
+            moreMenu
+        }
+    }
+
+    /// What concerns the whole history.
+    private var moreMenu: some View {
+        let isEmpty = history.history.entries.isEmpty
+        return Menu {
+            // Every kept dictation, also while a search is typed.
+            Button("Export history…") { export(history.history.entries) }.disabled(isEmpty)
+            Divider()
+            Button("Clear history…", role: .destructive) { confirmingClear = true }.disabled(isEmpty)
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .lookMenu(.symbol)
+        .help(Text("More"))
+        .accessibilityLabel(Text("More"))
+        .uiProbe(Self.exportIdentifier, item: isEmpty ? "disabled" : "enabled")
+        .uiProbeFrame("page.more", item: "menu")
+    }
+
+    /// What a row has beside its text: the margins, the icon and the copy button, each with the space to the text.
+    static let besideText = 2 * DesignScale.pageMargin + HistoryRow.icon + 2 * DesignScale.m + DesignScale.controlHeight
 
     /// What the history reports to `demo check` (#44).
     static let rowIdentifier = "history.row"
@@ -93,111 +100,58 @@ struct HistoryView: View {
         let entries = history.history.matching(query)
         if history.history.entries.isEmpty {
             if settings.historyRetention == .off {
-                ContentUnavailableView {
-                    Label("The history is off", systemImage: "clock.badge.xmark")
-                } description: {
-                    Text("Choose how long to keep your dictations below. They stay on this Mac and are left out of backups.")
-                }
-                .lookEmptyPage()
-                .frame(maxHeight: .infinity)
-                .uiProbe(Self.offIdentifier)
+                EmptyPage("The history is off", symbol: "clock.badge.xmark",
+                          text: "Choose how long to keep your dictations above. They stay on this Mac and are left out of backups.")
+                    .uiProbe(Self.offIdentifier)
             } else {
-                // The marmot's line mark in place of a symbol (#130, D-69, `docs/design.md` 8.4).
-                ContentUnavailableView {
-                    Label {
-                        Text("No dictations yet")
-                    } icon: {
-                        MarmotLineMark().frame(width: 52, height: 56)
-                    }
-                } description: {
-                    Text("What you dictate appears here, so you can copy it again.")
+                // The marmot's line mark in place of a symbol, here only (#130, D-69, `docs/design.md` 8.4).
+                EmptyPage("No dictations yet", text: "What you dictate appears here, so you can copy it again.") {
+                    MarmotLineMark().frame(width: 60, height: 64)
                 }
-                .lookEmptyPage()
-                    .frame(maxHeight: .infinity)
-                    .uiProbe(Self.emptyIdentifier)
+                .uiProbe(Self.emptyIdentifier)
             }
         } else if entries.isEmpty {
-            ContentUnavailableView.search(text: query)
-                .lookEmptyPage()
-                .frame(maxHeight: .infinity)
+            NothingFound()
                 .uiProbe(Self.noMatchIdentifier)
         } else {
             // A lazy stack, not `List`: from about 400 rows SwiftUI's `List` makes AppKit warn about a reentrant
-            // table operation, which a later macOS turns into an assert (#135, D-67). Same look as the inset list.
+            // table operation, which a later macOS turns into an assert (#135, D-67).
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     let days = Self.days(of: entries)
                     ForEach(days, id: \.day) { group in
                         Section {
                             ForEach(group.entries) { entry in
-                                row(entry)
-                                // A line under every row but the very last, as the inset list drew them.
-                                if entry.id != days.last?.entries.last?.id { RowDivider() }
+                                HistoryRow(entry: entry, copied: copiedID == entry.id, copy: { copyEntry(entry) },
+                                           delete: { history.remove(entry.id) })
+                                // A line under every row but a day's last, from the text's edge.
+                                if entry.id != group.entries.last?.id {
+                                    RowDivider()
+                                        .padding(.leading, HistoryRow.textEdge)
+                                        .padding(.trailing, DesignScale.m)
+                                }
                             }
                         } header: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(verbatim: Self.title(forDay: group.day))
-                                    .font(.look(.section))
-                                RowDivider()
-                            }
-                            .padding(.top, group.day == days.first?.day ? 10 : 24)
-                            .background(.look(.surfaceContent))
+                            Text(verbatim: Self.title(forDay: group.day))
+                                .font(.look(.help).weight(.semibold))
+                                .foregroundStyle(.look(.textSecondary))
+                                .accessibilityAddTraits(.isHeader)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, DesignScale.m)
+                                .padding(.top, group.day == days.first?.day ? DesignScale.xs : DesignScale.xl)
+                                .padding(.bottom, DesignScale.xs)
+                                .background(.look(.surfaceContent))
                         }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+                // The rows' ground under the pointer reaches 12 pt past their text.
+                .padding(.horizontal, DesignScale.pageMargin - DesignScale.m)
+                .padding(.bottom, DesignScale.m)
+                .background(ScrollWatch(scrolled: $scrolled))
             }
+            .onDisappear { scrolled = false }
             .background(.look(.surfaceContent))
             .animation(.snappy, value: entries.count)
-        }
-    }
-
-    private func row(_ entry: DictationHistory.Entry) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            // The app's icon (#162, D-85), level with the first line; the generic app icon keeps rows aligned when
-            // the app is unknown or gone. VoiceOver reads the app's name in the details line instead.
-            Image(nsImage: AppIcons.icon(for: entry.appBundleID))
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 22, height: 22)
-                .uiProbeFrame(Self.iconIdentifier, item: entry.id.uuidString)
-                .padding(.top, -2)
-                .accessibilityHidden(true)
-                .uiProbe(Self.iconIdentifier, item: UIProbe.isRecording
-                         ? (AppIcons.installedIcon(for: entry.appBundleID) == nil ? "placeholder:" : "icon:")
-                             + entry.id.uuidString
-                         : "")
-                .padding(.trailing, 2)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: entry.text)
-                    .lineLimit(6)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .uiProbeFrame(Self.textIdentifier, item: entry.id.uuidString)
-                Text(verbatim: Self.details(of: entry))
-                    .font(.look(.help))
-                    .foregroundStyle(.look(.textSecondary))
-            }
-            // The text takes all the row leaves it, before anything else: a text measured narrow was cut after its
-            // first word (#181, AC11).
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .layoutPriority(1)
-            Button {
-                copyEntry(entry)
-            } label: {
-                Image(systemName: copiedID == entry.id ? "checkmark" : "doc.on.doc")
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .buttonStyle(.look(.symbol))
-            .help("Copy")
-        }
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-        .uiProbe(Self.rowIdentifier, item: entry.id.uuidString)
-        .contextMenu {
-            Button("Copy") { copyEntry(entry) }
-            Button("Delete", role: .destructive) { history.remove(entry.id) }
         }
     }
 
@@ -241,4 +195,74 @@ extension HistoryRetention {
         case .forever: return String(localized: "Until deleted")
         }
     }
+}
+
+/// One dictation: the app it went into, the text, and when (#214, D-110).
+private struct HistoryRow: View {
+    let entry: DictationHistory.Entry
+    let copied: Bool
+    let copy: () -> Void
+    let delete: () -> Void
+    @State private var hovered = false
+
+    static let icon: CGFloat = 24
+    /// Where the text starts, from the row's edge.
+    static let textEdge = DesignScale.m + icon + DesignScale.m
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DesignScale.m) {
+            // The app's icon (#162, D-85), level with the first line; the generic app icon keeps rows aligned when
+            // the app is unknown or gone. VoiceOver reads the app's name in the details line instead.
+            Image(nsImage: AppIcons.icon(for: entry.appBundleID))
+                .resizable()
+                .interpolation(.high)
+                .frame(width: Self.icon, height: Self.icon)
+                .uiProbeFrame(HistoryView.iconIdentifier, item: entry.id.uuidString)
+                .padding(.top, -3)
+                .accessibilityHidden(true)
+                .uiProbe(HistoryView.iconIdentifier, item: UIProbe.isRecording
+                         ? (AppIcons.installedIcon(for: entry.appBundleID) == nil ? "placeholder:" : "icon:")
+                             + entry.id.uuidString
+                         : "")
+            VStack(alignment: .leading, spacing: DesignScale.xs) {
+                Text(verbatim: entry.text)
+                    .lineLimit(6)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .uiProbeFrame(HistoryView.textIdentifier, item: entry.id.uuidString)
+                Text(verbatim: HistoryView.details(of: entry))
+                    .font(.look(.help))
+                    .foregroundStyle(.look(.textSecondary))
+            }
+            // The text takes all the row leaves it, before anything else: a text measured narrow was cut after its
+            // first word (#181, AC11).
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
+            Button(action: copy) {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.look(.symbol))
+            .help("Copy")
+            .accessibilityLabel(Text("Copy"))
+            .padding(.top, -5)
+        }
+        .padding(DesignScale.m)
+        .background {
+            if hovered { RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous).fill(.look(.fillRow)) }
+        }
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
+        .uiProbe(HistoryView.rowIdentifier, item: entry.id.uuidString)
+        .contextMenu {
+            Button("Copy", action: copy)
+            Button("Delete", role: .destructive, action: delete)
+        }
+    }
+}
+
+/// The menu's Export… for the UI checks, set only while a check records (#214).
+@MainActor
+enum HistoryViewHooks {
+    static var export: (() -> Void)?
 }

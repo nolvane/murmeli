@@ -12,6 +12,9 @@ enum UIProbe {
     /// Per mark and item, the view's frame in its window's content, top-left origin.
     private(set) static var frames: [String: [String: CGRect]] = [:]
 
+    /// Forgets what appeared, keeps where things are.
+    static func clearSeen() { seen = [:] }
+
     static func reset() {
         seen = [:]
         widths = [:]

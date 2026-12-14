@@ -1,3 +1,4 @@
+import AppKit
 import MurmeliKit
 import SwiftUI
 
@@ -16,13 +17,50 @@ private struct LookField: ViewModifier {
             .focused($focused)
             .padding(.horizontal, 10)
             .frame(height: DesignScale.controlHeight)
-            .contentShape(Rectangle())
             // A click beside the text puts the cursor in, as in macOS's own field.
-            .onTapGesture { focused = true }
+            .background(FieldEdge())
             .modifier(ControlGround(fill: inRow ? .surfaceContent : .fillControl))
             .focusRing(focused, always: true, probe: "field")
             .opacity(isEnabled ? 1 : disabledOpacity)
     }
+}
+
+/// The room around a field's text: hands a click on to macOS's text field in it, which also puts the cursor at the nearer end
+/// of the text. In a page's header macOS took such a click for moving the window and no SwiftUI gesture got it (#214).
+private struct FieldEdge: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Edge() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    final class Edge: NSView {
+        override var mouseDownCanMoveWindow: Bool { false }
+        /// In a window that isn't in front too, as the text itself.
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func mouseDown(with event: NSEvent) {
+            guard let field = field(in: window?.contentView) else { return }
+            // As a click at the nearest spot of its text: one outside its bounds it ignores.
+            var spot = field.convert(event.locationInWindow, from: nil)
+            spot.x = min(max(spot.x, 1), field.bounds.maxX - 1)
+            spot.y = field.bounds.midY
+            guard let moved = NSEvent.mouseEvent(with: event.type, location: field.convert(spot, to: nil), modifierFlags: event.modifierFlags,
+                                                 timestamp: event.timestamp, windowNumber: event.windowNumber, context: nil,
+                                                 eventNumber: event.eventNumber, clickCount: event.clickCount, pressure: event.pressure) else { return }
+            field.mouseDown(with: moved)
+        }
+
+        override func resetCursorRects() { addCursorRect(bounds, cursor: .iBeam) }
+
+        private func field(in view: NSView?) -> NSTextField? {
+            guard let view, !view.isHidden else { return nil }
+            if let field = view as? NSTextField, field.isEditable, bounds.contains(convert(field.bounds, from: field).center) { return field }
+            for sub in view.subviews { if let found = field(in: sub) { return found } }
+            return nil
+        }
+    }
+}
+
+private extension NSRect {
+    var center: NSPoint { NSPoint(x: midX, y: midY) }
 }
 
 extension View {

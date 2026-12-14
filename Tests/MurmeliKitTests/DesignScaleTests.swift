@@ -15,6 +15,8 @@ struct DesignScaleTests {
         #expect([DesignScale.pageTitle, DesignScale.section, DesignScale.body, DesignScale.help, DesignScale.caption]
                 == [24, 16, 14, 13, 12])
         #expect(DesignScale.figure == 26 && DesignScale.setupTitle == 30)
+        #expect(DesignScale.headerTop == 28 && DesignScale.pageMargin == 32)
+        #expect(DesignScale.sidebarWidth == 216 && DesignScale.sidebarTop == 52 && DesignScale.sidebarRow == 32)
     }
 
     @Test("Only values of the scale, and no space, count as on the scale")

@@ -523,7 +523,7 @@ enum DemoCheck {
                 return
             }
             if page.window !== window { fail("main", "settings", "\(step): the page is not in the main window") }
-            // The page starts right under the title bar and toolbar, never under them (#181).
+            // The page starts right under the clear title bar, never under it (#181).
             let top = page.convert(page.bounds, to: nil).maxY
             if abs(top - window.contentLayoutRect.maxY) > 0.5 {
                 fail("main", "settings", "\(step): the page's top is at \(top), the title bar ends at \(window.contentLayoutRect.maxY)")
@@ -570,8 +570,7 @@ enum DemoCheck {
 
     /// Settings as their own view of the main window (#197, D-101): the app's sidebar has its four sections and Settings
     /// at the bottom; Settings show their pages with the way back and the search on top; "‹ Murmeli", Esc and ⌘[ go
-    /// back to the section before; an app section's name is the window title, right of the sidebar; the settings have
-    /// none and a clear title bar.
+    /// back to the section before. The pages' headers are `checkPageHeaders`.
     private static func checkSettingsView(_ main: DemoMode.SampleMain) async {
         let controller = main.controller
         guard let window = controller.window else {
@@ -585,41 +584,6 @@ enum DemoCheck {
                 window.sendEvent(event)
             }
         }
-        // Each app section's name as the title, never "Murmeli", to the right of the sidebar, also at the smallest size.
-        let frame = window.frame
-        for size in ["default", "smallest"] {
-            if size == "smallest" {
-                window.setContentSize(window.contentMinSize)
-                await pause(0.5)
-            }
-            for section in MainSection.app {
-                UIProbe.reset()
-                main.model.section = section
-                await pause(0.6)
-                if window.title != section.title || window.titleVisibility != .visible {
-                    fail("main", "title", "\(section.rawValue): the title is \"\(window.title)\", expected \"\(section.title)\"")
-                }
-                // The title bar's own text, not a page heading of the same name.
-                let fields = views(of: NSTextField.self, in: window.contentView?.superview)
-                    .filter { field in window.contentView.map { !field.isDescendant(of: $0) } ?? true }
-                let titleField = fields.first { $0.stringValue == section.title && !$0.isHidden }
-                // The sidebar is the split view's part at the left edge, as wide as it is now.
-                let sidebar = views(of: NSSplitView.self, in: window.contentView).flatMap(\.subviews)
-                    .map { $0.convert($0.bounds, to: nil) }
-                    .first { $0.minX < 0.5 && $0.width > 50 && $0.width <= MainWindowView.sidebarMaximum + 1 }?.maxX
-                if let titleField, let sidebar {
-                    let left = titleField.convert(titleField.bounds, to: nil).minX
-                    if left < sidebar {
-                        fail("main", "title", String(format: "%@ (%@): the title starts at %.0f, over the sidebar ending at %.0f",
-                                                     section.rawValue, size, left, sidebar))
-                    }
-                } else {
-                    fail("main", "title", "\(section.rawValue) (\(size)): title field \(titleField != nil), sidebar \(sidebar != nil); fields \(fields.map(\.stringValue).filter { !$0.isEmpty }.prefix(8))")
-                }
-            }
-        }
-        window.setFrame(frame, display: true)
-        await pause(0.4)
         // The app's sidebar: four sections, Settings at the bottom, no search; from the settings, so its rows appear anew.
         main.model.section = .general
         await pause(0.5)
@@ -647,8 +611,8 @@ enum DemoCheck {
         }
         if UIProbe.count("main.back") == 0 { fail("main", "settings view", "no way back") }
         if UIProbe.count("main.search") == 0 { fail("main", "settings view", "no settings search") }
-        if window.titleVisibility != .hidden || !window.titlebarAppearsTransparent {
-            fail("main", "settings view", "the settings show a title or a title bar of their own")
+        if window.titleVisibility != .hidden || !window.titlebarAppearsTransparent || window.title != String(localized: "Settings") {
+            fail("main", "settings view", "the settings show a title or a title bar of their own, or the window is named \"\(window.title)\"")
         }
         // One window: no other visible titled window of the check's app came up for the settings.
         let windows = NSApp.windows.filter { $0.isVisible && $0 !== window && $0.styleMask.contains(.titled) }
@@ -668,13 +632,15 @@ enum DemoCheck {
             }
             window.appearance = nil
         }
-        // No ring after the click that opened the settings, one after an arrow key (#213).
-        func ringed() -> [String] { MainSection.settings.map(\.rawValue).filter { UIProbe.values["main.section.ring.\($0)"] == "yes" } }
-        if !ringed().isEmpty { fail("main", "settings view", "a ring after a click: \(ringed())") }
+        // The light ground after the click that opened the settings, the stronger one after an arrow key (#214, D-109).
+        if grounds(MainSection.settings) != ["general light"] { fail("main", "settings view", "after a click: \(grounds(MainSection.settings))") }
         // The arrows stay in the settings' rows.
         key("\u{F700}", 126, [.numericPad, .function])
         await pause(0.3)
         if main.model.section?.pane == nil { fail("main", "settings view", "Up left the settings for \(String(describing: main.model.section))") }
+        key("\u{F701}", 125, [.numericPad, .function])
+        await pause(0.3)
+        if grounds(MainSection.settings) != ["dictation strong"] { fail("main", "settings view", "after an arrow key: \(grounds(MainSection.settings))") }
         // Back: the button, Esc and ⌘[ each go to History, shown before.
         for way in ["button", "Esc", "⌘["] {
             // The button from Dictionary, so back is not just the default section.
@@ -715,18 +681,23 @@ enum DemoCheck {
         }
         main.model.section = .history
         await pause(0.5)
-        // The toolbar check later counts the switches after this one (#184).
-        ToolbarKeeper.restores = 0
     }
 
-    /// The Statistics page as the design system draws it (#203, D-102): the period in the toolbar, four tiles in one row
+    /// The sidebar rows with a ground, each "<section> <light or strong>" (#214, D-109).
+    private static func grounds(_ sections: [MainSection]) -> [String] {
+        sections.compactMap { section in
+            UIProbe.values["main.section.ground.\(section.rawValue)"].flatMap { $0 == "none" ? nil : "\(section.rawValue) \($0)" }
+        }
+    }
+
+    /// The Statistics page as the design system draws it (#203, D-102): the period in the header, four tiles in one row
     /// at the window's size and two by two at its smallest, each with its context line, and nothing wider than the page.
     private static func checkStatisticsLayout(controller: HostingWindowController<MainWindowView>) async {
         guard let window = controller.window else { return }
         func check(_ size: String, tiles expected: String) {
-            // The toolbar item stays while the window changes size, so it is looked for once.
+            // The control stays while the window changes size, so it is looked for once.
             if size == "default", UIProbe.seen["stats.periodControl"]?.contains(StatsPeriod.week.rawValue) != true {
-                fail("main", "statistics", "\(size): no period control in the toolbar: \(UIProbe.seen["stats.periodControl"] ?? [])")
+                fail("main", "statistics", "\(size): no period control in the header: \(UIProbe.seen["stats.periodControl"] ?? [])")
             }
             if UIProbe.seen["stats.tiles"]?.contains(expected) != true {
                 fail("main", "statistics", "\(size): the tiles are laid out as \(UIProbe.seen["stats.tiles"] ?? []), expected \(expected)")
@@ -762,6 +733,8 @@ enum DemoCheck {
         window.setContentSize(window.contentMinSize)
         await pause(0.8)
         check("smallest", tiles: "grid")
+        await checkHeaderLine(Self.views(of: NSScrollView.self, in: window.contentView)
+            .filter { ($0.documentView?.frame.height ?? 0) > $0.frame.height + 1 }.max { $0.frame.height < $1.frame.height }, "main", "statistics")
         window.setFrame(frame, display: true)
         await pause(0.5)
     }
@@ -913,19 +886,6 @@ enum DemoCheck {
                 window.sendEvent(event)
             }
         }
-    }
-
-    /// A SwiftUI toolbar button, found by its label or tooltip in the window's toolbar items.
-    private static func toolbarButton(in window: NSWindow, titled title: String) -> NSButton? {
-        func buttons(in view: NSView) -> [NSButton] {
-            (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(buttons(in:))
-        }
-        for item in window.toolbar?.items ?? [] where item.label == title || item.toolTip == title
-            || item.view?.toolTip == title {
-            if let view = item.view, let button = buttons(in: view).first { return button }
-        }
-        let all = (window.toolbar?.items ?? []).compactMap(\.view).flatMap(buttons(in:))
-        return all.first { $0.toolTip == title || $0.title == title || $0.accessibilityLabel() == title }
     }
 
     private static func popoverShown() -> Bool {
@@ -1485,7 +1445,7 @@ enum DemoCheck {
 
     // MARK: - History window
 
-    /// Every row's app icon (#162): the app's own when it is installed, the placeholder otherwise, 22 pt, level with
+    /// Every row's app icon (#162): the app's own when it is installed, the placeholder otherwise, 24 pt, level with
     /// the first line, and every row's text starting at the same place.
     private static func checkHistoryIcons(_ history: DictationHistory) {
         let seen = UIProbe.seen[HistoryView.iconIdentifier] ?? []
@@ -1502,8 +1462,8 @@ enum DemoCheck {
                 fail("history", "icons", "\(entry.appName ?? "no app"): no icon or text frame")
                 continue
             }
-            if abs(icon.width - 22) > 0.5 || abs(icon.height - 22) > 0.5 {
-                fail("history", "icons", "icon is \(icon.size), expected 22 × 22")
+            if abs(icon.width - 24) > 0.5 || abs(icon.height - 24) > 0.5 {
+                fail("history", "icons", "icon is \(icon.size), expected 24 × 24")
             }
             // Level with the first line: the icon's middle within the first line (about 17 pt tall).
             if icon.midY < text.minY || icon.midY > text.minY + 17 {
@@ -1571,6 +1531,8 @@ enum DemoCheck {
                 key("\u{F701}", 125)
                 await pause(0.2)
                 if main.model.searchHighlight != 1 { fail("main", "search", "Down left the highlight on \(main.model.searchHighlight)") }
+                let ground = UIProbe.values["main.search.ground.\(found[1].rawValue)"]
+                if ground != "strong" { fail("main", "search", "the result chosen with Down has the \(ground ?? "no") ground") }
             }
             key("\r", 36)
             await pause(0.5)
@@ -1593,11 +1555,14 @@ enum DemoCheck {
         await pause(0.4)
     }
 
-    /// A row's text is about as wide as the row leaves it (the window less the margins, the icon, the copy button and
-    /// the scroll bar, about 125 pt, and less what a wrapped last word leaves free) and shows every line up to six: a text measured too narrow is cut after a word or two (#181).
+    /// A row's text is as wide as its widest line gets in the room the row leaves it (perhaps less the scroll bar) and shows every
+    /// line up to six: a text measured too narrow is cut after a word or two (#181).
     private static func checkHistoryTextWidths(_ history: DictationHistory, windowWidth: CGFloat, size: String) {
         let texts = UIProbe.frames[HistoryView.textIdentifier] ?? [:]
-        let expected = windowWidth - 170
+        func width(of text: String, in room: CGFloat) -> CGFloat {
+            (text as NSString).boundingRect(with: NSSize(width: room, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                            attributes: [.font: NSFont.look(.body)]).width
+        }
         for entry in history.entries {
             guard let text = texts[entry.id.uuidString] else {
                 fail("history", "text width \(size)", "no text frame for \(entry.appName ?? "no app")")
@@ -1609,7 +1574,8 @@ enum DemoCheck {
                 attributes: [.font: NSFont.look(.body)]).height
             let lineHeight = NSFont.look(.body).boundingRectForFont.height
             let wanted = min(needed, 6 * lineHeight)
-            if text.width < expected && (entry.text as NSString).size(withAttributes: [.font: NSFont.look(.body)]).width > text.width {
+            let room = windowWidth - HistoryView.besideText, expected = min(width(of: entry.text, in: room), width(of: entry.text, in: room - 16)) - 2
+            if text.width < expected {
                 fail("history", "text width \(size)", "\(entry.appName ?? "no app"): text \(Int(text.width)) pt wide in a \(Int(windowWidth)) pt window, expected at least \(Int(expected))")
             }
             if text.height + 2 < wanted * 0.9 {
@@ -1664,8 +1630,8 @@ enum DemoCheck {
                     checkHistoryTextWidths(item.history, windowWidth: window.frame.width, size: "smallest")
                 }
             }
-            // Keep dictations sits in the History section's bottom bar (#182, D-90), showing the stored choice; the off
-            // state no longer sends you to Settings.
+            // Keep dictations sits in the History page's header (#182, D-90; #214, D-109), showing the stored choice; the
+            // off state no longer sends you to Settings.
             if UIProbe.seen[HistoryView.retentionIdentifier] != [item.retention.rawValue] {
                 fail("history", item.name, "keep dictations \(UIProbe.seen[HistoryView.retentionIdentifier]?.sorted() ?? []), expected \(item.retention.rawValue)")
             }
@@ -1680,28 +1646,24 @@ enum DemoCheck {
                 fail("history", item.name, "export button \(UIProbe.seen[HistoryView.exportIdentifier]?.sorted() ?? []), expected \(state)")
             }
             if item.name == "search" {
-                if let button = controller.window.flatMap({ toolbarButton(in: $0, titled: String(localized: "Export history…")) }) {
-                    button.performClick(nil)
-                    await pause(0.3)
-                    if exported?.count != item.history.entries.count {
-                        fail("history", "export", "handed over \(exported?.count ?? 0) dictations, expected all \(item.history.entries.count)")
-                    }
-                } else {
-                    fail("history", "export", "no export button in the toolbar")
+                HistoryViewHooks.export?()
+                await pause(0.1)
+                if exported?.count != item.history.entries.count {
+                    fail("history", "export", "handed over \(exported?.count ?? 0) dictations, expected all \(item.history.entries.count)")
                 }
+            }
+            if item.name == "long" {
+                await checkHeaderLine(Self.views(of: NSScrollView.self, in: controller.window?.contentView)
+                    .max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }, "history", "line")
             }
             if item.name == "long search" {
                 // Clearing the search shows the whole long history again, and deleting a row updates it (#135).
-                let field = (controller.window?.toolbar?.items ?? []).compactMap { ($0 as? NSSearchToolbarItem)?.searchField }.first
-                if let field {
-                    // As typing does: SwiftUI's search binding follows the field's text-change notification.
-                    field.stringValue = ""
-                    NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: field)
+                if let window = controller.window, typeSearch("", in: window) {
                     UIProbe.reset()
                     await pause(0.5)
                     if UIProbe.count(HistoryView.rowIdentifier) == 0 { fail("history", item.name, "no rows after clearing the search") }
                 } else {
-                    fail("history", item.name, "no search field in the toolbar")
+                    fail("history", item.name, "no search field in the header")
                 }
                 if let first = store.history.entries.first {
                     store.remove(first.id)
@@ -1753,7 +1715,7 @@ enum DemoCheck {
 
     // MARK: - Main window (#118, D-54)
 
-    /// The main window: its three sections and their toolbars, the notes states, the section kept, the window
+    /// The main window: its sections, the notes states, the section kept, the window
     /// inside the screen, and the settings window without Statistics.
     private static func checkMainWindow(settings: AppSettings) async {
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.main")
@@ -1770,34 +1732,28 @@ enum DemoCheck {
         let controller = main.controller
         if main.model.section != .history { fail("main", "first open", "opened at \(String(describing: main.model.section)), expected History") }
 
-        func searchFields() -> Int {
-            (controller.window?.toolbar?.items ?? []).filter { $0 is NSSearchToolbarItem }.count
-        }
-        // The window's frame, title bar and sidebar stay where they are from section to section (#184).
-        var layout: (content: NSRect, toolbar: Bool)?
+        func searchFields() -> Int { UIProbe.frames["page.search"]?.count ?? 0 }
+        // The window's buttons stay where they are from section to section (#184); `checkPageHeaders` has the rest.
+        var layout: NSRect?
         func show(_ section: MainSection) async {
             UIProbe.reset()
             main.model.section = section
             controller.show(activating: false)
             await pause(0.8)
             guard let window = controller.window else { return }
-            let now = (content: window.contentLayoutRect, toolbar: window.toolbar != nil)
-            if let layout, layout.content != now.content || layout.toolbar != now.toolbar {
-                fail("main", section.rawValue, "the window moved: content \(now.content), toolbar \(now.toolbar); before \(layout.content), \(layout.toolbar)")
-            }
+            let now = window.contentLayoutRect
+            if let layout, layout != now { fail("main", section.rawValue, "the window moved: content \(now), before \(layout)") }
             if layout == nil { layout = now }
         }
 
         await show(.history)
-        if UIProbe.count("stats.periodControl") != 0 { fail("main", "history", "the statistics' period control is in History's toolbar") }
+        if UIProbe.count("stats.periodControl") != 0 { fail("main", "history", "the statistics' period control is in History's header") }
         let rows = UIProbe.count(HistoryView.rowIdentifier)
         if rows != sampleHistory.entries.count { fail("main", "history", "\(rows) rows, expected \(sampleHistory.entries.count)") }
-        // The sidebar (#181, D-96): only the shown section is tinted; a click on a row shows it, and the arrow keys
-        // then move through the sections, as in a sidebar list.
-        func tinted() -> [String] {
-            MainSection.allCases.filter { UIProbe.values["main.section.tinted.\($0.rawValue)"] == "yes" }.map(\.rawValue)
-        }
-        if tinted() != [MainSection.history.rawValue] { fail("main", "sidebar", "tinted \(tinted()), expected history") }
+        // The sidebar (#181, D-96; #214, D-109): only the shown section has a ground, light on a window just opened and
+        // after a click, stronger after an arrow key; a click on a row shows it, and the arrow keys then move through the
+        // sections, as in a sidebar list.
+        if grounds(MainSection.app) != ["history light"] { fail("main", "sidebar", "on opening: \(grounds(MainSection.app)), expected history light") }
         func arrow(_ down: Bool, in window: NSWindow) {
             let key = down ? "\u{F701}" : "\u{F700}"
             if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function],
@@ -1815,12 +1771,13 @@ enum DemoCheck {
             arrow(false, in: window)
             await pause(0.3)
             if main.model.section != .history { fail("main", "sidebar", "Up showed \(String(describing: main.model.section)), expected history") }
+            if grounds(MainSection.app) != ["history strong"] { fail("main", "sidebar", "after an arrow key: \(grounds(MainSection.app)), expected history strong") }
         }
         if let window = controller.window, let notes = UIProbe.frames["main.section.frame"]?[MainSection.notes.rawValue] {
             click(window, at: NSPoint(x: notes.midX, y: window.frame.height - notes.midY))
             await pause(0.3)
             if main.model.section != .notes { fail("main", "sidebar", "a click on Notes showed \(String(describing: main.model.section))") }
-            if tinted() != [MainSection.notes.rawValue] { fail("main", "sidebar", "after the click tinted \(tinted()), expected notes") }
+            if grounds(MainSection.app) != ["notes light"] { fail("main", "sidebar", "after the click: \(grounds(MainSection.app)), expected notes light") }
             for (down, expected) in [(true, MainSection.dictionary), (false, MainSection.notes)] {
                 arrow(down, in: window)
                 await pause(0.3)
@@ -1837,7 +1794,7 @@ enum DemoCheck {
         // The rows' text in the main window, at its size and at its smallest, where the report showed it cut (#181).
         if let window = controller.window {
             let frame = window.frame
-            let detail = { window.frame.width - MainWindowView.sidebarMaximum }
+            let detail = { window.frame.width - DesignScale.sidebarWidth }
             checkHistoryTextWidths(sampleHistory, windowWidth: detail(), size: "main window")
             window.setContentSize(window.contentMinSize)
             await pause(0.6)
@@ -1845,13 +1802,14 @@ enum DemoCheck {
             window.setFrame(frame, display: true)
             await pause(0.4)
         }
-        if searchFields() != 1 { fail("main", "history", "\(searchFields()) search fields in the toolbar, expected 1") }
+        if searchFields() != 1 { fail("main", "history", "\(searchFields()) search fields, expected 1") }
         // The settings pages are the panes, in their order (#181), shown in their own sidebar (#197, D-101).
         if MainSection.settings.map(\.pane) != SettingsWindowController.Pane.allCases.map(Optional.some) {
             fail("main", "sidebar", "settings pages \(MainSection.settings.map(\.rawValue)), expected the panes")
         }
         await checkSettingsInMainWindow(main)
         await checkSettingsView(main)
+        await checkPageHeaders(main)
         if let window = controller.window, let visible = WindowStage.visibleFrame(for: window) {
             if window.frame.height > visible.height + 0.5 || window.frame.width > visible.width + 0.5 {
                 fail("main", "window", "the window is larger than the screen")
@@ -1873,7 +1831,7 @@ enum DemoCheck {
         }
         if listed.map(\.fileName) != names { fail("main", "notes", "not newest first: \(listed.map(\.fileName))") }
         // Notes have a search of their own (#199): one field, not the history's left over.
-        if searchFields() != 1 { fail("main", "notes", "\(searchFields()) search fields in the toolbar, expected the notes' own") }
+        if searchFields() != 1 { fail("main", "notes", "\(searchFields()) search fields, expected the notes' own") }
         main.notes.open(listed[0])
         main.notes.reveal(listed[0])
         let expected = main.folder.appendingPathComponent(names[0])
@@ -1882,6 +1840,10 @@ enum DemoCheck {
 
         // The notes table (#135): Return opens the selected notes, a double-click the clicked one.
         if let window = controller.window, let table = Self.views(of: NSTableView.self, in: window.contentView).first {
+            opened = []
+            await checkRowGrounds(table, in: window, "notes") { row in
+                (table.view(atColumn: 0, row: row, makeIfNecessary: true) as? NSTableCellView)?.textField
+            }
             opened = []
             table.selectRowIndexes(IndexSet([0, 1]), byExtendingSelection: false)
             window.makeFirstResponder(table)
@@ -1983,6 +1945,7 @@ enum DemoCheck {
         }
         // Lets the table lay out the 400 rows before the next state, so a warning from that layout is caught (#135).
         await pause(0.5)
+        await checkHeaderLine(Self.views(of: NSTableView.self, in: controller.window?.contentView).first?.enclosingScrollView, "main", "notes")
 
         // The states: a chosen folder that is gone (not created) with and without the shortcut, an empty folder with
         // and without it. Notes and New note never depend on the shortcut (#185, D-92); a gone folder disables New note.
@@ -2014,8 +1977,8 @@ enum DemoCheck {
         }
         if FileManager.default.fileExists(atPath: gone.path) { fail("main", "notes missing", "the gone folder was created") }
 
-        // The Dictionary in the main window (#198, D-105): one table, the segments, + and the search in the toolbar, the
-        // sample word added from corrections with its remove button, the count and the info button in the bottom bar.
+        // The Dictionary in the main window (#198, D-105; #214, D-109): one table, the search, Add word, the segments, the
+        // info button and the menu in the header, the sample word added from corrections with its remove button.
         await show(.dictionary)
         if UIProbe.count("main.dictionary") != 1 { fail("main", "dictionary", "the dictionary did not appear") }
         if UIProbe.seen["dictionary.snippets"] != ["2"] {
@@ -2033,34 +1996,19 @@ enum DemoCheck {
         }
         let dictionaryTables = Self.views(of: DictionaryTableView.self, in: controller.window?.contentView)
         if dictionaryTables.count != 1 { fail("main", "dictionary", "\(dictionaryTables.count) dictionary tables, expected one") }
-        if searchFields() != 1 { fail("main", "dictionary", "no search field in the toolbar") }
-        func kindControls() -> [NSSegmentedControl] {
-            (controller.window?.toolbar?.items ?? []).flatMap { views(of: NSSegmentedControl.self, in: $0.view) }
-                .filter { $0.segmentCount == DictionaryKind.allCases.count }
-        }
-        if kindControls().count != 0 { fail("main", "dictionary", "the lists' control is in the toolbar, where it doesn't fit") }
+        if searchFields() != 1 { fail("main", "dictionary", "no search field in the header") }
         if UIProbe.seen["dictionary.kind"] != ["words"] { fail("main", "dictionary", "no Words, Replacements and Snippets control") }
-        // Every toolbar item fits, none in the overflow menu, at the window's smallest size (AC18 in German too).
-        if let window = controller.window {
-            let size = window.frame.size
-            window.setContentSize(window.contentMinSize)
-            await pause(0.5)
-            let hidden = (window.toolbar?.items ?? []).filter { $0.view != nil && ($0.view?.window == nil || $0.view?.isHiddenOrHasHiddenAncestor == true) }
-            if !hidden.isEmpty {
-                let names = hidden.map { "\($0.itemIdentifier.rawValue) \(type(of: $0))" }.joined(separator: ", ")
-                fail("main", "dictionary", "toolbar items that don't fit at the smallest window size: \(names)")
-            }
-            window.setFrame(NSRect(origin: window.frame.origin, size: size), display: false)
-            await pause(0.3)
+        for (probe, state) in [("dictionary.add", "enabled"), ("dictionary.import", "enabled"), ("dictionary.export", "enabled")]
+        where UIProbe.seen[probe] != [state] {
+            fail("main", "dictionary", "\(probe) is \(UIProbe.seen[probe]?.sorted() ?? []), expected \(state)")
         }
         // The search filters as you type, says when nothing matches, and shows all again when cleared (AC11).
-        if let field = (controller.window?.toolbar?.items ?? []).compactMap({ ($0 as? NSSearchToolbarItem)?.searchField }).first,
-           let table = dictionaryTables.first {
+        if let window = controller.window, let table = dictionaryTables.first {
             let all = table.numberOfRows
             for (text, expected) in [("brönn", 1), ("zzzz", 0), ("", all)] {
-                UIProbe.reset()
-                field.stringValue = text
-                NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: field)
+                let typed = typeSearch(text, in: window)
+                if !typed { fail("main", "dictionary search", "no search field to type into") }
+                UIProbe.clearSeen()
                 await pause(0.4)
                 if table.numberOfRows != expected { fail("main", "dictionary search", "\"\(text)\" shows \(table.numberOfRows) rows, expected \(expected)") }
                 if expected == 0, UIProbe.count("dictionary.noResults") != 1 { fail("main", "dictionary search", "no \"no results\" for \"\(text)\"") }
@@ -2084,29 +2032,15 @@ enum DemoCheck {
         if UIProbe.count("stats.journey") != 1 {
             fail("main", "statistics", "the day with Murmeli appeared \(UIProbe.count("stats.journey")) times, expected once")
         }
-        if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the toolbar") }
+        if searchFields() != 0 { fail("main", "statistics", "the history's search field stayed in the header") }
         await checkStatisticsLayout(controller: controller)
         await checkHeatmapHover()
         await checkBarsHover()
         await checkStatisticsEmpty()
-        // The empty toolbar goes back once per switch at most, and not again and again while nothing changes (#184).
-        let restores = ToolbarKeeper.restores
-        await pause(1)
-        if ToolbarKeeper.restores != restores {
-            fail("main", "statistics", "the toolbar was put back \(ToolbarKeeper.restores - restores) times while nothing changed")
-        }
-        if restores > 6 { fail("main", "statistics", "the toolbar was put back \(restores) times for a few switches") }
-        // The period control is Statistics' alone: it leaves the toolbar with the section (#203).
-        // Counted by its four periods, so the Dictionary's three lists (#198) are not taken for it.
-        func periodControls() -> Int {
-            (controller.window?.toolbar?.items ?? []).reduce(0) {
-                $0 + views(of: NSSegmentedControl.self, in: $1.view).filter { $0.segmentCount == StatsPeriod.allCases.count }.count
-            }
-        }
-        if periodControls() == 0 { fail("main", "statistics", "no segmented control in the toolbar") }
+        // The period control is Statistics' alone (#203).
         for section in [MainSection.notes, .dictionary, .history, .general] {
             await show(section)
-            if periodControls() != 0 { fail("main", section.rawValue, "the statistics' period control stayed in the toolbar") }
+            if UIProbe.count("stats.periodControl") != 0 { fail("main", section.rawValue, "the statistics' period control stayed in the header") }
         }
         await show(.statistics)
         // No section selected (a click on empty sidebar space) keeps the one shown.
@@ -2154,8 +2088,8 @@ enum DemoCheck {
 
     // MARK: - The Dictionary's table (#198, D-105)
 
-    /// The Dictionary as one table (#198): it fills the section at the smallest and a large window size, 30 pt rows with
-    /// hairlines and no border or alternating rows, 2,000 words; + adds a row in place, a duplicate is refused at the
+    /// The Dictionary as one table (#198): it fills the section at the smallest and a large window size, 40 pt rows with
+    /// hairlines and no border or alternating rows, 2,000 words; Add word opens a row at the top and the next one after Return, a duplicate is refused at the
     /// row and kept, Esc drops it, Return edits in place, Delete removes two rows and ⌘Z puts them back where they were,
     /// a new snippet's text opens at its row, the empty state, and a read-only file turns editing off.
     private static func checkDictionaryTable(settings: AppSettings) async {
@@ -2196,8 +2130,8 @@ enum DemoCheck {
             return
         }
         // The look (AC3) and the size (AC1, AC15).
-        if table.rowHeight != DictionaryTable.rowHeight { fail("dictionary", "table", "rows \(table.rowHeight) pt high, expected 30") }
-        if !table.gridStyleMask.contains(.solidHorizontalGridLineMask) { fail("dictionary", "table", "no hairlines between rows") }
+        if table.rowHeight != DictionaryTable.rowHeight { fail("dictionary", "table", "rows \(table.rowHeight) pt high, expected 40") }
+        if !table.gridStyleMask.isEmpty { fail("dictionary", "table", "macOS draws its grid, also below the last row") }
         if table.usesAlternatingRowBackgroundColors { fail("dictionary", "table", "alternating row backgrounds") }
         if table.enclosingScrollView?.borderType != NSBorderType.noBorder { fail("dictionary", "table", "the table has a border") }
         if table.numberOfColumns != 3 { fail("dictionary", "table", "\(table.numberOfColumns) columns, expected 3") }
@@ -2207,9 +2141,8 @@ enum DemoCheck {
             await pause(0.4)
             let scroll = table.enclosingScrollView?.frame.height ?? 0
             let content = window.contentLayoutRect.height
-            // Only the lists' bar above (40 pt) and the bottom bar below (38 pt), with their lines, take height
-            // from the table.
-            if scroll < content - 80 {
+            // Only the page's header (120 pt) and the count below (about 41 pt) take height from the table.
+            if scroll < content - 165 {
                 fail("dictionary", "table", "the table is \(Int(scroll)) pt high in \(Int(content)) pt of window (\(Int(size.width))×\(Int(size.height)))")
             }
         }
@@ -2221,8 +2154,8 @@ enum DemoCheck {
         await pause(0.3)
         if !table.visibleRect.intersects(table.rect(ofRow: last)) { fail("dictionary", "table", "the last of 2,000 rows did not scroll into view") }
         // The light selection, its text in its own color (#213): macOS's full accent fill would take dark text with it.
-        if !(table.rowView(atRow: last, makeIfNecessary: true) is LookRowView) {
-            fail("dictionary", "selection", "a selected row is drawn by macOS, not in the light accent")
+        await checkRowGrounds(table, in: window, "dictionary") { row in
+            (table.view(atColumn: 0, row: row, makeIfNecessary: true) as? DictionaryCell)?.field
         }
 
         func type(_ text: String, end selector: Selector = #selector(NSResponder.insertNewline(_:))) async {
@@ -2234,15 +2167,24 @@ enum DemoCheck {
             editor.doCommand(by: selector)
             await pause(0.4)
         }
-        // + adds a row at the end with its field focused (AC6); Return saves it.
+        // Add word opens a row at the top with its field focused, in view also from far down; Return saves it and opens the
+        // next one, Return in an empty one ends it (#214, AC19).
         coordinator.addRow()
         await pause(0.4)
-        if coordinator.editingRow != 2_000 {
-            fail("dictionary", "add", "the new row is not edited at the end (row \(coordinator.editingRow))")
+        if coordinator.editingRow != 0 || !table.visibleRect.intersects(table.rect(ofRow: 0)) {
+            fail("dictionary", "add", "the new row is not edited at the top (row \(coordinator.editingRow))")
         }
         await type("Neuwort")
+        await pause(0.3)
         if !store.dictionary.terms.contains("Neuwort") { fail("dictionary", "add", "the new word was not saved") }
-        if table.numberOfRows != 2_001 { fail("dictionary", "add", "\(table.numberOfRows) rows after adding, expected 2001") }
+        if coordinator.editingRow != 0 || coordinator.draft == nil || table.numberOfRows != 2_002 {
+            fail("dictionary", "add", "Return did not open the next new row: editing \(coordinator.editingRow), \(table.numberOfRows) rows")
+        }
+        await type("Nochwort")
+        await pause(0.3)
+        await type("")
+        if !store.dictionary.terms.contains("Nochwort") { fail("dictionary", "add", "the second new word was not saved") }
+        if table.numberOfRows != 2_002 || coordinator.draft != nil { fail("dictionary", "add", "\(table.numberOfRows) rows after adding two, expected 2002") }
         // A duplicate is refused at the row and what was typed stays (AC8); Esc drops the new row.
         UIProbe.reset()
         coordinator.addRow()
@@ -2250,12 +2192,12 @@ enum DemoCheck {
         await type("begriff 1")
         await pause(0.3)
         if UIProbe.count("dictionary.error") != 1 { fail("dictionary", "add", "a duplicate was not refused at the row") }
-        if store.dictionary.terms.count != 2_001 { fail("dictionary", "add", "a duplicate changed the file") }
+        if store.dictionary.terms.count != 2_002 { fail("dictionary", "add", "a duplicate changed the file") }
         if coordinator.editingRow < 0 || (window.firstResponder as? NSTextView)?.string != "begriff 1" {
             fail("dictionary", "add", "the refused word was not kept for correcting")
         }
         await type("begriff 1", end: #selector(NSResponder.cancelOperation(_:)))
-        if table.numberOfRows != 2_001 || coordinator.editingRow >= 0 { fail("dictionary", "add", "Esc did not drop the new row") }
+        if table.numberOfRows != 2_002 || coordinator.editingRow >= 0 { fail("dictionary", "add", "Esc did not drop the new row") }
         // Return edits the selected row in place (AC7).
         table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
         coordinator.editSelected()
@@ -2364,7 +2306,9 @@ enum DemoCheck {
         await pause(0.6)
         controller.window?.close()
         if UIProbe.seen["dictionary.empty"] != ["words"] { fail("dictionary", "empty", "no empty state for an empty word list") }
-        if UIProbe.seen["dictionary.count"] != ["0"] { fail("dictionary", "empty", "the bottom bar's count is not 0") }
+        if UIProbe.seen["dictionary.count"] != ["0"] { fail("dictionary", "empty", "the count is not 0") }
+        // One main button, the one in the middle; the header's is a normal one then (#214, AC22).
+        if UIProbe.count("look.main") != 1 { fail("dictionary", "empty", "\(UIProbe.count("look.main")) main buttons, expected one") }
     }
 
     /// Vocabulary packs (#110, D-68): the pane lists each bundled pack, its sheet shows every word, and adding and

@@ -92,11 +92,10 @@ final class MainWindowModel: ObservableObject {
 /// (#181, D-93; #197, D-101), opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
-    /// Whether the sidebar has the keyboard: its selected row then shows a focus ring (#181, D-96), only when the keyboard
-    /// was used last (#213, D-108).
+    /// Whether the sidebar has the keyboard: its selected row then gets a stronger ground, only when the keyboard was used
+    /// last (#214, D-109).
     @FocusState private var sidebarFocused: Bool
     @ObservedObject private var input = LastInput.shared
-    @Environment(\.increasedContrast) private var contrast
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
@@ -108,53 +107,69 @@ struct MainWindowView: View {
     /// The settings pages, shown in the detail for a settings section (#181).
     let settingsPages: SettingsWindowController
 
-    static let size = NSSize(width: 840, height: 640)
-    /// Wide enough for the sidebar at its widest and a settings page (#181).
-    static let minimumSize = NSSize(width: sidebarMaximum + SettingsPageWidth.value, height: 420)
-    static let sidebarMaximum: CGFloat = 210
+    static let size = NSSize(width: 860, height: 640)
+    /// Wide enough for the sidebar and a settings page (#181).
+    static let minimumSize = NSSize(width: DesignScale.sidebarWidth + 1 + SettingsPageWidth.value, height: 420)
 
     var body: some View {
-        NavigationSplitView {
-            // Rows of our own instead of a sidebar list: the list's selection is a full accent fill with white text,
-            // and the owner chose a light indigo tint with the text as it is (#181, D-96).
-            // The app's sections, with Settings alone at the bottom; Settings switch the sidebar to their own pages,
-            // with the way back and the search on top (#197, D-101).
-            VStack(spacing: 0) {
-                if inSettings {
-                    backButton
-                    // Esc from anywhere in the settings: clears a typed search first, then goes back. A shortcut being
-                    // recorded takes its keys before the window (ShortcutRecorder's monitor), a sheet is its own window.
-                    Button(action: {
-                        if SettingsSearch.isEmpty(model.searchQuery) { goBack() } else { model.searchQuery = "" }
-                    }, label: { Color.clear })
-                    // A style that draws nothing for an empty label would also lose the shortcut.
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.cancelAction)
-                    .frame(width: 0, height: 0)
-                    .opacity(0)
-                    .accessibilityHidden(true)
-                    searchField
-                    if SettingsSearch.isEmpty(model.searchQuery) {
-                        sections(MainSection.settings)
-                    } else {
-                        results
-                    }
-                    Spacer(minLength: 0)
-                } else {
-                    sections(MainSection.app)
-                    Spacer(minLength: 0)
-                    settingsRow
-                }
-            }
-            .murmeliLook()
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Sidebar"))
-            // A closed window opens on the sections, not on an old search.
-            .onDisappear { model.searchQuery = "" }
-            .navigationSplitViewColumnWidth(min: 190, ideal: Self.sidebarMaximum, max: Self.sidebarMaximum)
-        } detail: {
+        // Two flat columns up to the window's top instead of a split view (#214, D-109): macOS's sidebar lets the desktop
+        // picture through, and its title bar put a gray band over the page.
+        HStack(spacing: 0) {
+            sidebar
+                .frame(width: DesignScale.sidebarWidth)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .background(.look(.surfaceWindow))
+            Rectangle().fill(.look(.separator)).frame(width: 1).accessibilityHidden(true)
             detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.look(.surfaceContent))
         }
+        .ignoresSafeArea(edges: .top)
+    }
+
+    /// The app's sections, with Settings alone at the bottom; Settings switch the sidebar to their own pages, with the way
+    /// back and the search on top (#197, D-101). Rows of our own instead of a sidebar list, whose selection is a full
+    /// accent fill with white text (#181, D-96).
+    private var sidebar: some View {
+        VStack(spacing: 0) {
+            // The window's buttons; its empty part moves the window.
+            WindowDragArea().frame(height: DesignScale.sidebarTop)
+            if inSettings {
+                backButton
+                // Esc from anywhere in the settings: clears a typed search first, then goes back. A shortcut being
+                // recorded takes its keys before the window (ShortcutRecorder's monitor), a sheet is its own window.
+                Button(action: {
+                    if SettingsSearch.isEmpty(model.searchQuery) { goBack() } else { model.searchQuery = "" }
+                }, label: { Color.clear })
+                // A style that draws nothing for an empty label would also lose the shortcut.
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
+                searchField
+                if SettingsSearch.isEmpty(model.searchQuery) {
+                    sections(MainSection.settings)
+                } else {
+                    results
+                }
+                Spacer(minLength: 0)
+            } else {
+                sections(MainSection.app)
+                Spacer(minLength: 0)
+                settingsRow
+            }
+        }
+        .padding(.horizontal, DesignScale.s)
+        .murmeliLook()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Sidebar"))
+        // The rows have the keyboard when the window opens, not the settings' search, and the other sidebar's rows take it from
+        // the old ones.
+        .onAppear { DispatchQueue.main.async { sidebarFocused = true } }
+        .onChange(of: inSettings) { _, _ in DispatchQueue.main.async { sidebarFocused = true } }
+        // A closed window opens on the sections, not on an old search.
+        .onDisappear { model.searchQuery = "" }
     }
 
     /// Whether the window shows the settings (#197, D-101): any settings page.
@@ -162,47 +177,21 @@ struct MainWindowView: View {
 
     /// "‹ Murmeli": back to the app section shown before the settings, also with ⌘[ and Esc.
     private var backButton: some View {
-        Button {
-            goBack()
-        } label: {
-            Label {
-                Text(verbatim: AppInfo.name)
-            } icon: {
-                Image(systemName: "chevron.left").frame(width: 20)
-            }
-            .foregroundStyle(.look(.textSecondary))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 5)
-            .padding(.horizontal, DesignScale.s)
-            .contentShape(Rectangle())
+        SidebarRow(action: goBack) {
+            SidebarLabel(title: AppInfo.name, symbol: "chevron.left", quiet: true)
         }
-        .buttonStyle(.look(.plain))
         .keyboardShortcut("[", modifiers: .command)
         .accessibilityLabel(Text("Back to \(AppInfo.name)"))
-        .padding(.horizontal, DesignScale.s)
-        .padding(.top, DesignScale.xs)
         .uiProbe("main.back")
         .uiProbeFrame("main.back.frame", item: "back")
     }
 
     /// Settings, alone at the bottom of the app's sidebar: opens the settings on General.
     private var settingsRow: some View {
-        Button {
-            guardedSection.wrappedValue = .general
-        } label: {
-            Label {
-                Text("Settings")
-            } icon: {
-                Image(systemName: "gearshape").foregroundStyle(.look(.textSecondary)).frame(width: 20)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 5)
-            .padding(.horizontal, DesignScale.s)
-            .contentShape(Rectangle())
+        SidebarRow(action: { guardedSection.wrappedValue = .general }) {
+            SidebarLabel(title: String(localized: "Settings"), symbol: "gearshape")
         }
-        .buttonStyle(.look(.plain))
-        .padding(.horizontal, DesignScale.s)
-        .padding(.bottom, DesignScale.s)
+        .padding(.bottom, DesignScale.m)
         .uiProbe("main.settings")
         .uiProbeFrame("main.settings.frame", item: "settings")
     }
@@ -222,9 +211,7 @@ struct MainWindowView: View {
             .onKeyPress(.downArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: 1) : moveHighlight(1) }
             .onKeyPress(.upArrow) { SettingsSearch.isEmpty(model.searchQuery) ? step(by: -1) : moveHighlight(-1) }
             .uiProbeValue("main.search.query", value: model.searchQuery)
-            .padding(.horizontal, DesignScale.s)
-            .padding(.top, DesignScale.xs)
-            .padding(.bottom, DesignScale.s)
+            .padding(.vertical, DesignScale.s)
             .uiProbe("main.search")
     }
 
@@ -235,14 +222,13 @@ struct MainWindowView: View {
             if found.isEmpty {
                 Text("No settings found")
                     .foregroundStyle(.look(.textSecondary))
-                    .padding(.horizontal, DesignScale.s)
-                    .padding(.vertical, 5)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: DesignScale.sidebarRow)
                     .uiProbe("main.search.none")
             }
             ForEach(Array(found.enumerated()), id: \.element) { index, item in
-                Button {
-                    open(item)
-                } label: {
+                // Chosen is the result Return opens; the arrow keys in the search field move through them.
+                SidebarRow(chosen: index == model.searchHighlight, keyboard: input.isKeyboard, isTabStop: false, action: { open(item) }) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.title).lineLimit(2)
                         Text(item.section == item.pane.title ? item.pane.title : "\(item.pane.title) · \(item.section)")
@@ -250,27 +236,13 @@ struct MainWindowView: View {
                             .foregroundStyle(.look(.textSecondary))
                             .lineLimit(1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 4)
-                    .padding(.horizontal, DesignScale.s)
-                    .contentShape(Rectangle())
-                    .background {
-                        // The result Return opens, in the sidebar's light tint.
-                        if index == model.searchHighlight {
-                            RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
-                                .fill(.look(contrast ? .accentSoftStrong : .accentSoft))
-                        }
-                    }
+                    .padding(.vertical, DesignScale.xs)
                 }
-                .buttonStyle(.plain)
-                // The arrow keys in the search field move through them.
-                .focusable(false)
-                .accessibilityAddTraits(index == model.searchHighlight ? .isSelected : [])
                 .uiProbe("main.search.result", item: item.rawValue)
                 .uiProbeFrame("main.search.result.frame", item: item.rawValue)
+                .uiProbeValue("main.search.ground.\(item.rawValue)", value: ground(chosen: index == model.searchHighlight, keyboard: input.isKeyboard))
             }
         }
-        .padding(.horizontal, DesignScale.s)
     }
 
     /// Opens a result's page and, once it shows, its row; nothing happens to the row when the section stays (an unsaved
@@ -295,67 +267,43 @@ struct MainWindowView: View {
         return .handled
     }
 
-    /// The rows of the shown sidebar: the app's sections, or the settings pages (#197, D-101).
+    /// The rows of the shown sidebar: the app's sections, or the settings pages (#197, D-101). One stop for Tab.
     private func sections(_ shown: [MainSection]) -> some View {
-        VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(shown) { row($0) }
-                }
-                .padding(.horizontal, DesignScale.s)
-                .padding(.vertical, DesignScale.xs)
-            }
-            .focusable()
-            .focused($sidebarFocused)
-            // The sidebar has the keyboard when the window opens, as the list had; its ring is on the selected row.
-            .defaultFocus($sidebarFocused, true)
-            .focusEffectDisabled()
-            // The arrow keys move through the sections, as in a sidebar list.
-            .onKeyPress(.downArrow) { step(by: 1) }
-            .onKeyPress(.upArrow) { step(by: -1) }
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(shown) { row($0) }
+        }
+        .focusable()
+        .focused($sidebarFocused)
+        // The sidebar has the keyboard when the window opens, as the list had; its selected row gets a stronger ground
+        // once the arrow keys are used.
+        .defaultFocus($sidebarFocused, true)
+        .focusEffectDisabled()
+        // The arrow keys move through the sections, as in a sidebar list.
+        .onKeyPress(.downArrow) { step(by: 1) }
+        .onKeyPress(.upArrow) { step(by: -1) }
     }
 
     private func row(_ section: MainSection) -> some View {
-        let selected = model.section == section
-        return Button {
+        let chosen = model.section == section, keyboard = sidebarFocused && input.isKeyboard
+        return SidebarRow(chosen: chosen, keyboard: keyboard, isTabStop: false, action: {
             guardedSection.wrappedValue = section
-        } label: {
-            Label {
-                Text(section.title)
-            } icon: {
-                Image(systemName: section.systemImage)
-                    .foregroundStyle(.look(selected ? .accent : .textSecondary))
-                    // One width for every icon, so the titles line up.
-                    .frame(width: 20)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 5)
-            .padding(.horizontal, DesignScale.s)
-            .contentShape(Rectangle())
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
-                        .fill(.look(contrast ? .accentSoftStrong : .accentSoft))
-                }
-            }
-            .overlay {
-                // Where the arrow keys go: a focus ring on the selected row while the sidebar has the keyboard and the
-                // keyboard is in use, never after a click, and a plain edge with Increase Contrast.
-                let ring = sidebarFocused && input.isKeyboard
-                if selected && (ring || contrast) {
-                    RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous)
-                        .strokeBorder(.look(.accent), lineWidth: ring ? FocusRing.width : 1)
-                }
-            }
+            // The arrow keys go on from the row you clicked, as in a sidebar list.
+            sidebarFocused = true
+        }) {
+            SidebarLabel(title: section.title, symbol: section.systemImage, chosen: chosen)
         }
-        .buttonStyle(.plain)
-        // One stop for Tab: the sidebar itself, whose arrow keys move through the rows.
-        .focusable(false)
-        .accessibilityAddTraits(selected ? .isSelected : [])
         .uiProbe("main.section", item: section.rawValue)
         .uiProbeFrame("main.section.frame", item: section.rawValue)
-        .uiProbeValue("main.section.tinted.\(section.rawValue)", value: selected ? "yes" : "no")
-        .uiProbeValue("main.section.ring.\(section.rawValue)",
-                      value: selected && sidebarFocused && input.isKeyboard ? "yes" : "no")
+        .uiProbeValue("main.section.ground.\(section.rawValue)", value: ground(chosen: chosen, keyboard: keyboard))
+    }
+
+    /// A row's ground for the UI checks: "none", "light" or "strong".
+    private func ground(chosen: Bool, keyboard: Bool) -> String {
+        switch RowGround.color(selected: chosen, hovered: false, keyboard: keyboard) {
+        case .accentSoft: return "light"
+        case .accentSoftStrong: return "strong"
+        default: return "none"
+        }
     }
 
     /// The section above or below the shown one, for the arrow keys.
@@ -398,13 +346,11 @@ struct MainWindowView: View {
         case let section where section.pane != nil:
             // One view for every settings page, so switching between them keeps the pages in place.
             SettingsDetail(controller: settingsPages, pane: section.pane ?? .general)
-                // A white page up to the window's top edge, as the design system draws it (#197, D-101).
-                .background(Rectangle().fill(.look(.surfaceContent)).ignoresSafeArea())
                 .ignoresSafeArea(edges: .top)
         case .history:
             HistoryView(history: history, settings: settings, copy: copy)
         case .notes:
-            NotesView(notes: notes, settings: settings, openSettings: { guardedSection.wrappedValue = .dictation })
+            NotesView(notes: notes, settings: settings, openSettings: { guardedSection.wrappedValue = .general })
         case .dictionary:
             DictionaryPane(settings: settings, dictionaryStore: dictionaryStore, corrections: corrections, stats: stats,
                            kind: $model.dictionaryKind)
@@ -418,26 +364,17 @@ struct MainWindowView: View {
     }
 }
 
-/// The main window's title bar for the shown section (#197, D-101): an app section's name as the title, right of the
-/// sidebar; the settings without a title and with a clear title bar, so their white page reaches the top.
+/// The main window's title (#197, D-101; #214, D-109): never drawn, since every page has its name in its header, but set to
+/// the shown section for VoiceOver and the Window menu.
 @MainActor
 enum MainWindowChrome {
     static func apply(_ section: MainSection?, to window: NSWindow?) {
-        guard let window else { return }
         let section = section ?? .history
-        if section.pane == nil {
-            window.title = section.title
-            window.titleVisibility = .visible
-            window.titlebarAppearsTransparent = false
-        } else {
-            window.title = String(localized: "Settings")
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
-        }
+        window?.title = section.pane == nil ? section.title : String(localized: "Settings")
     }
 
-    /// Keeps the window's title bar on the shown section, also when the window is shown again; the app and the checks
-    /// share it.
+    /// Keeps the window's title on the shown section, also when the window is shown again; the app and the checks share
+    /// it.
     static func follow(_ model: MainWindowModel, in controller: HostingWindowController<MainWindowView>) -> AnyCancellable {
         controller.didShow = { [weak model] window in apply(model?.section, to: window) }
         return model.$section.sink { [weak controller] section in

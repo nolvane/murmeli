@@ -339,8 +339,7 @@ final class PageContainer: NSViewController, NSWindowDelegate {
 
     var shown: PaneScrollView? { currentIndex.map(scroller) }
 
-    /// The title bar's height changes without the page's frame changing (the main window's toolbar going and coming
-    /// back, #184): the page moves with it (#181).
+    /// The title bar's height can change without the page's frame changing (#184): the page moves with it (#181).
     private var titleBarWatch: NSKeyValueObservation?
 
     override func viewDidAppear() {
@@ -358,8 +357,11 @@ final class PageContainer: NSViewController, NSWindowDelegate {
 
     func show(_ index: Int) {
         guard index != currentIndex else { return }
-        // A field still being edited in the page you leave keeps its value and gives up the keyboard.
-        view.window?.makeFirstResponder(nil)
+        // A field still being edited in the page you leave keeps its value and gives up the keyboard; the sidebar keeps it, so
+        // the arrow keys go on through the pages.
+        if let current = currentIndex, let focused = view.window?.firstResponder as? NSView, focused.isDescendant(of: scroller(current)) {
+            view.window?.makeFirstResponder(nil)
+        }
         currentIndex.map(scroller)?.removeFromSuperview()
         currentIndex = index
         let incoming = scroller(index)
@@ -482,6 +484,10 @@ final class PaneScrollView: NSScrollView {
 /// window decides where a scroll gesture goes when it starts: a list that can still scroll that way keeps it, as
 /// usual; otherwise the page scrolls. The rest of the gesture, momentum included, goes the same way (#182, D-90).
 final class PagedWindow: NSWindow {
+    /// Set by `demo check` around a click (`clickInFront`), never in the app.
+    var actsInFront = false
+    override var isKeyWindow: Bool { actsInFront || super.isKeyWindow }
+
     /// On `demo check`'s stage, AppKit must not pull the window back onto a display (#190, D-98).
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
         WindowStage.area == nil ? super.constrainFrameRect(frameRect, to: screen) : frameRect

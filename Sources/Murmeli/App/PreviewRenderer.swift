@@ -228,8 +228,8 @@ enum PreviewRenderer {
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
 
-        // The main window (#118, D-54) at each section, pictured as a real window: the split view and its
-        // toolbar only draw inside one.
+        // The main window (#118, D-54) at each section, pictured as a real window, with its
+        // buttons.
         for section in MainSection.allCases {
             let controller = DemoMode.sampleMainWindow(settings: appSettings, defaults: defaults, history: history,
                                                        section: section).controller

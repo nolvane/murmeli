@@ -11,12 +11,12 @@ All notable changes to Murmeli are listed here. The format follows
   at the top of Settings → General; "Move into the Murmeli folder…" takes an existing installation's files along
   (#200).
 - Notes like a notebook: always editable, saved as you type and when you leave a note, the first line is the title
-  in the list and the file name, Markdown styled as you type, search, Share and Delete in the toolbar, and each
+  in the list and the file name, Markdown styled as you type, search, Share and Delete, and each
   row shows the start of the note (#199).
 - Dictate into this note: a microphone button in Notes puts what you say at the cursor of the note shown (#199).
-- Dictionary as one table that fills the window: Words, Replacements and Snippets above it, + and search in the
-  toolbar, rows edited in place, several rows deleted at once with ⌘Z to bring them back, and the count, packs,
-  Import… and Export… in a bottom bar (#198).
+- Dictionary as one table that fills the window: Words, Replacements and Snippets, search and Add word above it, rows
+  edited in place, several rows deleted at once with ⌘Z to bring them back, and the packs, Import… and Export… in a
+  … menu (#198).
 - Settings → Rewriting: the Apps and Websites lists show six rows, an added app is selected and in view, and a
   website is added in place in the list instead of a sheet (#198).
 - Read aloud: a voice of your choice per language in Settings → Languages, with a sample to listen to and a speed
@@ -99,6 +99,10 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- The main window is calmer: History, Notes, Dictionary and Statistics share one header on a white page, with no gray bars
+  above or below, and the sidebar is one flat tone without a border on the chosen section. The sidebar always shows (#214).
+- Lists are easier to read: taller rows in the Dictionary, a light selection that keeps the text readable, bigger type in a
+  note, and one look for every empty page. A new word opens at the top of the list, and Return opens the next one (#214).
 - One look for every control: flat buttons, pop-up menus, switches, segments and text fields in the same size, color and
   type in all windows, light and dark; switches instead of checkboxes; a focus ring only when you use the keyboard, no
   longer after a click; your own accent color is followed while Murmeli runs and always stays readable (#213).

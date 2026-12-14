@@ -121,8 +121,8 @@ struct DesignColorTests {
 
 @Suite("One look for every control (#213, D-108)")
 struct SharedControlsTests {
-    /// The windows' views take the shared styles; macOS's own control looks and text styles don't come back. The
-    /// statistics' period stays macOS's segmented control until it leaves the toolbar (#214).
+    /// The windows' views take the shared styles; macOS's own control looks and text styles don't come back, nor do
+    /// toolbars: every page has its own header (#214).
     @Test("No view asks for macOS's default control look or a text style of its own (AC1, AC2)")
     func sources() throws {
         let ui = DesignColorTests.root.appendingPathComponent("Sources/Murmeli/UI")
@@ -135,7 +135,7 @@ struct SharedControlsTests {
             // `.plain` has no focus ring here: `.look(.plain)` does.
             ".roundedBorder", ".buttonStyle(.link)", ".buttonStyle(.plain)", "pickerStyle(.segmented)", " Picker(", "menuStyle(",
             // Text styles of macOS instead of the type scale.
-            ".font(.callout", ".font(.body", ".font(.headline", ".font(.title", ".font(.caption", ".font(.subheadline",
+            ".searchable(", ".toolbar {", ".font(.callout", ".font(.body", ".font(.headline", ".font(.title", ".font(.caption", ".font(.subheadline",
             "preferredFont(forTextStyle",
             // Colors of macOS instead of the design system's, whose contrast is checked above.
             "foregroundStyle(.red)", "foregroundStyle(.green)", "foregroundStyle(.orange)", "foregroundStyle(.secondary)",
@@ -146,9 +146,9 @@ struct SharedControlsTests {
         // Menus and the pill have their own rules, and text on the meeting cards' glass follows what is behind it.
         let ownLook = ["OverlayView.swift", "StatsMenuView.swift", "StatusItemController.swift"]
         let allowed: [String: [String]] = [
-            "StatisticsPane.swift": ["pickerStyle(.segmented)", " Picker("],
             "MeetingBar.swift": ["foregroundStyle(.secondary)"],
             // The rows the arrow keys move through, and the hidden button that gives Esc its shortcut.
+            "SidebarRow.swift": [".buttonStyle(.plain)"],
             "MainWindowView.swift": [".buttonStyle(.plain)"],
             // The rules' lists get their own look with #215.
             "DictionaryPane.swift": [".bordered"],

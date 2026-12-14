@@ -1701,7 +1701,7 @@ settings page scrolled only by dragging its scroll bar, and words from correctio
   as off before this change keeps off until it is changed again, and a newer off from another Mac turns it off; no
   released version had the switch, so only test builds see this.
 
-## D-91: A steady main window and a heatmap that keeps up (#184)
+## D-91: A steady main window and a heatmap that keeps up (#184) → D-109: no toolbar to put back
 The owner's test of build 104: the heatmap lagged under the pointer, the window jumped between sections, and a
 dictionary table showed rows through its column header after scrolling.
 - The heatmap kept the hovered date and searched every day for it, and each square compared itself with it, so one
@@ -1785,7 +1785,7 @@ The owner found the grouped form's boxed sections old-fashioned and described th
 - D-70's departure (the grouped form's own row heights) no longer applies on macOS 15 and later.
 - The README's pictures of the main window and Settings → Rewriting are rendered again (D-36).
 
-## D-96: The sidebar draws its own rows, for a light selection (#181, part 3) → D-101 → D-108: its ring
+## D-96: The sidebar draws its own rows, for a light selection (#181, part 3) → D-101 → D-109: no ring
 The owner found the main window's solid indigo selection ugly and chose a light, rounded tint.
 - A sidebar `List` draws its selection itself (a full accent fill with white text), and SwiftUI offers no way to turn
   that drawing off. The sidebar is now a column of plain buttons: the shown section gets `SidebarTint.opacity` (0.16) of
@@ -1869,7 +1869,7 @@ on the unseen stage (D-98), where macOS may put the app into App Nap.
 - The silence check's failure names the meeting clock, so a recurrence shows whether the clock stalled or the hint
   logic failed. Its 1 s hint and 3 s wait stay as they are.
 
-## D-101: Settings as their own view of the main window; the section's name as the title (#197)
+## D-101: Settings as their own view of the main window; the section's name as the title (#197) → D-109: the title
 The owner found the settings mixed into the app's sidebar on a grey background, and the window title "Murmeli" cut off
 against the sidebar (test build 113). The design system (2026-12-13, approved by the owner) draws the settings as their
 own view of the one window.
@@ -1885,7 +1885,7 @@ own view of the one window.
   search. `demo check` checks the title per section and its place right of the sidebar at the window's smallest size,
   the two sidebars, the way back by button, Esc and ⌘[, Esc clearing a search first, and that no second window opens.
 
-## D-102: Statistics as the design system's component; four periods; the typing speed in General (#203)
+## D-102: Statistics as the design system's component; four periods; the typing speed in General (#203) → D-109: its header and ground
 The owner found the Statistics page old-fashioned (test build 113) and approved the design system's Statistics
 component (2026-12-13). Its "Day N with Murmeli" line sits quietly above the tiles (owner's decision on #203).
 - Four periods instead of D-23's six: 7 days, 30 days, Year and All (All still only after more than a year). Never
@@ -1943,7 +1943,7 @@ The owner found the reading voice robotic and asked for a natural voice, a choic
 - `demo check` checks that Languages shows one voice row per spoken language with a voice and the hint only when a
   language has plain voices only.
 
-## D-105: The Dictionary as one table (#198, part 1)
+## D-105: The Dictionary as one table (#198, part 1) → D-110: a new row's place
 The owner found the Dictionary dated, with about three entries visible at a time (test build 113), and approved the
 design system's Word list. Changes D-50's and D-86's 96 pt lists, D-95's "tables stay bordered tables" for the
 Dictionary, and D-57's import and export pull-down; D-67 gains a second AppKit table.
@@ -2063,8 +2063,53 @@ focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's
   is #214's. The rules' lists in Settings → Rewriting keep macOS's fill until #215, with their text and menus set for it.
 - A unit test reads the views' source and refuses macOS's control looks, bare pickers, text styles and system colors
   outside the shared styles, with a short list of exceptions: menus, the pill, text on the meeting cards' glass, the
-  statistics' period (until #214) and the rules' lists (until #215).
+  rules' lists (until #215).
 - Tab through buttons and switches needs "Keyboard navigation" in System Settings, which SwiftUI reads past the process's
   own defaults, so `demo check` tries it only on a Mac that has it on; else it is tried by hand, as are opening a pop-up
   menu (an open menu holds the check and shows on a display, D-98) and VoiceOver.
 - Looked at on macOS 26 and later only; macOS 14 and 15 get the same styles, not looked at.
+
+## D-109: Two flat columns and one header for every page (#214, part 1)
+The owner found the window inconsistent: a gray title bar over a white page, buttons in a toolbar on one page and in a bottom
+bar on the next, and a violet border on the sidebar's row after a click. Changes D-91 (the toolbar put back), D-96 (the
+ring), D-101 (the section's name as the window's title), D-102 (the period in the toolbar, filled tiles), and where D-90,
+D-105 and D-106 put their buttons.
+
+- The sidebar and the page are an `HStack` on their own grounds instead of `NavigationSplitView`: macOS draws its sidebar as a
+  see-through panel that changes with the desktop picture, and nothing put behind the rows hides that. Given up with it: hiding
+  the sidebar, which can't go because the window's buttons sit in it, and dragging its width.
+- The window keeps one empty unified toolbar, set once. It puts the window's buttons in the middle of the sidebar's first 52 pt.
+  Tried first in a throwaway window: clicks on a control that starts 28 pt from the top reach it through the clear title
+  bar, at its upper edge too. Nothing SwiftUI declares goes into a toolbar any more, so nothing is taken away or put back
+  between sections. In full screen the toolbar hides itself, or it would stay as a bar over the page.
+- The title is never drawn but always set: VoiceOver and the Window menu name the window by its section.
+- `PageHeader` is one view for all four pages, with the page's name as a heading for VoiceOver. Its empty parts move the
+  window through an `NSView` that calls `performDrag` (`WindowDragGesture` needs macOS 15) and does on a double-click what
+  System Settings says.
+- What you rarely need went into a … menu (Export history…, Clear history…, Import…, Export…, the packs, the file), what you
+  always need stays in view. Nothing was removed, and what can't act is off, not missing.
+- The row chosen with the arrow keys has a stronger ground instead of a ring (`RowGround`, MurmeliKit). A window that was
+  closed opens with the light one, whatever key was pressed before.
+- The arrow keys walk through all of the settings' pages: changing the page took the keyboard from the sidebar after the first one,
+  because the page that went away was asked to give it up even when it didn't have it.
+- A window's smallest size is the one it was given, also for SwiftUI (`HostingWindowController`): a page with a wrapped text, such as
+  "Nothing found", asked for the height it needs without any width, and the window grew past the screen while you searched.
+- In the header macOS takes a click beside a field's text for moving the window, so the field's own edge takes it (`FieldEdge`).
+- `demo check` clicks the header through the title bar, compares every page's title and the window's buttons, and reads the
+  drawn grounds; dragging with the real pointer and full screen are tried by hand.
+
+## D-110: One selection, new rows at the top, one empty page (#214, part 2)
+Changes D-105 (a new row at the end) and D-108 (the tables' selection without hover or keyboard ground).
+
+- `LookRowView` takes its ground from `RowGround`, the same function as the sidebar, so a row chosen with the arrow keys looks
+  the same everywhere. It draws the line under itself: the table's own grid can't start at the text's edge and goes on below the
+  last row. `LookHeaderView` draws the column titles; sorting and resizing stay macOS's.
+- A new word's row opens at the top. At the end it was out of sight of the button that added it in a long list, and with a
+  sorted table "the end" is no place a word belongs to anyway; once saved it moves to where the order puts it. Return opens
+  the next one, so several words go in without the pointer; Return in an empty one ends it.
+- The correction mark is words ("From your corrections") instead of a sparkle: the symbol said nothing without its tooltip and
+  stands for AI elsewhere. In a narrow column the pill is cut before the word.
+- `EmptyPage` replaces `ContentUnavailableView`, whose button and type can't be the app's own. Where a page is empty the
+  header's button is a normal one, so there is one main button.
+- A note's line is at most 470 pt wide, about 66 characters: the text container has its own width instead of the view's.
+- The list beside a note is 260 pt wide and no longer dragged wider: `HSplitView` gave it more than half of a small window.

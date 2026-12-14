@@ -16,6 +16,16 @@ public enum DesignScale {
     public static let pageTop: CGFloat = 36
     public static let pageSide: CGFloat = 48
 
+    /// The main window (#214, D-109): the page's header starts 28 pt from the top edge, with 32 pt at the page's sides; the
+    /// sidebar is 216 pt wide, its first 52 pt hold the window's buttons, its rows are 32 pt high.
+    public static let headerTop: CGFloat = 28
+    public static let pageMargin: CGFloat = 32
+    public static let sidebarWidth: CGFloat = 216
+    public static let sidebarTop: CGFloat = 52
+    public static let sidebarRow: CGFloat = 32
+    /// The list beside a note (D-110).
+    public static let notesList: CGFloat = 260
+
     /// Controls and rows.
     public static let controlRadius: CGFloat = 8
     /// What sits inside a control: a segment, a key cap.
@@ -35,9 +45,6 @@ public enum DesignScale {
     public static let caption: CGFloat = 12
     public static let figure: CGFloat = 26
     public static let setupTitle: CGFloat = 30
-
-    /// The settings sidebar's width.
-    public static let sidebarWidth: CGFloat = 200
 
     /// Whether a value is on the spacing scale (0 counts: no space).
     public static func isOnScale(_ value: CGFloat) -> Bool {

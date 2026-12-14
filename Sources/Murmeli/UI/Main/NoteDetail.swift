@@ -397,10 +397,9 @@ struct NoteDetailView: View {
         Group {
             switch detail.content {
             case .none:
-                ContentUnavailableView("Select a note", systemImage: "note.text",
-                                       description: Text("Or click New note to write one."))
+                EmptyPage("Select a note", symbol: "note.text", text: "Or click New note to write one.")
             case let .several(count):
-                ContentUnavailableView("\(count) notes selected", systemImage: "note.text")
+                EmptyPage("\(count) notes selected", symbol: "note.text")
             case .loading:
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .note:
@@ -408,17 +407,15 @@ struct NoteDetailView: View {
                     NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew, model: detail)
                         .uiProbe(Self.editorIdentifier)
                     statusLine
-                        .padding(.horizontal, DesignScale.l)
+                        .padding(.horizontal, NoteTextViewWithCopy.side)
                         .padding(.bottom, DesignScale.m)
                 }
                 .padding(.top, DesignScale.m)
             case .unreadable:
-                ContentUnavailableView("This note can't be read", systemImage: "exclamationmark.triangle",
-                                       description: Text("Its file isn't plain text."))
+                EmptyPage("This note can't be read", symbol: "exclamationmark.triangle", text: "Its file isn't plain text.")
                     .uiProbe("notes.unreadable")
             case .gone:
-                ContentUnavailableView("This note is gone", systemImage: "questionmark.folder",
-                                       description: Text("Its file was moved or deleted."))
+                EmptyPage("This note is gone", symbol: "questionmark.folder", text: "Its file was moved or deleted.")
                     .uiProbe("notes.gone")
             }
         }
@@ -482,7 +479,7 @@ struct NoteTextView: NSViewRepresentable {
         let note = NoteTextViewWithCopy(frame: scroll.contentView.bounds)
         note.autoresizingMask = [.width]
         note.isVerticallyResizable = true
-        note.textContainer?.widthTracksTextView = true
+        note.textContainer?.widthTracksTextView = false
         note.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         scroll.documentView = note
         scroll.drawsBackground = false
@@ -493,7 +490,8 @@ struct NoteTextView: NSViewRepresentable {
         note.isRichText = false
         note.font = NoteStyler.body
         note.typingAttributes = NoteStyler.baseAttributes
-        note.textContainerInset = NSSize(width: DesignScale.l, height: 4)
+        note.textContainer?.lineFragmentPadding = 0
+        note.textContainerInset = NSSize(width: NoteTextViewWithCopy.side, height: DesignScale.s)
         note.isAutomaticQuoteSubstitutionEnabled = false
         note.isAutomaticDashSubstitutionEnabled = false
         note.delegate = context.coordinator
@@ -613,8 +611,7 @@ enum NoteStyler {
     static let body = NSFont.look(.body)
     static var baseAttributes: [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 2
-        paragraph.paragraphSpacing = 4
+        paragraph.minimumLineHeight = 22
         return [.font: body, .foregroundColor: NSColor.look(.textPrimary), .paragraphStyle: paragraph]
     }
 
@@ -652,7 +649,7 @@ enum NoteStyler {
         var base = body
         if let match = heading.firstMatch(in: text, range: local) {
             let level = match.range(at: 1).length
-            base = .systemFont(ofSize: [22, 17, 16, 14, 14, 14][level - 1], weight: level <= 2 ? .bold : .semibold)
+            base = .systemFont(ofSize: [20, 17, 16, 14, 14, 14][level - 1], weight: .semibold)
             storage.addAttribute(.font, value: base, range: line)
             dim(match.range)
         } else if let match = listMarker.firstMatch(in: text, range: local) {
@@ -662,7 +659,7 @@ enum NoteStyler {
             dim(match.range)
         } else if line.location == 0 {
             // The first line is the note's title (#199), shown as one without a heading sign.
-            base = .systemFont(ofSize: 17, weight: .semibold)
+            base = .systemFont(ofSize: 20, weight: .semibold)
             storage.addAttribute(.font, value: base, range: line)
         }
         guard line.length <= inlineLimit else { return }
@@ -697,6 +694,18 @@ enum NoteStyler {
 
 /// The text view of a note: a line separator (U+2028) copied as plain text is a line break again.
 final class NoteTextViewWithCopy: NSTextView {
+    /// 40 pt at the text's sides, and a line of at most about 66 characters, as a notebook's (#214, D-110).
+    static let side: CGFloat = 40
+    static let widestLine: CGFloat = 470
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        let width = max(80, min(newSize.width - 2 * Self.side, Self.widestLine))
+        if let textContainer, abs(textContainer.size.width - width) > 0.5 {
+            textContainer.size = NSSize(width: width, height: .greatestFiniteMagnitude)
+        }
+    }
+
     override func writeSelection(to pboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
         let written = super.writeSelection(to: pboard, types: types)
         if written, let text = pboard.string(forType: .string), text.contains("\u{2028}") {

@@ -1313,6 +1313,34 @@
         }
       }
     },
+    "Add a phrase that pastes text you use often.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge eine Wendung hinzu, die einen oft gebrauchten Text einfügt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade una frase que pegue un texto que usas a menudo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez une expression qui colle un texte que vous utilisez souvent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi una frase che incolla un testo che usi spesso."
+          }
+        }
+      }
+    },
     "Add a space when continuing a sentence": {
       "localizations": {
         "de": {
@@ -1341,6 +1369,34 @@
         }
       }
     },
+    "Add a word Murmeli should always write another way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge ein Wort hinzu, das Murmeli immer anders schreiben soll."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade una palabra que Murmeli deba escribir siempre de otra forma."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez un mot que Murmeli doit toujours écrire autrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi una parola che Murmeli deve scrivere sempre in un altro modo."
+          }
+        }
+      }
+    },
     "Add language": {
       "localizations": {
         "de": {
@@ -1365,6 +1421,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadir idioma"
+          }
+        }
+      }
+    },
+    "Add names and terms Murmeli should know.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge Namen und Begriffe hinzu, die Murmeli kennen soll."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade nombres y términos que Murmeli deba conocer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez les noms et les termes que Murmeli doit connaître."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi nomi e termini che Murmeli deve conoscere."
           }
         }
       }
@@ -1565,30 +1649,30 @@
         }
       }
     },
-    "Added from your corrections": {
+    "From your corrections": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aus deinen Korrekturen aufgenommen"
+            "value": "Aus deinen Korrekturen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadida a partir de tus correcciones"
+            "value": "De tus correcciones"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajouté à partir de vos corrections"
+            "value": "De vos corrections"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiunta dalle tue correzioni"
+            "value": "Dalle tue correzioni"
           }
         }
       }
@@ -2177,6 +2261,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambia…"
+          }
+        }
+      }
+    },
+    "Check the spelling or search for another word.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe die Schreibweise oder suche nach einem anderen Wort."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa la ortografía o busca otra palabra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez l'orthographe ou cherchez un autre mot."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla l'ortografia o cerca un'altra parola."
           }
         }
       }
@@ -4460,142 +4572,170 @@
         }
       }
     },
-    "No dictations yet. Your first one shows up here.": {
+    "Nothing found": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Diktate. Dein erstes erscheint hier."
+            "value": "Nichts gefunden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay dictados. El primero aparecerá aquí."
+            "value": "Sin resultados"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune dictée pour l'instant. Votre première apparaîtra ici."
+            "value": "Aucun résultat"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancora nessuna dettatura. La prima comparirà qui."
+            "value": "Nessun risultato"
           }
         }
       }
     },
-    "No notes yet. Press %@ to dictate one, or click New note to write one.": {
+    "Your first one shows up here.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Notizen. Drücke %@, um eine zu diktieren, oder klicke auf «Neue Notiz», um eine zu schreiben."
+            "value": "Dein erstes erscheint hier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay notas. Pulsa %@ para dictar una o haz clic en «Nueva nota» para escribir una."
+            "value": "El primero aparecerá aquí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune note pour l'instant. Appuyez sur %@ pour en dicter une ou cliquez sur «Nouvelle note» pour en écrire une."
+            "value": "Votre première apparaîtra ici."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancora nessuna nota. Premi %@ per dettarne una o fai clic su «Nuova nota» per scriverne una."
+            "value": "La prima comparirà qui."
           }
         }
       }
     },
-    "No replacements yet. Add a word Murmeli should always write another way.": {
+    "Press %@ to dictate one, or click New note to write one.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Ersetzungen. Füge ein Wort hinzu, das Murmeli immer anders schreiben soll."
+            "value": "Drücke %@, um eine zu diktieren, oder klicke auf «Neue Notiz», um eine zu schreiben."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay sustituciones. Añade una palabra que Murmeli deba escribir siempre de otra forma."
+            "value": "Pulsa %@ para dictar una o haz clic en «Nueva nota» para escribir una."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun remplacement pour l'instant. Ajoutez un mot que Murmeli doit toujours écrire autrement."
+            "value": "Appuyez sur %@ pour en dicter une ou cliquez sur «Nouvelle note» pour en écrire une."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancora nessuna sostituzione. Aggiungi una parola che Murmeli deve scrivere sempre in un altro modo."
+            "value": "Premi %@ per dettarne una o fai clic su «Nuova nota» per scriverne una."
           }
         }
       }
     },
-    "No snippets yet. Add a phrase that pastes text you use often.": {
+    "No replacements yet": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Textbausteine. Füge eine Wendung hinzu, die einen oft gebrauchten Text einfügt."
+            "value": "Noch keine Ersetzungen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay fragmentos. Añade una frase que pegue un texto que usas a menudo."
+            "value": "Aún no hay sustituciones"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun bloc de texte pour l'instant. Ajoutez une expression qui colle un texte que vous utilisez souvent."
+            "value": "Aucun remplacement pour l'instant"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancora nessun blocco di testo. Aggiungi una frase che incolla un testo che usi spesso."
+            "value": "Ancora nessuna sostituzione"
           }
         }
       }
     },
-    "No words yet. Add names and terms Murmeli should know.": {
+    "No snippets yet": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Wörter. Füge Namen und Begriffe hinzu, die Murmeli kennen soll."
+            "value": "Noch keine Textbausteine"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay palabras. Añade nombres y términos que Murmeli deba conocer."
+            "value": "Aún no hay fragmentos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun mot pour l'instant. Ajoutez les noms et les termes que Murmeli doit connaître."
+            "value": "Aucun bloc de texte pour l'instant"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancora nessuna parola. Aggiungi nomi e termini che Murmeli deve conoscere."
+            "value": "Ancora nessun blocco di testo"
+          }
+        }
+      }
+    },
+    "No words yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Wörter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay palabras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun mot pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna parola"
           }
         }
       }
@@ -6682,30 +6822,30 @@
         }
       }
     },
-    "Open dictionary": {
+    "Open dictionary file": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wörterbuch öffnen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir le dictionnaire"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apri dizionario"
+            "value": "Wörterbuchdatei öffnen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir diccionario"
+            "value": "Abrir el archivo del diccionario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir le fichier du dictionnaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri il file del dizionario"
           }
         }
       }
@@ -15281,30 +15421,30 @@
         }
       }
     },
-    "Choose how long to keep your dictations below. They stay on this Mac and are left out of backups.": {
+    "Choose how long to keep your dictations above. They stay on this Mac and are left out of backups.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle unten, wie lange deine Diktate aufbewahrt werden. Sie bleiben auf diesem Mac und sind nicht im Backup."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez ci-dessous combien de temps vos dictées sont conservées. Elles restent sur ce Mac et sont exclues des sauvegardes."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli qui sotto per quanto tempo conservare le tue dettature. Restano su questo Mac e sono escluse dai backup."
+            "value": "Wähle oben, wie lange deine Diktate aufbewahrt werden. Sie bleiben auf diesem Mac und sind nicht im Backup."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige abajo cuánto tiempo guardar tus dictados. Se quedan en este Mac y no se incluyen en las copias de seguridad."
+            "value": "Elige arriba cuánto tiempo guardar tus dictados. Se quedan en este Mac y no se incluyen en las copias de seguridad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez ci-dessus combien de temps vos dictées sont conservées. Elles restent sur ce Mac et sont exclues des sauvegardes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli qui sopra per quanto tempo conservare le tue dettature. Restano su questo Mac e sono escluse dai backup."
           }
         }
       }
