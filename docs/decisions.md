@@ -2107,6 +2107,12 @@ Changes D-105 (a new row at the end) and D-108 (the tables' selection without ho
 - A new word's row opens at the top. At the end it was out of sight of the button that added it in a long list, and with a
   sorted table "the end" is no place a word belongs to anyway; once saved it moves to where the order puts it. Return opens
   the next one, so several words go in without the pointer; Return in an empty one ends it.
+- A click into another row while a word is being typed saves the word and chooses the clicked row. The new row goes only once the
+  click is over (`PagedWindow.afterClick`): the table looks up the clicked row after the typing has ended, and the rows had
+  already moved up by one. A refused entry keeps its row and its text, also when Add word is pressed.
+- `demo check` hands a click's release to the window itself, right after the press. Newer macOS versions choose a row through a click gesture and
+  end it as soon as the app looks for its next event while no real button is down, so a release left in the queue now and then came too late and
+  the table waited for another one. Only made-up clicks are concerned.
 - The correction mark is words ("From your corrections") instead of a sparkle: the symbol said nothing without its tooltip and
   stands for AI elsewhere. In a narrow column the pill is cut before the word.
 - `EmptyPage` replaces `ContentUnavailableView`, whose button and type can't be the app's own. Where a page is empty the

@@ -277,8 +277,8 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 | Whistle | `#2BA6DE` `#6253E6` `#E2478F` | `#4DC7FF` `#786BFF` `#FF5C9E` | The three bars; dark equals `OverlayPalette` |
 
 8.4. Where it appears: the app icon, the setup assistant's last step (filled figure; it has no welcome step, D-75), and the history's
-"No dictations yet" (`marmot-line.svg`, one color, the system's secondary label color, at the size of a
-`ContentUnavailableView` symbol). Never in settings panes, menus or alerts.
+"No dictations yet" (`marmot-line.svg`, one color, the app's secondary text color, 60 × 64 pt in place of the empty
+page's symbol). Never in settings panes, menus or alerts.
 8.5. The menu bar icon is the marmot's head and shoulders (decided by the owner on 2026-12-13, #183, D-94, in place
 of D-73's profile with two whistle bars, whose cut-off bottom and bars looked crooked): the filled figure inside a
 circle around its head, so the bottom is round, no bars, one color, as a template image

@@ -291,10 +291,10 @@ struct NotesView: View {
                                reveal: { notes.reveal($0) },
                                delete: { delete($0.map(\.fileName)) },
                                scrolled: { scrolled = $0 })
+                        .onDisappear { scrolled = false }
                 } else {
                     NothingFound()
                         .uiProbe("notes.noResults")
-                        .onAppear { scrolled = false }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

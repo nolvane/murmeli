@@ -205,7 +205,7 @@ my signature => Best regards\nAlex Example
 - **Snippets** (`phrase => text`), see [Snippets](#snippets).
 - Lines starting with `#` are comments.
 
-<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: one table of words with how often and when last each was used, Words, Replacements and Snippets above it, and the count, Import and Export in the bottom bar"></p>
+<p align="center"><img src="docs/main-dictionary.png" width="640" alt="The main window at Dictionary: one table of words with how often and when last each was used, the search and Add word beside the page's name, Words, Replacements and Snippets above the table, and the count below it"></p>
 
 ### Snippets
 
@@ -252,7 +252,7 @@ one you said (not one only rewriting wrote), it notes the pair. Common words (kn
 checker in your languages), changed endings and plurals, several changes and bigger rewrites never
 count. The second time the same correction is seen, the right spelling goes into your dictionary file:
 as a word when the two spellings are at least 70 % alike or the wrong one is an ordinary word, else as a
-replacement. Added entries carry a ✨ mark in the main window's Dictionary, with a button that removes them;
+replacement. Added entries carry "From your corrections" in the main window's Dictionary, with a button that removes them;
 a removed word is not added again for 30 days. The menu says how many words were added since you last
 opened the dictionary; the line opens it.
 

@@ -43,19 +43,25 @@ extension DemoCheck {
         return SRGB(red: CGFloat(pixel[0]) / most, green: CGFloat(pixel[1]) / most, blue: CGFloat(pixel[2]) / most)
     }
 
+    /// Each click has its own number, as real ones do.
+    private static var clicks = 0
+
     /// A click as a window in front gets it. The check's windows are never in front (D-98), and there macOS drops the first
     /// click on anything but a button.
     static func clickInFront(_ window: NSWindow, at point: NSPoint) async {
+        clicks += 1
         func event(_ type: NSEvent.EventType) -> NSEvent? {
             NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                               windowNumber: window.windowNumber, context: nil, eventNumber: clicks, clickCount: 1,
                                pressure: type == .leftMouseDown ? 1 : 0)
         }
         guard let down = event(.leftMouseDown), let up = event(.leftMouseUp) else { return }
         (window as? PagedWindow)?.actsInFront = true
-        // A table may read the mouse-up from the event queue, so it is queued first.
+        // A text field reads the mouse-up from the event queue, so it is queued first. A table's click gesture ends when the app
+        // looks for its next event while no real button is down, so a mouse-up still queued goes to the window at once.
         NSApp.postEvent(up, atStart: true)
         window.sendEvent(down)
+        if let left = NSApp.nextEvent(matching: .leftMouseUp, until: nil, inMode: .default, dequeue: true) { window.sendEvent(left) }
         await pause(0.4)
         (window as? PagedWindow)?.actsInFront = false
     }
@@ -155,7 +161,22 @@ extension DemoCheck {
             guard let point = point("page.search", "field", in: window, fromTop: offset) else { fail("main", "header", "no search field"); break }
             window.makeFirstResponder(nil)
             await clickInFront(window, at: point)
-            if !(window.firstResponder is NSTextView) { fail("main", "header", "a click on the search's \(edge) edge did not put the cursor in") }
+            guard let editor = window.firstResponder as? NSTextView else {
+                fail("main", "header", "a click on the search's \(edge) edge did not put the cursor in")
+                continue
+            }
+            // Esc clears what was typed, as in macOS's own search field.
+            editor.insertText("zz", replacementRange: NSRange(location: NSNotFound, length: 0))
+            await pause(0.3)
+            let typed = searchField(in: window)?.stringValue
+            if let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                          characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53) {
+                window.sendEvent(key)
+            }
+            await pause(0.3)
+            if typed != "zz" || searchField(in: window)?.stringValue != "" {
+                fail("main", "header", "Esc left \"\(searchField(in: window)?.stringValue ?? "no field")\" of \"\(typed ?? "no field")\" in the search")
+            }
             window.makeFirstResponder(nil)
         }
         await show(.statistics, in: main)
@@ -222,7 +243,9 @@ extension DemoCheck {
             window.sendEvent(key)
         }
         await pause(0.3)
-        if table.selectedRow != visible.location + 2 { fail(part, "selection", "Down selected row \(table.selectedRow)") }
+        if table.selectedRow != visible.location + 2 {
+            return fail(part, "selection", "Down selected row \(table.selectedRow), with the keyboard in \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nothing")")
+        }
         if ground() != .accentSoftStrong { fail(part, "selection", "after an arrow key the ground is \(ground().map { "\($0)" } ?? "none")") }
         let color = text(table.selectedRow)?.textColor?.usingColorSpace(.sRGB)
         if color == nil || color != NSColor.look(.textPrimary).usingColorSpace(.sRGB) {

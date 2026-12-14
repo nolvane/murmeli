@@ -1559,9 +1559,12 @@ enum DemoCheck {
     /// line up to six: a text measured too narrow is cut after a word or two (#181).
     private static func checkHistoryTextWidths(_ history: DictationHistory, windowWidth: CGFloat, size: String) {
         let texts = UIProbe.frames[HistoryView.textIdentifier] ?? [:]
+        // SwiftUI breaks lines so that no word is alone on the last one.
+        let lines = NSMutableParagraphStyle()
+        lines.lineBreakStrategy = .standard
         func width(of text: String, in room: CGFloat) -> CGFloat {
             (text as NSString).boundingRect(with: NSSize(width: room, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
-                                            attributes: [.font: NSFont.look(.body)]).width
+                                            attributes: [.font: NSFont.look(.body), .paragraphStyle: lines]).width
         }
         for entry in history.entries {
             guard let text = texts[entry.id.uuidString] else {
@@ -2025,6 +2028,47 @@ enum DemoCheck {
         for index in 1...30 { try? main.dictionaryStore.add(.term("Testword\(index)")) }
         await pause(0.6)
         if let window = controller.window { await checkTableHeaders(in: window) }
+        // Going to Notes while a new word is being typed ends the typing, and the notes list still follows a click (#214).
+        if let window = controller.window,
+           let coordinator = Self.views(of: DictionaryTableView.self, in: window.contentView).first?.delegate as? DictionaryTable.Coordinator {
+            settings.notesFolder = many.path
+            coordinator.addRow()
+            await pause(0.4)
+            if coordinator.editingRow != 0 { fail("main", "dictionary", "no new row to type in") }
+            await show(.notes)
+            await pause(0.5)
+            if let table = Self.views(of: NotesTableView.self, in: window.contentView).first {
+                await checkRowGrounds(table, in: window, "notes after typing") { row in
+                    (table.view(atColumn: 0, row: row, makeIfNecessary: true) as? NSTableCellView)?.textField
+                }
+            } else {
+                fail("main", "notes", "no list after leaving the Dictionary")
+            }
+        } else {
+            fail("main", "dictionary", "no table to type in")
+        }
+        await show(.dictionary)
+        // One click on the mark's button removes a word added from your corrections (AC20).
+        let marks = Self.views(of: DictionaryCell.self, in: controller.window?.contentView)
+            .flatMap { cell in Self.views(of: NSButton.self, in: cell).filter { !$0.isHidden } }
+        marks.first?.performClick(nil)
+        await pause(0.4)
+        if marks.count != 1 || main.dictionaryStore.dictionary.terms.contains("Brönnimann") {
+            fail("main", "dictionary", "\(marks.count) marks with a button, the marked word is \(main.dictionaryStore.dictionary.terms.contains("Brönnimann") ? "still there" : "gone")")
+        }
+        // A changed word is saved when you leave the page while typing, as it is on a click elsewhere.
+        if let window = controller.window,
+           let table = Self.views(of: DictionaryTableView.self, in: window.contentView).first,
+           let coordinator = table.delegate as? DictionaryTable.Coordinator {
+            table.selectRowIndexes(IndexSet(integer: 2), byExtendingSelection: false)
+            coordinator.editSelected()
+            await pause(0.4)
+            (window.firstResponder as? NSTextView)?.insertText("Zwischenwort", replacementRange: NSRange(location: 0, length: 0))
+            let wanted = (window.firstResponder as? NSTextView)?.string ?? "no field"
+            await show(.notes)
+            await pause(0.4)
+            if !main.dictionaryStore.dictionary.terms.contains(wanted) { fail("main", "dictionary", "\"\(wanted)\" was lost on leaving the page") }
+        }
 
         await show(.statistics)
         if UIProbe.count("main.statistics") != 1 { fail("main", "statistics", "the statistics did not appear") }
@@ -2198,6 +2242,69 @@ enum DemoCheck {
         }
         await type("begriff 1", end: #selector(NSResponder.cancelOperation(_:)))
         if table.numberOfRows != 2_002 || coordinator.editingRow >= 0 { fail("dictionary", "add", "Esc did not drop the new row") }
+        // A click into a row below an empty new one chooses that row, though all rows move up when the new one goes.
+        func word(_ row: Int) -> String {
+            guard row >= 0 else { return "no row" }
+            return (table.view(atColumn: 0, row: row, makeIfNecessary: true) as? DictionaryCell)?.field.stringValue ?? ""
+        }
+        coordinator.addRow()
+        await pause(0.4)
+        let clicked = word(3)
+        if let label = (table.view(atColumn: 0, row: 3, makeIfNecessary: true) as? DictionaryCell)?.field {
+            await clickInFront(window, at: label.convert(NSPoint(x: label.bounds.minX + 10, y: label.bounds.midY), to: nil))
+        }
+        await pause(0.3)
+        if table.numberOfRows != 2_002 || word(table.selectedRow) != clicked {
+            fail("dictionary", "add", "a click on \"\(clicked)\" below the new row chose \"\(word(table.selectedRow))\"")
+        }
+        // The same with a word typed: it is saved, and the clicked entry is chosen.
+        coordinator.addRow()
+        await pause(0.4)
+        (window.firstResponder as? NSTextView)?.insertText("Klickwort", replacementRange: NSRange(location: 0, length: 0))
+        let other = word(3)
+        if let label = (table.view(atColumn: 0, row: 3, makeIfNecessary: true) as? DictionaryCell)?.field {
+            await clickInFront(window, at: label.convert(NSPoint(x: label.bounds.minX + 10, y: label.bounds.midY), to: nil))
+        }
+        await pause(0.5)
+        if !store.dictionary.terms.contains("Klickwort") || coordinator.draft != nil || word(table.selectedRow) != other {
+            fail("dictionary", "add", "a click on \"\(other)\" while a new word is typed chose \"\(word(table.selectedRow))\", new row \(coordinator.draft != nil)")
+        }
+        // And with a changed word.
+        table.selectRowIndexes(IndexSet(integer: 5), byExtendingSelection: false)
+        coordinator.editSelected()
+        await pause(0.4)
+        (window.firstResponder as? NSTextView)?.string = "Klickwort zwei"
+        let next = word(2)
+        if let label = (table.view(atColumn: 0, row: 2, makeIfNecessary: true) as? DictionaryCell)?.field {
+            await clickInFront(window, at: label.convert(NSPoint(x: label.bounds.minX + 10, y: label.bounds.midY), to: nil))
+        }
+        await pause(0.5)
+        if !store.dictionary.terms.contains("Klickwort zwei") || word(table.selectedRow) != next {
+            fail("dictionary", "edit", "a click on \"\(next)\" while a word is changed chose \"\(word(table.selectedRow))\"")
+        }
+        try? store.replace(.term("Klickwort zwei"), with: .term("Begriff 6"))
+        try? store.remove(.term("Klickwort"))
+        await pause(0.5)
+        // A refused edit keeps its row and its text when Add word is pressed.
+        table.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+        coordinator.editSelected()
+        await pause(0.3)
+        (window.firstResponder as? NSTextView)?.string = "begriff 7"
+        coordinator.addRow()
+        await pause(0.5)
+        if coordinator.draft != nil || coordinator.editingRow != 1 || (window.firstResponder as? NSTextView)?.string != "begriff 7" {
+            fail("dictionary", "add", "Add word during a refused edit: editing row \(coordinator.editingRow), new row \(coordinator.draft != nil)")
+        }
+        await type("begriff 7", end: #selector(NSResponder.cancelOperation(_:)))
+        if word(1) != "Begriff 2" { fail("dictionary", "edit", "Esc left \"\(word(1))\" in the row of \"Begriff 2\"") }
+        // After Esc a click still tells the app which row it chose.
+        var told = 0
+        let watch = NotificationCenter.default.addObserver(forName: NSTableView.selectionDidChangeNotification, object: table, queue: nil) { _ in told += 1 }
+        if let label = (table.view(atColumn: 0, row: 4, makeIfNecessary: true) as? DictionaryCell)?.field {
+            await clickInFront(window, at: label.convert(NSPoint(x: label.bounds.minX + 10, y: label.bounds.midY), to: nil))
+        }
+        NotificationCenter.default.removeObserver(watch)
+        if told == 0 || table.selectedRow != 4 { fail("dictionary", "edit", "after Esc a click on row 4 chose \(table.selectedRow), told \(told) times") }
         // Return edits the selected row in place (AC7).
         table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
         coordinator.editSelected()
@@ -2900,20 +3007,36 @@ enum DemoCheck {
 
         // A long note is read off the main thread and styled in its editor (AC15).
         let long = file("2026-12-07 15.10 Long.md", (1...5000).map { "- line \($0) with **bold** text" }.joined(separator: "\n"))
-        let started = CACurrentMediaTime()
-        detail.show([long])
-        let held = CACurrentMediaTime() - started
-        _ = await waitUntil(timeout: 20) { detail.content != .loading }
+        // The quickest of three: reading on the main thread would hold it each time, a hiccup of a busy Mac doesn't.
+        var held = Double.infinity
+        for _ in 0..<3 {
+            detail.show([])
+            await pause(0.1)
+            let started = CACurrentMediaTime()
+            detail.show([long])
+            held = min(held, CACurrentMediaTime() - started)
+            _ = await waitUntil(timeout: 20) { detail.content != .loading }
+        }
         if held > 0.05 { fail("notes", "long", String(format: "showing held the main thread %.0f ms", held * 1000)) }
         if detail.text.count < 5000 * 10 { fail("notes", "long", "the long note was not loaded") }
         let typing = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 400, height: 400))
         typing.string = detail.text
         typing.textStorage.map { NoteStyler.style($0, in: NSRange(location: 0, length: $0.length)) }
-        let edit = CACurrentMediaTime()
-        typing.textStorage?.replaceCharacters(in: NSRange(location: 20, length: 0), with: "x")
-        typing.textStorage.map { NoteStyler.style($0, in: NSRange(location: 20, length: 1)) }
-        let editHeld = CACurrentMediaTime() - edit
-        if editHeld > 0.05 { fail("notes", "long", String(format: "a keystroke held the main thread %.0f ms", editHeld * 1000)) }
+        let host = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
+        host.isReleasedWhenClosed = false
+        host.contentView = typing
+        typing.display()
+        // Each keystroke styled, laid out and drawn (#214, AC23).
+        var keystrokes: [Double] = []
+        for _ in 0..<20 {
+            let edit = CACurrentMediaTime()
+            typing.textStorage?.replaceCharacters(in: NSRange(location: 20, length: 0), with: "x")
+            typing.textStorage.map { NoteStyler.style($0, in: NSRange(location: 20, length: 1)) }
+            typing.display()
+            keystrokes.append(CACurrentMediaTime() - edit)
+        }
+        let p90 = keystrokes.sorted()[keystrokes.count * 9 / 10 - 1]
+        if p90 > 0.05 { fail("notes", "long", String(format: "a keystroke held the main thread %.0f ms (P90)", p90 * 1000)) }
 
         // The folder gone: no new note is written and no folder is made (AC14).
         try? FileManager.default.removeItem(at: folder)

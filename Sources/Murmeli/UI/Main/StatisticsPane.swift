@@ -40,6 +40,7 @@ struct StatisticsPane: View {
                     .padding(.bottom, DesignScale.xl)
             } else if fillsWindow {
                 ScrollView(.vertical) { content.background(ScrollWatch(scrolled: $scrolled)) }
+                    .onDisappear { scrolled = false }
             } else {
                 content
             }

@@ -169,7 +169,7 @@ struct NotesTable: NSViewRepresentable {
 }
 
 /// Return opens the selected notes, as it did in the list; Delete moves them to the Trash (#199).
-private final class NotesTableView: NSTableView {
+final class NotesTableView: NSTableView {
     var onReturn: () -> Void = {}
     var onDelete: () -> Void = {}
 

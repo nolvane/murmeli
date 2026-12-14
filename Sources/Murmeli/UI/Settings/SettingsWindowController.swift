@@ -484,6 +484,15 @@ final class PaneScrollView: NSScrollView {
 /// window decides where a scroll gesture goes when it starts: a list that can still scroll that way keeps it, as
 /// usual; otherwise the page scrolls. The rest of the gesture, momentum included, goes the same way (#182, D-90).
 final class PagedWindow: NSWindow {
+    /// While a click goes to its view: a table chooses its row on the press or, on newer macOS versions, when the button is up.
+    private var isInClick = false
+    private var afterClick: [() -> Void] = []
+
+    /// Runs at once, or when the click being handled is over: for a change that moves what the click is on.
+    func afterClick(_ work: @escaping () -> Void) {
+        if isInClick { afterClick.append(work) } else { work() }
+    }
+
     /// Set by `demo check` around a click (`clickInFront`), never in the app.
     var actsInFront = false
     override var isKeyWindow: Bool { actsInFront || super.isKeyWindow }
@@ -510,7 +519,13 @@ final class PagedWindow: NSWindow {
     override func sendEvent(_ event: NSEvent) {
         guard event.type == .scrollWheel else {
             LastInput.shared.saw(event)
-            return super.sendEvent(event)
+            guard event.type == .leftMouseDown || event.type == .leftMouseUp else { return super.sendEvent(event) }
+            isInClick = true
+            super.sendEvent(event)
+            isInClick = false
+            let waiting = afterClick
+            afterClick = []
+            return waiting.forEach { $0() }
         }
         let starts = event.phase.contains(.began) || event.phase.contains(.mayBegin)
             || (event.phase.isEmpty && event.momentumPhase.isEmpty)

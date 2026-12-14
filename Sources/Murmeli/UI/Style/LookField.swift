@@ -90,6 +90,12 @@ struct LookSearchField: View {
             Image(systemName: "magnifyingglass").foregroundStyle(.look(.textSecondary)).accessibilityHidden(true)
             TextField(prompt, text: $text, prompt: Text(verbatim: ""))
                 .lookPrompt(Text(prompt), isEmpty: text.isEmpty)
+                // Esc clears it, as in macOS's own search field.
+                .onKeyPress(.escape) {
+                    guard !text.isEmpty else { return .ignored }
+                    text = ""
+                    return .handled
+                }
             if !text.isEmpty {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.look(.textSecondary))

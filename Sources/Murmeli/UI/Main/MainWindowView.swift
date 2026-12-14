@@ -92,9 +92,10 @@ final class MainWindowModel: ObservableObject {
 /// (#181, D-93; #197, D-101), opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
-    /// Whether the sidebar has the keyboard: its selected row then gets a stronger ground, only when the keyboard was used
-    /// last (#214, D-109).
-    @FocusState private var sidebarFocused: Bool
+    /// Which sidebar's rows have the keyboard: the selected one then gets a stronger ground, only when the keyboard was used
+    /// last (#214, D-109). One value per sidebar: with one for both, the rows that go could take it from the ones that come.
+    @FocusState private var focusedRows: SidebarRows?
+    private enum SidebarRows { case app, settings }
     @ObservedObject private var input = LastInput.shared
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: AppSettings
@@ -149,13 +150,13 @@ struct MainWindowView: View {
                 .accessibilityHidden(true)
                 searchField
                 if SettingsSearch.isEmpty(model.searchQuery) {
-                    sections(MainSection.settings)
+                    sections(MainSection.settings, .settings)
                 } else {
                     results
                 }
                 Spacer(minLength: 0)
             } else {
-                sections(MainSection.app)
+                sections(MainSection.app, .app)
                 Spacer(minLength: 0)
                 settingsRow
             }
@@ -166,14 +167,15 @@ struct MainWindowView: View {
         .accessibilityLabel(Text("Sidebar"))
         // The rows have the keyboard when the window opens, not the settings' search, and the other sidebar's rows take it from
         // the old ones.
-        .onAppear { DispatchQueue.main.async { sidebarFocused = true } }
-        .onChange(of: inSettings) { _, _ in DispatchQueue.main.async { sidebarFocused = true } }
+        .onAppear { DispatchQueue.main.async { focusedRows = shownRows } }
+        .onChange(of: inSettings) { _, _ in DispatchQueue.main.async { focusedRows = shownRows } }
         // A closed window opens on the sections, not on an old search.
         .onDisappear { model.searchQuery = "" }
     }
 
     /// Whether the window shows the settings (#197, D-101): any settings page.
     private var inSettings: Bool { model.section?.pane != nil }
+    private var shownRows: SidebarRows { inSettings ? .settings : .app }
 
     /// "‹ Murmeli": back to the app section shown before the settings, also with ⌘[ and Esc.
     private var backButton: some View {
@@ -268,15 +270,15 @@ struct MainWindowView: View {
     }
 
     /// The rows of the shown sidebar: the app's sections, or the settings pages (#197, D-101). One stop for Tab.
-    private func sections(_ shown: [MainSection]) -> some View {
+    private func sections(_ shown: [MainSection], _ rows: SidebarRows) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(shown) { row($0) }
         }
         .focusable()
-        .focused($sidebarFocused)
+        .focused($focusedRows, equals: rows)
         // The sidebar has the keyboard when the window opens, as the list had; its selected row gets a stronger ground
         // once the arrow keys are used.
-        .defaultFocus($sidebarFocused, true)
+        .defaultFocus($focusedRows, rows)
         .focusEffectDisabled()
         // The arrow keys move through the sections, as in a sidebar list.
         .onKeyPress(.downArrow) { step(by: 1) }
@@ -284,11 +286,11 @@ struct MainWindowView: View {
     }
 
     private func row(_ section: MainSection) -> some View {
-        let chosen = model.section == section, keyboard = sidebarFocused && input.isKeyboard
+        let chosen = model.section == section, keyboard = focusedRows != nil && input.isKeyboard
         return SidebarRow(chosen: chosen, keyboard: keyboard, isTabStop: false, action: {
             guardedSection.wrappedValue = section
-            // The arrow keys go on from the row you clicked, as in a sidebar list.
-            sidebarFocused = true
+            // The arrow keys go on from the row you clicked, as in a sidebar list; a note you can't leave keeps them.
+            if model.section == section { focusedRows = shownRows }
         }) {
             SidebarLabel(title: section.title, symbol: section.systemImage, chosen: chosen)
         }

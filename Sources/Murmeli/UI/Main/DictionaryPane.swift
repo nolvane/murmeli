@@ -17,7 +17,7 @@ struct DictionaryPane: View {
 
     @State private var query = ""
     @State private var failure: String?
-    /// Bumped by + and the empty state's Add button: the table adds a row.
+    /// Bumped by the header's and the empty state's Add button: the table adds a row.
     @State private var addRequests = 0
     /// An entry just added or changed, selected and scrolled to once the file is read back.
     @State private var changedEntry: DictionaryEntry?
@@ -128,7 +128,7 @@ struct DictionaryPane: View {
         }
     }
 
-    /// + and Add word: a new row at the end, with a search typed before cleared so it shows (AC6).
+    /// Add word: a new row at the top, with a search typed before cleared so it shows (AC6).
     private func add() {
         guard dictionaryStore.isEditable else { return }
         query = ""

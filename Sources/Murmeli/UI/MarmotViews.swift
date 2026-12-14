@@ -47,7 +47,7 @@ struct MarmotFigure: View {
     }
 }
 
-/// The line mark in one color, the size of a `ContentUnavailableView` symbol (empty history, `docs/design.md` 8.4).
+/// The line mark in one color, in place of an empty page's symbol (empty history, `docs/design.md` 8.4).
 struct MarmotLineMark: View {
     var body: some View {
         Canvas { context, size in

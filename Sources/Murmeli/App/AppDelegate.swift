@@ -148,7 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         mainWindow.shownPage = { [unowned self] in settingsWindow.shownPage }
         // The note typed in is saved and named after its first line before the window closes (#199, D-106).
         mainWindow.shouldClose = { notesList.detail.mayLeave() }
-        // The section's name as the window title, none in the settings (#197, D-101).
+        // The section's name as the window's title, never drawn, for VoiceOver and the Window menu (#197, D-101; #214, D-109).
         MainWindowChrome.follow(mainModel, in: mainWindow).store(in: &cancellables)
         statusItem = StatusItemController(
             settings: settings, engine: engine, dictation: dictation, dictionaryStore: dictionaryStore,

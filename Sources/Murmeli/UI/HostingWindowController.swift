@@ -57,7 +57,8 @@ final class HostingWindowController<Content: View> {
     /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
     func show(activating: Bool) {
         if window == nil {
-            // SwiftUI sets the window's smallest size from its content. With both ends given, that is always ours: a page with a
+            // SwiftUI sets the window's smallest size from its content. With both ends given, that is always ours (and the
+            // title bar's height where the page reaches under it): a page with a
             // wrapped text would ask for the height it needs without any width, and the window would grow past the screen.
             let hosting = NSHostingController(rootView: makeView()
                 .frame(minWidth: minimumSize.width, maxWidth: .infinity, minHeight: minimumSize.height, maxHeight: .infinity))
@@ -181,6 +182,6 @@ private final class CloseGuard: NSObject, NSWindowDelegate {
     func window(_ window: NSWindow, willUseFullScreenPresentationOptions proposed: NSApplication.PresentationOptions = [])
         -> NSApplication.PresentationOptions {
         // The page fills the screen; the bar with the window's buttons comes down with the menu bar (D-109).
-        [.fullScreen, .autoHideMenuBar, .autoHideToolbar]
+        proposed.union([.fullScreen, .autoHideMenuBar, .autoHideToolbar])
     }
 }

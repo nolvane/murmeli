@@ -77,6 +77,8 @@ final class LookRowView: NSTableRowView {
         super.updateTrackingAreas()
         trackingAreas.filter { $0.owner === self }.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+        // Scrolled away under a resting pointer: the old area went without saying that the pointer left.
+        if hovered, let window, !bounds.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil)) { hovered = false }
     }
 
     override func mouseEntered(with event: NSEvent) { hovered = true }

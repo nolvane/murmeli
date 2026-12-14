@@ -128,6 +128,9 @@ struct DictionaryTable: NSViewRepresentable {
         private(set) var draft: [String]?
         private var addRequests: Int
         private var revealed: DictionaryEntry?
+        private var staysAtClick = false
+        /// The last row that ended its typing could not be saved.
+        private var refused = false
         /// Rows that came while a field was edited, shown once editing ends.
         private var waiting: [DictionaryTableRow]?
         private var errorPopover: NSPopover?
@@ -381,7 +384,10 @@ struct DictionaryTable: NSViewRepresentable {
         func addRow() {
             guard let table, let kind, parent.isEditable else { return }
             textPopover?.close()
+            refused = false
             if editingRow >= 0 { table.window?.makeFirstResponder(table) }
+            // A row that can't be saved keeps what was typed and the keyboard; the new one waits for the next click.
+            guard !refused else { return }
             if let pending = waiting, editingRow < 0 { reload(pending) }
             if draft == nil {
                 draft = Array(repeating: "", count: kind.fieldCount)
@@ -533,7 +539,7 @@ struct DictionaryTable: NSViewRepresentable {
         /// Saves a row; a refused one keeps what was typed and says why at the row (AC8).
         @discardableResult
         private func commit(row: Int, fields: [String], column: Int, opensNext: Bool = false) -> Bool {
-            guard let table, let kind else { return false }
+            guard let kind else { return false }
             let isDraft = isDraft(row)
             if isDraft, fields.allSatisfy({ $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
                 dropDraft()
@@ -547,6 +553,7 @@ struct DictionaryTable: NSViewRepresentable {
                 return true
             }
             if let reason = parent.save(old, new) {
+                refused = true
                 if isDraft { draft = fields }
                 showError(reason, row: row, column: column)
                 DispatchQueue.main.async { [weak self] in
@@ -558,24 +565,44 @@ struct DictionaryTable: NSViewRepresentable {
                 return false
             }
             closeError()
+            // A saved entry is chosen, unless a click into another row ended the typing: then that row stays chosen.
+            let window = table?.window as? PagedWindow
+            staysAtClick = false
+            window?.afterClick { [weak self] in
+                guard let chosen = self?.table?.selectedRowIndexes else { return }
+                self?.staysAtClick = !chosen.isEmpty && !chosen.contains(row)
+            }
             if isDraft {
-                draft = nil
-                table.removeRows(at: IndexSet(integer: 0), withAnimation: [])
-                if opensNext {
-                    DispatchQueue.main.async { [weak self] in self?.addRow() }
-                    return true
+                removeDraft { coordinator in
+                    if opensNext {
+                        DispatchQueue.main.async { [weak coordinator] in coordinator?.addRow() }
+                    } else {
+                        coordinator.parent.draftEnded()
+                        coordinator.showWaiting()
+                    }
                 }
-                parent.draftEnded()
+                return true
             }
             showWaiting()
             return true
         }
 
-        private func dropDraft() {
-            guard let table, draft != nil else { return }
-            draft = nil
-            table.removeRows(at: IndexSet(integer: 0), withAnimation: [])
-            parent.draftEnded()
+        private func dropDraft() { removeDraft { $0.parent.draftEnded() } }
+
+        /// Takes the new row away. A click into another row ends the typing before the table looks which row was clicked, so then
+        /// the rows move up only after it.
+        private func removeDraft(_ done: @escaping (Coordinator) -> Void) {
+            let remove = { [weak self] in
+                guard let self, let table = self.table, self.draft != nil else { return }
+                let chosen = table.selectedRowIndexes.filter { $0 > 0 }.map { $0 - 1 }
+                self.draft = nil
+                table.removeRows(at: IndexSet(integer: 0), withAnimation: [])
+                // Chosen anew: macOS moves the selection along but keeps the old row number in `selectedRow`.
+                table.deselectAll(nil)
+                table.selectRowIndexes(IndexSet(chosen), byExtendingSelection: false)
+                done(self)
+            }
+            if let window = table?.window as? PagedWindow { window.afterClick(remove) } else { remove() }
         }
 
         private func showWaiting() {
@@ -590,7 +617,7 @@ struct DictionaryTable: NSViewRepresentable {
 
         private func select(_ entry: DictionaryEntry) {
             // Not while the next new row waits for its word at the top.
-            guard let table, draft == nil, let index = rows.firstIndex(where: { $0.entry == entry }) else { return }
+            guard !staysAtClick, let table, draft == nil, let index = rows.firstIndex(where: { $0.entry == entry }) else { return }
             table.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
             table.scrollRowToVisible(index)
         }
