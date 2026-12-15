@@ -159,6 +159,8 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- Settings → Dictation: only one shortcut field records at a time, and your shortcuts stay paused until none does, so the
+  shortcut you press for a field is recorded instead of starting a dictation (#224).
 - Saving a note no longer changes the date it was created (#216).
 - The activity heatmap in Statistics follows the pointer without lag, and the main window no longer jumps when you
   switch to Dictionary or Statistics (#184).

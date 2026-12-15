@@ -43,14 +43,17 @@ final class HotkeyManager: ObservableObject {
     /// Shortcuts that another app already owns.
     @Published private(set) var unavailable: Set<Role> = []
 
-    /// Set while the settings window records a new shortcut. Combos are released meanwhile,
-    /// so pressing the current shortcut reaches the recorder instead of starting a dictation.
-    var isPaused = false {
+    /// The shortcut a field of Settings records now, at most one (#224): starting another field ends this one's recording.
+    @Published var recording: Role? {
         didSet {
-            guard isPaused != oldValue else { return }
+            guard (recording == nil) != (oldValue == nil) else { return }
             applyRegistrations()
         }
     }
+
+    /// True while a field records a new shortcut. Combos are released meanwhile, so pressing the current shortcut reaches the
+    /// recorder instead of starting a dictation; they come back only when no field records (#224).
+    var isPaused: Bool { recording != nil }
 
     private var pushToTalk: Shortcut?
     private var toggle: Shortcut?

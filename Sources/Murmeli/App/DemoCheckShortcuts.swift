@@ -2,7 +2,7 @@ import AppKit
 import MurmeliKit
 
 /// The shortcut fields of Settings → Dictation in `demo check` (#215, D-113). Recording a shortcut takes real keys and is tried
-/// by hand.
+/// by hand; which field records, and whether the shortcuts pause meanwhile, is checked here (#224).
 extension DemoCheck {
     /// Nothing stands beside the fields, so all end at the same edge; and a menu's "Use the standard shortcut" never takes one that
     /// another row has.
@@ -17,10 +17,13 @@ extension DemoCheck {
         for role in HotkeyManager.Role.allCases { settings[keyPath: role.setting] = nil }
         // Hands-free has Push to talk's standard shortcut: the standard one is refused there, and free again once it isn't.
         settings.toggle = .defaultPushToTalk
-        let window = DemoMode.shortcutsWindow(settings: settings)
+        let hotkeys = HotkeyManager()
+        let window = DemoMode.shortcutsWindow(settings: settings, hotkeys: hotkeys)
         defer {
             window.close()
             ShortcutHooks.useStandard = [:]
+            ShortcutHooks.change = [:]
+            ShortcutHooks.stop = [:]
         }
         await pause(0.6)
         UIProbe.clearSeen()
@@ -40,5 +43,33 @@ extension DemoCheck {
         ShortcutHooks.useStandard[name]?()
         await pause(0.3)
         if settings.pushToTalk != .defaultPushToTalk { fail("settings", "shortcuts", "the standard shortcut was not set") }
+
+        // #224: one field records at a time, and the shortcuts stay paused until none does.
+        let hands = HotkeyManager.Role.toggle.title
+        guard let changePush = ShortcutHooks.change[name], let changeHands = ShortcutHooks.change[hands],
+              let stopPush = ShortcutHooks.stop[name], let stopHands = ShortcutHooks.stop[hands] else {
+            return fail("settings", "shortcuts", "no Change or Esc step on \(name) or \(hands)")
+        }
+        changePush()
+        await pause(0.3)
+        changeHands()
+        await pause(0.3)
+        if hotkeys.recording != .toggle { fail("settings", "shortcuts", "two fields record at once (\(String(describing: hotkeys.recording)))") }
+        if UIProbe.values["shortcut.listening.\(name)"] != "no" {
+            fail("settings", "shortcuts", "\(name) still listens for keys after \(hands) started recording")
+        }
+        stopPush()
+        await pause(0.3)
+        if !hotkeys.isPaused { fail("settings", "shortcuts", "the shortcuts came back while \(hands) still records") }
+        stopHands()
+        await pause(0.3)
+        if hotkeys.isPaused { fail("settings", "shortcuts", "the shortcuts stayed paused after the last field stopped") }
+        // Leaving the page while a field records lets the shortcuts work again.
+        changeHands()
+        await pause(0.3)
+        if !hotkeys.isPaused { fail("settings", "shortcuts", "recording didn't pause the shortcuts") }
+        window.contentView = nil
+        await pause(0.3)
+        if hotkeys.isPaused { fail("settings", "shortcuts", "leaving the page while a field records left the shortcuts paused") }
     }
 }
