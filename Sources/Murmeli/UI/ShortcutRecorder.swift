@@ -58,7 +58,9 @@ struct ShortcutRecorder: View {
         .fixedSize()
         .contextMenu { actions }
         .accessibilityLabel(Text(verbatim: title))
-        .accessibilityValue(shortcut.map { Text(verbatim: KeyNames.display($0)) } ?? Text("Add shortcut"))
+        // While it waits, VoiceOver says so, as the field shows it.
+        .accessibilityValue(isRecording ? Text("Press the new shortcut")
+                            : shortcut.map { Text(verbatim: KeyNames.display($0)) } ?? Text("Add shortcut"))
         .accessibilityAction(named: Text("Change")) { start() }
         .accessibilityAction(named: Text("Use the standard shortcut")) { accept(defaultShortcut) }
         .accessibilityAction(named: Text("Remove")) { remove() }
@@ -164,9 +166,7 @@ enum ShortcutHooks {
     static var useStandard: [String: () -> Void] = [:]
 }
 
-extension HotkeyManager.Role: CaseIterable {
-    static let allCases: [HotkeyManager.Role] = [.pushToTalk, .toggle, .pasteLast, .note, .translate, .readAloud]
-
+extension HotkeyManager.Role {
     /// The shortcut's name, as its row shows it.
     var title: String {
         switch self {
@@ -250,6 +250,10 @@ struct ShortcutRow: View {
             }
             .uiProbe("shortcut.row", item: String(describing: role))
         }
+        // "… already uses it" holds only until a shortcut changes: then the row says what is true now.
+        .onChange(of: HotkeyManager.Role.allCases.map { settings[keyPath: $0.setting] }) { _, _ in
+            if hint?.isError == true { hint = nil }
+        }
     }
 
     /// What matters most now: what to press or why it was refused, then what keeps it from working, else what it does.
@@ -270,7 +274,7 @@ struct ShortcutRow: View {
             }
             .uiProbe("shortcut.needsAccess", item: role.title)
         } else {
-            HelpLine(role.detail)
+            HelpLine(role.detail).uiProbe("shortcut.detail", item: role.title)
         }
     }
 }

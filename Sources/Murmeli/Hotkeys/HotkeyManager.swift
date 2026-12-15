@@ -11,7 +11,8 @@ import MurmeliKit
 @MainActor
 final class HotkeyManager: ObservableObject {
 
-    enum Role: Hashable {
+    /// In the order Settings → Dictation shows them; a new case gets its row and the duplicate check by itself (D-113).
+    enum Role: Hashable, CaseIterable {
         case pushToTalk
         case toggle
         /// Pastes the last dictation again (#76).

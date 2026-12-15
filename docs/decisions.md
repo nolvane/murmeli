@@ -2159,3 +2159,9 @@ said nothing. Now there is only the field; its menu has the three actions by nam
 - The line under the name says the most urgent thing: what to press, why it was refused, that another app has it, that a single
   key needs Accessibility access (with Allow…), else what the shortcut does.
 - The field and its row are one type for all six shortcuts (`ShortcutRow` by role), so a new shortcut is one case.
+- A refusal's line holds until any shortcut changes; then the row says what is true now (another app has it, a single key needs
+  Accessibility access, or what it does).
+- The menu's three actions are reached by right-click and VoiceOver's actions. From the keyboard alone the standard shortcut is
+  typed like any other and ⌫ removes one while recording; the one-step reset of the old Default button is gone.
+- Translate, shown only from macOS 26, takes no part in the duplicate check before it: a refusal would name a row that isn't
+  there.
