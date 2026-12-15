@@ -949,6 +949,90 @@
         }
       }
     },
+    "Add app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une app"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi app"
+          }
+        }
+      }
+    },
+    "Add website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir sitio web"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un site web"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi sito web"
+          }
+        }
+      }
+    },
+    "All languages. Add yours, and Murmeli writes only in their alphabet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Sprachen. Füge deine hinzu, dann schreibt Murmeli nur in ihrem Alphabet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los idiomas. Añade los tuyos y Murmeli escribirá solo en su alfabeto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les langues. Ajoutez les vôtres et Murmeli n'écrira que dans leur alphabet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutte le lingue. Aggiungi le tue e Murmeli scriverà solo nel loro alfabeto."
+          }
+        }
+      }
+    },
     "Check for updates": {
       "localizations": {
         "de": {
@@ -1085,6 +1169,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il suo file (%@) viene eliminato dalla cartella di Murmeli su questo Mac e la riscrittura viene disattivata. Per usarla di nuovo, scaricalo di nuovo."
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lingua"
           }
         }
       }
@@ -5468,6 +5580,34 @@
         }
       }
     },
+    "Website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitio web"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Site web"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sito web"
+          }
+        }
+      }
+    },
     "While you dictate": {
       "localizations": {
         "de": {
@@ -7008,30 +7148,30 @@
         }
       }
     },
-    "No apps yet": {
+    "No apps yet. Dictations into an app you add are rewritten in its style.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Apps"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune app pour l'instant"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessuna app"
+            "value": "Noch keine Apps. Diktate in eine App, die du hinzufügst, werden in ihrem Stil umgeschrieben."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay apps"
+            "value": "Aún no hay apps. Los dictados en una app que añadas se reescriben con su estilo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune app. Les dictées dans une app que vous ajoutez sont réécrites dans son style."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna app. Le dettature in un'app che aggiungi vengono riscritte nel suo stile."
           }
         }
       }
@@ -7148,30 +7288,30 @@
         }
       }
     },
-    "No websites yet": {
+    "No websites yet. A website's style wins over the browser's.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Websites"
+            "value": "Noch keine Websites. Der Stil einer Website geht dem des Browsers vor."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay sitios web"
+            "value": "Aún no hay sitios web. El estilo de un sitio web prevalece sobre el del navegador."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun site web pour l'instant"
+            "value": "Aucun site web. Le style d'un site web l'emporte sur celui du navigateur."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun sito web per ora"
+            "value": "Ancora nessun sito web. Lo stile di un sito web prevale su quello del browser."
           }
         }
       }
@@ -8474,30 +8614,30 @@
         }
       }
     },
-    "Remove %@": {
+    "More for %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ entfernen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rimuovi %@"
+            "value": "Mehr zu %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quitar %@"
+            "value": "Más para %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus pour %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altro per %@"
           }
         }
       }
@@ -9790,58 +9930,30 @@
         }
       }
     },
-    "Standard": {
+    "Standard: ß, 30.000": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard"
+            "value": "Standard: ß, 30.000"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estándar"
-          }
-        }
-      }
-    },
-    "Standard spelling: ß, 30.000": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard-Schreibweise: ß, 30.000"
+            "value": "Estándar: ß, 30.000"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orthographe standard : ß, 30.000"
+            "value": "Standard : ß, 30.000"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ortografia standard: ß, 30.000"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ortografía estándar: ß, 30.000"
+            "value": "Standard: ß, 30.000"
           }
         }
       }
@@ -10042,58 +10154,30 @@
         }
       }
     },
-    "Swiss": {
+    "Swiss: ss, 30'000": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schweiz"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suisse"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Svizzera"
+            "value": "Schweiz: ss, 30'000"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suiza"
-          }
-        }
-      }
-    },
-    "Swiss spelling: ss instead of ß, 30'000": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schweizer Schreibweise: ss statt ß, 30'000"
+            "value": "Suiza: ss, 30'000"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orthographe suisse : ss au lieu de ß, 30'000"
+            "value": "Suisse : ss, 30'000"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ortografia svizzera: ss invece di ß, 30'000"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ortografía suiza: ss en lugar de ß, 30'000"
+            "value": "Svizzera: ss, 30'000"
           }
         }
       }

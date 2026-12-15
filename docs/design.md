@@ -143,8 +143,15 @@ After a move one help line says how many notes moved, in red when something stay
 reached shows a warning line. The setup assistant has a step "Your Murmeli folder" between the speech model and how to
 dictate. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge
 and Show in Finder buttons.
-4.1.5. Lists inside a settings page (Settings → Rewriting's Apps and Websites, #198) show six rows before they scroll inside. An added app is selected and scrolled into view; the lists stay sorted by name. + under Websites adds a row with a focused address field in place, no sheet: Return saves it, an invalid address or one that already has a rule says why in red under the list (gone as you type) and keeps the text; Esc, Return in the empty field or
-leaving the page drops the row.
+4.1.5. Lists inside a settings page (`ListTable`, #215, D-112; the languages, the apps and the websites): the section's heading with
+its one Add button at the right end, below it a box with a hairline and 12 pt corners, a header row of 34 pt in 12 pt text and
+rows of 46 pt: the icon (24 pt), the name in medium weight, its menu and a … button. As long as its entries: the page
+scrolls, never the box. Add language and Add app open a menu (All languages and Other app… last), Add website adds a last row
+with its field focused: Return saves it, an invalid address or one that already has a rule says why in red under the field and
+keeps the text, Esc, Return in the empty field or leaving the page drops the row. A new row comes into view. Remove is in the …
+button, in the right-click menu and on the Delete key of the row clicked or reached with Tab; the last language can't be
+removed. Empty, the box has one line that says what an entry does. While rewriting is off its two lists and the voice notes
+style can't be changed: their styles and buttons are dimmed as every control that is off, the names and icons stay at full strength.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118; #214, D-109) is two flat columns up to the window's top, a hairline between them:
@@ -189,8 +196,7 @@ state with its own text and Add button; a search without match says so. Under th
 23 added from your corrections"). The header's … menu has Import…, Export…, the vocabulary packs (#110, D-68), Open
 dictionary file and Show in Finder. Another Mac's copy and a folder that can't be reached or a
 read-only file show as a line above the table. Turning a pack on opens a sheet with every word of the pack, Cancel
-(Escape) and Add (Return); turning it off removes it. Lists inside settings pages stay standard tables (`Table`,
-bordered, alternating rows) until part 2 of #198.
+(Escape) and Add (Return); turning it off removes it.
 4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 260 pt wide, each row the note's first line in
 medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
 always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines of at most 470 pt, 40 pt

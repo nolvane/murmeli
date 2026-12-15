@@ -403,7 +403,7 @@ enum DemoCheck {
         defer { SettingsWindowController.heightLimitForChecks = nil }
         let controller = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(controller)
-        for pane in [SettingsWindowController.Pane.dictation, .general, .rewriting] {
+        for pane in [SettingsWindowController.Pane.dictation, .general, .languages, .rewriting] {
             controller.show(pane, activating: false)
             await pause(0.7)
             guard let window = controller.window, let content = window.contentView,
@@ -427,30 +427,8 @@ enum DemoCheck {
                 shown.scrollToTop()
                 await pause(0.2)
             }
-            // A list on the page that scrolls by itself (Rewriting's app and website rules) keeps the wheel (D-90).
-            var listsTried = 0
-            for list in innerScrollViews(in: shown) where !list.isHiddenOrHasHiddenAncestor {
-                // Into view first: the list may start below the edge of the small window.
-                list.scrollToVisible(list.bounds)
-                await pause(0.2)
-                let page = shown.contentView.bounds.minY
-                let visible = list.documentVisibleRect
-                guard let height = list.documentView?.frame.height, height > visible.height + 0.5 else { continue }
-                let center = list.convert(NSPoint(x: list.bounds.midX, y: list.bounds.midY), to: nil)
-                guard content.bounds.contains(content.convert(center, from: nil)) else { continue }
-                let before = list.documentVisibleRect.origin.y
-                listsTried += 1
-                scrollWheel(window, at: center)
-                await pause(0.3)
-                // The window leaves the gesture to the list; whether a SwiftUI list then moves for a synthetic event
-                // depends on where the real pointer is, so the check holds what the window decides (#184, D-91).
-                if abs(shown.contentView.bounds.minY - page) > 0.5 { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over a list scrolled the page") }
-                list.contentView.scroll(to: NSPoint(x: 0, y: before))
-                list.reflectScrolledClipView(list.contentView)
-                shown.scrollToTop()
-            }
-            // The sample rules make Rewriting's app list longer than it shows, so it must be tried.
-            if pane == .rewriting, listsTried == 0 { fail("settings", "wheel", "rewriting: no list that scrolls by itself was tried") }
+            // No list scrolls inside a page (#215, AC12).
+            if !innerScrollViews(in: shown).isEmpty { fail("settings", "small screen", "\(pane.rawValue): a list scrolls inside the page") }
             if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
         }
         controller.window?.close()
@@ -844,12 +822,15 @@ enum DemoCheck {
         window.close()
     }
 
-    /// The scroll views inside a settings page that can scroll by themselves.
+    /// The scroll views inside a settings page that can scroll by themselves: more content than they show. macOS 14's
+    /// grouped form is a scroll view as tall as its content, which never scrolls.
     private static func innerScrollViews(in page: PaneScrollView) -> [NSScrollView] {
         func all(_ view: NSView) -> [NSScrollView] {
             view.subviews.flatMap { sub in ((sub as? NSScrollView).map { [$0] } ?? []) + all(sub) }
         }
-        return page.documentView.map(all) ?? []
+        return (page.documentView.map(all) ?? []).filter { scroll in
+            (scroll.documentView?.frame.height ?? 0) > scroll.contentView.bounds.height + 1
+        }
     }
 
     /// One mouse wheel step down at a point in the window, sent through the window as a real wheel event is. An
@@ -897,170 +878,178 @@ enum DemoCheck {
         }
     }
 
-    /// The style pickers in Settings → Rewriting show their whole title in every row (#55): as shown, after
-    /// selecting a row, after changing a style and scrolled to the end of the list.
+    /// The style pickers in Settings → Rewriting show their whole title in every row (#55): as shown, after changing a style
+    /// and after adding and removing a rule; then the lists themselves.
     private static func checkRewritingStyles(settings: AppSettings, defaults: UserDefaults,
                                              makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
         let controller = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(controller)
+        let wasOn = settings.rewriteByApp
+        settings.rewriteByApp = true
+        defer { settings.rewriteByApp = wasOn }
         UIProbe.reset()
         controller.show(.rewriting, activating: false)
         await pause(0.7)
         func measure(_ moment: String) {
-            guard let content = controller.window?.contentView else {
-                fail("settings", "rewriting styles", "no apps list")
-                return
-            }
-            // The apps list and the websites list (#79).
-            let tables = descendants(of: content).compactMap { $0 as? NSTableView }
-            if tables.count < 2 { fail("settings", "rewriting styles", "\(tables.count) lists, expected apps and websites") }
-            let popups = tables.flatMap { descendants(of: $0) }.compactMap { $0 as? NSPopUpButton }.filter { !$0.isHidden }
-            if popups.isEmpty { fail("settings", "rewriting styles", "no style picker \(moment)") }
+            guard let page = controller.shownPage else { return fail("settings", "rewriting styles", "no page") }
+            let popups = descendants(of: page).compactMap { $0 as? NSPopUpButton }.filter { !$0.isHidden }
+            // A picker per rule and the voice notes' one.
+            let expected = settings.appTemplates.count + settings.websiteTemplates.count + 1
+            if popups.count != expected { fail("settings", "rewriting styles", "\(popups.count) style pickers \(moment), expected \(expected)") }
             for popup in popups {
-                // The title's own width against the room the popup gives it next to its arrows.
                 // The surface under the button draws the title (#213): its font, and the room it leaves beside its arrow.
                 let title = popup.titleOfSelectedItem ?? "?"
-                let needed = LookPopUpFace.titleWidth(title)
-                let room = LookPopUpFace.titleRoom(in: popup.bounds.width)
-                UICheck.labelFailures([title: needed], columnWidth: room)
+                UICheck.labelFailures([title: LookPopUpFace.titleWidth(title)], columnWidth: LookPopUpFace.titleRoom(in: popup.bounds.width))
                     .forEach { fail("settings", "rewriting style \(moment)", $0) }
             }
         }
-        // The steps below change the demo's sample apps, of which it has seven.
-        guard settings.appTemplates.count >= 3 else {
-            fail("settings", "rewriting styles", "\(settings.appTemplates.count) sample apps, expected at least 3")
+        // The steps below change the demo's samples, of which it has seven apps and two websites.
+        guard settings.appTemplates.count >= 3, !settings.websiteTemplates.isEmpty else {
+            fail("settings", "rewriting styles", "\(settings.appTemplates.count) sample apps, \(settings.websiteTemplates.count) websites")
             controller.window?.close()
             return
         }
         measure("as shown")
-        let table = controller.window?.contentView.flatMap { descendants(of: $0).compactMap { $0 as? NSTableView }.first }
-        table?.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
-        await pause(0.4)
-        measure("after selecting a row")
         settings.appTemplates[0].style = .short
         settings.appTemplates[2].style = .informal
+        settings.websiteTemplates[0].style = .short
         await pause(0.4)
         measure("after changing a style")
-        if let table { table.scrollRowToVisible(table.numberOfRows - 1) }
-        await pause(0.4)
-        measure("scrolled to the end")
-        // As when you add an app: the new row comes last and is selected (the report of #55).
         settings.appTemplates.append(AppTemplate(bundleID: "com.apple.TextEdit", appName: "TextEdit", style: .formal))
-        await pause(0.2)
-        if let table { table.selectRowIndexes(IndexSet(integer: table.numberOfRows - 1), byExtendingSelection: false) }
+        settings.websiteTemplates = WebsiteTemplates.adding(WebsiteTemplate(host: "example.org", style: .informal),
+                                                            to: settings.websiteTemplates)
         await pause(0.4)
-        measure("after adding an app")
+        measure("after adding rules")
         settings.appTemplates.remove(at: 1)
+        settings.websiteTemplates.removeAll { $0.host == "example.org" }
         await pause(0.4)
-        measure("after removing an app")
-        // Websites (#79): change a style, add one, remove one; the demo has two.
-        if settings.websiteTemplates.isEmpty {
-            fail("settings", "rewriting styles", "no sample websites")
-        } else {
-            settings.websiteTemplates[0].style = .short
-            await pause(0.4)
-            measure("after changing a website's style")
-            settings.websiteTemplates = WebsiteTemplates.adding(WebsiteTemplate(host: "example.org", style: .informal),
-                                                                to: settings.websiteTemplates)
-            await pause(0.4)
-            measure("after adding a website")
-            settings.websiteTemplates.removeAll { $0.host == "example.org" }
-            await pause(0.4)
-            measure("after removing a website")
-        }
-        await checkRewritingLists(settings: settings, window: controller.window)
+        measure("after removing rules")
+        await checkRewritingLists(settings: settings, controller: controller)
         controller.window?.close()
     }
 
-    /// Settings → Rewriting's lists (#198 part 2): six rows before they scroll, a new app selected and in view, a
-    /// website added in place.
-    private static func checkRewritingLists(settings: AppSettings, window: NSWindow?) async {
-        guard let window, let content = window.contentView else { return }
-        _ = content
-        // The pane's own tables, not the window's by position: the sidebar is a table too.
-        guard let apps = RewritingPaneHooks.appsTable?.tableView, let websites = RewritingPaneHooks.websitesTable?.tableView else {
-            fail("settings", "rewriting lists", "the pane's lists were not found")
-            return
-        }
-        // AC21: six rows of each list in view before it scrolls, the list's insets not counted.
-        for (name, table) in [("apps", apps), ("websites", websites)] {
-            guard let clip = table.enclosingScrollView?.contentView else { continue }
-            let row = table.numberOfRows > 0 ? table.rect(ofRow: 0).height : table.rowHeight
-            let rows = (clip.bounds.height - clip.contentInsets.top - clip.contentInsets.bottom) / max(row, 1)
-            if rows < 5.95 { fail("settings", "rewriting lists", "the \(name) list shows \(String(format: "%.1f", rows)) rows, expected 6") }
-        }
-        // AC22: an app added through the pane is selected and scrolled into view, here one that sorts last.
+    /// The lists inside the settings (#215, D-112): as tall as their entries with the page scrolling, a new entry in view, a
+    /// website added in place, removed with the Delete key, one line when empty, and off while rewriting is off.
+    private static func checkRewritingLists(settings: AppSettings, controller: SettingsWindowController) async {
+        guard let window = controller.window, let page = controller.shownPage else { return fail("settings", "lists", "no page") }
         guard let addApp = RewritingPaneHooks.addApp, let addWebsite = RewritingPaneHooks.addWebsite else {
-            fail("settings", "rewriting lists", "the pane's add steps are not there")
-            return
+            return fail("settings", "lists", "the pane's add steps are not there")
         }
-        apps.scroll(.zero)
+        let apps = settings.appTemplates, websites = settings.websiteTemplates
+        defer {
+            settings.appTemplates = apps
+            settings.websiteTemplates = websites
+        }
+        // In the page's own coordinates: the window's follow a scroll only now and then (#157).
+        func inView(_ name: String) -> Bool {
+            guard let frame = UIProbe.frames["list.row.page"]?[name] else { return false }
+            let shown = page.contentView.bounds
+            return frame.minY >= shown.minY - 1 && frame.maxY <= shown.maxY + 1
+        }
+        // With 30 apps no list scrolls by itself and the page holds every row (AC12).
+        settings.appTemplates = (1...30).map { AppTemplate(bundleID: "com.example.app\($0)", appName: "App \($0)", style: .formal) }
+        await pause(0.5)
+        if !innerScrollViews(in: page).isEmpty { fail("settings", "lists", "\(innerScrollViews(in: page).count) lists scroll inside the page") }
+        if !page.scrolls || (page.documentView?.frame.height ?? 0) + 1 < controller.shownPageHeight {
+            fail("settings", "lists", "the page does not hold 30 rows")
+        }
+        // Add app offers neither password apps nor Murmeli (AC18): it filters by the same rule as a rule's check.
+        let offered = await InstalledApps.load()
+        if let refused = offered.first(where: { !AppTemplates.mayRewrite(bundleID: $0.bundleID, ownBundleID: Bundle.main.bundleIdentifier) }) {
+            fail("settings", "lists", "Add app offers \(refused.bundleID)")
+        }
+        if offered.isEmpty { fail("settings", "lists", "Add app offers no app") }
+        // An app added through the pane, here one that sorts last, comes into view (AC14).
+        page.scrollToTop()
         addApp("com.example.zzz", "Zzz Example")
-        await pause(0.6)
-        let appRow = settings.appTemplates.firstIndex { $0.bundleID == "com.example.zzz" } ?? -1
-        // In view of the list's own scroll view; the page around it may show only part of the list.
-        var shown = apps.enclosingScrollView?.contentView.bounds ?? .zero
-        if let insets = apps.enclosingScrollView?.contentView.contentInsets {
-            shown.origin.y += insets.top
-            shown.size.height -= insets.top + insets.bottom
+        await pause(1.2)
+        if !settings.appTemplates.contains(where: { $0.bundleID == "com.example.zzz" }) || !inView("Zzz Example") {
+            fail("settings", "lists", "the added app is not in view (\(String(describing: UIProbe.frames["list.row"]?["Zzz Example"])))")
         }
-        if appRow < 0 || apps.selectedRow != appRow || !shown.contains(apps.rect(ofRow: appRow).insetBy(dx: 1, dy: 1)) {
-            fail("settings", "rewriting lists", "the added app is not selected and in view (row \(appRow), selected \(apps.selectedRow), visible \(apps.visibleRect), row rect \(appRow >= 0 ? apps.rect(ofRow: appRow) : .zero))")
-        }
-        settings.appTemplates.removeAll { $0.bundleID == "com.example.zzz" }
-        await pause(0.3)
-        // AC23: a website in place: refused while invalid or already there, saved when valid, dropped with Esc.
-        let before = settings.websiteTemplates
+        settings.appTemplates = apps
+        await pause(0.4)
+        // A website in place: refused while invalid or already there, saved when valid, dropped with Esc (AC14, AC15).
         func field() -> NSTextView? {
-            guard let editor = window.firstResponder as? NSTextView,
-                  let view = editor.delegate as? NSView, view.isDescendant(of: websites) else { return nil }
+            guard let editor = window.firstResponder as? NSTextView, let view = editor.delegate as? NSView,
+                  view.isDescendant(of: page) else { return nil }
             return editor
         }
         func enter(_ text: String, _ selector: Selector = #selector(NSResponder.insertNewline(_:))) async {
             guard let editor = field() else {
-                fail("settings", "rewriting lists", "no focused address field to type \"\(text)\" into (rows \(websites.numberOfRows)/\(settings.websiteTemplates.count), responder \(String(describing: window.firstResponder)))")
-                return
+                return fail("settings", "lists", "no focused address field to type \"\(text)\" into (\(String(describing: window.firstResponder)))")
             }
             editor.selectAll(nil)
             editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
             await pause(0.2)
             editor.doCommand(by: selector)
-            await pause(0.4)
+            await pause(0.5)
         }
-        // The page scrolled to the websites list, as you would before pressing its +.
-        websites.enclosingScrollView?.scrollToVisible(websites.enclosingScrollView?.bounds ?? .zero)
-        await pause(0.4)
         UIProbe.reset()
         addWebsite()
-        await pause(0.6)
-        if field() == nil {
-            fail("settings", "rewriting lists", "+ didn't put a focused address row in the websites list")
+        await pause(1)
+        if field() == nil { fail("settings", "lists", "Add website didn't put a focused address row in the list") }
+        if let view = field()?.delegate as? NSView, view.visibleRect.height < view.bounds.height - 1 {
+            fail("settings", "lists", "the new website's field is not in view")
         }
-        if window.attachedSheet != nil { fail("settings", "rewriting lists", "adding a website opened a sheet") }
-        await enter("not an address")
-        if settings.websiteTemplates != before || UIProbe.count("rewriting.websiteError") != 1 {
-            fail("settings", "rewriting lists", "an invalid address was saved or not refused")
-        }
-        if let taken = before.first?.host {
+        if window.attachedSheet != nil { fail("settings", "lists", "adding a website opened a sheet") }
+        for text in ["not an address", websites.first?.host ?? ""] {
             UIProbe.reset()
-            await enter(taken)
-            if settings.websiteTemplates != before || UIProbe.count("rewriting.websiteError") != 1 {
-                fail("settings", "rewriting lists", "a website that already has a rule was saved again or not refused")
+            await enter(text)
+            if settings.websiteTemplates != websites || UIProbe.count("rewriting.websiteError") != 1 || field()?.string != text {
+                fail("settings", "lists", "\"\(text)\" was saved, not refused or not kept")
             }
         }
         await enter("https://example.net/page")
-        let siteRow = settings.websiteTemplates.firstIndex { $0.host == "example.net" } ?? -1
-        if siteRow < 0 || websites.selectedRow != siteRow {
-            fail("settings", "rewriting lists", "the new website was not saved and selected (row \(siteRow), selected \(websites.selectedRow))")
+        if !settings.websiteTemplates.contains(where: { $0.host == "example.net" }) || !inView("example.net") {
+            fail("settings", "lists", "the new website was not saved or is not in view")
         }
         addWebsite()
-        await pause(1.2)
+        await pause(1)
         await enter("half typed", #selector(NSResponder.cancelOperation(_:)))
-        if field() != nil || websites.numberOfRows != settings.websiteTemplates.count {
-            fail("settings", "rewriting lists", "Esc didn't drop the new website row")
+        if field() != nil || settings.websiteTemplates.count != websites.count + 1 { fail("settings", "lists", "Esc didn't drop the new website row") }
+        // The Delete key removes the row that was clicked (AC16).
+        if !inView("example.net") { fail("settings", "lists", "example.net has no row in view to click") }
+        if let point = rowPoint("example.net", in: page) {
+            // As a click in the window in front: a window that isn't key gives no row the focus.
+            await clickInFront(window, at: point)
+            pressDelete(window)
+            await pause(0.4)
+            if settings.websiteTemplates != websites { fail("settings", "lists", "the Delete key did not remove the clicked website") }
         }
-        settings.websiteTemplates.removeAll { $0.host == "example.net" }
+        // Empty: one line that says what an entry does (AC12).
+        UIProbe.reset()
+        settings.websiteTemplates = []
+        await pause(0.5)
+        if UIProbe.count("list.empty") != 1 { fail("settings", "lists", "no line in the empty websites box") }
+        settings.websiteTemplates = websites
+        // Off with rewriting, the style can be read but not changed, and a click and the Delete key remove nothing (AC17).
+        settings.rewriteByApp = false
+        await pause(0.5)
+        if descendants(of: page).compactMap({ $0 as? NSPopUpButton }).contains(where: \.isEnabled) {
+            fail("settings", "lists", "a style can be changed while rewriting is off")
+        }
+        if let host = websites.first?.host, let point = rowPoint(host, in: page) {
+            await clickInFront(window, at: point)
+            pressDelete(window)
+            await pause(0.4)
+            if settings.websiteTemplates != websites { fail("settings", "lists", "the Delete key removed a website while rewriting is off") }
+        }
+        settings.rewriteByApp = true
         await pause(0.3)
+    }
+
+    /// A point on a list row's name in the window, from where the row is on its page: 40 pt in, past the icon.
+    private static func rowPoint(_ name: String, in page: PaneScrollView) -> NSPoint? {
+        guard let frame = UIProbe.frames["list.row.page"]?[name], let document = page.documentView else { return nil }
+        return document.convert(NSPoint(x: frame.minX + 60, y: frame.midY), to: nil)
+    }
+
+    /// The Delete key, sent to the window's first responder.
+    private static func pressDelete(_ window: NSWindow) {
+        if let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                      context: nil, characters: "\u{7F}", charactersIgnoringModifiers: "\u{7F}", isARepeat: false, keyCode: 51) {
+            window.sendEvent(key)
+        }
     }
 
     private static func descendants(of view: NSView) -> [NSView] {
@@ -1128,6 +1117,25 @@ enum DemoCheck {
             }
         } else {
             fail("settings", "growing page", "no page shown")
+        }
+        // A clicked language goes with the Delete key, the last one stays: an empty list means every language (#215, AC16).
+        // The frames are read once: the second step's list is the one the first left, which records no frame again.
+        UIProbe.reset()
+        for (languages, remove, left) in [(["en", "fr"], "fr", ["en"]), (["en"], "en", ["en"])] {
+            settings.spokenLanguages = languages
+            controller.shownPage?.scrollToTop()
+            await pause(0.6)
+            guard let window = controller.window, let page = controller.shownPage,
+                  let point = rowPoint(LanguagesPane.name(of: remove), in: page) else {
+                fail("settings", "languages", "\(remove) has no row to click")
+                continue
+            }
+            await clickInFront(window, at: point)
+            pressDelete(window)
+            await pause(0.4)
+            if settings.spokenLanguages != left {
+                fail("settings", "languages", "Delete on \(remove) in \(languages) left \(settings.spokenLanguages), expected \(left)")
+            }
         }
         settings.spokenLanguages = before
         await pause(0.3)

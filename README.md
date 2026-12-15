@@ -285,7 +285,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Restore the clipboard after pasting | Puts your previous clipboard contents back once the app in front took the text |
 | Play sounds | Murmeli's own short sounds: a soft click when a dictation starts, a lower one when it stops, two low clicks on an error |
 | Open at login | Starts Murmeli when you log in |
-| Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; empty means any language |
+| Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; "All languages" under Add language lets it write any |
 | Read aloud: a voice per language, Speed | The voice that reads each of your languages (Automatic: the most natural installed one), with a sample to listen to, and how fast it reads; Get voices… opens where macOS downloads more natural voices |
 | Translate into, Download… | The language the translate shortcut writes in (English, German, French or Italian; English to start), and a button that asks macOS to download the languages it still needs |
 | Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
@@ -416,6 +416,9 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
   ("half past nine") are not checked, so read a rewrite before you send it. The developer style may write a
   number you said in words as digits (a version such as "Node eighteen"), never a time like "halb zehn"; it
   got the expected terms right in about nine of ten test dictations, so check commands before you run them.
+- Add app lists the apps in your applications folders and the ones running (Other app… picks any other); Add website adds
+  a row to type the address into. Remove a rule with its … button, a right-click or the Delete key. While rewriting is off,
+  the rules and the voice notes style can be read but not changed; turn it on to set them up.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
 - Voice notes: notes keep what you said by default; "Voice notes" sets a style for them (notes up to 150
   words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and

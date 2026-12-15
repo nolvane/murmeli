@@ -207,6 +207,12 @@ enum PreviewRenderer {
                                                                   unloadModel: {}))))
         panes.append(("settings-rewriting-download", AnyView(RewritingPane(settings: emptySettings,
                                                                            model: downloadingModel, unloadModel: {}))))
+        // Rewriting off with its rules kept: names and styles readable, nothing to change (#215, AC17).
+        let offSettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.rewriting-off"))
+        offSettings.appTemplates = rewritingSettings.appTemplates
+        offSettings.websiteTemplates = rewritingSettings.websiteTemplates
+        panes.append(("settings-rewriting-off", AnyView(RewritingPane(settings: offSettings, model: readyModel,
+                                                                      unloadModel: {}))))
         // The pane on a Mac with less than 16 GB, with the memory warning under the timing line (#81).
         let smallMacModel = RewriteModel(folder: modelFolder)
         smallMacModel.showForPreview(.ready)

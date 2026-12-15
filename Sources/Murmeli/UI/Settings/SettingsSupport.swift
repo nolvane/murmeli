@@ -10,10 +10,12 @@ enum SettingsRowWidth {
 
 /// A settings pane: its sections as rows (macOS 15 and later, D-95) or a grouped form (macOS 14, which has no way to take a
 /// form's sections apart), as wide as its column and as tall as its content, shown in its page (`SettingsPage`).
+/// The page's own coordinates, from the top of the page's document, which a scroll doesn't change.
+enum SettingsPageSpace {
+    static let name = "settingsPage"
+}
+
 struct SettingsPane<Content: View>: View {
-    /// macOS 14's grouped form: a pane with lists that scroll inside it keeps scrolling on; a pane that turns it off
-    /// turns it off for every scroll view it contains (`scrollDisabled`). The rows of macOS 15 have no scroll view.
-    var innerScrolling = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -35,7 +37,7 @@ struct SettingsPane<Content: View>: View {
                 content
             }
             .formStyle(.grouped)
-            .scrollDisabled(!innerScrolling)
+            .scrollDisabled(true)
         }
     }
 }

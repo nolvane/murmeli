@@ -73,12 +73,12 @@ extension View {
 
     /// Reports this view's frame in the window to `demo check`, so it can click it; nothing in normal use.
     @ViewBuilder
-    func uiProbeFrame(_ mark: String, item: String) -> some View {
+    func uiProbeFrame(_ mark: String, item: String, in space: CoordinateSpace = .global) -> some View {
         if UIProbe.isRecording {
             background(GeometryReader { geometry in
                 Color.clear
-                    .onAppear { UIProbe.placed(mark, item: item, frame: geometry.frame(in: .global)) }
-                    .onChange(of: geometry.frame(in: .global)) { _, frame in UIProbe.placed(mark, item: item, frame: frame) }
+                    .onAppear { UIProbe.placed(mark, item: item, frame: geometry.frame(in: space)) }
+                    .onChange(of: geometry.frame(in: space)) { _, frame in UIProbe.placed(mark, item: item, frame: frame) }
             })
         } else {
             self
