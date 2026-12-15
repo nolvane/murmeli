@@ -424,7 +424,7 @@ struct MeetingReminderCard: View {
                     ])
                     .fixedSize()
                     // Before macOS 14.2 "Only my microphone" is the only choice; why, it says here and in the bar (#225).
-                    .help(Text(verbatim: controller.canTapApps ? "" : AppAudioTapError.unsupportedSystem.localizedDescription))
+                    .modifier(HelpIfAny(text: controller.canTapApps ? nil : AppAudioTapError.unsupportedSystem.localizedDescription))
                 }
                 if controller.canTapApps, SpeakerSeparator.isSupported, controller.selection != nil {
                     MeetingSpeakersToggle(controller: controller, separator: controller.speakers)
@@ -672,5 +672,14 @@ struct MeetingLevels: View {
         }
         .opacity(still ? 0.5 : 1)
         .accessibilityHidden(true)
+    }
+}
+
+/// A help text only when there is one: an empty one would still reach VoiceOver.
+private struct HelpIfAny: ViewModifier {
+    let text: String?
+
+    func body(content: Content) -> some View {
+        if let text { content.help(Text(verbatim: text)) } else { content }
     }
 }
