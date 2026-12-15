@@ -2206,3 +2206,13 @@ corrections is gone: Delete does the same) and D-106 (the notes' menu).
 - The History keeps its own rows (D-67) and gets a chosen row of its own. `HistorySelection` says which one is next and which one after a
   delete.
 - A note's menu has no Open: a double-click and Return open it in its app, and a click shows it in Murmeli.
+- The menu, its keys and VoiceOver's actions act on the entries they were made for, looked for when they run, never on a row number:
+  a right-click ends the new row in the Dictionary, which takes that row away and moves every row up.
+- A row tells a click, marked text (a drag, a double or a triple click) and a right-click apart. A click chooses the row and gives
+  its list the keyboard; marked text keeps ⌘C and Delete for itself; a right-click chooses the row and leaves the keyboard where it
+  was, so Delete after the menu closes doesn't delete while you type in the search. A mouse-up that a control tracking the mouse
+  kept from the app is waited for only until the next mouse-down.
+- Copy is off for a replacement that removes words, which writes nothing, and "Copied" never covers a message with Undo. The
+  menu's Share shares the open note as typed, as the Share button does.
+- `demo check` clicks the History's rows through the app's event queue: only events the app hands out itself reach the mouse-up
+  watch. ⌘C isn't checked there, as it goes through the Edit menu, which the checks don't have.

@@ -313,10 +313,13 @@ struct DictionaryPane: View {
     }
 
     /// A word itself, what a replacement writes, a snippet's text; one per line (#216, D-115).
+    /// A replacement that removes words writes nothing: it adds no empty line, and alone it copies nothing.
     private func copy(_ entries: [DictionaryEntry]) {
+        let written = entries.map(\.written).filter { !$0.isEmpty }
+        guard !written.isEmpty else { return }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.setString(entries.map(\.written).joined(separator: "\n"), forType: .string)
+        pasteboard.setString(written.joined(separator: "\n"), forType: .string)
         undo.say(String(localized: "Copied"))
     }
 

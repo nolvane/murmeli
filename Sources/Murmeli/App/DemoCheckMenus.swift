@@ -2,7 +2,8 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// The rows' menus in `demo check` (#216, D-115): the same in every list, by a right-click, the … button and VoiceOver.
+/// The rows' menus in `demo check` (#216, D-115): what a right-click offers and does, the … buttons' places and, in the Dictionary,
+/// VoiceOver's actions. The … button's menu itself isn't opened: a menu that opens tracks the mouse until it closes.
 extension DemoCheck {
     /// A right-click into a table's row, as macOS asks the table for its menu.
     static func rowMenu(of table: NSTableView, row: Int) -> [NSMenuItem] {
@@ -26,14 +27,14 @@ extension DemoCheck {
         return NSApp.sendAction(action, to: item.target, from: item)
     }
 
-    /// The Dictionary (AC11 to AC13, AC16, AC19): `table` shows words, at least four.
+    /// The Dictionary (AC11 to AC13, AC19): `table` shows words, at least four.
     static func checkDictionaryMenu(_ table: DictionaryTableView, store: DictionaryStore) async {
         let edit = String(localized: "Edit"), copy = String(localized: "Copy"), delete = String(localized: "Delete")
         table.deselectAll(nil)
         var items = rowMenu(of: table, row: 1)
         if titles(items) != [edit, copy, delete] { fail("dictionary", "menu", "a word offers \(titles(items))") }
         if table.selectedRowIndexes != IndexSet(integer: 1) { fail("dictionary", "menu", "a right-click did not choose the row") }
-        // Three chosen: the menu acts on all of them, also by the … button of one of them, and one Undo brings them back.
+        // Three chosen: the menu acts on all of them, and one Undo brings them back.
         table.selectRowIndexes(IndexSet(0..<3), byExtendingSelection: false)
         items = rowMenu(of: table, row: 1)
         let deleteThree = String(localized: "Delete \(3) words")
@@ -52,6 +53,25 @@ extension DemoCheck {
         // VoiceOver has the same.
         let spoken = (table.rowView(atRow: 1, makeIfNecessary: true) as? LookRowView)?.accessibilityCustomActions()?.map(\.name) ?? []
         if spoken != [edit, copy, delete] { fail("dictionary", "menu", "VoiceOver's actions are \(spoken)") }
+        // With the new row open, a right-click ends it, which takes the new row away and moves every row up: the menu is still
+        // for the word that was clicked.
+        guard let coordinator = table.delegate as? DictionaryTable.Coordinator else { return fail("dictionary", "menu", "no table") }
+        table.deselectAll(nil)
+        coordinator.addRow()
+        await pause(0.4)
+        let clicked = word(in: table, row: 2)
+        items = rowMenu(of: table, row: 2)
+        await pause(0.4)
+        let chosen = table.selectedRowIndexes.first.map { word(in: table, row: $0) }
+        if clicked == nil || chosen != clicked || table.selectedRowIndexes.count != 1 {
+            fail("dictionary", "menu", "with the new row open, a right-click on \(clicked ?? "nothing") chose \(chosen.flatMap { $0 } ?? "nothing")")
+        }
+    }
+
+    /// The text of a dictionary row's first cell.
+    private static func word(in table: NSTableView, row: Int) -> String? {
+        guard let cell = table.view(atColumn: 0, row: row, makeIfNecessary: true) else { return nil }
+        return views(of: NSTextField.self, in: cell).first?.stringValue
     }
 
     /// The … button shows on chosen rows only (the pointer is nowhere), inside the row, and no text lies under it.
@@ -86,17 +106,21 @@ extension DemoCheck {
         await pause(0.3)
     }
 
-    /// The menu of a SwiftUI row, by the view that takes its right-clicks.
+    /// A right-click on a SwiftUI row, as macOS asks the view that takes its right-clicks for its menu.
     static func rowMenu(at index: Int, in window: NSWindow) -> [NSMenuItem] {
         let catchers = views(of: RowClicks.Catcher.self, in: window.contentView)
             .sorted { $0.convert($0.bounds, to: nil).maxY > $1.convert($1.bounds, to: nil).maxY }
         guard catchers.indices.contains(index) else { return [] }
-        let menu = RowMenu(catchers[index].groups)
+        let catcher = catchers[index]
+        let point = catcher.convert(NSPoint(x: catcher.bounds.midX, y: catcher.bounds.midY), to: nil)
+        guard let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0,
+                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1),
+              let menu = catcher.menu(for: event) as? RowMenu else { return [] }
         menu.menuNeedsUpdate(menu)
         return menu.items
     }
 
-    /// History (AC11, AC14, AC15): its rows are no table of macOS's, so the arrow keys, Delete and ⌘C are its own.
+    /// History (AC11, AC14): its rows are no table of macOS's, so the arrow keys, Delete and ⌘C are its own.
     static func checkHistoryMenu(_ window: NSWindow, store: HistoryStore, undo: UndoMessages) async {
         let copy = String(localized: "Copy"), delete = String(localized: "Delete")
         let items = rowMenu(at: 0, in: window)
@@ -128,6 +152,16 @@ extension DemoCheck {
         undo.undoShown()
         await pause(0.3)
         if store.history != before { fail("history", "keys", "Undo after the Delete key brought back something else") }
+        // The delete chose the one after it, which Undo leaves chosen; Up goes back to the second, and Delete takes it again.
+        // (⌘C goes through the Edit menu, which the checks don't have.)
+        await key(126, String(UnicodeScalar(NSUpArrowFunctionKey)!), [.function, .numericPad])
+        await key(51, "\u{7F}")
+        if store.history.entries.contains(where: { $0.id == second?.id }) || store.history.entries.count != before.entries.count - 1 {
+            fail("history", "keys", "after Undo, Up and Delete did not delete the second dictation")
+        }
+        undo.undoShown()
+        await pause(0.3)
+        if store.history != before { fail("history", "keys", "Undo after Up and Delete brought back something else") }
     }
 
     /// A click as the app gets a real one: from its event queue, so `NSApp.currentEvent` is the click and local event monitors

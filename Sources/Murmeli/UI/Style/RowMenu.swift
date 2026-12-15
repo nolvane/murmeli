@@ -119,22 +119,37 @@ struct RowMoreButton: View {
     }
 }
 
+/// What happened on a row, as `RowClicks` hears it.
+enum RowClick {
+    /// A click: the row is chosen, and its list takes the keyboard.
+    case click
+    /// Text marked by dragging or by a double or triple click: ⌘C is the text's.
+    case marked
+    /// A right-click or Control-click opened the menu: the row is chosen, the keyboard stays where it was.
+    case menu
+}
+
 extension View {
     /// A right-click anywhere on the row opens its menu, also on text that can be marked, which would show macOS's text menu; and
-    /// `clicked` hears of every click on the row without taking it, so the text stays markable.
-    func rowMenu(clicked: @escaping (_ dragged: Bool) -> Void = { _ in }, _ groups: @escaping () -> [[RowAction]]) -> some View {
+    /// `clicked` hears of every click on the row without taking it, so the text stays markable. VoiceOver's actions are
+    /// `rowActions`, on the element VoiceOver reads as the row.
+    func rowMenu(clicked: @escaping (RowClick) -> Void = { _ in }, _ groups: @escaping () -> [[RowAction]]) -> some View {
         overlay(RowClicks(clicked: clicked, groups: groups))
-            .accessibilityActions {
-                ForEach(Array(groups().joined().filter { !$0.isOff }.enumerated()), id: \.offset) { _, action in
-                    Button(action.title, action: action.run)
-                }
+    }
+
+    /// The row's actions for VoiceOver, the same as its menu's.
+    func rowActions(_ groups: @escaping () -> [[RowAction]]) -> some View {
+        accessibilityActions {
+            ForEach(Array(groups().joined().filter { !$0.isOff }.enumerated()), id: \.offset) { _, action in
+                Button(action.title, action: action.run)
             }
+        }
     }
 }
 
 /// Over a row: takes right-clicks and Control-clicks only.
 struct RowClicks: NSViewRepresentable {
-    let clicked: (Bool) -> Void
+    let clicked: (RowClick) -> Void
     let groups: () -> [[RowAction]]
 
     func makeNSView(context: Context) -> Catcher { Catcher() }
@@ -145,7 +160,7 @@ struct RowClicks: NSViewRepresentable {
     }
 
     final class Catcher: NSView {
-        var clicked: (Bool) -> Void = { _ in }
+        var clicked: (RowClick) -> Void = { _ in }
         var groups: () -> [[RowAction]] = { [] }
         private var lifted: Any?
 
@@ -161,31 +176,37 @@ struct RowClicks: NSViewRepresentable {
             }
         }
 
-        /// Once the button is up again: a click, or text marked by dragging.
+        /// Once the button is up again: a click, or text marked by dragging or by a double or triple click. A pop-up menu or
+        /// other control that tracks the mouse itself keeps the mouse-up from the app's monitors; then the next mouse-down
+        /// ends the watch, so a later click elsewhere never counts for this row.
         private func watchUp(from down: NSEvent) {
-            guard lifted == nil else { return }
-            lifted = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak self] up in
+            stopWatching()
+            lifted = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp, .leftMouseDown]) { [weak self] event in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    if let lifted = self.lifted { NSEvent.removeMonitor(lifted) }
-                    self.lifted = nil
-                    let dragged = hypot(up.locationInWindow.x - down.locationInWindow.x, up.locationInWindow.y - down.locationInWindow.y) > 3
-                    DispatchQueue.main.async { self.clicked(dragged) }
+                    self.stopWatching()
+                    guard event.type == .leftMouseUp else { return }
+                    let dragged = hypot(event.locationInWindow.x - down.locationInWindow.x,
+                                        event.locationInWindow.y - down.locationInWindow.y) > 3
+                    let click: RowClick = dragged || down.clickCount > 1 ? .marked : .click
+                    DispatchQueue.main.async { self.clicked(click) }
                 }
-                return up
+                return event
             }
+        }
+
+        private func stopWatching() {
+            if let lifted { NSEvent.removeMonitor(lifted) }
+            lifted = nil
         }
 
         override func viewWillMove(toWindow window: NSWindow?) {
             super.viewWillMove(toWindow: window)
-            if window == nil, let lifted {
-                NSEvent.removeMonitor(lifted)
-                self.lifted = nil
-            }
+            if window == nil { stopWatching() }
         }
 
         override func menu(for event: NSEvent) -> NSMenu? {
-            clicked(false)
+            clicked(.menu)
             return RowMenu(groups)
         }
     }

@@ -190,8 +190,12 @@ struct NotesTable: NSViewRepresentable {
             ], [
                 RowAction(title: one != nil ? String(localized: "Delete") : String(localized: "Delete \(chosen.count) notes"),
                           key: .delete, isDestructive: true) { [weak self] in
-                    self?.choose(row)
-                    self?.deleteSelected()
+                    // The notes the menu was for, wherever they are now: a new note may have come in above them.
+                    guard let self, let table = self.table else { return }
+                    let rows = IndexSet(chosen.compactMap { self.notes.firstIndex(of: $0) })
+                    guard !rows.isEmpty else { return }
+                    if rows != table.selectedRowIndexes { table.selectRowIndexes(rows, byExtendingSelection: false) }
+                    self.deleteSelected()
                 },
             ]]
         }

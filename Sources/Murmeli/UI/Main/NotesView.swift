@@ -451,8 +451,8 @@ struct NotesView: View {
         }
     }
 
-    /// Notes go to the Trash, without a question and with Undo (AC6; #216, D-114): the selected ones from the Delete button and key, the
-    /// clicked ones from the context menu. When the shown note goes, the next one in the list is shown, else the
+    /// Notes go to the Trash, without a question and with Undo (AC6; #216, D-114): the selected ones from the Delete button, the
+    /// key and the rows' menu, which chooses the clicked row first. When the shown note goes, the next one in the list is shown, else the
     /// previous, else none; a note that couldn't be moved stays selected. Another shown note stays as it is.
     private func delete(_ names: [String]) {
         let doomed = Set(names)
@@ -494,6 +494,12 @@ struct NotesView: View {
     /// The share picker for a note, also one that isn't shown: its text is read off the main thread.
     private func share(_ note: VoiceNote.Listed, in view: NSView, at rect: NSRect) {
         let url = notes.url(of: note)
+        // The open note as typed, also the words not saved yet, as the Share button above shares it.
+        if detail.shownURL == url, detail.content == .note {
+            guard !detail.text.isEmpty else { return }
+            NSSharingServicePicker(items: [detail.text]).show(relativeTo: rect, of: view, preferredEdge: .maxY)
+            return
+        }
         Task {
             let text = await Task.detached { try? String(contentsOf: url, encoding: .utf8) }.value
             guard let text, !text.isEmpty, view.window != nil else { return }

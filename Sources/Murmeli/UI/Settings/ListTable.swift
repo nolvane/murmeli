@@ -73,9 +73,9 @@ struct ListRow<Value: View>: View {
         VStack(spacing: 0) {
             RowDivider()
             HStack(spacing: DesignScale.m) {
-                // A click on the row's name chooses the row, so the Delete key removes the one you clicked. A button, as
-                // SwiftUI gives a focusable view the focus by click only while "Keyboard navigation" is on; the row
-                // itself is what the keyboard reaches. In a list that is off, the name stays plain text at full strength,
+                // A click on the row chooses it (`rowMenu`), so the Delete key removes the one you clicked. The name is a
+                // button too, as SwiftUI gives a focusable view the focus by click only while "Keyboard navigation" is on;
+                // the row itself is what the keyboard reaches. In a list that is off, the name stays plain text at full strength,
                 // so it can still be read (#215, AC17).
                 if isEnabled {
                     Button { focused = true } label: { label }
@@ -107,9 +107,11 @@ struct ListRow<Value: View>: View {
         // Not while the list is off, which a key and VoiceOver's action would otherwise get past.
         .onDeleteCommand { if canRemove, isEnabled { remove() } }
         .background(RowReveal(reveals: reveals))
-        .rowMenu(clicked: { if !$0 { focused = true } }, actions)
+        // A right-click leaves the keyboard where it was: the menu acts on its own row.
+        .rowMenu(clicked: { if $0 == .click { focused = true } }, actions)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: name))
+        .rowActions(actions)
         .uiProbe("list.row", item: name)
         .uiProbeFrame("list.row", item: name)
         .uiProbeFrame("list.row.page", item: name, in: .named(SettingsPageSpace.name))

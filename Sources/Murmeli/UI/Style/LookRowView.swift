@@ -27,13 +27,15 @@ final class LookRowView: NSTableRowView {
     /// Chooses the row before its menu opens.
     private var choose: (LookRowView) -> Void = { _ in }
     private var more: NSButton?
+    private var moreInset: CGFloat?
     /// The room a table's cells leave at the right end for the … button.
     static let moreRoom: CGFloat = 34
     private var keyboardWatch: AnyCancellable?
 
     /// A row for a table's delegate, reused as its cells are.
+    /// `moreInset` is the … button's distance from the row's right end, apart from where its ground ends.
     static func row(in table: NSTableView, left: CGFloat = 0, right: CGFloat = 0, lineStart: CGFloat? = nil,
-                    lineEnd: CGFloat = 0, choose: @escaping (LookRowView) -> Void = { _ in },
+                    lineEnd: CGFloat = 0, moreInset: CGFloat? = nil, choose: @escaping (LookRowView) -> Void = { _ in },
                     actions: ((LookRowView) -> [[RowAction]])? = nil) -> LookRowView {
         let row = table.makeView(withIdentifier: identifier, owner: nil) as? LookRowView ?? LookRowView()
         row.identifier = identifier
@@ -41,8 +43,11 @@ final class LookRowView: NSTableRowView {
         row.lineStart = lineStart
         row.lineEnd = lineEnd
         row.choose = choose
+        row.moreInset = moreInset
         row.actions = actions
         row.hovered = false
+        // A reused row may have a … button from its last place, which this one (the new row, say) doesn't have.
+        row.showMore()
         return row
     }
 
@@ -85,7 +90,8 @@ final class LookRowView: NSTableRowView {
             let button = NSButton(image: NSImage(systemSymbolName: "ellipsis", accessibilityDescription: nil) ?? NSImage(),
                                   target: self, action: #selector(openMenu))
             button.isBordered = false
-            button.contentTintColor = .look(.textPrimary)
+            // As the SwiftUI rows' … button (`.look(.symbol)`).
+            button.contentTintColor = .look(.textSecondary)
             button.toolTip = String(localized: "More")
             button.setAccessibilityLabel(String(localized: "More"))
             button.refusesFirstResponder = true
@@ -105,7 +111,7 @@ final class LookRowView: NSTableRowView {
     override func layout() {
         super.layout()
         let side: CGFloat = 26
-        more?.frame = NSRect(x: bounds.maxX - max(insets.right, 4) - side, y: ((bounds.height - side) / 2).rounded(), width: side, height: side)
+        more?.frame = NSRect(x: bounds.maxX - (moreInset ?? max(insets.right, 4)) - side, y: ((bounds.height - side) / 2).rounded(), width: side, height: side)
     }
 
     @objc private func openMenu() {

@@ -219,9 +219,11 @@ history…, Reset statistics… and Remove model….
 4.3.3. The row menu (#216, D-115, the design system's Row menu; `RowMenu`): in every list a right-click anywhere on a row, also on a
 dictation's text, opens one menu: Edit, Copy and Delete for a dictionary entry, Copy and Delete for a dictation, Show in Finder, Share…
 and Delete for a note, Remove for a language, an app or a website. The last one is red and behind a divider, the keys that do the same
-are shown. The … button (26 pt, at the row's right end) opens the same menu; it shows under the pointer and on the chosen row, always
-in the settings, and its place stays free, so no text moves. A right-click chooses the row; on one of several chosen rows the menu acts on all and
-says how many. In the History a click or the arrow keys choose a dictation, Delete deletes it and ⌘C copies it, unless you marked a part of a text.
+are shown. The … button (secondary color, at the row's right end; 26 pt in a table's rows, the symbol button's size elsewhere) opens the
+same menu; it shows under the pointer and on the chosen row, always in the settings, and its place stays free, so no text moves. A
+right-click chooses the row and leaves the keyboard where it was; on one of several chosen rows the menu acts on all and says how many.
+In the History a click or the arrow keys choose a dictation, Delete deletes it and ⌘C copies it, unless you marked a part of a text by
+dragging or a double or triple click. Copy is off for a replacement that removes words, and "Copied" never covers a message with Undo.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 

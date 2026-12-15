@@ -37,8 +37,12 @@ final class UndoMessages: ObservableObject {
         show(text, hasUndo: true)
     }
 
-    /// A message without a way back ("Copied").
-    func say(_ text: String) { show(text, hasUndo: false) }
+    /// A message without a way back ("Copied"). Not over a message with Undo, whose button would go before its time; ⌘Z is
+    /// there either way.
+    func say(_ text: String) {
+        guard shown?.hasUndo != true else { return }
+        show(text, hasUndo: false)
+    }
 
     /// The message's button: the delete it names, also when ⌘Z would now undo something else.
     func undoShown() {

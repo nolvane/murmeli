@@ -237,8 +237,9 @@ struct DictionaryTable: NSViewRepresentable {
                 guard let self, let tableView else { return [] }
                 return self.actions(forRow: tableView.row(for: view))
             }
-            return LookRowView.row(in: tableView, right: DictionaryTable.textInset, lineStart: DictionaryTable.textInset,
-                                   lineEnd: DictionaryTable.textInset, choose: { [weak self, weak tableView] view in
+            // The ground from edge to edge, as before; the … button as far in as the text.
+            return LookRowView.row(in: tableView, lineStart: DictionaryTable.textInset, lineEnd: DictionaryTable.textInset,
+                                   moreInset: DictionaryTable.textInset, choose: { [weak self, weak tableView] view in
                 if let tableView { self?.choose(tableView.row(for: view)) }
             }, actions: actions)
         }
@@ -278,7 +279,7 @@ struct DictionaryTable: NSViewRepresentable {
             // The … button's place (`LookRowView`), empty without it, so no text moves when it shows.
             add(Self.moreColumn, "", width: LookRowView.moreRoom, min: LookRowView.moreRoom, max: LookRowView.moreRoom, sortable: false)
             table.sortDescriptors = []
-            // The first column takes what the window gives.
+            // The columns fill the table's width; the … button's column keeps its fixed width.
             table.sizeToFit()
         }
 
@@ -385,33 +386,52 @@ struct DictionaryTable: NSViewRepresentable {
 
         /// What the menu on the clicked row offers; a click on a row that isn't chosen chooses it first.
         func clickedActions() -> [[RowAction]] {
-            let row = table?.clickedRow ?? -1
-            choose(row)
-            return actions(forRow: row)
+            guard let target = entry(at: table?.clickedRow ?? -1)?.entry else { return [] }
+            choose(target)
+            return actions(for: target)
         }
 
-        /// Chooses a row unless it is one of those chosen; a field being typed in ends first.
+        /// Chooses a row unless it is one of those chosen.
         func choose(_ row: Int) {
-            guard let table, entry(at: row) != nil else { return }
+            if let target = entry(at: row)?.entry { choose(target) }
+        }
+
+        /// Chooses an entry's row unless it is one of those chosen. A field being typed in ends first, which can take the new
+        /// row away and move every row up, so the entry is looked for after that, never kept as a row number.
+        private func choose(_ target: DictionaryEntry) {
+            guard let table else { return }
             if editingRow >= 0 { table.window?.makeFirstResponder(table) }
+            guard let row = row(of: target) else { return }
             if !table.selectedRowIndexes.contains(row) { table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false) }
         }
 
+        /// Where an entry is in the table now.
+        private func row(of target: DictionaryEntry) -> Int? {
+            rows.firstIndex { $0.entry == target }.map(tableRow)
+        }
+
         /// For one row or, when it is one of several chosen, for all of them. Only looks, since VoiceOver asks for it too; an
-        /// action chooses the row when it runs.
+        /// action chooses the row's entry when it runs.
         func actions(forRow row: Int) -> [[RowAction]] {
-            guard let table, entry(at: row) != nil else { return [] }
+            guard let target = entry(at: row)?.entry else { return [] }
+            return actions(for: target)
+        }
+
+        private func actions(for target: DictionaryEntry) -> [[RowAction]] {
+            guard let table, let row = row(of: target) else { return [] }
             let count = table.selectedRowIndexes.contains(row) ? selectedEntries.count : 1, canEdit = parent.isEditable
+            // A replacement that removes words writes nothing, so there is nothing to copy.
+            let copies = count == 1 ? !target.written.isEmpty : selectedEntries.contains { !$0.written.isEmpty }
             func act(_ run: @escaping (Coordinator) -> Void) -> () -> Void {
                 { [weak self] in
                     guard let self else { return }
-                    self.choose(row)
+                    self.choose(target)
                     run(self)
                 }
             }
             return [[
                 RowAction(title: String(localized: "Edit"), key: .edit, isOff: !canEdit || count > 1, run: act { $0.editSelected() }),
-                RowAction(title: String(localized: "Copy"), key: .copy, run: act { $0.copySelected() }),
+                RowAction(title: String(localized: "Copy"), key: .copy, isOff: !copies, run: act { $0.copySelected() }),
             ], [
                 RowAction(title: deleteTitle(count), key: .delete, isOff: !canEdit, isDestructive: true, run: act { $0.deleteSelected() }),
             ]]

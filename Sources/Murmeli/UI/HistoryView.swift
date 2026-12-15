@@ -138,10 +138,18 @@ struct HistoryView: View {
                             ForEach(group.entries) { entry in
                                 HistoryRow(entry: entry, copied: copiedID == entry.id, chosen: chosen == entry.id,
                                            keyboard: listFocused && input.isKeyboard, copy: { copyEntry(entry) },
-                                           delete: { delete(entry) }, choose: { dragged in
-                                    chosen = entry.id
-                                    // Text marked with the mouse keeps ⌘C for itself.
-                                    if !dragged { listFocused = true }
+                                           delete: { delete(entry) }, choose: { click in
+                                    switch click {
+                                    case .click:
+                                        chosen = entry.id
+                                        listFocused = true
+                                    // Marked text keeps ⌘C and Delete from the list, also after an earlier click.
+                                    case .marked:
+                                        listFocused = false
+                                    // The menu acts on its row; the keyboard stays in the search, say.
+                                    case .menu:
+                                        chosen = entry.id
+                                    }
                                 })
                                 .id(entry.id)
                                 // A line under every row but a day's last, from the text's edge.
@@ -265,7 +273,7 @@ private struct HistoryRow: View {
     let copy: () -> Void
     let delete: () -> Void
     /// A click on the row; true when it marked text by dragging.
-    let choose: (Bool) -> Void
+    let choose: (RowClick) -> Void
     @State private var hovered = false
 
     static let icon: CGFloat = 24
@@ -314,6 +322,8 @@ private struct HistoryRow: View {
                 .padding(.top, -5)
                 .padding(.leading, -DesignScale.s)
                 .opacity(hovered || chosen ? 1 : 0)
+                // Unseen, it is no Tab stop either.
+                .disabled(!(hovered || chosen))
                 .accessibilityHidden(true)
         }
         .padding(DesignScale.m)
@@ -326,6 +336,10 @@ private struct HistoryRow: View {
         .onHover { hovered = $0 }
         .uiProbe(HistoryView.rowIdentifier, item: entry.id.uuidString)
         .rowMenu(clicked: choose, actions)
+        // One element VoiceOver calls chosen, with the menu's actions; the text and Copy stay inside it.
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .rowActions(actions)
     }
 
     private func actions() -> [[RowAction]] {
