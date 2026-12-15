@@ -233,20 +233,22 @@ selectable text view with Copy and, as the main button, Save as Markdown… (⌘
 a failure as a warning symbol with the reason, and Try again where trying again can help. No color of its own.
 
 4.6. Meetings (#112, D-82), the design system's MeetingBar: a borderless, non-activating panel that floats at the top
-centre of the screen and can be dragged by its background, so the call keeps the focus. Before every meeting a
+centre of the screen and can be dragged by its background, so the call keeps the focus. The panel takes its content's
+size and keeps its top edge when that size changes, inside the screen's visible part (#225, D-117). Before every meeting a
 reminder card in glass (20 pt corners): the marmot in a 12 pt rounded square, "Let everyone know you are recording"
-as the headline, the line about agreement in secondary text, a Record pop-up with the running apps (those with sound
-first) and "Only my microphone", a caption saying what is recorded, then Cancel (Esc) and Start recording (Return,
-the prominent accent button). While recording, a 52 pt capsule in glass: the marmot on a neutral gray circle (never
+as the headline, one line in secondary text, "In some places everyone has to agree first.", a Record pop-up with the
+running apps (those with sound first) and "Only my microphone" (before macOS 14.2 its only choice, with the reason as
+its help), then Cancel (Esc) and Start recording (Return, the prominent accent button). While recording, a 52 pt capsule in glass: the marmot on a neutral gray circle (never
 red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards.
 After Stop the capsule says it is saving, then "Transcript saved in your notes." with Open and Close, and hides
 after 20 s; a failure says why, with Copy transcript and Close.
-4.6.1. Departures, kept: the reminder card has the app pop-up and a caption the design's card doesn't show, because
-the app has to be chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
+4.6.1. Departures, kept: the reminder card has the app pop-up the design's card doesn't show, because the app has to be
+chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.
 4.6.2. Speakers (#112, D-83): below the Record pop-up, on macOS 15 or later, a switch "Tell the other speakers apart" with a
-caption in help text that says the model's size before it downloads, then its state. After Stop the capsule
+caption in help text only while the model is not there: its size before it downloads, the download, or that it failed;
+once the model is there the switch stands alone (#225). After Stop the capsule
 says "Telling the speakers apart…" with a small spinner; when the transcript has speakers, the saved capsule adds
 "Name speakers…" next to Open. That opens a card in glass (16 pt corners) under the bar: "Who spoke?" as the headline,
 one text field per speaker with "Speaker 1" and so on as placeholder, then Cancel (Esc) and Save (Return, the

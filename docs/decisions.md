@@ -2228,3 +2228,17 @@ shortcut and didn't know why. Extends D-92 (voice notes) to the three.
   macOS 26 it works.
 - Test sessions set Paste last dictation off, as they replace every other shortcut, so a test build never takes the installed
   copy's ⌥⇧V.
+
+## D-117: The meeting reminder takes its content's size and says one line (#225)
+The reminder sat in a fixed 440 × 220 pt panel while its card needs about 500 × 320 pt, so it was cut on every side, and it
+said in four places what the title already says.
+
+- The panel takes its content's size (the hosting view's default sizing), so no language, state or error cuts it again. A size
+  change keeps the panel's top centre, which the first placement sets and a drag moves, and `HostingWindowController.fit`
+  keeps it inside the screen's visible part (D-50).
+- Besides its title, pop-up, switch and buttons the card says one line, "In some places everyone has to agree first." (the
+  owner's decision on #225). What is recorded as Me and Others and where the transcript goes stays in the README and the bar's
+  notices; before macOS 14.2 the reason the app's sound can't be recorded is the pop-up's help and, after Start, the bar's notice.
+- The speaker switch's caption is shown only while the model is not there: its size before the download (which keeps turning the
+  switch on the confirmation of D-83), the download, or a failure.
+- Rejected: a fixed larger panel; any longer translation or a start error would cut it again.

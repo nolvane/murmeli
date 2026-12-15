@@ -36,6 +36,10 @@ final class MeetingController: ObservableObject {
     private let notes: NoteStore
     private let cleanup: () -> FileTranscriber.Cleanup
     private var panel: NSPanel?
+    /// The panel's top centre: kept when its content grows or shrinks, moved only by a drag (#225).
+    private var anchor: NSPoint?
+    private var placing = false
+    private var panelObservers: [NSObjectProtocol] = []
     /// The shown session's subscriptions, replaced with each meeting so an earlier one never acts on the bar.
     private var cancellables: Set<AnyCancellable> = []
     private var hideTask: Task<Void, Never>?
@@ -212,6 +216,14 @@ final class MeetingController: ObservableObject {
         hideLater()
     }
 
+    /// The panel, for `demo check` (#225).
+    var panelForChecks: NSPanel? { panel }
+
+    /// For `demo check` only: the reminder with its longest error (#225).
+    func showStartErrorForChecks() {
+        startError = String(localized: "Murmeli has no access to the microphone. Allow it under Privacy & Security → Microphone in System Settings.")
+    }
+
     /// For `render-previews` only: a fixed app list and the naming card open.
     func showForPreview(choices: [MeetingAppChoice]? = nil, naming: Bool = false) {
         if let choices {
@@ -292,6 +304,7 @@ final class MeetingController: ObservableObject {
         panel.orderFrontRegardless()
     }
 
+    /// The panel takes its content's size (#225): a fixed size cut the reminder off at every edge.
     private func makePanel() -> NSPanel {
         let panel = MeetingPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 220),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -306,9 +319,32 @@ final class MeetingController: ObservableObject {
         panel.becomesKeyOnlyIfNeeded = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         let host = NSHostingView(rootView: MeetingBarView(controller: self))
-        host.sizingOptions = [.preferredContentSize]
+        host.sizingOptions = [.minSize, .intrinsicContentSize, .maxSize]
         panel.contentView = host
+        let center = NotificationCenter.default
+        panelObservers = [
+            center.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.keepAnchor() }
+            },
+            center.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, !self.placing, let panel = self.panel else { return }
+                    self.anchor = NSPoint(x: panel.frame.midX, y: panel.frame.maxY)
+                }
+            },
+        ]
         return panel
+    }
+
+    /// Puts the panel back at its top centre after a size change, inside the screen's visible part (D-50).
+    private func keepAnchor() {
+        guard let panel, let anchor, !placing else { return }
+        placing = true
+        defer { placing = false }
+        let size = panel.frame.size
+        let origin = NSPoint(x: (anchor.x - size.width / 2).rounded(), y: anchor.y - size.height)
+        if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
+        HostingWindowController<EmptyView>.fit(panel)
     }
 
     /// Top centre of the screen the pointer is on, below the menu bar, where a call's own controls rarely are.
@@ -316,8 +352,8 @@ final class MeetingController: ObservableObject {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         guard let frame = WindowStage.area ?? screen?.visibleFrame else { return }
-        let size = panel.frame.size
-        panel.setFrameOrigin(NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height - 12))
+        anchor = NSPoint(x: frame.midX, y: frame.maxY - 12)
+        keepAnchor()
     }
 }
 
@@ -374,10 +410,12 @@ struct MeetingReminderCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Let everyone know you are recording")
                     .font(.look(.section))
-                Text("Murmeli records and transcribes this meeting. Tell the others before you start; in some places everyone has to agree first.")
+                // The card's one line (#225, D-117): the title says to tell the others, this why it matters.
+                Text("In some places everyone has to agree first.")
                     .font(.look(.help))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .uiProbe("meeting.reminder.line", item: "consent")
                 HStack(spacing: DesignScale.s) {
                     Text("Record")
                     LookPopUp(String(localized: "Record"), selection: $controller.selection, groups: [
@@ -385,14 +423,12 @@ struct MeetingReminderCard: View {
                         [.init(String(localized: "Only my microphone"), String?.none)],
                     ])
                     .fixedSize()
+                    // Before macOS 14.2 "Only my microphone" is the only choice; why, it says here and in the bar (#225).
+                    .help(Text(verbatim: controller.canTapApps ? "" : AppAudioTapError.unsupportedSystem.localizedDescription))
                 }
                 if controller.canTapApps, SpeakerSeparator.isSupported, controller.selection != nil {
                     MeetingSpeakersToggle(controller: controller, separator: controller.speakers)
                 }
-                Text(footnote)
-                    .font(.look(.help))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 if let error = controller.startError {
                     Text(error)
                         .font(.look(.help))
@@ -415,20 +451,10 @@ struct MeetingReminderCard: View {
         .padding(.vertical, 16)
         .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 20)))
     }
-
-    private var footnote: LocalizedStringKey {
-        if !controller.canTapApps {
-            return "Recording another app's sound needs macOS 14.2 or later. Only your microphone is recorded."
-        }
-        if controller.selection == nil {
-            return "Your microphone is recorded as Me. Choose the call's app to record the others too."
-        }
-        return "Your microphone is recorded as Me, the app's sound as Others. The transcript goes to your notes folder."
-    }
 }
 
 /// The reminder's switch for telling the others apart (#112, part 3, D-83). Its caption says the model is
-/// downloaded once before it is; turning it on is the confirmation.
+/// downloaded once before it is, which makes turning it on the confirmation; once the model is there it has none (#225).
 struct MeetingSpeakersToggle: View {
     @ObservedObject var controller: MeetingController
     @ObservedObject var separator: SpeakerSeparator
@@ -444,21 +470,24 @@ struct MeetingSpeakersToggle: View {
         VStack(alignment: .leading, spacing: 2) {
             Toggle("Tell the other speakers apart", isOn: Binding(
                 get: { settings.meetingSpeakers }, set: { controller.setSpeakers($0) }))
-            Text(caption)
-                .font(.look(.help))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if let caption {
+                Text(caption)
+                    .font(.look(.help))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .uiProbeValue("meeting.speakers.caption", value: caption ?? "")
     }
 
-    private var caption: String {
+    private var caption: String? {
         switch separator.state {
         case .notDownloaded:
             String(localized: "Downloads a speaker model once (about 35 MB). After the meeting, the others are labeled Speaker 1, Speaker 2 and so on.")
         case .downloading:
             String(localized: "Downloading the speaker model…")
         case .ready:
-            String(localized: "After the meeting, the others are labeled Speaker 1, Speaker 2 and so on, and you can name them.")
+            nil
         case .failed:
             String(localized: "The speaker model could not be downloaded. Murmeli tries again with the next meeting.")
         }

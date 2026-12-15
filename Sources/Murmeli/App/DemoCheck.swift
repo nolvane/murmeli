@@ -3833,23 +3833,85 @@ enum DemoCheck {
         let controller = MeetingController(engine: TranscriptionEngine(), settings: settings, notes: notes) {
             .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
         }
+        UIProbe.clearSeen()
         controller.showReminder()
         let card = NSHostingView(rootView: MeetingBarView(controller: controller))
         if card.fittingSize.width > 520 || card.fittingSize.height > 360 || card.fittingSize.height < 120 {
             fail("meeting", "reminder", "size \(card.fittingSize)")
         }
+        // #225: the panel holds the whole reminder, keeps its top edge when the switch appears, and says one line besides
+        // its title, pop-up, switch and buttons.
+        await pause(0.4)
+        checkMeetingPanel(controller, "reminder")
+        if UIProbe.count("meeting.reminder.line") != 1 {
+            fail("meeting", "reminder", "\(UIProbe.count("meeting.reminder.line")) lines of text, expected one")
+        }
+        let top = controller.panelForChecks?.frame.maxY
+        controller.speakers.showForPreview(state: .notDownloaded)
+        controller.showForPreview(choices: [MeetingAppChoice(bundleID: "com.example.calls", name: "Calls", playsSound: true)])
+        await pause(0.4)
+        checkMeetingPanel(controller, "reminder with an app")
+        if let top, let now = controller.panelForChecks?.frame.maxY, abs(now - top) > 1 {
+            fail("meeting", "reminder", "the top edge moved from \(top) to \(now) when the switch appeared")
+        }
+        if controller.canTapApps, SpeakerSeparator.isSupported {
+            if UIProbe.values["meeting.speakers.caption"]?.contains("35") != true {
+                fail("meeting", "reminder", "the switch doesn't name the download's size")
+            }
+            controller.speakers.showForPreview(state: .ready)
+            await pause(0.3)
+            if UIProbe.values["meeting.speakers.caption"] != "" {
+                fail("meeting", "reminder", "the switch keeps a caption once the model is there")
+            }
+        }
+        controller.showStartErrorForChecks()
+        await pause(0.3)
+        checkMeetingPanel(controller, "reminder with an error")
         controller.cancel()
-        let (shown, shownMic) = make(app: Source(), reason: AppAudioTapError.unsupportedSystem.localizedDescription)
+        let quietApp = Source()
+        quietApp.heard = false
+        let (shown, shownMic) = make(app: quietApp, reason: AppAudioTapError.unsupportedSystem.localizedDescription, hint: 1)
         try? shown.start()
         shownMic.speak(seconds: 2, amplitude: 0.6)
         controller.present(shown)
         let bar = NSHostingView(rootView: MeetingBarView(controller: controller))
         if bar.fittingSize.width > 520 || bar.fittingSize.width < 200 { fail("meeting", "bar", "size \(bar.fittingSize)") }
+        // The bar under the menu bar, in the middle, with two notices below it, whole.
+        _ = await waitUntil(timeout: 4) { shown.notices.count >= 2 }
+        await pause(0.3)
+        checkMeetingPanel(controller, "bar with \(shown.notices.count) notices")
+        if let panel = controller.panelForChecks, let area = WindowStage.visibleFrame(for: panel),
+           abs(panel.frame.maxY - (area.maxY - 12)) > 1 || abs(panel.frame.midX - area.midX) > 1 {
+            fail("meeting", "bar", "not at the top centre: \(panel.frame) in \(area)")
+        }
         if !controller.isRecording { fail("meeting", "bar", "the controller doesn't report the meeting") }
         shown.stop()
         if !controller.isBusy { fail("meeting", "bar", "a saving meeting isn't busy, so quitting wouldn't wait") }
         await shown.finished()
         controller.cancel()
+
+        // The naming card with five speakers, whole.
+        let told = make(app: Source()).0
+        told.showFinishedForPreview(others: (1...5).map { .init(source: .others, start: Double($0), text: "Hello.", speaker: $0) },
+                                    file: folder.appendingPathComponent("speakers.md"))
+        controller.present(told)
+        controller.showForPreview(naming: true)
+        await pause(0.4)
+        checkMeetingPanel(controller, "naming card")
+        controller.cancel()
+    }
+
+    /// #225: the meeting panel holds its whole content and stays inside the visible area.
+    private static func checkMeetingPanel(_ controller: MeetingController, _ part: String) {
+        guard let panel = controller.panelForChecks, panel.isVisible else { return fail("meeting", part, "no panel shown") }
+        // Measured on its own: the panel's own view may report the panel's size, not its content's.
+        let needed = NSHostingView(rootView: MeetingBarView(controller: controller)).fittingSize
+        if needed.width > panel.frame.width + 1 || needed.height > panel.frame.height + 1 {
+            fail("meeting", part, "the panel is \(panel.frame.size), its content needs \(needed)")
+        }
+        if let area = WindowStage.visibleFrame(for: panel), !area.insetBy(dx: -1, dy: -1).contains(panel.frame) {
+            fail("meeting", part, "the panel leaves the visible area: \(panel.frame) in \(area)")
+        }
     }
 
     // MARK: - Helpers
