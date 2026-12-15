@@ -279,6 +279,10 @@ enum DemoCheck {
             if help != Self.helpTopics(of: pane) {
                 fail("settings", pane.rawValue, "info buttons \(help.map(\.rawValue).sorted()), expected \(Self.helpTopics(of: pane).map(\.rawValue).sorted())")
             }
+            // A setting's help is at most two lines (#215, AC1), at the window's usual size.
+            for (text, frame) in UIProbe.frames["settings.help"] ?? [:] where frame.height > 2.5 * DesignScale.help * 1.25 {
+                fail("settings", pane.rawValue, "help of \(Int((frame.height / (DesignScale.help * 1.2)).rounded())) lines: \(text.prefix(160))")
+            }
             // At most one main button per page (#213, AC3).
             if UIProbe.count("look.main") > 1 { fail("settings", pane.rawValue, "\(UIProbe.count("look.main")) main buttons") }
             // Only the settings still being tried out show the Beta tag; words from corrections no longer does (D-49).
@@ -377,9 +381,9 @@ enum DemoCheck {
                 sidebar: controller.sidebarPanes.map(\.title),
                 expectedSidebar: SettingsWindowController.Pane.allCases.map(\.title),
                 selected: controller.selectedPane?.title, shownHeight: shown.frame.height,
-                pageHeight: shown.pane.fittingSize.height.rounded(.up), scrolls: shown.scrolls, atTop: shown.isAtTop,
+                pageHeight: controller.shownPageHeight, scrolls: shown.scrolls, atTop: shown.isAtTop,
                 window: window.frame, screen: visible,
-                titleTop: UIProbe.frames["settings.titleFrame"]?[pane.title]?.minY, expectedTitleTop: DesignScale.pageTop)
+                titleTop: UIProbe.frames["page.title"]?[pane.title]?.midY, expectedTitleTop: DesignScale.headerTop + DesignScale.controlHeight / 2)
             problems.forEach { fail("settings", pane.rawValue, $0) }
             // The sidebar's list on screen shows a row per pane.
             let rows = descendants(of: content).compactMap { $0 as? NSTableView }
@@ -407,16 +411,17 @@ enum DemoCheck {
                 fail("settings", "small screen", "\(pane.rawValue): no page shown")
                 continue
             }
-            let needed = shown.pane.fittingSize.height.rounded(.up)
+            let needed = controller.shownPageHeight
             if content.frame.height > limit + 1 {
                 fail("settings", "small screen", String(format: "%@: content %.0f pt tall, expected at most %.0f",
                                                         pane.rawValue, content.frame.height, limit))
             }
             if needed > limit + 1, !shown.scrolls { fail("settings", "small screen", "\(pane.rawValue): the pane does not scroll") }
             if !shown.isAtTop { fail("settings", "small screen", "\(pane.rawValue): the pane does not start at its top") }
-            // The mouse wheel over the form scrolls the page (#182, D-90), as the scroll bar does.
+            // The mouse wheel over the form scrolls the page (#182, D-90), as the scroll bar does: over its first row, below the
+            // header, where no list that scrolls by itself is.
             if shown.scrolls {
-                scrollWheel(window, at: NSPoint(x: content.frame.width * 0.7, y: content.frame.height / 2))
+                scrollWheel(window, at: NSPoint(x: content.frame.width * 0.7, y: content.frame.height - SettingsPageHeader.height - 30))
                 await pause(0.3)
                 if shown.isAtTop { fail("settings", "wheel", "\(pane.rawValue): the mouse wheel over the page did not scroll it") }
                 shown.scrollToTop()
@@ -447,17 +452,6 @@ enum DemoCheck {
             // The sample rules make Rewriting's app list longer than it shows, so it must be tried.
             if pane == .rewriting, listsTried == 0 { fail("settings", "wheel", "rewriting: no list that scrolls by itself was tried") }
             if !window.styleMask.contains(.resizable) { fail("settings", "small screen", "the window cannot be resized") }
-        }
-        // The dictionary's Change… (#169) shows General at its end, where Sync between Macs is.
-        controller.showDictionaryFolder(activating: false)
-        await pause(0.7)
-        if let page = controller.shownPage, page.scrolls {
-            let most = max(0, (page.documentView?.frame.height ?? 0) - page.contentView.bounds.height)
-            if controller.selectedPane != .general || abs(page.contentView.bounds.minY - most) > 2 {
-                fail("settings", "small screen", "the dictionary's folder link did not show General's sync section")
-            }
-        } else {
-            fail("settings", "small screen", "General does not scroll on a 600 pt screen")
         }
         controller.window?.close()
     }
@@ -523,10 +517,10 @@ enum DemoCheck {
                 return
             }
             if page.window !== window { fail("main", "settings", "\(step): the page is not in the main window") }
-            // The page starts right under the clear title bar, never under it (#181).
-            let top = page.convert(page.bounds, to: nil).maxY
-            if abs(top - window.contentLayoutRect.maxY) > 0.5 {
-                fail("main", "settings", "\(step): the page's top is at \(top), the title bar ends at \(window.contentLayoutRect.maxY)")
+            // The page starts right under its header (#215, AC6).
+            let top = window.frame.height - page.convert(page.bounds, to: nil).maxY
+            if abs(top - SettingsPageHeader.height) > 0.5 {
+                fail("main", "settings", "\(step): the page starts \(top) pt from the top, its header is \(SettingsPageHeader.height) pt high")
             }
             if UIProbe.count("settings.title") == 0 { fail("main", "settings", "\(step): the page's title did not appear") }
         }
@@ -552,14 +546,6 @@ enum DemoCheck {
         UIProbe.reset()
         pages.show(nil, activating: false)
         await shown(.general, "Settings… after closing")
-        // Change… in Dictionary opens General at its end, Sync between Macs (#169), also coming from another section.
-        main.model.section = .history
-        await pause(0.5)
-        pages.showDictionaryFolder(activating: false)
-        await shown(.general, "the dictionary's folder")
-        if let page = pages.shownPage, page.scrolls, page.isAtTop {
-            fail("main", "settings", "the dictionary's folder: General was not scrolled to Sync between Macs")
-        }
         let own = NSApp.windows.filter { $0.isVisible && $0 !== controller.window && $0.title == String(localized: "Settings") }
         if !own.isEmpty { fail("main", "settings", "a settings window of its own opened") }
         // Back to History for the rest of the check; the settings section is not kept for next time.
@@ -903,11 +889,11 @@ enum DemoCheck {
 
     private static func helpTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {
         switch pane {
-        case .general: return [.fillers]
-        case .languages: return [.languages]
-        case .dictation: return [.wordsOnScreen, .corrections]
-        case .rewriting: return [.rewriting]
-        default: return []
+        case .general: return [.murmeliFolder, .fillers]
+        case .languages: return [.languages, .translation, .readAloud, .speechModel]
+        case .dictation: return [.shortcuts, .wordsOnScreen, .corrections]
+        case .rewriting: return [.rewriting, .appStyles, .websites, .voiceNotes]
+        case .about: return []
         }
     }
 
@@ -1122,8 +1108,8 @@ enum DemoCheck {
                 .forEach { fail("settings", "switch to \(pane.rawValue)", $0) }
             // The page's scroll area holds the whole page, also after it changed (see the growing check below).
             if let page = controller.shownPage, let document = page.documentView,
-               document.frame.height + 1 < page.pane.fittingSize.height.rounded(.up) {
-                fail("settings", "switch to \(pane.rawValue)", String(format: "page cut off: %.0f pt of %.0f shown", document.frame.height, page.pane.fittingSize.height))
+               document.frame.height + 1 < controller.shownPageHeight {
+                fail("settings", "switch to \(pane.rawValue)", String(format: "page cut off: %.0f pt of %.0f shown", document.frame.height, controller.shownPageHeight))
             }
             if controller.selectedPane != pane {
                 fail("settings", "switch to \(pane.rawValue)", "sidebar shows \(controller.selectedPane?.rawValue ?? "none") selected")
@@ -1136,7 +1122,7 @@ enum DemoCheck {
         settings.spokenLanguages = before + ["fr", "it", "es"].filter { !before.contains($0) }
         await pause(0.6)
         if let page = controller.shownPage, let document = page.documentView {
-            let needed = page.pane.fittingSize.height.rounded(.up)
+            let needed = controller.shownPageHeight
             if document.frame.height + 1 < needed {
                 fail("settings", "growing page", String(format: "Languages cut off after adding languages: %.0f pt of %.0f", document.frame.height, needed))
             }
@@ -1813,6 +1799,7 @@ enum DemoCheck {
         await checkSettingsInMainWindow(main)
         await checkSettingsView(main)
         await checkPageHeaders(main)
+        await checkSettingsColumn(main)
         if let window = controller.window, let visible = WindowStage.visibleFrame(for: window) {
             if window.frame.height > visible.height + 0.5 || window.frame.width > visible.width + 0.5 {
                 fail("main", "window", "the window is larger than the screen")

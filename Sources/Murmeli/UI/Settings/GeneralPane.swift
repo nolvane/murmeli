@@ -23,24 +23,48 @@ struct GeneralPane: View {
 
             Section {
                 Toggle(isOn: $settings.removeDisfluencies) {
-                    HStack(spacing: DesignScale.s) {
-                        Text("Remove filler words and self-corrections")
-                        HelpButton(topic: .fillers)
-                    }
+                    DetailLabel(title: "Remove filler words and self-corrections",
+                                detail: "\u{201C}At 3, no, at 4\u{201D} becomes \u{201C}at 4\u{201D}.", help: .fillers)
                 }
                 .settingsItem(.removeFillers)
-                Toggle("Show live text while speaking", isOn: $settings.livePreview)
-                    .settingsItem(.liveText)
                 Toggle("Add a space when continuing a sentence", isOn: $settings.smartSpacing)
                     .settingsItem(.smartSpacing)
                 Toggle("Capitalize the start of a sentence", isOn: $settings.capitalizeSentenceStart)
                     .settingsItem(.capitalize)
-                Toggle("Restore the clipboard after pasting", isOn: $settings.restoreClipboard)
-                    .settingsItem(.restoreClipboard)
+            } header: {
+                Text("Writing")
+            }
+
+            Section {
+                Toggle(isOn: $settings.livePreview) {
+                    DetailLabel(title: "Show live text while speaking", detail: "Your words appear above the pill as you speak.")
+                }
+                .settingsItem(.liveText)
                 Toggle("Play sounds", isOn: $settings.playSounds)
                     .settingsItem(.playSounds)
+                Toggle("Restore the clipboard after pasting", isOn: $settings.restoreClipboard)
+                    .settingsItem(.restoreClipboard)
+            } header: {
+                Text("While you dictate")
+            }
+
+            Section {
+                LabeledContent("App language") {
+                    LookPopUp(String(localized: "App language"), selection: $settings.appLanguage, groups: [
+                        [.init(String(localized: "Same as macOS"), String?.none)],
+                        AppSettings.languages.map { .init($0.name, String?.some($0.code)) },
+                    ])
+                }
+                .settingsItem(.appLanguage)
+                if settings.languageNeedsRestart {
+                    LabeledContent {
+                        Button("Restart now") { AppRelauncher.relaunch() }
+                    } label: {
+                        HelpLine("Restart \(AppInfo.name) to use the new language.")
+                    }
+                }
                 // The speed the time saved in Statistics is counted with (#203, D-102; there since D-23).
-                LabeledContent("Your typing speed") {
+                LabeledContent {
                     HStack(spacing: DesignScale.s) {
                         TextField("Your typing speed", value: $settings.typingWordsPerMinute, format: .number)
                             .labelsHidden()
@@ -53,6 +77,8 @@ struct GeneralPane: View {
                             .labelsHidden()
                             .systemControlRing()
                     }
+                } label: {
+                    DetailLabel(title: "Your typing speed", detail: "Statistics use it to work out the time you saved.")
                 }
                 .settingsItem(.typingSpeed)
                 Toggle("Open at login", isOn: $launchAtLogin)
@@ -62,28 +88,7 @@ struct GeneralPane: View {
                     Text(launchError).font(.look(.help)).foregroundStyle(.look(.danger))
                 }
             } header: {
-                Text("Behavior")
-            } footer: {
-                Text("Filler words are sounds like \u{201C}ähm\u{201D} or \u{201C}uh\u{201D}, an English \u{201C}like\u{201D} or \u{201C}you know\u{201D} between commas, a \u{201C}So,\u{201D} at the start of a sentence and a small word said twice (\u{201C}the the\u{201D}). When you correct yourself (\u{201C}at 3, no, at 4\u{201D}), only the correction is written. Say \u{201C}new paragraph\u{201D} or \u{201C}new line\u{201D} on its own for a break, and \u{201C}comma\u{201D}, \u{201C}period\u{201D}, \u{201C}question mark\u{201D}, \u{201C}exclamation mark\u{201D} or \u{201C}colon\u{201D} on its own for the sign. For a list, say \u{201C}numbered list\u{201D}, then \u{201C}first\u{201D}, \u{201C}second\u{201D} and so on before each item.")
-                    .settingsFootnote()
-            }
-
-            Section {
-                LabeledContent("App language") {
-                    LookPopUp(String(localized: "App language"), selection: $settings.appLanguage, groups: [
-                        [.init(String(localized: "Same as macOS"), String?.none)],
-                        AppSettings.languages.map { .init($0.name, String?.some($0.code)) },
-                    ])
-                }
-                .settingsItem(.appLanguage)
-                if settings.languageNeedsRestart {
-                    HStack {
-                        Text("Restart \(AppInfo.name) to use the new language.")
-                            .font(.look(.help)).foregroundStyle(.look(.textSecondary))
-                        Spacer()
-                        Button("Restart now") { AppRelauncher.relaunch() }
-                    }
-                }
+                Text("App")
             }
         }
         .onAppear {
@@ -100,9 +105,6 @@ struct GeneralPane: View {
                 .settingsItem(.accessibility)
         } header: {
             Text("Permissions")
-        } footer: {
-            Text("Audio never leaves your Mac. After allowing Accessibility, Murmeli picks it up within a few seconds.")
-                .settingsFootnote()
         }
     }
 
@@ -117,9 +119,6 @@ struct GeneralPane: View {
     }
 }
 
-/// "Sync between Macs" (#121, D-80): the dictionary's folder and the switch that syncs settings through it, with what
-/// syncs and what stays on this Mac (AC5). The folder is chosen here since the dictionary moved to the main window
-/// (#169, D-86).
 /// Settings → General → Murmeli folder (#200, D-107): one folder for the dictionary, the voice notes and the synced
 /// settings, and the switch that syncs settings through it. Before one is chosen, where the files are now and the move.
 struct SyncSection: View {
@@ -133,15 +132,27 @@ struct SyncSection: View {
 
     var body: some View {
         Section {
-            LabeledContent("Folder") {
-                if let root = folders.root {
-                    Text(verbatim: DictionaryPane.displayPath(of: root))
-                        .foregroundStyle(.look(.textSecondary))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(Text(verbatim: root.path))
-                } else {
-                    Text("None yet").foregroundStyle(.look(.textSecondary))
+            LabeledContent {
+                if folders.root != nil {
+                    Button("Change…") { choose() }
+                        .disabled(folders.isMoving)
+                        .uiProbe("general.chooseFolder")
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Folder")
+                    if let root = folders.root {
+                        // The path opens the folder in Finder, as the folder under a note does.
+                        Button { NSWorkspace.shared.activateFileViewerSelecting([root]) } label: {
+                            Text(verbatim: DictionaryPane.displayPath(of: root)).lineLimit(1).truncationMode(.middle)
+                        }
+                        .buttonStyle(.look(.link))
+                        .disabled(!folders.isReachable)
+                        .help("Show in Finder")
+                        .accessibilityHint(Text("Show in Finder"))
+                    } else {
+                        Text("None yet").font(.look(.help)).foregroundStyle(.look(.textSecondary))
+                    }
                 }
             }
             .uiProbe("general.murmeliFolder")
@@ -161,21 +172,14 @@ struct SyncSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .uiProbe("general.folderGone")
             }
-            HStack {
+            HStack(spacing: DesignScale.s) {
                 if folders.root == nil {
                     Button("Move into the Murmeli folder…") { ask(folders.proposedRoot) }
                         .uiProbe("general.move")
                     Button("Choose folder…") { choose() }
-                } else {
-                    Button("Change…") { choose() }
-                        .uiProbe("general.chooseFolder")
-                    Button("Show in Finder") {
-                        if let root = folders.root { NSWorkspace.shared.activateFileViewerSelecting([root]) }
-                    }
-                    .disabled(!folders.isReachable)
                 }
                 if folders.isMoving { ProgressView().controlSize(.small) }
-                Spacer()
+                Spacer(minLength: 0)
             }
             .disabled(folders.isMoving)
             // On one row, not the section, whose modifiers would go to each of its rows.
@@ -214,27 +218,24 @@ struct SyncSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .uiProbe("general.moveReport")
             }
-            Toggle("Sync settings through this folder", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { settings.syncSettings && sync.folder != nil },
-                set: { settings.syncSettings = $0 }))
+                set: { settings.syncSettings = $0 })) {
+                DetailLabel(title: "Sync settings through this folder",
+                            detail: sync.folder == nil ? "Move into the Murmeli folder first."
+                                : "Between Macs that share it, for example in iCloud Drive.")
+            }
                 .disabled(sync.folder == nil)
                 .uiProbe("general.sync")
                 .settingsItem(.syncSettings)
-            if sync.folder == nil {
-                Text("Move into the Murmeli folder first.")
-                    .font(.look(.help)).foregroundStyle(.look(.textSecondary))
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if settings.syncSettings, sync.isWaiting {
+            if settings.syncSettings, sync.folder != nil, sync.isWaiting {
                 Label("The folder can't be reached or isn't downloaded yet. Changes are kept on this Mac and sync once it is back.",
                       systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.look(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("Murmeli folder")
-        } footer: {
-            Text("Your dictionary, voice notes and synced settings are in this folder, each in its own folder. Settings sync between Macs only when the folder is kept in step, by iCloud Drive or another sync tool. With sync on: your spoken languages, the behavior and rewriting settings with their app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept and the app language (after a restart). Shortcuts and the microphone stay on each Mac. The history, statistics and models stay in Murmeli's own folder.")
-                .settingsFootnote()
+            HeadingWithHelp("Murmeli folder", .murmeliFolder)
         }
     }
 

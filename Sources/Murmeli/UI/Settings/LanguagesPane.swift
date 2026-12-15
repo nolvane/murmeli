@@ -44,8 +44,7 @@ struct LanguagesPane: View {
                                     Text("Swiss spelling: ss instead of ß, 30'000")
                                         .font(.look(.help)).foregroundStyle(.look(.textSecondary))
                                 } else {
-                                    Text("Standard spelling: ß, 30.000")
-                                        .font(.look(.help)).foregroundStyle(.look(.textSecondary))
+                                    HelpLine("Standard spelling: ß, 30.000")
                                 }
                             }
                         } else {
@@ -70,22 +69,18 @@ struct LanguagesPane: View {
                     }
                 }
             } header: {
-                HStack(spacing: DesignScale.s) {
-                    Text("Languages you speak")
-                    HelpButton(topic: .languages)
-                }
+                HeadingWithHelp("Languages you speak", .languages)
                 .settingsItem(.spokenLanguages)
-            } footer: {
-                Text("Murmeli writes only in the alphabet of these languages (no Cyrillic letters when you speak German, for example). For the clean-up, a single word counts as the language you use most. The speech model can't hear the difference between dialect and Standard German, so you pick one German spelling for both.")
-                    .settingsFootnote()
             }
 
             // What the translate shortcut writes in, and the languages macOS still has to download (#65, D-52; under Languages since #201, D-103).
             Section {
                 if AppleTranslator.isAvailable {
-                    LabeledContent("Translate into") {
+                    LabeledContent {
                         LookPopUp(String(localized: "Translate into"), selection: $settings.translationTarget,
                                   choices: TranslateFlow.targets.map { .init(TranslationPair.name($0), $0) })
+                    } label: {
+                        DetailLabel(title: "Translate into", detail: "On this Mac. Its shortcut is under Dictation.")
                     }
                     .uiProbe("translation.target")
                     .settingsItem(.translateInto)
@@ -98,40 +93,40 @@ struct LanguagesPane: View {
                         .uiProbe("translation.unavailable")
                 }
             } header: {
-                Text("Translation")
-            } footer: {
-                Text("Dictations with the translate shortcut are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere.")
-                    .settingsFootnote()
+                HeadingWithHelp("Translation", .translation)
             }
             .task(id: [settings.translationTarget] + settings.spokenLanguages) { refreshMissingLanguages() }
 
             readAloudSection
 
             Section {
-                LabeledContent("Model") {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(TranscriptionEngine.modelName)
-                        Text(TranscriptionEngine.modelSummary).font(.look(.help)).foregroundStyle(.look(.textSecondary))
+                LabeledContent {
+                    HStack(spacing: DesignScale.s) {
+                        ModelStatusView(engine: engine)
+                        Menu {
+                            Button("Show in Finder") {
+                                // The folder may be gone since the pane appeared (#83): then the item turns off.
+                                engine.refreshModelOnDisk()
+                                guard engine.modelOnDisk else { return }
+                                NSWorkspace.shared.activateFileViewerSelecting([TranscriptionEngine.modelDirectory])
+                            }
+                            // Not the static check: it walks the model's files on disk, on every evaluation (#59).
+                            .disabled(!engine.modelOnDisk)
+                        } label: {
+                            Image(systemName: "ellipsis")
+                        }
+                        .lookMenu(.symbol)
+                        .accessibilityLabel(Text("More for the speech model"))
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: TranscriptionEngine.modelName)
+                        HelpLine("Recognizes 25 European languages by itself, offline.")
                     }
                 }
                 .settingsItem(.speechModel)
-                LabeledContent("Status") { ModelStatusView(engine: engine) }
-                HStack {
-                    Button("Show model files") {
-                        // The folder may be gone since the pane appeared (#83): then the button turns off.
-                        engine.refreshModelOnDisk()
-                        guard engine.modelOnDisk else { return }
-                        NSWorkspace.shared.activateFileViewerSelecting([TranscriptionEngine.modelDirectory])
-                    }
-                    // Not the static check: it walks the model's files on disk, on every evaluation (#59).
-                    .disabled(!engine.modelOnDisk)
-                    Spacer()
-                }
             } header: {
-                Text("Speech model")
-            } footer: {
-                Text("Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognizes the language you speak by itself.")
-                    .settingsFootnote()
+                HeadingWithHelp("Speech model", .speechModel)
             }
         }
         .animation(.snappy, value: settings.spokenLanguages)
@@ -203,11 +198,10 @@ struct LanguagesPane: View {
                 }
             }
             if readAloudLanguages.contains(where: { ReadAloud.onlyPlainVoices(for: $0, in: voices) }) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("More natural voices can be downloaded for free.")
-                        .foregroundStyle(.look(.textSecondary))
-                    Spacer()
+                LabeledContent {
                     Button("Get voices…") { Self.openVoiceSettings() }
+                } label: {
+                    DetailLabel(title: "More natural voices", detail: "Free, from System Settings.")
                 }
                 .uiProbe("readAloud.getVoices")
             }
@@ -222,14 +216,11 @@ struct LanguagesPane: View {
                 }
                 .labelsHidden()
                 .systemControlRing()
-                .frame(width: SettingsPaneWidth.control)
+                .frame(width: SettingsRowWidth.control)
             }
             .settingsItem(.readAloudSpeed)
         } header: {
-            Text("Read aloud")
-        } footer: {
-            Text("The read-aloud shortcut is set in Settings → Dictation. Voices are added and removed in System Settings → Accessibility; Murmeli uses the most natural one installed unless you pick one.")
-                .settingsFootnote()
+            HeadingWithHelp("Read aloud", .readAloud)
         }
         .task { await loadVoices() }
         // A voice downloaded or removed in System Settings shows without reopening the page.
@@ -261,7 +252,7 @@ struct LanguagesPane: View {
                         // Names the voice Automatic reads with, so the choice is clear.
                         [.init(automatic.map { String(localized: "Automatic (\($0.name))") } ?? String(localized: "Automatic"), "")],
                         offered.map { .init(Self.label(of: $0), $0.identifier) },
-                    ], width: SettingsPaneWidth.control - DesignScale.controlHeight - DesignScale.s)
+                    ], width: SettingsRowWidth.control - DesignScale.controlHeight - DesignScale.s)
                 if let shown {
                     Button {
                         preview.toggle(shown, rate: settings.readAloudRate)

@@ -21,7 +21,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     // Rewriting
     case rewriteByApp, languageModel, appRules, websiteRules, noteStyle
     // About
-    case tutorial
+    case updateCheck, tutorial
 
     var id: String { rawValue }
 
@@ -37,7 +37,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
             return .languages
         case .rewriteByApp, .languageModel, .appRules, .websiteRules, .noteStyle:
             return .rewriting
-        case .tutorial:
+        case .updateCheck, .tutorial:
             return .about
         }
     }
@@ -72,15 +72,16 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .muteWhileDictating: return String(localized: "Mute sound while dictating")
         case .spokenLanguages: return String(localized: "Languages you speak")
         case .addLanguage: return String(localized: "Add language")
-        case .speechModel: return String(localized: "Model")
+        case .speechModel: return TranscriptionEngine.modelName
         case .readAloudVoice: return String(localized: "Voice")
         case .readAloudSpeed: return String(localized: "Speed")
         case .rewriteByApp: return String(localized: "Rewrite by app")
         case .languageModel: return String(localized: "Language model")
         case .appRules: return String(localized: "Apps")
         case .websiteRules: return String(localized: "Websites")
-        case .noteStyle: return String(localized: "Voice notes")
-        case .tutorial: return String(localized: "Show tutorial")
+        case .noteStyle: return String(localized: "Style")
+        case .tutorial: return String(localized: "Tutorial")
+        case .updateCheck: return String(localized: "Check automatically")
         }
     }
 
@@ -88,9 +89,12 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     var section: String {
         switch self {
         case .microphone, .accessibility: return String(localized: "Permissions")
-        case .removeFillers, .liveText, .smartSpacing, .capitalize, .restoreClipboard, .playSounds, .typingSpeed,
-             .openAtLogin:
-            return String(localized: "Behavior")
+        case .removeFillers, .smartSpacing, .capitalize: return String(localized: "Writing")
+        case .liveText, .playSounds, .restoreClipboard: return String(localized: "While you dictate")
+        case .appLanguage, .typingSpeed, .openAtLogin: return String(localized: "App")
+        case .noteStyle: return String(localized: "Voice notes")
+        case .updateCheck: return String(localized: "Updates")
+        case .tutorial: return String(localized: "Help")
         case .murmeliFolder, .syncSettings: return String(localized: "Murmeli folder")
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud:
             return String(localized: "Shortcuts")
@@ -107,6 +111,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     var isAvailable: Bool {
         switch self {
         case .translateShortcut, .translateInto: return AppleTranslator.isAvailable
+        case .updateCheck: return Updater.showsSettings
         default: return true
         }
     }

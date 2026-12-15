@@ -609,7 +609,7 @@ appears from that day on. These replace the old "Since <date>" line under the fi
 same date. A reset clears them with everything else, and its confirmation lists what it clears; the typing
 speed stays.
 
-## D-35: Info buttons explain the settings with the most behind them (#66)
+## D-35: Info buttons explain the settings with the most behind them (#66) → D-111: info buttons on every page
 Five settings get an info button (ⓘ) whose popover says in a few sentences what happens, with "Learn
 more" opening their section of the README on GitHub: Words and names, Use words on screen, Rewrite by app,
 Languages you speak and Remove filler words and self-corrections (a sixth, Add words from my corrections,
@@ -1772,7 +1772,7 @@ and history rows, the search) follow.
   when it moves to another display; the pages scroll, so nothing is cut off. The README's screenshots of the main
   window and the settings are renewed with part 2, which changes the look again.
 
-## D-95: Settings as rows, without boxes (#181, part 2) → D-108: controls of one look
+## D-95: Settings as rows, without boxes (#181, part 2) → D-108: controls of one look → D-111: column, help
 The owner found the grouped form's boxed sections old-fashioned and described the rows to have instead.
 - `SettingsPane` lays its sections out with `SettingsRowsStyle`, a `FormStyle` that takes the form apart with
   `ForEach(sections:)` (macOS 15): a bold heading, the rows between thin dividers, the footer, no box. Rows use
@@ -2119,3 +2119,20 @@ Changes D-105 (a new row at the end) and D-108 (the tables' selection without ho
   header's button is a normal one, so there is one main button.
 - A note's line is at most 470 pt wide, about 66 characters: the text container has its own width instead of the view's.
 - The list beside a note is 260 pt wide and no longer dragged wider: `HSplitView` gave it more than half of a small window.
+
+## D-111: Settings in a column, with short help (#215, part 1)
+The owner found the settings long and dated. Changes D-70 (the page's title and width), D-95 (footnotes under a section) and
+D-35 (an info button on five settings only).
+
+- Every fact that stood under a section is still on its page: what you need to decide is the setting's help, at most two
+  lines, the rest is behind an info button, with its sentences unchanged. `demo check` measures the lines in every language.
+- The page's name is the app's `PageHeader`, drawn by `PageContainer` above the scrolling page, so it has the same place as on
+  History and stays in view. The pages keep their own AppKit scroll view (D-50, D-90).
+- The column follows the window's width, so text wraps differently while you resize. A page measures itself at the width it
+  has and without a height offered; offered its old height, SwiftUI cuts the text and reports the old height again.
+- About says what the last check found from Sparkle's own answers, only for checks since Murmeli started: an older one can't
+  be told, and "up to date" must be true. A newer version that needs a newer macOS isn't "up to date" either. Sparkle's
+  windows stay as they are. The update test keeps its own delegate.
+- Remove model… asks first, the only deletion in the settings that costs a 2.7 GB download to take back.
+- "Change…" from the Dictionary to General's end is gone with its checks: the folder is the first section since D-107.
+- macOS 14 keeps the grouped form with the same texts, not looked at.

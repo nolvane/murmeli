@@ -87,7 +87,7 @@ Or download `Murmeli-<version>.dmg` from the [latest release](https://github.com
 open it and drag Murmeli to Applications. The app is signed and notarized by Apple.
 
 Murmeli updates itself. It looks for updates once a day; you can turn that off in Settings → About,
-or choose Check for updates… there. Updates are never installed without you. Homebrew
+or choose Check now there. Updates are never installed without you. Homebrew
 leaves updates to Murmeli (`brew upgrade --greedy` updates it too).
 
 To build it yourself instead:
@@ -269,8 +269,8 @@ the menu bar menu, or ⌘,) shows General, Dictation, Languages, Rewriting and A
 already shows, and "‹ Murmeli", Esc or ⌘[ go back (see [Main window](#main-window)). The search field at the top of the settings' sidebar
 finds every setting by its name ("sounds", "folder", "Wörter"), and a click on one opens its page with the setting in
 view.
-The settings with more behind them (words and names, words on screen, words from corrections,
-rewriting, your languages, filler words and self-corrections) have an info button that explains them and links to their section here.
+Each setting says in a line or two what it does; where there is more to know, such as what syncs, what is read and never kept,
+or when a rewrite isn't used, an info button explains it and links to its section here.
 
 | Setting | What it does |
 | --- | --- |
@@ -293,7 +293,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Move into the Murmeli folder…" for an installation from before |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
-| Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
+| Check automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check now looks right away |
 
 ## Main window
 

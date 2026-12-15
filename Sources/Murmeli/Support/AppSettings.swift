@@ -334,7 +334,7 @@ extension AppSettings {
         case "restoreClipboard": return bool { if restoreClipboard != $0 { restoreClipboard = $0 } }
         case "useScreenWords": return bool { if useScreenWords != $0 { useScreenWords = $0 } }
         case "learnFromCorrections": return bool { if learnFromCorrections != $0 { learnFromCorrections = $0 } }
-        // Rewriting turned on here starts no download: the Rewriting pane shows "Not downloaded" (AC9).
+        // Rewriting turned on here starts no download: the Rewriting pane offers Download… (AC9).
         case "rewriteByApp": return bool { if rewriteByApp != $0 { rewriteByApp = $0 } }
         case "typingWordsPerMinute":
             guard let value = Self.value(json, as: Int.self), value > 0 else { return false }

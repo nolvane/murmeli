@@ -11,6 +11,8 @@ public enum HelpTopic: String, CaseIterable, Sendable {
     case rewriting
     case languages
     case fillers
+    // What stood under the settings' sections until #215 (D-111).
+    case murmeliFolder, shortcuts, translation, readAloud, speechModel, appStyles, websites, voiceNotes
 
     /// The guide: the README on GitHub, where each topic has a heading.
     public static let guide = "https://github.com/nolvane/murmeli"
@@ -26,6 +28,11 @@ public enum HelpTopic: String, CaseIterable, Sendable {
         case .rewriting: return "rewriting"
         case .languages: return "languages"
         case .fillers: return "fillers-and-self-corrections"
+        case .murmeliFolder, .shortcuts, .readAloud: return "settings"
+        case .translation: return "translation"
+        case .speechModel: return "how-it-works"
+        case .appStyles, .websites: return "rewriting"
+        case .voiceNotes: return "voice-notes"
         }
     }
 

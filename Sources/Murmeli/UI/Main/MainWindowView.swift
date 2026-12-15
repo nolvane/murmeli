@@ -110,7 +110,7 @@ struct MainWindowView: View {
 
     static let size = NSSize(width: 860, height: 640)
     /// Wide enough for the sidebar and a settings page (#181).
-    static let minimumSize = NSSize(width: DesignScale.sidebarWidth + 1 + SettingsPageWidth.value, height: 420)
+    static let minimumSize = NSSize(width: DesignScale.sidebarWidth + 1 + SettingsPageWidth.smallest, height: 420)
 
     var body: some View {
         // Two flat columns up to the window's top instead of a split view (#214, D-109): macOS's sidebar lets the desktop

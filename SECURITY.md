@@ -43,8 +43,7 @@ Do not open a public issue for security problems.
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked
   against its checksum) only after you turn on rewriting by app and confirm the download; the speaker model (about
   35 MB) only after you turn on Tell the other speakers apart for meetings. The update
-  check runs once a day (on by default; turn it off in Settings → About), or when you choose Check
-  for updates…. GitHub sees your IP
+  check runs once a day (on by default; turn it off in Settings → About), or when you choose Check now. GitHub sees your IP
   address and the version you use. Updates are installed only when their signature checks out. A
   build from source never checks.
 - Transcripts are pasted through the clipboard. Murmeli marks its clipboard entry as transient
