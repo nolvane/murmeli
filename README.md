@@ -118,10 +118,10 @@ On first launch Murmeli:
 | Hands-free | Press **⌥⇧Space** to start, press again to stop |
 | Cancel | **Esc** while dictating, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
-| Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
+| Paste the last dictation again | Press ⌥⇧V where the text should go (**Paste last dictation** in Settings → Dictation; an older installation sets it there first) |
 | Voice note | ⌥⇧N (set in Settings → Dictation), press it to start and again to save; see [Voice notes](#voice-notes) |
-| Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default: ⌥⇧T), press to start and again to paste in the language chosen in Settings → Languages; see [Translation](#translation) |
-| Read selected text aloud | Turn on **Read aloud** in Settings → Dictation (default ⌥⇧S), select text in any app and press it; press it again or Esc to stop. The most natural installed voice of the text's language reads it, or the one you pick per language in Settings → Languages → Read aloud, at the speed set there; Get voices… opens System Settings, where macOS's free Enhanced and Premium voices are downloaded. Password fields and password apps are never read, and the selection never leaves your Mac |
+| Translate | ⌥⇧T (**Translate** in Settings → Dictation, macOS 26 or later; an older installation sets it there first), press to start and again to paste in the language chosen in Settings → Languages; see [Translation](#translation) |
+| Read selected text aloud | ⌥⇧S (**Read aloud** in Settings → Dictation; an older installation sets it there first): select text in any app and press it; press it again or Esc to stop. The most natural installed voice of the text's language reads it, or the one you pick per language in Settings → Languages → Read aloud, at the speed set there; Get voices… opens System Settings, where macOS's free Enhanced and Premium voices are downloaded. Password fields and password apps are never read, and the selection never leaves your Mac |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
@@ -276,7 +276,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 
 | Setting | What it does |
 | --- | --- |
-| Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; Voice note is ⌥⇧N in a new installation; Paste last dictation, Translate and Read aloud are off until you set them (Translate needs macOS 26) |
+| Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; in a new installation each has its standard shortcut (right ⌥, ⌥⇧Space, ⌥⇧V, ⌥⇧N, ⌥⇧T, ⌥⇧S); an installation from before keeps the ones it had (Translate needs macOS 26) |
 | Microphone | System default or a specific input |
 | Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
@@ -379,8 +379,8 @@ the speakers is never overwritten. A summary comes in a later version.
 
 ## Translation
 
-On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, ⌥⇧T suggested; a shortcut
-you set before stays). Press it, speak German, French, Italian or English, press it again, and the text is pasted in
+On macOS 26 or later, Translate has the shortcut ⌥⇧T in a new installation (Settings → Dictation; an installation from
+before sets it there first, and a shortcut you set before stays). Press it, speak German, French, Italian or English, press it again, and the text is pasted in
 the language chosen under Translate into in Settings → Languages (English, German, French or Italian), translated with
 the Apple Translation framework on your Mac. macOS downloads the languages once ("Download…" in Settings → Languages
 asks it to); nothing is sent anywhere. App and website rules don't rewrite a translated dictation, and a dictation

@@ -98,6 +98,8 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- A new installation starts with a shortcut for every action: ⌥⇧V pastes the last dictation, ⌥⇧T translates (macOS 26)
+  and ⌥⇧S reads the selection aloud; an existing installation keeps the shortcuts it has (#234).
 - The main window is calmer: History, Notes, Dictionary and Statistics share one header on a white page, with no gray bars
   above or below, and the sidebar is one flat tone without a border on the chosen section. The sidebar always shows (#214).
 - Lists are easier to read: taller rows in the Dictionary, a light selection that keeps the text readable, bigger type in a

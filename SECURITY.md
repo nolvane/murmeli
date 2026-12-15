@@ -110,7 +110,7 @@ Do not open a public issue for security problems.
   transcript into the note's text only: not on the clipboard, not in the history; the statistics count it.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.
-- Read aloud (off until you set its shortcut): the text you select is read through Accessibility, or, in an app
+- Read aloud (shortcut ⌥⇧S in a new installation; an older one keeps it off until you set it): the text you select is read through Accessibility, or, in an app
   that exposes no selection, copied with ⌘C, after which the clipboard holds what it held before (a password a
   password manager copied is never put back or read); for that moment, under a second, a clipboard history app
   you use may keep the copy. The text is spoken with macOS's own voices on your Mac (the voice picked per language and the speed are stored in
@@ -143,6 +143,7 @@ Do not open a public issue for security problems.
   dictated or rewritten text is logged; the history keeps the text that was pasted (translated, when you used the
   translate shortcut), and the statistics keep only counts: words, dictations and speaking time per day. "Remove" in
   Settings deletes the model.
-- Translation (macOS 26 or later, only with the translate shortcut, off until you set it): the text is translated on your
+- Translation (macOS 26 or later, only with the translate shortcut, ⌥⇧T in a new installation; an older one keeps it off until
+  you set it): the text is translated on your
   Mac with the Apple Translation framework and its on-device languages; nothing is sent anywhere, and no
   translated text is logged.

@@ -254,6 +254,27 @@ enum DemoCheck {
         let custom = ThrowawayDefaults.make(prefix: "murmeli.check.note.custom")
         AppSettings(defaults: custom).note = .defaultReadAloud
         if AppSettings(defaults: custom).note != .defaultReadAloud { fail("settings", "defaults", "a chosen voice note shortcut was not kept") }
+
+        // D-116: Paste last dictation, Translate and Read aloud start with their standard shortcut on a new installation too.
+        for role in [HotkeyManager.Role.pasteLast, .translate, .readAloud] {
+            let name = role.title
+            let fresh = ThrowawayDefaults.make(prefix: "murmeli.check.shortcut.new")
+            if AppSettings(defaults: fresh)[keyPath: role.setting] != role.standard {
+                fail("settings", "defaults", "a new installation has no \(name) shortcut")
+            }
+            let again = AppSettings(defaults: fresh)
+            if again[keyPath: role.setting] != role.standard { fail("settings", "defaults", "\(name) was not kept on the second launch") }
+            again[keyPath: role.setting] = nil
+            if AppSettings(defaults: fresh)[keyPath: role.setting] != nil { fail("settings", "defaults", "\(name) turned off came back") }
+            let older = ThrowawayDefaults.make(prefix: "murmeli.check.shortcut.old")
+            older.set(true, forKey: "hasLaunchedBefore")
+            if AppSettings(defaults: older)[keyPath: role.setting] != nil {
+                fail("settings", "defaults", "an installation that never set \(name) got a shortcut")
+            }
+            let chosen = ThrowawayDefaults.make(prefix: "murmeli.check.shortcut.custom")
+            AppSettings(defaults: chosen)[keyPath: role.setting] = .defaultPushToTalk
+            if AppSettings(defaults: chosen)[keyPath: role.setting] != .defaultPushToTalk { fail("settings", "defaults", "a chosen \(name) shortcut was not kept") }
+        }
     }
 
     private static func checkPanes(defaults: UserDefaults,

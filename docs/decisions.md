@@ -2216,3 +2216,15 @@ corrections is gone: Delete does the same) and D-106 (the notes' menu).
   menu's Share shares the open note as typed, as the Share button does.
 - `demo check` clicks the History's rows through the app's event queue: only events the app hands out itself reach the mouse-up
   watch. ⌘C isn't checked there, as it goes through the Edit menu, which the checks don't have.
+
+## D-116: Every action has its standard shortcut on a new installation (#234)
+Paste last dictation, Translate and Read aloud started empty (#76, D-52, D-72), so a new user found three rows without a
+shortcut and didn't know why. Extends D-92 (voice notes) to the three.
+
+- A new installation gets ⌥⇧V, ⌥⇧T and ⌥⇧S, saved once, like ⌥⇧N for voice notes. An installation from before that never set
+  them keeps them off: an update never takes keys another app may use now (the owner's decision on #234: new installations
+  only). A shortcut turned off stays off, one set stays.
+- Translate is stored on macOS 14 and 15 too, but its row is hidden and nothing registers it there (D-113); after an upgrade to
+  macOS 26 it works.
+- Test sessions set Paste last dictation off, as they replace every other shortcut, so a test build never takes the installed
+  copy's ⌥⇧V.
