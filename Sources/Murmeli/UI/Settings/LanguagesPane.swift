@@ -41,8 +41,7 @@ struct LanguagesPane: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: Self.name(of: "de"))
                                 if code == SpeechLanguages.swissGerman {
-                                    Text("Swiss spelling: ss instead of ß, 30'000")
-                                        .font(.look(.help)).foregroundStyle(.look(.textSecondary))
+                                    HelpLine("Swiss spelling: ss instead of ß, 30'000")
                                 } else {
                                     HelpLine("Standard spelling: ß, 30.000")
                                 }

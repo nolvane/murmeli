@@ -60,9 +60,10 @@ Do not open a public issue for security problems.
   pasted only when you say their phrase, and never logged (step logs count them only).
 - Settings sync between Macs (#121, off until you turn it on in Settings → General, only with a dictionary
   folder you chose): each Mac writes its own file, `Murmeli Settings <random ID>.json`, into that folder and
-  reads the other Macs' files there. It holds only setting values (spoken languages, the behavior and rewriting
-  settings with their app and website rules, the voice note style, how long dictations are kept, the app
-  language), the time each was changed and a random ID made on that Mac, never the Mac's or your name. The
+  reads the other Macs' files there. It holds only setting values (spoken languages, the settings under Writing
+  and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with
+  its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how
+  long dictations are kept, the app language), the time each was changed and a random ID made on that Mac, never the Mac's or your name. The
   history, statistics, words from corrections, shortcuts, the microphone, the folders and the models never go
   there. Murmeli itself sends nothing; your sync tool copies the folder. Logs count changes only. A second copy
   of the dictionary that a sync tool kept is merged only when you click Merge, then moved to the Trash.

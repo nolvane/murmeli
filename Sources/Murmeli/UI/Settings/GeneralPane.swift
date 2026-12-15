@@ -148,7 +148,8 @@ struct SyncSection: View {
                         }
                         .buttonStyle(.look(.link))
                         .disabled(!folders.isReachable)
-                        .help("Show in Finder")
+                        // The whole path, which the row cuts in the middle.
+                        .help(Text(verbatim: root.path))
                         .accessibilityHint(Text("Show in Finder"))
                     } else {
                         Text("None yet").font(.look(.help)).foregroundStyle(.look(.textSecondary))
@@ -157,6 +158,22 @@ struct SyncSection: View {
             }
             .uiProbe("general.murmeliFolder")
             .settingsItem(.murmeliFolder)
+            // On one row that is always there, not the section, whose modifiers would go to each of its rows.
+            .alert(String(localized: "Move into the Murmeli folder?"), isPresented: Binding(
+                get: { asking != nil }, set: { if !$0 { asking = nil } }
+            ), presenting: asking) { asked in
+                Button("Move") { Task { await folders.use(asked.root) } }
+                Button("Cancel", role: .cancel) {}
+            } message: { asked in
+                Text(Self.question(root: asked.root, notes: asked.notes))
+            }
+            .alert(String(localized: "Could not use this folder"), isPresented: Binding(
+                get: { folders.failure != nil }, set: { if !$0 { folders.failure = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(folders.failure ?? "")
+            }
             if folders.root == nil {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your dictionary is in \(DictionaryPane.displayPath(of: folders.dictionaryFolder)).")
@@ -172,31 +189,18 @@ struct SyncSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .uiProbe("general.folderGone")
             }
-            HStack(spacing: DesignScale.s) {
-                if folders.root == nil {
-                    Button("Move into the Murmeli folder…") { ask(folders.proposedRoot) }
-                        .uiProbe("general.move")
-                    Button("Choose folder…") { choose() }
+            // Only while there is something to do or to wait for: an empty row would still get its height and lines.
+            if folders.root == nil || folders.isMoving {
+                HStack(spacing: DesignScale.s) {
+                    if folders.root == nil {
+                        Button("Move into the Murmeli folder…") { ask(folders.proposedRoot) }
+                            .uiProbe("general.move")
+                        Button("Choose folder…") { choose() }
+                    }
+                    if folders.isMoving { ProgressView().controlSize(.small) }
+                    Spacer(minLength: 0)
                 }
-                if folders.isMoving { ProgressView().controlSize(.small) }
-                Spacer(minLength: 0)
-            }
-            .disabled(folders.isMoving)
-            // On one row, not the section, whose modifiers would go to each of its rows.
-            .alert(String(localized: "Move into the Murmeli folder?"), isPresented: Binding(
-                get: { asking != nil }, set: { if !$0 { asking = nil } }
-            ), presenting: asking) { asked in
-                Button("Move") { Task { await folders.use(asked.root) } }
-                Button("Cancel", role: .cancel) {}
-            } message: { asked in
-                Text(Self.question(root: asked.root, notes: asked.notes))
-            }
-            .alert(String(localized: "Could not use this folder"), isPresented: Binding(
-                get: { folders.failure != nil }, set: { if !$0 { folders.failure = nil } }
-            )) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(folders.failure ?? "")
+                .disabled(folders.isMoving)
             }
             if folders.documentsDeclined, folders.root == nil {
                 HStack {

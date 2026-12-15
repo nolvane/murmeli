@@ -6,7 +6,7 @@ import Sparkle
 /// installs the update once its signature checks out.
 ///
 /// Only a release build carries the public signing key, so a development build never checks. The daily
-/// check is on by default (`SUEnableAutomaticChecks` in Info.plist, D-39) and is the checkbox in About; a
+/// check is on by default (`SUEnableAutomaticChecks` in Info.plist, D-39) and is the switch in About; a
 /// choice saved earlier wins over that default. A menu bar
 /// app has no window you come back to, so an update found later in the background is offered in the menu
 /// instead of an alert over whatever you are doing. Right after launch Sparkle shows it itself.

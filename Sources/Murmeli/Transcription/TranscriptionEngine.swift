@@ -46,7 +46,7 @@ final class TranscriptionEngine: ObservableObject {
     nonisolated static let modelName = "Parakeet Ultra 0.6B"
 
     @Published private(set) var state: State = .idle
-    /// Whether the speech model's files are on disk, for "Show model files". Kept here so Settings does
+    /// Whether the speech model's files are on disk, for Show in Finder in its menu. Kept here so Settings does
     /// not walk the model folder on every evaluation (#59).
     @Published private(set) var modelOnDisk = false
     @Published private(set) var vocabularyState: VocabularyState = .off
