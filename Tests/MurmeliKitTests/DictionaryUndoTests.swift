@@ -87,6 +87,14 @@ struct DictionaryUndoTests {
         #expect(file.dictionary.terms.sorted() == ["Alpen", "MURMELTIER"])
     }
 
+    @Test("Copy takes what an entry writes into your text: the word, what a replacement writes, a snippet's text (#216)")
+    func written() {
+        #expect(DictionaryEntry.term("Murmeltier").written == "Murmeltier")
+        #expect(DictionaryEntry.replacement(DictionaryReplacement(pattern: "kwerwex", replacement: "Quorvex")).written == "Quorvex")
+        #expect(DictionaryEntry.snippet(DictionarySnippet(trigger: "my signature", text: "Kind regards\nAlex")).written
+                == "Kind regards\nAlex")
+    }
+
     @Test("Removing nothing that is there says so and changes nothing")
     func notFound() {
         var file = DictionaryFile(text: Self.sample)

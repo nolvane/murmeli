@@ -73,9 +73,9 @@ struct ListRow<Value: View>: View {
         VStack(spacing: 0) {
             RowDivider()
             HStack(spacing: DesignScale.m) {
-                // A click on the row's name chooses the row, so the Delete key removes the one you clicked. A button, as
-                // SwiftUI gives a focusable view the focus by click only while "Keyboard navigation" is on; the row
-                // itself is what the keyboard reaches. In a list that is off, the name stays plain text at full strength,
+                // A click on the row chooses it (`rowMenu`), so the Delete key removes the one you clicked. The name is a
+                // button too, as SwiftUI gives a focusable view the focus by click only while "Keyboard navigation" is on;
+                // the row itself is what the keyboard reaches. In a list that is off, the name stays plain text at full strength,
                 // so it can still be read (#215, AC17).
                 if isEnabled {
                     Button { focused = true } label: { label }
@@ -88,9 +88,7 @@ struct ListRow<Value: View>: View {
                     label.help(Text(verbatim: name)).accessibilityHidden(true)
                 }
                 value
-                Menu { actions } label: { Image(systemName: "ellipsis") }
-                    .lookMenu(.symbol)
-                    .accessibilityLabel(Text("More for \(name)"))
+                RowMoreButton(label: Text("More for \(name)"), groups: actions)
                     .padding(.leading, -DesignScale.xs)
             }
             .padding(.horizontal, DesignScale.m)
@@ -103,16 +101,17 @@ struct ListRow<Value: View>: View {
         }
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
-        .contextMenu { actions }
         .focusable(interactions: .edit)
         .focused($focused)
         .focusEffectDisabled()
         // Not while the list is off, which a key and VoiceOver's action would otherwise get past.
         .onDeleteCommand { if canRemove, isEnabled { remove() } }
         .background(RowReveal(reveals: reveals))
+        // A right-click leaves the keyboard where it was: the menu acts on its own row.
+        .rowMenu(clicked: { if $0 == .click { focused = true } }, actions)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: name))
-        .accessibilityAction(named: Text("Remove")) { if canRemove, isEnabled { remove() } }
+        .rowActions(actions)
         .uiProbe("list.row", item: name)
         .uiProbeFrame("list.row", item: name)
         .uiProbeFrame("list.row.page", item: name, in: .named(SettingsPageSpace.name))
@@ -136,10 +135,10 @@ struct ListRow<Value: View>: View {
         .contentShape(Rectangle())
     }
 
-    @ViewBuilder private var actions: some View {
-        // Without its key here: a shortcut in a row's menu would take Delete from the whole window.
-        Button("Remove", role: .destructive, action: remove)
-            .disabled(!canRemove || !isEnabled)
+    /// Off while the list is off, so the menu and VoiceOver's action don't get past it either.
+    private func actions() -> [[RowAction]] {
+        [[RowAction(title: String(localized: "Remove"), key: .delete, isOff: !canRemove || !isEnabled, isDestructive: true,
+                    run: remove)]]
     }
 }
 

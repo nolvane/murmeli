@@ -16,6 +16,10 @@ struct HistoryView: View {
     /// Dictations are beneath the header.
     @State private var scrolled = false
     @StateObject private var undo = UndoMessages()
+    /// The chosen dictation, for the arrow keys, Delete and ⌘C (#216, D-115).
+    @State private var chosen: DictationHistory.Entry.ID?
+    @FocusState private var listFocused: Bool
+    @ObservedObject private var input = LastInput.shared
 
     init(history: HistoryStore, settings: AppSettings, copy: @escaping (String) -> Void, initialQuery: String = "",
          export: @escaping @MainActor ([DictationHistory.Entry]) -> Void = { HistoryExporter.export($0) }) {
@@ -86,8 +90,10 @@ struct HistoryView: View {
         .uiProbeFrame("page.more", item: "menu")
     }
 
-    /// What a row has beside its text: the margins, the icon and the copy button, each with the space to the text.
+    /// What a row has beside its text: the margins, the icon and the copy button, each with the space to the text, and the …
+    /// button, whose place is always there.
     static let besideText = 2 * DesignScale.pageMargin + HistoryRow.icon + 2 * DesignScale.m + DesignScale.controlHeight
+        + (DesignScale.m - DesignScale.s) + DesignScale.controlHeight
 
     /// What the history reports to `demo check` (#44).
     static let rowIdentifier = "history.row"
@@ -123,14 +129,29 @@ struct HistoryView: View {
         } else {
             // A lazy stack, not `List`: from about 400 rows SwiftUI's `List` makes AppKit warn about a reentrant
             // table operation, which a later macOS turns into an assert (#135, D-67).
+            ScrollViewReader { scroller in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     let days = Self.days(of: entries)
                     ForEach(days, id: \.day) { group in
                         Section {
                             ForEach(group.entries) { entry in
-                                HistoryRow(entry: entry, copied: copiedID == entry.id, copy: { copyEntry(entry) },
-                                           delete: { Self.delete(entry, from: history, undo: undo) })
+                                HistoryRow(entry: entry, copied: copiedID == entry.id, chosen: chosen == entry.id,
+                                           keyboard: listFocused && input.isKeyboard, copy: { copyEntry(entry) },
+                                           delete: { delete(entry) }, choose: { click in
+                                    switch click {
+                                    case .click:
+                                        chosen = entry.id
+                                        listFocused = true
+                                    // Marked text keeps ⌘C and Delete from the list, also after an earlier click.
+                                    case .marked:
+                                        listFocused = false
+                                    // The menu acts on its row; the keyboard stays in the search, say.
+                                    case .menu:
+                                        chosen = entry.id
+                                    }
+                                })
+                                .id(entry.id)
                                 // A line under every row but a day's last, from the text's edge.
                                 if entry.id != group.entries.last?.id {
                                     RowDivider()
@@ -159,7 +180,35 @@ struct HistoryView: View {
             .onDisappear { scrolled = false }
             .background(.look(.surfaceContent))
             .animation(.snappy, value: entries.count)
+            .focusable()
+            .focused($listFocused)
+            .focusEffectDisabled()
+            .onKeyPress(.downArrow) { step(1, in: entries, scroller) }
+            .onKeyPress(.upArrow) { step(-1, in: entries, scroller) }
+            .onDeleteCommand { if let entry = entries.first(where: { $0.id == chosen }) { delete(entry) } }
+            .onCopyCommand {
+                guard let entry = entries.first(where: { $0.id == chosen }) else { return [] }
+                copyEntry(entry)
+                return [NSItemProvider(object: entry.text as NSString)]
+            }
+            }
         }
+    }
+
+    /// The dictation above or below the chosen one; the first one when none is.
+    private func step(_ offset: Int, in entries: [DictationHistory.Entry], _ scroller: ScrollViewProxy) -> KeyPress.Result {
+        guard let next = HistorySelection.next(after: chosen, by: offset, in: entries.map(\.id)) else { return .handled }
+        chosen = next
+        scroller.scrollTo(next)
+        return .handled
+    }
+
+    /// Deletes a dictation and, when it was the chosen one, chooses the next.
+    private func delete(_ entry: DictationHistory.Entry) {
+        if chosen == entry.id {
+            chosen = HistorySelection.afterRemoving(entry.id, from: history.history.matching(query).map(\.id))
+        }
+        Self.delete(entry, from: history, undo: undo)
     }
 
     /// Deletes at once, with Undo (#216, D-114).
@@ -218,8 +267,13 @@ extension HistoryRetention {
 private struct HistoryRow: View {
     let entry: DictationHistory.Entry
     let copied: Bool
+    let chosen: Bool
+    /// The list has the keyboard, and it was used last.
+    let keyboard: Bool
     let copy: () -> Void
     let delete: () -> Void
+    /// A click on the row; true when it marked text by dragging.
+    let choose: (RowClick) -> Void
     @State private var hovered = false
 
     static let icon: CGFloat = 24
@@ -263,18 +317,34 @@ private struct HistoryRow: View {
             .help("Copy")
             .accessibilityLabel(Text("Copy"))
             .padding(.top, -5)
+            // Its place is always there, so the text never moves.
+            RowMoreButton(label: Text("More"), groups: actions)
+                .padding(.top, -5)
+                .padding(.leading, -DesignScale.s)
+                .opacity(hovered || chosen ? 1 : 0)
+                // Unseen, it is no Tab stop either.
+                .disabled(!(hovered || chosen))
+                .accessibilityHidden(true)
         }
         .padding(DesignScale.m)
         .background {
-            if hovered { RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous).fill(.look(.fillRow)) }
+            if let ground = RowGround.color(selected: chosen, hovered: hovered, keyboard: keyboard) {
+                RoundedRectangle(cornerRadius: DesignScale.controlRadius, style: .continuous).fill(.look(ground))
+            }
         }
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .uiProbe(HistoryView.rowIdentifier, item: entry.id.uuidString)
-        .contextMenu {
-            Button("Copy", action: copy)
-            Button("Delete", role: .destructive, action: delete)
-        }
+        .rowMenu(clicked: choose, actions)
+        // One element VoiceOver calls chosen, with the menu's actions; the text and Copy stay inside it.
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .rowActions(actions)
+    }
+
+    private func actions() -> [[RowAction]] {
+        [[RowAction(title: String(localized: "Copy"), key: .copy, run: copy)],
+         [RowAction(title: String(localized: "Delete"), key: .delete, isDestructive: true, run: delete)]]
     }
 }
 

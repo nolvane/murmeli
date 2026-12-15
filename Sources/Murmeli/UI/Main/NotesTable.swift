@@ -12,7 +12,9 @@ struct NotesTable: NSViewRepresentable {
     @Binding var selection: Set<String>
     let open: ([VoiceNote.Listed]) -> Void
     let reveal: (VoiceNote.Listed) -> Void
-    /// Delete and the context menu's Move to Trash (#199, AC6).
+    /// macOS's share picker with the note's text, at its row.
+    var share: (VoiceNote.Listed, NSView, NSRect) -> Void = { _, _, _ in }
+    /// The Delete key and the menu's Delete (#199, AC6).
     var delete: ([VoiceNote.Listed]) -> Void = { _ in }
     /// Bumped when the list should take the keyboard (after a delete).
     var focusRequests = 0
@@ -42,9 +44,7 @@ struct NotesTable: NSViewRepresentable {
         table.doubleAction = #selector(Coordinator.openClicked)
         table.onReturn = { [weak coordinator = context.coordinator] in coordinator?.openSelected() }
         table.onDelete = { [weak coordinator = context.coordinator] in coordinator?.deleteSelected() }
-        let menu = NSMenu()
-        menu.delegate = context.coordinator
-        table.menu = menu
+        table.menu = RowMenu { [weak coordinator = context.coordinator] in coordinator?.clickedActions() ?? [] }
         table.setAccessibilityLabel(String(localized: "Notes"))
 
         let scroll = NSScrollView()
@@ -73,7 +73,7 @@ struct NotesTable: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate {
+    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         static let column = NSUserInterfaceItemIdentifier("note")
         private static let cell = NSUserInterfaceItemIdentifier("note.cell")
 
@@ -114,7 +114,12 @@ struct NotesTable: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
             LookRowView.row(in: tableView, left: NotesTable.groundInset, right: DesignScale.xs,
-                            lineStart: DesignScale.pageMargin, lineEnd: DesignScale.l)
+                            lineStart: DesignScale.pageMargin, lineEnd: DesignScale.l, choose: { [weak self, weak tableView] view in
+                if let tableView { self?.choose(tableView.row(for: view)) }
+            }) { [weak self, weak tableView] view in
+                guard let self, let tableView else { return [] }
+                return self.actions(forRow: tableView.row(for: view))
+            }
         }
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -156,20 +161,43 @@ struct NotesTable: NSViewRepresentable {
             DispatchQueue.main.async { [weak self] in self?.parent.delete(chosen) }
         }
 
-        /// The context menu acts on the clicked row, as the list's did.
-        func menuNeedsUpdate(_ menu: NSMenu) {
-            menu.removeAllItems()
-            guard let table, table.clickedRow >= 0, table.clickedRow < notes.count else { return }
-            let note = notes[table.clickedRow]
-            menu.addItem(ClosureMenuItem(String(localized: "Open")) { [weak self] in self?.parent.open([note]) })
-            menu.addItem(ClosureMenuItem(String(localized: "Show in Finder")) { [weak self] in self?.parent.reveal(note) })
-            menu.addItem(.separator())
-            menu.addItem(ClosureMenuItem(String(localized: "Move to Trash")) { [weak self] in
-                guard let self, let table = self.table else { return }
-                let rows = table.selectedRowIndexes.contains(table.clickedRow)
-                    ? table.selectedRowIndexes : IndexSet(integer: table.clickedRow)
-                self.parent.delete(rows.filter { $0 < self.notes.count }.map { self.notes[$0] })
-            })
+        /// What the menu on the clicked row offers (#216, D-115).
+        func clickedActions() -> [[RowAction]] {
+            let row = table?.clickedRow ?? -1
+            choose(row)
+            return actions(forRow: row)
+        }
+
+        /// Chooses a note unless it is one of those chosen.
+        func choose(_ row: Int) {
+            guard let table, notes.indices.contains(row), !table.selectedRowIndexes.contains(row) else { return }
+            table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        }
+
+        /// For one note or, when it is one of several chosen, for all of them. Only looks, since VoiceOver asks for it too.
+        func actions(forRow row: Int) -> [[RowAction]] {
+            guard let table, notes.indices.contains(row) else { return [] }
+            let chosen = table.selectedRowIndexes.contains(row) ? table.selectedRowIndexes.filter { $0 < notes.count }.map { notes[$0] } : [notes[row]]
+            let one = chosen.count == 1 ? chosen.first : nil
+            return [[
+                RowAction(title: String(localized: "Show in Finder"), isOff: one == nil) { [weak self] in
+                    if let one { self?.parent.reveal(one) }
+                },
+                RowAction(title: String(localized: "Share…"), isOff: one == nil) { [weak self] in
+                    guard let self, let one, let table = self.table, let row = self.notes.firstIndex(of: one) else { return }
+                    self.parent.share(one, table, table.rect(ofRow: row))
+                },
+            ], [
+                RowAction(title: one != nil ? String(localized: "Delete") : String(localized: "Delete \(chosen.count) notes"),
+                          key: .delete, isDestructive: true) { [weak self] in
+                    // The notes the menu was for, wherever they are now: a new note may have come in above them.
+                    guard let self, let table = self.table else { return }
+                    let rows = IndexSet(chosen.compactMap { self.notes.firstIndex(of: $0) })
+                    guard !rows.isEmpty else { return }
+                    if rows != table.selectedRowIndexes { table.selectRowIndexes(rows, byExtendingSelection: false) }
+                    self.deleteSelected()
+                },
+            ]]
         }
     }
 }
@@ -217,7 +245,7 @@ private final class NoteCell: NSTableCellView {
         addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: DesignScale.pageMargin),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -DesignScale.l),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -LookRowView.moreRoom),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -11),
         ])
@@ -235,19 +263,4 @@ private final class NoteCell: NSTableCellView {
         date.stringValue = preview.isEmpty ? when : "\(when)  \(preview)"
         setAccessibilityLabel("\(name), \(when). \(preview)")
     }
-}
-
-/// A menu item that runs a closure.
-private final class ClosureMenuItem: NSMenuItem {
-    private let run: () -> Void
-
-    init(_ title: String, run: @escaping () -> Void) {
-        self.run = run
-        super.init(title: title, action: #selector(runClosure), keyEquivalent: "")
-        target = self
-    }
-
-    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    @objc private func runClosure() { run() }
 }

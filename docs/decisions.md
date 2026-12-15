@@ -2192,3 +2192,27 @@ Trash).
   brought back after its last words were saved had another date.
 - `demo check` asks whether ⌘Z brings something back, not whether the undo manager has an action: it runs as one long event, in
   which the window's first undo group stays open.
+
+## D-115: One menu, one … button and the same keys in every list (#216, part 2)
+Right-clicks did something in some lists only, and the ways to delete differed from page to page. Changes D-105 (the x beside a word from
+corrections is gone: Delete does the same) and D-106 (the notes' menu).
+
+- A row's actions are one list (`RowAction`). The right-click menu, the … button and VoiceOver's actions are made from it, so
+  they can't drift apart.
+- It is an `NSMenu` also for the SwiftUI rows: their text can be marked, and a right-click on it would show macOS's text
+  menu. A view over the row takes right-clicks and Control-clicks only and lets every other click through.
+- The menu shows Return, ⌘C and Delete but doesn't listen to them: the list that has the keyboard does, so a menu never deletes while
+  you type elsewhere.
+- The History keeps its own rows (D-67) and gets a chosen row of its own. `HistorySelection` says which one is next and which one after a
+  delete.
+- A note's menu has no Open: a double-click and Return open it in its app, and a click shows it in Murmeli.
+- The menu, its keys and VoiceOver's actions act on the entries they were made for, looked for when they run, never on a row number:
+  a right-click ends the new row in the Dictionary, which takes that row away and moves every row up.
+- A row tells a click, marked text (a drag, a double or a triple click) and a right-click apart. A click chooses the row and gives
+  its list the keyboard; marked text keeps ⌘C and Delete for itself; a right-click chooses the row and leaves the keyboard where it
+  was, so Delete after the menu closes doesn't delete while you type in the search. A mouse-up that a control tracking the mouse
+  kept from the app is waited for only until the next mouse-down.
+- Copy is off for a replacement that removes words, which writes nothing, and "Copied" never covers a message with Undo. The
+  menu's Share shares the open note as typed, as the Share button does.
+- `demo check` clicks the History's rows through the app's event queue: only events the app hands out itself reach the mouse-up
+  watch. ⌘C isn't checked there, as it goes through the Edit menu, which the checks don't have.

@@ -5,6 +5,15 @@ public enum DictionaryEntry: Hashable, Sendable {
     case term(String)
     case replacement(DictionaryReplacement)
     case snippet(DictionarySnippet)
+
+    /// What the entry writes into your text, for Copy (#216, D-115): the word, the right side of a replacement, the snippet's text.
+    public var written: String {
+        switch self {
+        case .term(let term): return term
+        case .replacement(let rule): return rule.replacement
+        case .snippet(let snippet): return snippet.text
+        }
+    }
 }
 
 /// The text of the dictionary file, edited line by line (D-18).

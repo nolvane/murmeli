@@ -43,7 +43,7 @@ struct DictionaryTableRow: Equatable {
     let entry: DictionaryEntry
     let count: Int
     let lastUsed: Date?
-    /// Added from your corrections (#77, D-41): shows the badge with its remove button.
+    /// Added from your corrections (#77, D-41): shows the badge.
     let added: Bool
     var fields: [String] { DictionaryKind.fields(of: entry) }
 }
@@ -62,6 +62,8 @@ struct DictionaryTable: NSViewRepresentable {
     let save: (_ old: DictionaryEntry?, _ new: DictionaryEntry) -> String?
     /// Deletes entries, with Undo (#216, D-114).
     let delete: ([DictionaryEntry]) -> Void
+    /// Puts what the entries write on the clipboard.
+    let copy: ([DictionaryEntry]) -> Void
     /// The new row went (saved or dropped), so the pane may show its empty state again.
     var draftEnded: () -> Void = {}
 
@@ -92,6 +94,8 @@ struct DictionaryTable: NSViewRepresentable {
         table.doubleAction = #selector(Coordinator.doubleClicked)
         table.onReturn = { [weak coordinator = context.coordinator] in coordinator?.editSelected() }
         table.onDelete = { [weak coordinator = context.coordinator] in coordinator?.deleteSelected() }
+        table.onCopy = { [weak coordinator = context.coordinator] in coordinator?.copySelected() }
+        table.menu = RowMenu { [weak coordinator = context.coordinator] in coordinator?.clickedActions() ?? [] }
         table.setAccessibilityLabel(String(localized: "Dictionary"))
 
         let scroll = NSScrollView()
@@ -229,7 +233,15 @@ struct DictionaryTable: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-            LookRowView.row(in: tableView, lineStart: DictionaryTable.textInset, lineEnd: DictionaryTable.textInset)
+            let actions: ((LookRowView) -> [[RowAction]])? = isDraft(row) ? nil : { [weak self, weak tableView] view in
+                guard let self, let tableView else { return [] }
+                return self.actions(forRow: tableView.row(for: view))
+            }
+            // The ground from edge to edge, as before; the … button as far in as the text.
+            return LookRowView.row(in: tableView, lineStart: DictionaryTable.textInset, lineEnd: DictionaryTable.textInset,
+                                   moreInset: DictionaryTable.textInset, choose: { [weak self, weak tableView] view in
+                if let tableView { self?.choose(tableView.row(for: view)) }
+            }, actions: actions)
         }
 
         private func configureColumns(of table: NSTableView, for kind: DictionaryKind) {
@@ -264,9 +276,11 @@ struct DictionaryTable: NSViewRepresentable {
                 // Wide enough for "13. Dez. 2026" and "13 déc. 2026" at the system font.
                 add("lastUsed", String(localized: "Last used"), width: 132, min: 124, max: 170)
             }
+            // The … button's place (`LookRowView`), empty without it, so no text moves when it shows.
+            add(Self.moreColumn, "", width: LookRowView.moreRoom, min: LookRowView.moreRoom, max: LookRowView.moreRoom, sortable: false)
             table.sortDescriptors = []
-            // The first column takes what the window gives.
-            table.sizeLastColumnToFit()
+            // The columns fill the table's width; the … button's column keeps its fixed width.
+            table.sizeToFit()
         }
 
         // MARK: Sorting
@@ -306,7 +320,7 @@ struct DictionaryTable: NSViewRepresentable {
         func numberOfRows(in tableView: NSTableView) -> Int { rowCount }
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-            guard let id = tableColumn?.identifier.rawValue, let kind else { return nil }
+            guard let id = tableColumn?.identifier.rawValue, let kind, id != Self.moreColumn else { return nil }
             let cell = tableView.makeView(withIdentifier: NSUserInterfaceItemIdentifier(id), owner: nil) as? DictionaryCell
                 ?? DictionaryCell(identifier: id)
             let isDraft = isDraft(row)
@@ -333,12 +347,8 @@ struct DictionaryTable: NSViewRepresentable {
                     cell.field.delegate = self
                     cell.field.placeholderString = isDraft ? Self.placeholder(for: kind, field: index) : nil
                 }
-                if index == 0, let entryRow, entryRow.added {
-                    cell.showAddedMark { [weak self] in self?.parent.delete([entryRow.entry]) }
-                    UIProbe.saw("dictionary.removeAdded", item: entryRow.fields[0])
-                } else {
-                    cell.hideAddedMark()
-                }
+                cell.isAdded = index == 0 && entryRow?.added == true
+                if cell.isAdded { UIProbe.saw("dictionary.added", item: fields[0]) }
                 if index == 0, let entryRow { UIProbe.saw("dictionary.row", item: entryRow.fields[0]) }
             case "count":
                 let count = entryRow?.count ?? 0
@@ -368,6 +378,80 @@ struct DictionaryTable: NSViewRepresentable {
             case (.replacements, _): return String(localized: "Empty removes the words")
             case (.snippets, _): return String(localized: "New snippet")
             }
+        }
+
+        // MARK: The rows' menu (#216, D-115)
+
+        static let moreColumn = "more"
+
+        /// What the menu on the clicked row offers; a click on a row that isn't chosen chooses it first.
+        func clickedActions() -> [[RowAction]] {
+            guard let target = entry(at: table?.clickedRow ?? -1)?.entry else { return [] }
+            choose(target)
+            return actions(for: target)
+        }
+
+        /// Chooses a row unless it is one of those chosen.
+        func choose(_ row: Int) {
+            if let target = entry(at: row)?.entry { choose(target) }
+        }
+
+        /// Chooses an entry's row unless it is one of those chosen. A field being typed in ends first, which can take the new
+        /// row away and move every row up, so the entry is looked for after that, never kept as a row number.
+        private func choose(_ target: DictionaryEntry) {
+            guard let table else { return }
+            if editingRow >= 0 { table.window?.makeFirstResponder(table) }
+            guard let row = row(of: target) else { return }
+            if !table.selectedRowIndexes.contains(row) { table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false) }
+        }
+
+        /// Where an entry is in the table now.
+        private func row(of target: DictionaryEntry) -> Int? {
+            rows.firstIndex { $0.entry == target }.map(tableRow)
+        }
+
+        /// For one row or, when it is one of several chosen, for all of them. Only looks, since VoiceOver asks for it too; an
+        /// action chooses the row's entry when it runs.
+        func actions(forRow row: Int) -> [[RowAction]] {
+            guard let target = entry(at: row)?.entry else { return [] }
+            return actions(for: target)
+        }
+
+        private func actions(for target: DictionaryEntry) -> [[RowAction]] {
+            guard let table, let row = row(of: target) else { return [] }
+            let count = table.selectedRowIndexes.contains(row) ? selectedEntries.count : 1, canEdit = parent.isEditable
+            // A replacement that removes words writes nothing, so there is nothing to copy.
+            let copies = count == 1 ? !target.written.isEmpty : selectedEntries.contains { !$0.written.isEmpty }
+            func act(_ run: @escaping (Coordinator) -> Void) -> () -> Void {
+                { [weak self] in
+                    guard let self else { return }
+                    self.choose(target)
+                    run(self)
+                }
+            }
+            return [[
+                RowAction(title: String(localized: "Edit"), key: .edit, isOff: !canEdit || count > 1, run: act { $0.editSelected() }),
+                RowAction(title: String(localized: "Copy"), key: .copy, isOff: !copies, run: act { $0.copySelected() }),
+            ], [
+                RowAction(title: deleteTitle(count), key: .delete, isOff: !canEdit, isDestructive: true, run: act { $0.deleteSelected() }),
+            ]]
+        }
+
+        private func deleteTitle(_ count: Int) -> String {
+            guard count > 1 else { return String(localized: "Delete") }
+            switch kind {
+            case .replacements: return String(localized: "Delete \(count) replacements")
+            case .snippets: return String(localized: "Delete \(count) snippets")
+            default: return String(localized: "Delete \(count) words")
+            }
+        }
+
+        /// The chosen entries, from top to bottom.
+        private var selectedEntries: [DictionaryEntry] { table?.selectedRowIndexes.compactMap { entry(at: $0)?.entry } ?? [] }
+
+        func copySelected() {
+            let chosen = selectedEntries
+            if !chosen.isEmpty { parent.copy(chosen) }
         }
 
         // MARK: Adding and editing
@@ -409,10 +493,11 @@ struct DictionaryTable: NSViewRepresentable {
 
         /// Delete: the selected rows go in one write.
         func deleteSelected() {
-            guard let table, parent.isEditable, editingRow < 0 else { return }
-            let entries = table.selectedRowIndexes.compactMap { entry(at: $0)?.entry }
+            guard table != nil, parent.isEditable, editingRow < 0 else { return }
+            let entries = selectedEntries
             guard !entries.isEmpty else { return }
-            parent.delete(entries)
+            // Off this call, so the table is never changed from inside its own menu.
+            DispatchQueue.main.async { [weak self] in self?.parent.delete(entries) }
         }
 
         func closePopovers() {
@@ -671,10 +756,11 @@ struct DictionaryTable: NSViewRepresentable {
     }
 }
 
-/// Return edits the selected row; Delete removes the selected rows.
+/// Return edits the selected row; Delete removes the selected rows, ⌘C copies them.
 final class DictionaryTableView: NSTableView {
     var onReturn: () -> Void = {}
     var onDelete: () -> Void = {}
+    var onCopy: () -> Void = {}
 
     override func keyDown(with event: NSEvent) {
         let plain = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function]).isEmpty
@@ -689,9 +775,10 @@ final class DictionaryTableView: NSTableView {
 
     /// Edit → Delete too.
     @objc func delete(_ sender: Any?) { onDelete() }
+    @objc func copy(_ sender: Any?) { onCopy() }
 
     override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
-        if item.action == #selector(delete(_:)) { return !selectedRowIndexes.isEmpty }
+        if item.action == #selector(delete(_:)) || item.action == #selector(copy(_:)) { return !selectedRowIndexes.isEmpty }
         return super.validateUserInterfaceItem(item)
     }
 }
@@ -729,12 +816,11 @@ private final class CorrectionBadge: NSView {
     }
 }
 
-/// A cell: one text field, cut with an ellipsis, and for words from corrections their badge with a remove button.
+/// A cell: one text field, cut with an ellipsis, and for words from corrections their badge.
 final class DictionaryCell: NSTableCellView {
     let field = NSTextField(string: "")
     private let mark = CorrectionBadge()
-    private let remove = NSButton()
-    private var removeAction: (() -> Void)?
+    var isAdded = false { didSet { mark.isHidden = !isAdded } }
 
     init(identifier: String) {
         super.init(frame: .zero)
@@ -748,13 +834,7 @@ final class DictionaryCell: NSTableCellView {
         field.focusRingType = .exterior
         field.setContentCompressionResistancePriority(.init(220), for: .horizontal)
         field.setContentHuggingPriority(.init(1), for: .horizontal)
-        remove.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: String(localized: "Remove"))
-        remove.isBordered = false
-        remove.contentTintColor = .look(.textSecondary)
-        remove.toolTip = String(localized: "Remove")
-        remove.target = self
-        remove.action = #selector(removeClicked)
-        let stack = NSStackView(views: [field, mark, remove])
+        let stack = NSStackView(views: [field, mark])
         stack.orientation = .horizontal
         stack.spacing = 4
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -767,7 +847,7 @@ final class DictionaryCell: NSTableCellView {
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
         textField = field
-        hideAddedMark()
+        mark.isHidden = true
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -783,19 +863,6 @@ final class DictionaryCell: NSTableCellView {
         field.toolTip = text.count > 40 ? text : nil
     }
 
-    func showAddedMark(remove action: @escaping () -> Void) {
-        removeAction = action
-        mark.isHidden = false
-        remove.isHidden = false
-    }
-
-    func hideAddedMark() {
-        removeAction = nil
-        mark.isHidden = true
-        remove.isHidden = true
-    }
-
-    @objc private func removeClicked() { removeAction?() }
 }
 
 /// A snippet's text, several lines, in a popover at its row (#198).

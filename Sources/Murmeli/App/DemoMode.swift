@@ -181,8 +181,8 @@ enum DemoMode {
         keepAlive.append(window)
     }
 
-    /// A sample dictionary with words, replacements and snippets, one word added from corrections (#77) with its mark
-    /// and remove button, and how often each entry was used (#109).
+    /// A sample dictionary with words, replacements and snippets, one word added from corrections (#77) with its mark, and how
+    /// often each entry was used (#109).
     static func sampleDictionary(stats: StatsStore) -> (DictionaryStore, CorrectionStore) {
         let dictionaryURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
