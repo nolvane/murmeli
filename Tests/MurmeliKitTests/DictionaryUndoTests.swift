@@ -73,6 +73,20 @@ struct DictionaryUndoTests {
         #expect(other.dictionary.terms == ["a", "b"])
     }
 
+    @Test("An entry added again meanwhile is held, in any case, and restore leaves it alone (#216)")
+    func heldEntriesStay() throws {
+        var file = DictionaryFile(text: "Murmeltier\nkwerwex -> Quorvex\nAlpen")
+        let removal = try file.remove([.term("Murmeltier"), .term("Alpen")])
+        try file.add(.term("MURMELTIER"))
+        let dictionary = file.dictionary
+        #expect(dictionary.holds(.term("murmeltier")))
+        #expect(!dictionary.holds(.term("Alpen")))
+        #expect(dictionary.holds(.replacement(DictionaryReplacement(pattern: "KWERWEX", replacement: "anything"))))
+        #expect(!dictionary.holds(.replacement(DictionaryReplacement(pattern: "Quorvex", replacement: "kwerwex"))))
+        #expect(file.restore(removal) == 1)
+        #expect(file.dictionary.terms.sorted() == ["Alpen", "MURMELTIER"])
+    }
+
     @Test("Removing nothing that is there says so and changes nothing")
     func notFound() {
         var file = DictionaryFile(text: Self.sample)

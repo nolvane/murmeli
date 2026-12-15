@@ -21,6 +21,8 @@ struct RewritingPane: View {
     /// What Add app offers.
     @State private var installed: [InstalledApp] = []
 
+    @Environment(\.undoMessages) private var undo
+
     var body: some View {
         SettingsPane {
             Section {
@@ -277,12 +279,19 @@ struct RewritingPane: View {
         added = bundleID
     }
 
+    /// Removes an app's style, with Undo (#216, D-114): it comes back with its style, to its place.
     private func remove(app bundleID: String) {
-        settings.appTemplates.removeAll { $0.bundleID == bundleID }
+        guard let removal = ListRemoval(from: &settings.appTemplates, where: { $0.bundleID == bundleID }) else { return }
+        undo?.deleted(String(localized: "“\(removal.element.appName)” removed"),
+                      undo: { removal.restore(into: &settings.appTemplates) { $0.bundleID == bundleID } },
+                      redo: { remove(app: bundleID) })
     }
 
     private func remove(website host: String) {
-        settings.websiteTemplates.removeAll { $0.host == host }
+        guard let removal = ListRemoval(from: &settings.websiteTemplates, where: { $0.host == host }) else { return }
+        undo?.deleted(String(localized: "“\(host)” removed"),
+                      undo: { removal.restore(into: &settings.websiteTemplates) { $0.host == host } },
+                      redo: { remove(website: host) })
     }
 
     private func chooseApp() {

@@ -215,3 +215,18 @@ public struct UserDictionary: Equatable, Sendable {
 
         """
 }
+
+extension UserDictionary {
+    /// Whether the dictionary has this entry as `DictionaryFile.restore` compares them (#216, D-114): a word in any case, a
+    /// replacement by what it replaces, a snippet by its phrase.
+    public func holds(_ entry: DictionaryEntry) -> Bool {
+        switch entry {
+        case .term(let term):
+            terms.contains { $0.lowercased() == term.lowercased() }
+        case .replacement(let rule):
+            replacements.contains { $0.pattern.lowercased() == rule.pattern.lowercased() }
+        case .snippet(let snippet):
+            snippets.contains { $0.trigger.lowercased() == snippet.trigger.lowercased() }
+        }
+    }
+}

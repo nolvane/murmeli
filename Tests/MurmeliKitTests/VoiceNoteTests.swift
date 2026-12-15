@@ -81,6 +81,15 @@ struct VoiceNoteTests {
         #expect(VoiceNote.listed([], calendar: calendar).isEmpty)
     }
 
+    /// A note brought back next to one of the same name keeps both (#216, D-114, AC7).
+    @Test func aTakenNameGetsANumberBeforeItsEnding() {
+        let url = URL(fileURLWithPath: "/tmp/Notes/2026-12-07 14.12 Call.md")
+        #expect(VoiceNote.numbered(url, 1) == url)
+        #expect(VoiceNote.numbered(url, 2).lastPathComponent == "2026-12-07 14.12 Call 2.md")
+        #expect(VoiceNote.numbered(url, 3).deletingLastPathComponent() == url.deletingLastPathComponent())
+        #expect(VoiceNote.numbered(URL(fileURLWithPath: "/tmp/Notes/Plain"), 2).lastPathComponent == "Plain 2")
+    }
+
     @Test func contentIsTheTextWithAFinalLineBreak() {
         #expect(VoiceNote.content("Erste Zeile\nZweite") == "Erste Zeile\nZweite\n")
         #expect(VoiceNote.content("Text\n") == "Text\n")

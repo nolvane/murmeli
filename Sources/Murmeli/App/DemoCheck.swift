@@ -1014,11 +1014,25 @@ enum DemoCheck {
         // The Delete key removes the row that was clicked (AC16).
         if !inView("example.net") { fail("settings", "lists", "example.net has no row in view to click") }
         if let point = rowPoint("example.net", in: page) {
+            let withNew = settings.websiteTemplates
             // As a click in the window in front: a window that isn't key gives no row the focus.
             await clickInFront(window, at: point)
             pressDelete(window)
             await pause(0.4)
             if settings.websiteTemplates != websites { fail("settings", "lists", "the Delete key did not remove the clicked website") }
+            // Undo in the message and ⌘Z bring it back in its place (#216, D-114).
+            if UndoHooks.latest?.shown?.hasUndo != true { fail("settings", "lists", "no message with Undo after a website was removed") }
+            UndoHooks.latest?.undoShown()
+            await pause(0.4)
+            if settings.websiteTemplates != withNew { fail("settings", "lists", "Undo did not bring the website back in its place") }
+            await clickInFront(window, at: point)
+            pressDelete(window)
+            await pause(0.4)
+            window.undoManager?.undo()
+            await pause(0.4)
+            if settings.websiteTemplates != withNew { fail("settings", "lists", "⌘Z did not bring the website back") }
+            settings.websiteTemplates = websites
+            await pause(0.3)
         }
         // Empty: one line that says what an entry does (AC12).
         UIProbe.reset()
@@ -1139,6 +1153,12 @@ enum DemoCheck {
             await pause(0.4)
             if settings.spokenLanguages != left {
                 fail("settings", "languages", "Delete on \(remove) in \(languages) left \(settings.spokenLanguages), expected \(left)")
+            }
+            // Undo brings the language back in its place (#216, D-114).
+            if languages != left {
+                UndoHooks.latest?.undoShown()
+                await pause(0.4)
+                if settings.spokenLanguages != languages { fail("settings", "languages", "Undo did not bring \(remove) back in its place") }
             }
         }
         settings.spokenLanguages = before
@@ -1677,6 +1697,7 @@ enum DemoCheck {
             controller.window?.close()
         }
         settings.historyRetention = original
+        await checkHistoryUndo(settings: settings)
         await checkExportFile()
     }
 
@@ -1929,6 +1950,8 @@ enum DemoCheck {
             }
         }
 
+        await checkNotesUndo(main)
+
         // Many notes are listed off the main thread, without holding it.
         let many = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-many-\(UUID().uuidString)")
         DemoMode.writeSampleNotes(to: many, names: (0..<400).map { String(format: "2026-11-%02d 10.%02d Notiz %d.md", $0 % 28 + 1, $0 % 60, $0) })
@@ -2144,6 +2167,8 @@ enum DemoCheck {
         let store = DictionaryStore(fileURL: url)
         let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.usage"))
         stats.showDemoUsage(for: store.dictionary)
+        // As in the app: entries gone from the file lose their counts.
+        store.onLoaded = { stats.pruneDictionaryUsage(keeping: $0) }
         final class Kind: ObservableObject { @Published var value = DictionaryKind.words }
         let kind = Kind()
         struct Host: View {
@@ -2313,7 +2338,7 @@ enum DemoCheck {
             fail("dictionary", "edit", "editing in place did not change the word")
         }
         // Delete removes the selected rows; ⌘Z brings them back in their place, ⇧⌘Z removes them again (AC9).
-        let before = store.dictionary.terms
+        let before = store.dictionary.terms, usage = stats.dictionaryUsage
         table.selectRowIndexes(IndexSet([1, 2]), byExtendingSelection: false)
         coordinator.deleteSelected()
         await pause(0.4)
@@ -2323,14 +2348,18 @@ enum DemoCheck {
         table.undoManager?.undo()
         await pause(0.4)
         if store.dictionary.terms != before { fail("dictionary", "delete", "undo did not put the rows back in their place") }
+        // With their counts and dates (#216, AC3).
+        if stats.dictionaryUsage != usage || usage.isEmpty { fail("dictionary", "delete", "the words came back without their counts") }
         table.undoManager?.redo()
         await pause(0.4)
         if store.dictionary.terms.count != before.count - 2 { fail("dictionary", "delete", "redo did not remove them again") }
-        // The table's undo steps go with it (no ⌘Z from another section).
-        coordinator.clearUndo()
-        if table.undoManager?.canUndo == true, table.undoManager?.undoActionName == String(localized: "Delete") {
-            fail("dictionary", "delete", "the delete stayed undoable after the table went")
-        }
+        // Cleared steps, as leaving the page or closing the window clears them, bring nothing back with ⌘Z (the notes
+        // check leaves its page).
+        UndoHooks.latest?.clear()
+        let cleared = store.dictionary.terms
+        table.undoManager?.undo()
+        await pause(0.4)
+        if store.dictionary.terms != cleared { fail("dictionary", "delete", "⌘Z brought back a delete whose steps were cleared") }
         // A new replacement: Return in its first field goes on to "Write instead" and saves nothing yet, so no rule that
         // removes a word is saved by accident; Return there saves it.
         kind.value = .replacements

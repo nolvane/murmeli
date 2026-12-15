@@ -62,6 +62,18 @@ final class HistoryStore: ObservableObject {
         onRemove?([id])
     }
 
+    /// Undo after `remove` (#216, D-114): the dictation was out of the file at once and comes back from memory, in its old place,
+    /// unless its time is up or the history is off. Returns whether it is back.
+    @discardableResult
+    func restore(_ entry: DictationHistory.Entry) -> Bool {
+        guard history.restore(entry, retention: retention) else { return false }
+        save()
+        return true
+    }
+
+    /// Waits for the file: a dictation deleted right before quitting is really gone.
+    func finishWriting() { writeQueue.sync {} }
+
     func clear() {
         history.removeAll()
         save()

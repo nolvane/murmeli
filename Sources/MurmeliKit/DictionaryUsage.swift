@@ -58,6 +58,29 @@ public struct DictionaryUsage: Codable, Equatable, Sendable {
         replacements = replacements.filter { ruleKeys.contains($0.key) }
     }
 
+    /// The counters of these entries, kept with a removal so Undo can put them back (#216, D-114).
+    public func counters(of removed: [DictionaryEntry]) -> DictionaryUsage {
+        var kept = DictionaryUsage()
+        for entry in removed {
+            switch entry {
+            case .term(let term):
+                let key = Self.termKey(term)
+                kept.terms[key] = terms[key]
+            case .replacement(let rule):
+                let key = Self.replacementKey(rule)
+                kept.replacements[key] = replacements[key]
+            case .snippet: break
+            }
+        }
+        return kept
+    }
+
+    /// Puts kept counters back; one that counted meanwhile stays as it is.
+    public mutating func restore(_ kept: DictionaryUsage) {
+        terms.merge(kept.terms) { now, _ in now }
+        replacements.merge(kept.replacements) { now, _ in now }
+    }
+
     private static func add(_ counts: [String: Int], to entries: inout [String: Entry], at date: Date) {
         for (key, count) in counts where count > 0 {
             if var entry = entries[key] {

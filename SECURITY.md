@@ -74,7 +74,7 @@ Do not open a public issue for security problems.
   writes a copy of your dictionary file where you choose, which Murmeli never touches again.
 - How often and when last each dictionary entry was used: a count and a date per entry, filed under
   the entry's own text, kept in Murmeli's settings on this Mac only (also when the dictionary is in a
-  shared folder), never any dictated text. Removing an entry removes its count; "Reset statistics"
+  shared folder), never any dictated text. Removing an entry removes its count, and Undo brings it back; "Reset statistics"
   removes them all.
 - Words on screen (beta, off by default): while you speak, Murmeli reads the text of the windows on
   your screen through Accessibility: the window you dictate into, then the other windows you can see on
@@ -105,7 +105,8 @@ Do not open a public issue for security problems.
   you select is read from its file, kept in memory while it is shown, and never logged. Typing saves it to that same
   file a moment after you stop and when you leave it, and renames the file after its first line; a new note becomes a
   new file in the notes folder, never over another. A file changed elsewhere while you typed is never overwritten:
-  your text is saved as a new note next to it. Delete moves notes to the Trash. Dictate into this note puts the
+  your text is saved as a new note next to it. Delete moves notes to the Trash, and Undo moves them back; until you leave Notes or close the
+  window, the text of those on this Mac also stays in memory for it. Dictate into this note puts the
   transcript into the note's text only: not on the clipboard, not in the history; the statistics count it.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.
@@ -120,7 +121,8 @@ Do not open a public issue for security problems.
   went to (the identifier only to show that app's icon in the history, #162), in
   `~/Library/Application Support/Murmeli/History/History.json`, readable only by you, on this Mac only and out of
   Time Machine. Search
-  and "Export history…" leave the bundle identifier out.
+  and "Export history…" leave the bundle identifier out. Delete takes a dictation out of the file at once; its text stays in
+  memory for Undo until you leave History, close the window or quit, and "Clear history" drops that too.
 - Export history (only when you choose it): "Export history…" writes every kept dictation, with its date,
   time and app, into one Markdown file where you save it, readable only by your user account. That file is
   a copy: the history's retention and "Clear history" never delete it, and iCloud and Time Machine treat it

@@ -94,6 +94,17 @@ public struct DictationHistory: Codable, Equatable, Sendable {
         entries.removeAll { $0.id == id }
     }
 
+    /// Puts a removed entry back in its place (#216, D-114): never twice, never with the history off, and not once its time
+    /// is up. Returns whether it is back.
+    @discardableResult
+    public mutating func restore(_ entry: Entry, retention: HistoryRetention, now: Date = Date()) -> Bool {
+        guard retention != .off, !entries.contains(where: { $0.id == entry.id }) else { return false }
+        let index = entries.firstIndex { $0.date <= entry.date } ?? entries.count
+        entries.insert(entry, at: index)
+        prune(retention: retention, now: now)
+        return entries.contains { $0.id == entry.id }
+    }
+
     public mutating func removeAll() {
         entries.removeAll()
     }

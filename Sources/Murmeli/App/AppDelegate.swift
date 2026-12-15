@@ -566,6 +566,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     func applicationWillTerminate(_ notification: Notification) {
         muter.restore()
         dictation?.finishPendingPaste()
+        history.finishWriting()
+        corrections?.finishWriting()
         rewriter?.unload(wait: true)
     }
 

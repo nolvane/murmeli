@@ -21,6 +21,7 @@ struct DictionaryPane: View {
     @State private var addRequests = 0
     /// An entry just added or changed, selected and scrolled to once the file is read back.
     @State private var changedEntry: DictionaryEntry?
+    @StateObject private var undo = UndoMessages()
     /// The pack whose words are shown before it is added (#110, D-68).
     @State private var packToAdd: VocabularyPack?
 
@@ -67,8 +68,7 @@ struct DictionaryPane: View {
             notices
             ZStack {
                 DictionaryTable(kind: kind, rows: shown, addRequests: addRequests, reveal: changedEntry,
-                                isEditable: dictionaryStore.isEditable, save: save, delete: delete, restore: restore,
-                                removeAdded: removeAdded, draftEnded: { addRequests = 0 })
+                                isEditable: dictionaryStore.isEditable, save: save, delete: delete, draftEnded: { addRequests = 0 })
                     .uiProbe("dictionary.table", item: kind.rawValue)
                     .uiProbeFrame("dictionary.table", item: "")
                     .opacity(isEmpty ? 0 : 1)
@@ -86,6 +86,7 @@ struct DictionaryPane: View {
             countLine(all: all)
         }
         .background(.look(.surfaceContent))
+        .undoMessage(undo)
         .murmeliLook()
         .uiProbe("dictionary.snippets", item: dictionary.snippets.isEmpty ? "empty" : "\(dictionary.snippets.count)")
         .onChange(of: kind) { query = ""; changedEntry = nil; addRequests = 0 }
@@ -311,20 +312,39 @@ struct DictionaryPane: View {
         }
     }
 
-    private func delete(_ entries: [DictionaryEntry]) -> DictionaryFile.Removal? {
+    /// Deletes at once, with Undo (#216, D-114): the entries come back to their place with their counts and their mark.
+    private func delete(_ entries: [DictionaryEntry]) {
+        let kept = stats.dictionaryUsage.counters(of: entries)
         do {
-            return try dictionaryStore.remove(entries)
+            let (removal, added) = try corrections.remove(entries)
+            UIProbe.saw("dictionary.deleted", item: "\(entries.count)")
+            undo.deleted(Self.deletedText(entries), undo: {
+                do {
+                    // An entry added again by hand meanwhile stays as it is, without the deleted one's counts and mark.
+                    let returning = entries.filter { !dictionaryStore.dictionary.holds($0) }
+                    let back = try dictionaryStore.restore(removal)
+                    stats.restoreDictionaryUsage(kept.counters(of: returning))
+                    corrections.restored(added.filter(returning.contains))
+                    return back > 0
+                } catch {
+                    failure = Self.message(for: error)
+                    return false
+                }
+            }, redo: { delete(entries) })
         } catch {
             failure = Self.message(for: error)
-            return nil
         }
     }
 
-    private func restore(_ removal: DictionaryFile.Removal) {
-        do {
-            try dictionaryStore.restore(removal)
-        } catch {
-            failure = Self.message(for: error)
+    /// "“Murmeltier” deleted", or how many of which kind.
+    static func deletedText(_ entries: [DictionaryEntry]) -> String {
+        guard entries.count != 1 else {
+            return String(localized: "“\(DictionaryKind.fields(of: entries[0])[0])” deleted")
+        }
+        switch entries.first {
+        case .replacement: return String(localized: "\(entries.count) replacements deleted")
+        case .snippet: return String(localized: "\(entries.count) snippets deleted")
+        default: return String(localized: "\(entries.count) words deleted")
         }
     }
 
@@ -445,15 +465,6 @@ struct DictionaryPane: View {
     private func removePack(_ pack: VocabularyPack) {
         do {
             try dictionaryStore.removePack(pack.id)
-        } catch {
-            failure = Self.message(for: error)
-        }
-    }
-
-    /// One click on an added entry's mark: removed, and not added again for 30 days (D-41).
-    private func removeAdded(_ entry: DictionaryEntry) {
-        do {
-            try corrections.remove(entry)
         } catch {
             failure = Self.message(for: error)
         }

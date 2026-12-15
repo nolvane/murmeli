@@ -16,6 +16,8 @@ struct LanguagesPane: View {
     /// The language just added, whose row comes into view.
     @State private var added: String?
 
+    @Environment(\.undoMessages) private var undo
+
     var body: some View {
         let addable = SpeechLanguages.addable(chosen: settings.spokenLanguages, name: Self.name(of:))
         SettingsPane {
@@ -29,7 +31,7 @@ struct LanguagesPane: View {
                         ListRow(name: base == "de" ? Self.name(of: "de") : Self.name(of: code),
                                 // The last one stays: an empty list means every language, which Add language offers.
                                 canRemove: settings.spokenLanguages.count > 1, reveals: added == base,
-                                remove: { withAnimation(.snappy) { settings.spokenLanguages.removeAll { $0 == code } } }) {
+                                remove: { remove(code) }) {
                             if base == "de" {
                                 LookPopUp(String(localized: "Spelling"), selection: spelling(of: code), choices: [
                                     .init(String(localized: "Standard: ß, 30.000"), "de"),
@@ -53,7 +55,7 @@ struct LanguagesPane: View {
                         }
                         if !settings.spokenLanguages.isEmpty {
                             if !addable.isEmpty { Divider() }
-                            Button("All languages") { withAnimation(.snappy) { settings.spokenLanguages = [] } }
+                            Button("All languages", action: useAllLanguages)
                         }
                     }
                     .lookMenu()
@@ -123,6 +125,33 @@ struct LanguagesPane: View {
     }
 
     // MARK: - Languages
+
+    /// Removes one language, with Undo (#216, D-114): it comes back with its spelling, to its place.
+    private func remove(_ code: String) {
+        var list = settings.spokenLanguages
+        guard list.count > 1, let removal = ListRemoval(from: &list, where: { $0 == code }) else { return }
+        withAnimation(.snappy) { settings.spokenLanguages = list }
+        let name = Self.name(of: SpeechLanguages.baseCode(code) == "de" ? "de" : code)
+        undo?.deleted(String(localized: "“\(name)” removed"), undo: {
+            var now = settings.spokenLanguages
+            let base = SpeechLanguages.baseCode(code)
+            // After "All languages" the language alone would be a new choice, not the old one.
+            guard !now.isEmpty, removal.restore(into: &now, unless: { SpeechLanguages.baseCode($0) == base }) else { return false }
+            withAnimation(.snappy) { settings.spokenLanguages = now }
+            return true
+        }, redo: { remove(code) })
+    }
+
+    /// "All languages" empties the list, so the languages chosen before can come back too.
+    private func useAllLanguages() {
+        let before = settings.spokenLanguages
+        withAnimation(.snappy) { settings.spokenLanguages = [] }
+        undo?.deleted(String(localized: "All languages are on"), undo: {
+            guard settings.spokenLanguages.isEmpty else { return false }
+            withAnimation(.snappy) { settings.spokenLanguages = before }
+            return true
+        }, redo: { useAllLanguages() })
+    }
 
     /// German starts with Swiss spelling on a Mac set to Switzerland.
     private func add(_ code: String) {

@@ -200,20 +200,12 @@ public struct DictionaryFile: Equatable, Sendable {
         var current = dictionary
         for run in removal.runs {
             let kept = run.lines.filter { line in
-                switch UserDictionary.entry(fromLine: line.content) {
-                case .term(let term)?:
-                    guard !current.terms.contains(where: { $0.lowercased() == term.lowercased() }) else { return false }
-                    current.terms.append(term)
-                case .replacement(let rule)?:
-                    let pattern = rule.pattern.lowercased()
-                    guard !current.replacements.contains(where: { $0.pattern.lowercased() == pattern }) else { return false }
-                    current.replacements.append(rule)
-                case .snippet(let snippet)?:
-                    let trigger = snippet.trigger.lowercased()
-                    guard !current.snippets.contains(where: { $0.trigger.lowercased() == trigger }) else { return false }
-                    current.snippets.append(snippet)
-                case nil:
-                    break
+                guard let entry = UserDictionary.entry(fromLine: line.content) else { return true }
+                guard !current.holds(entry) else { return false }
+                switch entry {
+                case .term(let term): current.terms.append(term)
+                case .replacement(let rule): current.replacements.append(rule)
+                case .snippet(let snippet): current.snippets.append(snippet)
                 }
                 return true
             }

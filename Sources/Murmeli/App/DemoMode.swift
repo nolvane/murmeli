@@ -321,6 +321,8 @@ enum DemoMode {
         let notes: NotesList
         let noteStore: NoteStore
         let folder: URL
+        /// The demo's own Trash, where Delete moves notes.
+        let trash: URL
         let dictionaryStore: DictionaryStore
         let settingsPages: SettingsWindowController
     }
@@ -352,9 +354,16 @@ enum DemoMode {
         settings.notesFolder = folder.path
         if settings.note == nil { settings.note = .defaultNote }
         let noteStore = NoteStore(settings: settings)
-        // The demo's notes are throwaway files: Delete removes them instead of filling the Trash.
+        // The demo's notes are throwaway files: Delete moves them into a Trash folder of their own.
+        let trash = FileManager.default.temporaryDirectory
+            .appendingPathComponent("murmeli-demo-trash-\(UUID().uuidString)", isDirectory: true)
         let notes = NotesList(settings: settings, noteStore: noteStore, open: open, reveal: reveal,
-                              trash: { try FileManager.default.removeItem(at: $0) })
+                              trash: { url in
+            try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+            let place = trash.appendingPathComponent(url.lastPathComponent)
+            try FileManager.default.moveItem(at: url, to: place)
+            return place
+        })
         let model = MainWindowModel(defaults: defaults)
         if let section { model.section = section }
         let (dictionaryStore, corrections) = sampleDictionary(stats: stats)
@@ -382,7 +391,7 @@ enum DemoMode {
         let chrome = MainWindowChrome.follow(model, in: controller)
         keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller, pages, chrome] as [AnyObject])
         return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder,
-                          dictionaryStore: dictionaryStore, settingsPages: pages)
+                          trash: trash, dictionaryStore: dictionaryStore, settingsPages: pages)
     }
 
     /// A few notes as the note shortcut names them, in German like the other samples.

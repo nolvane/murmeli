@@ -49,8 +49,7 @@ struct DictionaryTableRow: Equatable {
 }
 
 /// The Dictionary as one AppKit table (#198, D-105), with its own delegate as `NotesTable` (D-67): 40 pt rows with
-/// hairlines, no border or alternating rows, sortable columns, several rows selected, editing in place, Delete with
-/// undo. SwiftUI's `Table` makes AppKit warn about a reentrant operation from about 400 rows.
+/// hairlines, no border or alternating rows, sortable columns, several rows selected, editing in place, Delete. SwiftUI's `Table` makes AppKit warn about a reentrant operation from about 400 rows.
 struct DictionaryTable: NSViewRepresentable {
     let kind: DictionaryKind
     let rows: [DictionaryTableRow]
@@ -61,10 +60,8 @@ struct DictionaryTable: NSViewRepresentable {
     let isEditable: Bool
     /// Saves an entry, new (`old` nil) or changed, and returns nil or why it can't be.
     let save: (_ old: DictionaryEntry?, _ new: DictionaryEntry) -> String?
-    /// Removes entries; the removal undoes them.
-    let delete: ([DictionaryEntry]) -> DictionaryFile.Removal?
-    let restore: (DictionaryFile.Removal) -> Void
-    let removeAdded: (DictionaryEntry) -> Void
+    /// Deletes entries, with Undo (#216, D-114).
+    let delete: ([DictionaryEntry]) -> Void
     /// The new row went (saved or dropped), so the pane may show its empty state again.
     var draftEnded: () -> Void = {}
 
@@ -112,9 +109,7 @@ struct DictionaryTable: NSViewRepresentable {
         context.coordinator.update(from: self)
     }
 
-    /// The table's undo steps go with it, so ⌘Z elsewhere in the window never undoes a dictionary delete.
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
-        coordinator.clearUndo()
         coordinator.closePopovers()
     }
 
@@ -137,9 +132,6 @@ struct DictionaryTable: NSViewRepresentable {
         private var textPopover: NSPopover?
         /// While the shown list changes: an edit ending meanwhile saves nothing.
         private var switching = false
-        /// The undo manager the deletes were registered with, kept so they can be removed after the table left its
-        /// window.
-        private weak var undoManager: UndoManager?
 
         init(_ parent: DictionaryTable) {
             self.parent = parent
@@ -342,7 +334,7 @@ struct DictionaryTable: NSViewRepresentable {
                     cell.field.placeholderString = isDraft ? Self.placeholder(for: kind, field: index) : nil
                 }
                 if index == 0, let entryRow, entryRow.added {
-                    cell.showAddedMark { [weak self] in self?.parent.removeAdded(entryRow.entry) }
+                    cell.showAddedMark { [weak self] in self?.parent.delete([entryRow.entry]) }
                     UIProbe.saw("dictionary.removeAdded", item: entryRow.fields[0])
                 } else {
                     cell.hideAddedMark()
@@ -415,29 +407,12 @@ struct DictionaryTable: NSViewRepresentable {
             table.editColumn(column, row: row, with: nil, select: select)
         }
 
-        /// Delete: the selected rows go in one write; ⌘Z puts them back where they were (AC9).
+        /// Delete: the selected rows go in one write.
         func deleteSelected() {
             guard let table, parent.isEditable, editingRow < 0 else { return }
             let entries = table.selectedRowIndexes.compactMap { entry(at: $0)?.entry }
             guard !entries.isEmpty else { return }
-            delete(entries)
-        }
-
-        private func delete(_ entries: [DictionaryEntry]) {
-            guard let removal = parent.delete(entries) else { return }
-            UIProbe.saw("dictionary.deleted", item: "\(entries.count)")
-            guard let undo = undoManager ?? table?.undoManager else { return }
-            undoManager = undo
-            undo.registerUndo(withTarget: self) { coordinator in
-                coordinator.parent.restore(removal)
-                undo.registerUndo(withTarget: coordinator) { $0.delete(entries) }
-                undo.setActionName(String(localized: "Delete"))
-            }
-            undo.setActionName(String(localized: "Delete"))
-        }
-
-        func clearUndo() {
-            (undoManager ?? table?.undoManager)?.removeAllActions(withTarget: self)
+            parent.delete(entries)
         }
 
         func closePopovers() {

@@ -79,6 +79,24 @@ struct DictionaryUsageTests {
         #expect(usage.entry(forTerm: "GitHub") == nil)
     }
 
+    @Test("Undo after a removal gives an entry its count and date back")
+    func restore() {
+        var usage = DictionaryUsage()
+        usage.record(Self.hits("github and mac book"), at: Date(timeIntervalSince1970: 1_000))
+        let before = usage
+        let removed: [DictionaryEntry] = [.term("github"), .replacement(DictionaryReplacement(pattern: "Mac Book", replacement: "MacBook")),
+                                          .term("never used")]
+        let kept = usage.counters(of: removed)
+        usage.prune(keeping: UserDictionary.parse("Zürichsee"))
+        #expect(usage.isEmpty)
+        usage.restore(kept)
+        #expect(usage == before)
+        // Twice changes nothing, and what counted since stays.
+        usage.record(Self.hits("github"), at: Date(timeIntervalSince1970: 2_000))
+        usage.restore(kept)
+        #expect(usage.entry(forTerm: "GitHub")?.count == 2)
+    }
+
     @Test("Pruning keeps the entries still in the dictionary, whatever their case")
     func pruneKeeps() {
         var usage = DictionaryUsage()

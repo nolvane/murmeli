@@ -14,6 +14,8 @@ struct NotesTable: NSViewRepresentable {
     let reveal: (VoiceNote.Listed) -> Void
     /// Delete and the context menu's Move to Trash (#199, AC6).
     var delete: ([VoiceNote.Listed]) -> Void = { _ in }
+    /// Bumped when the list should take the keyboard (after a delete).
+    var focusRequests = 0
     /// Notes are beneath the header above the table, or not.
     var scrolled: (Bool) -> Void = { _ in }
 
@@ -62,8 +64,12 @@ struct NotesTable: NSViewRepresentable {
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
+        let focuses = focusRequests > context.coordinator.parent.focusRequests
         context.coordinator.parent = self
         context.coordinator.reload(notes, heads: heads)
+        if focuses, let table = context.coordinator.table {
+            DispatchQueue.main.async { table.window?.makeFirstResponder(table) }
+        }
     }
 
     @MainActor

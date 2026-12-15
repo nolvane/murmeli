@@ -111,6 +111,9 @@ All notable changes to Murmeli are listed here. The format follows
   changed (#215).
 - Shortcuts are one field each, all ending at the same edge. Change, the standard shortcut and Remove are in the field's right-click
   menu, the standard shortcut is no longer taken twice, and a single key says when it needs Accessibility access (#215).
+- Deleting a word, a dictation or a note, or removing a language, app or website, shows a message with Undo, and ⌘Z brings it back
+  until you leave the page. A word comes back with its counts, a note from the Trash with the last words you typed. A deleted word
+  from your corrections isn't added again for 30 days (#216).
 - One look for every control: flat buttons, pop-up menus, switches, segments and text fields in the same size, color and
   type in all windows, light and dark; switches instead of checkboxes; a focus ring only when you use the keyboard, no
   longer after a click; your own accent color is followed while Murmeli runs and always stays readable (#213).
@@ -153,6 +156,7 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- Saving a note no longer changes the date it was created (#216).
 - The activity heatmap in Statistics follows the pointer without lag, and the main window no longer jumps when you
   switch to Dictionary or Statistics (#184).
 - Settings open on General instead of the page shown last, and scroll with the mouse wheel and the trackpad
