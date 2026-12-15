@@ -61,6 +61,7 @@ extension DemoCheck {
         window.undoManager?.undo()
         await pause(0.2)
         if store.history != before { fail("history", "undo", "⌘Z did not bring it back the second time") }
+        await checkHistoryMenu(window, store: store, undo: undo)
         // "Don't keep" deletes for good, also what could come back until then.
         HistoryView.delete(entry, from: store, undo: undo)
         await pause(0.2)
@@ -103,6 +104,7 @@ extension DemoCheck {
                 table.keyDown(with: key)
             }
         }
+        await checkNotesMenu(table)
         let all = names()
         table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
         await pause(0.6)

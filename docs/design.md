@@ -187,7 +187,7 @@ position. The icon is hidden from VoiceOver, which reads the app's name in the d
 4.3. The Dictionary (#198, D-105) is the design system's Word list: one table that takes all the height of the
 section, an AppKit table (D-67) with 40 pt rows, a hairline under each, no border, no alternating rows and nothing drawn below the
 last one, a header row (32 pt, 12 pt gray text on the page's ground) whose titles sort, numbers right-aligned in tabular figures and "Never" in secondary text. Words show the word
-(with a quiet pill "From your corrections" and its remove for words from corrections, also on replacements), Used and Last used; replacements
+(with a quiet pill "From your corrections" for words from corrections, also on replacements), Used and Last used; replacements
 what the model writes and what is written instead; snippets the phrase and the text's first line. Words,
 Replacements and Snippets are segments on the header's second line, with the info button; the search and the main button
 Add word (Add replacement, Add snippet) are right of the name. Add opens an empty row at the top, next to the button, with its field
@@ -216,6 +216,12 @@ edge) says what went, with Undo, for 8 s and as long as the pointer, the keyboar
 VoiceOver reads it out. ⌘Z does
 the same, also later, until you leave the page or close the window. A question comes only where there is no way back: Clear
 history…, Reset statistics… and Remove model….
+4.3.3. The row menu (#216, D-115, the design system's Row menu; `RowMenu`): in every list a right-click anywhere on a row, also on a
+dictation's text, opens one menu: Edit, Copy and Delete for a dictionary entry, Copy and Delete for a dictation, Show in Finder, Share…
+and Delete for a note, Remove for a language, an app or a website. The last one is red and behind a divider, the keys that do the same
+are shown. The … button (26 pt, at the row's right end) opens the same menu; it shows under the pointer and on the chosen row, always
+in the settings, and its place stays free, so no text moves. A right-click chooses the row; on one of several chosen rows the menu acts on all and
+says how many. In the History a click or the arrow keys choose a dictation, Delete deletes it and ⌘C copies it, unless you marked a part of a text.
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 

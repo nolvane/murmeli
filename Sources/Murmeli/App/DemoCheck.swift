@@ -2003,14 +2003,14 @@ enum DemoCheck {
         if FileManager.default.fileExists(atPath: gone.path) { fail("main", "notes missing", "the gone folder was created") }
 
         // The Dictionary in the main window (#198, D-105; #214, D-109): one table, the search, Add word, the segments, the
-        // info button and the menu in the header, the sample word added from corrections with its remove button.
+        // info button and the menu in the header, the sample word added from corrections with its badge.
         await show(.dictionary)
         if UIProbe.count("main.dictionary") != 1 { fail("main", "dictionary", "the dictionary did not appear") }
         if UIProbe.seen["dictionary.snippets"] != ["2"] {
             fail("main", "dictionary", "snippets showed \(UIProbe.seen["dictionary.snippets"]?.sorted() ?? []), expected 2")
         }
-        if UIProbe.count("dictionary.removeAdded") != 1 {
-            fail("main", "dictionary", "\(UIProbe.count("dictionary.removeAdded")) remove buttons for added words, expected 1")
+        if UIProbe.count("dictionary.added") != 1 {
+            fail("main", "dictionary", "\(UIProbe.count("dictionary.added")) words marked as added, expected 1")
         }
         if UIProbe.count("dictionary.corrections") != 0 { fail("main", "dictionary", "the corrections switch is still here") }
         if Set(UIProbe.seen["help.button"] ?? []) != [HelpTopic.wordsAndNames.rawValue] {
@@ -2070,13 +2070,23 @@ enum DemoCheck {
             fail("main", "dictionary", "no table to type in")
         }
         await show(.dictionary)
-        // One click on the mark's button removes a word added from your corrections (AC20).
-        let marks = Self.views(of: DictionaryCell.self, in: controller.window?.contentView)
-            .flatMap { cell in Self.views(of: NSButton.self, in: cell).filter { !$0.isHidden } }
-        marks.first?.performClick(nil)
-        await pause(0.4)
-        if marks.count != 1 || main.dictionaryStore.dictionary.terms.contains("Brönnimann") {
-            fail("main", "dictionary", "\(marks.count) marks with a button, the marked word is \(main.dictionaryStore.dictionary.terms.contains("Brönnimann") ? "still there" : "gone")")
+        // A word added from your corrections carries its mark and goes with Delete like any other: the x beside it is gone
+        // (#216, D-115).
+        if let window = controller.window, let table = Self.views(of: DictionaryTableView.self, in: window.contentView).first,
+           let coordinator = table.delegate as? DictionaryTable.Coordinator {
+            let marked = (0..<table.numberOfRows).filter {
+                (table.view(atColumn: 0, row: $0, makeIfNecessary: true) as? DictionaryCell)?.isAdded == true
+            }
+            if marked.count == 1, let row = marked.first {
+                table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+                coordinator.deleteSelected()
+                await pause(0.4)
+            }
+            if marked.count != 1 || main.dictionaryStore.dictionary.terms.contains("Brönnimann") {
+                fail("main", "dictionary", "\(marked.count) marked words, the marked word is \(main.dictionaryStore.dictionary.terms.contains("Brönnimann") ? "still there" : "gone")")
+            }
+        } else {
+            fail("main", "dictionary", "no table for the marked word")
         }
         // A changed word is saved when you leave the page while typing, as it is on a click elsewhere.
         if let window = controller.window,
@@ -2202,7 +2212,10 @@ enum DemoCheck {
         if !table.gridStyleMask.isEmpty { fail("dictionary", "table", "macOS draws its grid, also below the last row") }
         if table.usesAlternatingRowBackgroundColors { fail("dictionary", "table", "alternating row backgrounds") }
         if table.enclosingScrollView?.borderType != NSBorderType.noBorder { fail("dictionary", "table", "the table has a border") }
-        if table.numberOfColumns != 3 { fail("dictionary", "table", "\(table.numberOfColumns) columns, expected 3") }
+        // The word, its count and when last, and the … button's (#216, D-115).
+        if table.numberOfColumns != 4 || table.tableColumns.last?.identifier.rawValue != DictionaryTable.Coordinator.moreColumn {
+            fail("dictionary", "table", "\(table.numberOfColumns) columns, expected 4 with the … button's last")
+        }
         if table.numberOfRows != 2_000 { fail("dictionary", "table", "\(table.numberOfRows) rows, expected 2000") }
         for size in [NSSize(width: 900, height: 700), NSSize(width: 540, height: 360)] {
             window.setContentSize(size)
@@ -2353,6 +2366,7 @@ enum DemoCheck {
         table.undoManager?.redo()
         await pause(0.4)
         if store.dictionary.terms.count != before.count - 2 { fail("dictionary", "delete", "redo did not remove them again") }
+        await checkDictionaryMenu(table, store: store)
         // Cleared steps, as leaving the page or closing the window clears them, bring nothing back with ⌘Z (the notes
         // check leaves its page).
         UndoHooks.latest?.clear()
@@ -2388,7 +2402,7 @@ enum DemoCheck {
         UIProbe.reset()
         kind.value = .snippets
         await pause(0.5)
-        if table.numberOfColumns != 2 { fail("dictionary", "snippets", "\(table.numberOfColumns) columns, expected 2") }
+        if table.numberOfColumns != 3 { fail("dictionary", "snippets", "\(table.numberOfColumns) columns, expected 3 with the … button's") }
         coordinator.addRow()
         await pause(0.4)
         await type("meine Adresse")

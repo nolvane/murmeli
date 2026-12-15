@@ -2192,3 +2192,17 @@ Trash).
   brought back after its last words were saved had another date.
 - `demo check` asks whether ⌘Z brings something back, not whether the undo manager has an action: it runs as one long event, in
   which the window's first undo group stays open.
+
+## D-115: One menu, one … button and the same keys in every list (#216, part 2)
+Right-clicks did something in some lists only, and the ways to delete differed from page to page. Changes D-105 (the x beside a word from
+corrections is gone: Delete does the same) and D-106 (the notes' menu).
+
+- A row's actions are one list (`RowAction`). The right-click menu, the … button and VoiceOver's actions are made from it, so
+  they can't drift apart.
+- It is an `NSMenu` also for the SwiftUI rows: their text can be marked, and a right-click on it would show macOS's text
+  menu. A view over the row takes right-clicks and Control-clicks only and lets every other click through.
+- The menu shows Return, ⌘C and Delete but doesn't listen to them: the list that has the keyboard does, so a menu never deletes while
+  you type elsewhere.
+- The History keeps its own rows (D-67) and gets a chosen row of its own. `HistorySelection` says which one is next and which one after a
+  delete.
+- A note's menu has no Open: a double-click and Return open it in its app, and a click shows it in Murmeli.

@@ -14,18 +14,34 @@ final class LookRowView: NSTableRowView {
     private var lineStart: CGFloat?
     private var lineEnd: CGFloat = 0
     private var hovered = false {
-        didSet { if hovered != oldValue { needsDisplay = true } }
+        didSet {
+            guard hovered != oldValue else { return }
+            needsDisplay = true
+            showMore()
+        }
     }
+    override var isSelected: Bool { didSet { if isSelected != oldValue { showMore() } } }
+    /// What the row can do (#216, D-115): a … button with it shows at the row's right end under the pointer and while the row is
+    /// chosen, in a place the cells leave free, and VoiceOver has the same actions.
+    private var actions: ((LookRowView) -> [[RowAction]])?
+    /// Chooses the row before its menu opens.
+    private var choose: (LookRowView) -> Void = { _ in }
+    private var more: NSButton?
+    /// The room a table's cells leave at the right end for the … button.
+    static let moreRoom: CGFloat = 34
     private var keyboardWatch: AnyCancellable?
 
     /// A row for a table's delegate, reused as its cells are.
     static func row(in table: NSTableView, left: CGFloat = 0, right: CGFloat = 0, lineStart: CGFloat? = nil,
-                    lineEnd: CGFloat = 0) -> LookRowView {
+                    lineEnd: CGFloat = 0, choose: @escaping (LookRowView) -> Void = { _ in },
+                    actions: ((LookRowView) -> [[RowAction]])? = nil) -> LookRowView {
         let row = table.makeView(withIdentifier: identifier, owner: nil) as? LookRowView ?? LookRowView()
         row.identifier = identifier
         row.insets = (left, right)
         row.lineStart = lineStart
         row.lineEnd = lineEnd
+        row.choose = choose
+        row.actions = actions
         row.hovered = false
         return row
     }
@@ -60,6 +76,52 @@ final class LookRowView: NSTableRowView {
         NSColor.look(ground).setFill()
         let place = NSRect(x: insets.left, y: 0, width: max(0, bounds.width - insets.left - insets.right), height: bounds.height)
         NSBezierPath(roundedRect: place, xRadius: DesignScale.controlRadius, yRadius: DesignScale.controlRadius).fill()
+    }
+
+    /// The … button, made once the row is first pointed at or chosen.
+    private func showMore() {
+        let shows = actions != nil && (hovered || isSelected)
+        if shows, more == nil {
+            let button = NSButton(image: NSImage(systemSymbolName: "ellipsis", accessibilityDescription: nil) ?? NSImage(),
+                                  target: self, action: #selector(openMenu))
+            button.isBordered = false
+            button.contentTintColor = .look(.textPrimary)
+            button.toolTip = String(localized: "More")
+            button.setAccessibilityLabel(String(localized: "More"))
+            button.refusesFirstResponder = true
+            addSubview(button)
+            more = button
+        }
+        more?.isHidden = !shows
+        needsLayout = true
+    }
+
+    /// The table puts its cells in after the button, so the button goes back on top.
+    override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        if let more, subview !== more, subviews.last !== more { addSubview(more, positioned: .above, relativeTo: nil) }
+    }
+
+    override func layout() {
+        super.layout()
+        let side: CGFloat = 26
+        more?.frame = NSRect(x: bounds.maxX - max(insets.right, 4) - side, y: ((bounds.height - side) / 2).rounded(), width: side, height: side)
+    }
+
+    @objc private func openMenu() {
+        guard let more, let actions else { return }
+        choose(self)
+        RowMenu { [weak self] in self.map(actions) ?? [] }.open(below: more)
+    }
+
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+        guard let actions else { return super.accessibilityCustomActions() }
+        return actions(self).joined().filter { !$0.isOff }.map { action in
+            NSAccessibilityCustomAction(name: action.title) {
+                action.run()
+                return true
+            }
+        }
     }
 
     override func viewDidMoveToWindow() {

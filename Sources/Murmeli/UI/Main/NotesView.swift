@@ -355,7 +355,7 @@ struct NotesView: View {
                 if !shown.isEmpty || query.isEmpty {
                     NotesTable(notes: shown, heads: notes.heads, selection: guardedSelection,
                                open: { for note in $0 { notes.open(note) } },
-                               reveal: { notes.reveal($0) },
+                               reveal: { notes.reveal($0) }, share: share,
                                delete: { delete($0.map(\.fileName)) }, focusRequests: listFocus,
                                scrolled: { scrolled = $0 })
                         .onDisappear { scrolled = false }
@@ -489,6 +489,16 @@ struct NotesView: View {
         let next = rest.isEmpty ? nil : rest[min(first, rest.count - 1)]
         selection = next.map { [$0.fileName] } ?? []
         detail.show(next.map { [notes.url(of: $0)] } ?? [])
+    }
+
+    /// The share picker for a note, also one that isn't shown: its text is read off the main thread.
+    private func share(_ note: VoiceNote.Listed, in view: NSView, at rect: NSRect) {
+        let url = notes.url(of: note)
+        Task {
+            let text = await Task.detached { try? String(contentsOf: url, encoding: .utf8) }.value
+            guard let text, !text.isEmpty, view.window != nil else { return }
+            NSSharingServicePicker(items: [text]).show(relativeTo: rect, of: view, preferredEdge: .maxY)
+        }
     }
 
     /// Undo: the notes are back in their folder, and selected.

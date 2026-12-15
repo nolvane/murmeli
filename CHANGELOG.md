@@ -114,6 +114,9 @@ All notable changes to Murmeli are listed here. The format follows
 - Deleting a word, a dictation or a note, or removing a language, app or website, shows a message with Undo, and ⌘Z brings it back
   until you leave the page. A word comes back with its counts, a note from the Trash with the last words you typed. A deleted word
   from your corrections isn't added again for 30 days (#216).
+- Every list has the same menu, by right-click or with the row's … button: Edit, Copy and Delete in the Dictionary, Copy and
+  Delete in the History, Show in Finder, Share and Delete in Notes. With several rows chosen it acts on all of them. In the
+  History a click or the arrow keys choose a dictation, Delete deletes it and ⌘C copies it (#216).
 - One look for every control: flat buttons, pop-up menus, switches, segments and text fields in the same size, color and
   type in all windows, light and dark; switches instead of checkboxes; a focus ring only when you use the keyboard, no
   longer after a click; your own accent color is followed while Murmeli runs and always stays readable (#213).

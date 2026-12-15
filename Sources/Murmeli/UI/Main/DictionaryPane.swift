@@ -68,7 +68,7 @@ struct DictionaryPane: View {
             notices
             ZStack {
                 DictionaryTable(kind: kind, rows: shown, addRequests: addRequests, reveal: changedEntry,
-                                isEditable: dictionaryStore.isEditable, save: save, delete: delete, draftEnded: { addRequests = 0 })
+                                isEditable: dictionaryStore.isEditable, save: save, delete: delete, copy: copy, draftEnded: { addRequests = 0 })
                     .uiProbe("dictionary.table", item: kind.rawValue)
                     .uiProbeFrame("dictionary.table", item: "")
                     .opacity(isEmpty ? 0 : 1)
@@ -310,6 +310,14 @@ struct DictionaryPane: View {
             let key = snippet.trigger.trimmingCharacters(in: .whitespaces).lowercased()
             return dictionary.snippets.first { $0.trigger.lowercased() == key }.map { .snippet($0) }
         }
+    }
+
+    /// A word itself, what a replacement writes, a snippet's text; one per line (#216, D-115).
+    private func copy(_ entries: [DictionaryEntry]) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(entries.map(\.written).joined(separator: "\n"), forType: .string)
+        undo.say(String(localized: "Copied"))
     }
 
     /// Deletes at once, with Undo (#216, D-114): the entries come back to their place with their counts and their mark.

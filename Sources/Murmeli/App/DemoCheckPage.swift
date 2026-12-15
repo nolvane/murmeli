@@ -44,7 +44,7 @@ extension DemoCheck {
     }
 
     /// Each click has its own number, as real ones do.
-    private static var clicks = 0
+    static var clicks = 0
 
     /// A click as a window in front gets it. The check's windows are never in front (D-98), and there macOS drops the first
     /// click on anything but a button.
