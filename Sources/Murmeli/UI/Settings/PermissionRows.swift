@@ -11,7 +11,7 @@ struct MicrophonePermissionRow: View {
 
     var body: some View {
         PermissionRow(
-            "Microphone", detail: "To hear you while you dictate",
+            "Microphone", detail: "To hear you while you dictate. Audio never leaves your Mac.",
             granted: permissions.microphone == .authorized, isMain: isMain,
             action: {
                 if permissions.microphone == .notDetermined {
@@ -30,7 +30,9 @@ struct AccessibilityPermissionRow: View {
 
     var body: some View {
         PermissionRow(
-            "Accessibility", detail: "To paste the text and to use single modifier keys",
+            "Accessibility", detail: permissions.accessibility
+                ? "To paste the text and to use single keys as shortcuts."
+                : "To paste the text and to use single keys as shortcuts. Works a few seconds after you allow it.",
             granted: permissions.accessibility, isMain: isMain,
             action: {
                 permissions.requestAccessibility()
@@ -59,7 +61,7 @@ struct PermissionRow: View {
     var body: some View {
         LabeledContent {
             if granted {
-                Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.look(.stateOk))
+                DoneLabel("Allowed")
                     .uiProbe("permissions.allowed", item: "\(title)")
             } else {
                 Button("Allow…", action: action).buttonStyle(.look(isMain ? .main : .normal))

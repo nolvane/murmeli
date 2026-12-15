@@ -12,9 +12,9 @@ public enum DesignScale {
     public static let xl: CGFloat = 24
     public static let xxl: CGFloat = 32
 
-    /// A settings page: 36 pt above its title, 48 pt at its sides.
-    public static let pageTop: CGFloat = 36
-    public static let pageSide: CGFloat = 48
+    /// A settings page's column (#215, D-111): at most 680 pt wide, in the page's middle, with at least 40 pt at its sides.
+    public static let column: CGFloat = 680
+    public static let columnSide: CGFloat = 40
 
     /// The main window (#214, D-109): the page's header starts 28 pt from the top edge, with 32 pt at the page's sides; the
     /// sidebar is 216 pt wide, its first 52 pt hold the window's buttons, its rows are 32 pt high.
@@ -45,6 +45,8 @@ public enum DesignScale {
     public static let caption: CGFloat = 12
     public static let figure: CGFloat = 26
     public static let setupTitle: CGFloat = 30
+    /// The app's name in Settings → About.
+    public static let appName: CGFloat = 20
 
     /// Whether a value is on the spacing scale (0 counts: no space).
     public static func isOnScale(_ value: CGFloat) -> Bool {

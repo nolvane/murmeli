@@ -68,19 +68,6 @@ final class SettingsWindowController: NSObject {
         show(pane, activating: true)
     }
 
-    /// Settings → General scrolled to Sync between Macs, where the dictionary's folder is chosen (#169, D-86).
-    func showDictionaryFolder(activating: Bool = true) {
-        // In the main window the page appears on a later pass; it scrolls to its end once it is shown (#181).
-        scrollToEndWhenShown = present != nil
-        show(.general, activating: activating)
-        guard present == nil else { return }
-        // After the page's layout, which scrolls a newly shown page to its top.
-        DispatchQueue.main.async { [weak self] in self?.shownPage?.scrollToEnd() }
-    }
-
-    /// The next page shown in the main window starts at its end (the dictionary's folder).
-    private var scrollToEndWhenShown = false
-
     /// `activating: false` is for `demo check`, which must not take the keyboard from the app you use (#44).
     func show(_ pane: Pane?, activating: Bool) {
         if let present {
@@ -123,6 +110,8 @@ final class SettingsWindowController: NSObject {
         if present != nil, hostPane() == nil { return nil }
         return pages?.shown
     }
+    /// The height the page shown needs at its width, for `demo check`.
+    var shownPageHeight: CGFloat { pages?.neededHeight ?? 0 }
     /// The panes the sidebar lists, in order, for `demo check`.
     var sidebarPanes: [Pane] { sidebar.panes }
     /// The pane selected in the sidebar, for `demo check`.
@@ -157,10 +146,6 @@ final class SettingsWindowController: NSObject {
                 SettingsReveal.reveal(item, in: pages.shown?.documentView)
             }
         }
-        if scrollToEndWhenShown {
-            scrollToEndWhenShown = false
-            DispatchQueue.main.async { pages.shown?.scrollToEnd() }
-        }
     }
 
     private func makePages() -> PageContainer {
@@ -168,10 +153,10 @@ final class SettingsWindowController: NSObject {
         let heights = PageHeights()
         let pages = PageContainer(heights: heights, pages: Pane.allCases.enumerated().map { index, pane in
             let hosting = NSHostingController(rootView: AnyView(
-                SettingsPage(title: pane.title, onHeight: { heights.report(index, $0) }) { makePane(pane) }))
+                SettingsPage(onHeight: { heights.report(index, $0) }) { makePane(pane) }))
             hosting.sizingOptions = []
             return hosting
-        })
+        }, titles: Pane.allCases.map(\.title))
         self.pages = pages
         return pages
     }
@@ -189,7 +174,7 @@ final class SettingsWindowController: NSObject {
         split.addSplitViewItem(sidebarItem)
         split.addSplitViewItem(pageItem)
 
-        let width = DesignScale.sidebarWidth + split.splitView.dividerThickness + SettingsPageWidth.value
+        let width = MainWindowView.size.width
         let window = PagedWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: Self.preferredHeight),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -199,8 +184,7 @@ final class SettingsWindowController: NSObject {
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.title = String(localized: "Settings")
-        window.contentMinSize = NSSize(width: width, height: 240)
-        window.contentMaxSize = NSSize(width: width, height: .greatestFiniteMagnitude)
+        window.contentMinSize = NSSize(width: MainWindowView.minimumSize.width, height: 240)
         window.delegate = pages
         window.collectionBehavior.insert(.fullScreenNone)
         window.isReleasedWhenClosed = false
@@ -254,44 +238,55 @@ struct SettingsSidebar: View {
     }
 }
 
-/// The page's width: the form at its width, with the page's 48 pt sides around its sections.
 enum SettingsPageWidth {
-    /// A grouped form draws its sections this far in from its own edge.
-    static let formInset: CGFloat = 20
-    static var value: CGFloat { SettingsPaneWidth.value + 2 * (DesignScale.pageSide - formInset) }
+    /// The narrowest a page gets, in the smallest window: the column shrinks with it (#215, D-111).
+    static let smallest: CGFloat = 596
 }
 
-/// One settings page: its title at 24 pt, then the pane, 36 pt from the top and 48 pt from the sides (D-70).
+/// A settings page's name, in the header every page has (#214, D-109; #215, D-111); the page scrolls beneath it.
+@MainActor
+final class SettingsHeaderModel: ObservableObject {
+    @Published var title = ""
+    @Published var scrolled = false
+}
+
+struct SettingsPageHeader: View {
+    @ObservedObject var model: SettingsHeaderModel
+    static let height = DesignScale.headerTop + DesignScale.controlHeight + DesignScale.l
+
+    var body: some View {
+        PageHeader(model.title, scrolled: model.scrolled) { EmptyView() }
+            // Not before the first page is shown, when the header has no name yet.
+            .onAppear { if !model.title.isEmpty { UIProbe.saw("settings.title", item: model.title) } }
+            // A new header for each page, so VoiceOver reads the new page's name as it reads a page of the app.
+            .id(model.title)
+            .murmeliLook()
+    }
+}
+
+/// One settings page: the pane in a column of at most 680 pt in the page's middle (#215, D-111).
 struct SettingsPage<Content: View>: View {
-    let title: String
-    /// The page's own height, each time it changes: a page that grows by itself (Languages when you add one) gets
-    /// its whole scroll area.
+    /// The page's own height, each time it changes: a page that grows by itself (Languages when you add one), or whose
+    /// text wraps differently in a narrower window, gets its whole scroll area.
     var onHeight: (CGFloat) -> Void = { _ in }
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: title)
-                .font(.look(.pageTitle))
-                .foregroundStyle(.look(.textPrimary))
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, DesignScale.pageSide)
-                .padding(.top, DesignScale.pageTop)
-                .uiProbe("settings.title", item: title)
-                .uiProbeFrame("settings.titleFrame", item: title)
-            content
-                .padding(.horizontal, DesignScale.pageSide - SettingsPageWidth.formInset)
-                .padding(.bottom, DesignScale.xl)
-        }
-        .background(GeometryReader { proxy in
-            Color.clear
-                .onAppear { onHeight(proxy.size.height) }
-                .onChange(of: proxy.size.height) { _, height in onHeight(height) }
-        })
-        // A page shorter than the window sits at its top, never centered; the height reported above stays the
-        // page's own.
-        .frame(width: SettingsPageWidth.value, alignment: .topLeading)
-        .frame(maxHeight: .infinity, alignment: .top)
+        content
+            .frame(maxWidth: DesignScale.column)
+            .uiProbeFrame("settings.column", item: "column")
+            .padding(.horizontal, DesignScale.columnSide)
+            .padding(.bottom, DesignScale.xxl)
+            // Its own height at this width, whatever the scroll area offers: offered too little, a text would be cut
+            // and the page would report the height it had before the window got narrower.
+            .fixedSize(horizontal: false, vertical: true)
+            .background(GeometryReader { proxy in
+                Color.clear
+                    .onAppear { onHeight(proxy.size.height) }
+                    .onChange(of: proxy.size.height) { _, height in onHeight(height) }
+            })
+            // A page shorter than the window sits at its top; the height reported above stays the page's own.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -317,9 +312,20 @@ final class PageContainer: NSViewController, NSWindowDelegate {
     /// Each page sits in its own scroll view, made when the page is first shown.
     private var scrollers: [PaneScrollView?]
     private var currentIndex: Int?
+    private let titles: [String]
+    private let headerModel = SettingsHeaderModel()
+    private lazy var header: NSView = {
+        let view = NSHostingView(rootView: SettingsPageHeader(model: headerModel))
+        // It starts at the window's top, under the clear title bar.
+        view.safeAreaRegions = []
+        view.sizingOptions = []
+        return view
+    }()
+    private let scrollObserver = ScrollObserver()
 
-    init(heights: PageHeights, pages: [NSViewController]) {
+    init(heights: PageHeights, pages: [NSViewController], titles: [String]) {
         self.pages = pages
+        self.titles = titles
         self.heights = heights
         self.scrollers = Array(repeating: nil, count: pages.count)
         super.init(nibName: nil, bundle: nil)
@@ -334,25 +340,17 @@ final class PageContainer: NSViewController, NSWindowDelegate {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func loadView() {
-        view = TopDownView(frame: NSRect(x: 0, y: 0, width: SettingsPageWidth.value, height: 400))
+        view = TopDownView(frame: NSRect(x: 0, y: 0, width: SettingsPageWidth.smallest, height: 400))
+        view.addSubview(header)
+        scrollObserver.changed = { [weak self] in self?.headerModel.scrolled = $0 }
     }
 
     var shown: PaneScrollView? { currentIndex.map(scroller) }
-
-    /// The title bar's height can change without the page's frame changing (#184): the page moves with it (#181).
-    private var titleBarWatch: NSKeyValueObservation?
+    var neededHeight: CGFloat { currentIndex.map { Self.height(of: pages[$0], width: scroller($0).frame.width) } ?? 0 }
 
     override func viewDidAppear() {
         super.viewDidAppear()
-        titleBarWatch = view.window?.observe(\.contentLayoutRect) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.layoutPage() }
-        }
         layoutPage()
-    }
-
-    override func viewDidDisappear() {
-        super.viewDidDisappear()
-        titleBarWatch = nil
     }
 
     func show(_ index: Int) {
@@ -365,9 +363,12 @@ final class PageContainer: NSViewController, NSWindowDelegate {
         currentIndex.map(scroller)?.removeFromSuperview()
         currentIndex = index
         let incoming = scroller(index)
-        view.addSubview(incoming)
+        view.addSubview(incoming, positioned: .below, relativeTo: header)
+        headerModel.title = titles[index]
         layoutPage()
         incoming.scrollToTop()
+        headerModel.scrolled = false
+        scrollObserver.watch(incoming)
     }
 
     override func viewDidLayout() {
@@ -376,23 +377,19 @@ final class PageContainer: NSViewController, NSWindowDelegate {
     }
 
 
-    /// The page below the title bar, as wide as the content and as tall as the window leaves; the page itself
+    /// The header at the top, the page below it, as wide as the content and as tall as the window leaves; the page itself
     /// as tall as it needs, at least as tall as what is shown.
     private func layoutPage() {
         guard let index = currentIndex else { return }
         let scroller = scroller(index)
-        let top = titleBarHeight
+        let top = SettingsPageHeader.height
+        let headerFrame = NSRect(x: 0, y: 0, width: view.bounds.width, height: top)
+        if header.frame != headerFrame { header.frame = headerFrame }
         let frame = NSRect(x: 0, y: top, width: view.bounds.width, height: max(0, view.bounds.height - top))
         if scroller.frame != frame { scroller.frame = frame }
         let needed = heights.values[index] ?? Self.height(of: pages[index], width: frame.width)
         let size = NSSize(width: frame.width, height: max(needed, frame.height))
         if scroller.documentView?.frame.size != size { scroller.documentView?.frame.size = size }
-    }
-
-    /// The window's transparent title bar, which the page leaves free.
-    private var titleBarHeight: CGFloat {
-        guard let window = view.window, let content = window.contentView else { return 0 }
-        return max(0, content.bounds.height - window.contentLayoutRect.height)
     }
 
     /// The page's scroll view, made the first time the page is shown.
@@ -428,10 +425,11 @@ final class PageContainer: NSViewController, NSWindowDelegate {
         fitToScreen()
     }
 
-    /// The page's height at this width, measured by SwiftUI (also for a page not shown yet).
+    /// The page's own height at this width, measured by SwiftUI (also for a page not shown yet); it is offered no height,
+    /// or it would fill what it is offered.
     private static func height(of page: NSViewController, width: CGFloat) -> CGFloat {
         if let hosting = page as? NSHostingController<AnyView> {
-            let size = hosting.sizeThatFits(in: NSSize(width: width, height: .greatestFiniteMagnitude))
+            let size = hosting.sizeThatFits(in: NSSize(width: width, height: 1))
             if size.height >= 1 { return size.height.rounded(.up) }
         }
         return page.view.fittingSize.height
@@ -471,7 +469,7 @@ final class PaneScrollView: NSScrollView {
         reflectScrolledClipView(contentView)
     }
 
-    /// Shows the page's last sections, for a link to a section near the end (#169: Sync between Macs).
+    /// Shows the page's last sections, for `demo check`.
     func scrollToEnd() {
         let most = max(0, (documentView?.frame.height ?? 0) - contentView.bounds.height)
         contentView.scroll(to: NSPoint(x: 0, y: most))
@@ -576,8 +574,8 @@ private final class TopDownView: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// A settings page in the main window's detail (#181, D-93): the pages of `SettingsWindowController`, under the
-/// window's title bar, at the pane chosen in the sidebar.
+/// A settings page in the main window's detail (#181, D-93): the pages of `SettingsWindowController`, at the pane chosen
+/// in the sidebar.
 struct SettingsDetail: NSViewControllerRepresentable {
     let controller: SettingsWindowController
     let pane: SettingsWindowController.Pane

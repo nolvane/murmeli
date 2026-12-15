@@ -6,8 +6,6 @@ import SwiftUI
 struct DictationPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var hotkeys: HotkeyManager
-    /// Where voice notes go when no folder is chosen (#85, D-42). The pane only shows the path; it touches the
-    /// folder only through "Show in Finder" and choosing a folder.
     /// Word boost, words on screen and words from corrections (#169); nil where a picture leaves them out.
     var words: WordsSection?
 
@@ -21,7 +19,7 @@ struct DictationPane: View {
                         shortcut: $settings.pushToTalk, defaultShortcut: .defaultPushToTalk,
                         otherShortcuts: [settings.toggle, settings.pasteLast, settings.note, settings.translate, settings.readAloud], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
-                    shortcutLabel("Push to talk", detail: "Hold, speak, let go", role: .pushToTalk)
+                    shortcutLabel("Push to talk", detail: "Hold, speak, let go. Esc cancels.", role: .pushToTalk)
                 }
                 .settingsItem(.pushToTalk)
                 LabeledContent {
@@ -29,7 +27,7 @@ struct DictationPane: View {
                         shortcut: $settings.toggle, defaultShortcut: .defaultToggle,
                         otherShortcuts: [settings.pushToTalk, settings.pasteLast, settings.note, settings.translate, settings.readAloud], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
-                    shortcutLabel("Hands-free", detail: "Press to start, press again to stop", role: .toggle)
+                    shortcutLabel("Hands-free", detail: "Press to start, press again to stop.", role: .toggle)
                 }
                 .settingsItem(.handsFree)
                 LabeledContent {
@@ -37,7 +35,7 @@ struct DictationPane: View {
                         shortcut: $settings.pasteLast, defaultShortcut: .defaultPasteLast,
                         otherShortcuts: [settings.pushToTalk, settings.toggle, settings.note, settings.translate, settings.readAloud], onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
-                    shortcutLabel("Paste last dictation", detail: "Pastes your last dictation again where the cursor is",
+                    shortcutLabel("Paste last dictation", detail: "Pastes it again where the cursor is.",
                                   role: .pasteLast)
                 }
                 .settingsItem(.pasteLast)
@@ -47,7 +45,7 @@ struct DictationPane: View {
                         otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.translate, settings.readAloud],
                         onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
-                    shortcutLabel("Voice note", detail: "Press to start, press again to save it as a note", role: .note)
+                    shortcutLabel("Voice note", detail: "Press to start, press again to save it as a note.", role: .note)
                 }
                 .settingsItem(.voiceNoteShortcut)
                 // Translation (#65, D-52): its own shortcut, with the Apple Translation framework of macOS 26.
@@ -58,7 +56,7 @@ struct DictationPane: View {
                             otherShortcuts: [settings.pushToTalk, settings.toggle, settings.pasteLast, settings.note, settings.readAloud],
                             onRecordingChange: { hotkeys.isPaused = $0 })
                     } label: {
-                        shortcutLabel("Translate", detail: "Press to start, press again to paste it translated",
+                        shortcutLabel("Translate", detail: "Press to start, press again to paste it translated.",
                                       role: .translate)
                     }
                     .settingsItem(.translateShortcut)
@@ -71,15 +69,12 @@ struct DictationPane: View {
                                          settings.translate],
                         onRecordingChange: { hotkeys.isPaused = $0 })
                 } label: {
-                    shortcutLabel("Read aloud", detail: "Reads the selected text; press again or Esc to stop",
+                    shortcutLabel("Read aloud", detail: "Reads the selected text. Press again or Esc to stop.",
                                   role: .readAloud)
                 }
                 .settingsItem(.readAloud)
             } header: {
-                Text("Shortcuts")
-            } footer: {
-                Text("Esc cancels while you dictate. Single modifier keys such as right ⌥ or fn need Accessibility access. If fn opens the emoji picker, change what the 🌐 key does in System Settings > Keyboard.")
-                    .settingsFootnote()
+                HeadingWithHelp("Shortcuts", .shortcuts)
             }
 
             // The dictionary's switches (#169, D-86): set once, so they stay in Settings while the lists moved to
@@ -95,11 +90,7 @@ struct DictationPane: View {
                 }
                 .settingsItem(.microphoneInput)
                 Toggle(isOn: $settings.muteWhileDictating) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Mute sound while dictating")
-                        Text("Music and videos go quiet while you dictate and are heard again when you stop")
-                            .font(.look(.help)).foregroundStyle(.look(.textSecondary))
-                    }
+                    DetailLabel(title: "Mute sound while dictating", detail: "Music and videos go quiet until you stop.")
                 }
                 .uiProbe("dictation.mute")
                 .settingsItem(.muteWhileDictating)
@@ -112,9 +103,10 @@ struct DictationPane: View {
     private func shortcutLabel(_ title: LocalizedStringKey, detail: LocalizedStringKey, role: HotkeyManager.Role) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-            Text(detail).font(.look(.help)).foregroundStyle(.look(.textSecondary))
             if hotkeys.unavailable.contains(role) {
-                Text("Used by another app, pick a different one").font(.look(.help)).foregroundStyle(.look(.danger))
+                HelpLine("Used by another app, pick a different one.", isError: true)
+            } else {
+                HelpLine(detail)
             }
         }
         .uiProbe("shortcut.row", item: String(describing: role))

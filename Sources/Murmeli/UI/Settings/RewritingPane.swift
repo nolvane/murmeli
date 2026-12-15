@@ -10,6 +10,7 @@ struct RewritingPane: View {
     let unloadModel: () -> Void
 
     @State private var confirmingDownload = false
+    @State private var confirmingRemoval = false
     @State private var selection: String?
     @State private var refused: String?
     @State private var websiteSelection: String?
@@ -33,30 +34,23 @@ struct RewritingPane: View {
             Section {
                 Toggle(isOn: enabled) {
                     DetailLabel(title: "Rewrite by app",
-                                detail: "Rewrites dictations in the apps and websites below before pasting.",
+                                detail: "Changes the style of a dictation before it is pasted, on this Mac.",
                                 beta: true, help: .rewriting)
                 }
                 .settingsItem(.rewriteByApp)
-                LabeledContent("Language model") { modelStatus }
+                LabeledContent {
+                    modelStatus
+                } label: {
+                    DetailLabel(title: "Language model",
+                                detail: "Qwen3.5 4B, \(Self.size(model.file.size)). Uses about 3 GB of memory while you rewrite.")
+                }
                 .settingsItem(.languageModel)
-                Label("Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below or for a voice note, and freed after 10 minutes without a rewrite.",
-                      systemImage: "memorychip")
-                    .foregroundStyle(.look(.textSecondary))
-                    .fixedSize(horizontal: false, vertical: true)
-                // What the 10 minutes mean for the time until the text appears (#81).
-                Label("A rewrite adds about a second after you let go. After 10 minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.",
-                      systemImage: "timer")
-                    .foregroundStyle(.look(.textSecondary))
-                    .fixedSize(horizontal: false, vertical: true)
                 if !model.hasComfortableMemory {
                     Label("This Mac has less than 16 GB of memory. Rewriting may slow it down.",
                           systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.look(.textSecondary))
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            } footer: {
-                Text("German, French, Italian and English are rewritten. Other languages and password fields are pasted as you dictated them, and so is a rewrite that changes a number or a name or takes too long.")
-                    .settingsFootnote()
             }
 
             Section {
@@ -99,11 +93,8 @@ struct RewritingPane: View {
                     .buttonStyle(.look(.symbol))
                 }
             } header: {
-                SectionHeader(title: "Apps", count: settings.appTemplates.count)
+                SectionHeader(title: "Apps", count: settings.appTemplates.count, help: .appStyles)
                     .settingsItem(.appRules)
-            } footer: {
-                Text("Formal uses the polite form of address, informal the familiar one, short keeps only the facts, precise writes complete, unambiguous sentences (no legal review), developer writes terms and commands the way you type them. Password apps can't be added.")
-                    .settingsFootnote()
             }
 
             // Website rules (#79, D-40): in a browser, the page's rule wins over the browser's.
@@ -148,31 +139,22 @@ struct RewritingPane: View {
                     .buttonStyle(.look(.symbol))
                 }
             } header: {
-                SectionHeader(title: "Websites", count: settings.websiteTemplates.count)
+                SectionHeader(title: "Websites", count: settings.websiteTemplates.count, help: .websites)
                     .settingsItem(.websiteRules)
-            } footer: {
-                Text("In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it.")
-                    .settingsFootnote()
             }
 
             // Voice notes (#85, D-42): a style of their own, and the title written by the model.
             Section {
-                HStack(spacing: DesignScale.s) {
-                    Image(systemName: "note.text")
-                        .frame(width: 18, height: 18)
-                    Text("Voice notes").font(.look(.rowLabel))
-                    Spacer(minLength: 4)
+                LabeledContent("Style") {
                     LookPopUp(String(localized: "Style"), selection: $settings.noteStyle, groups: [
                         [.init(String(localized: "As spoken"), RewriteStyle?.none)],
                         RewriteStyle.allCases.map { .init($0.title, RewriteStyle?.some($0)) },
                     ])
-                    .fixedSize()
                     .uiProbe("rewriting.notes")
                 }
                 .settingsItem(.noteStyle)
-            } footer: {
-                Text("While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words.")
-                    .settingsFootnote()
+            } header: {
+                HeadingWithHelp("Voice notes", .voiceNotes)
             }
         }
         .alert("Download the language model?", isPresented: $confirmingDownload) {
@@ -183,6 +165,17 @@ struct RewritingPane: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Rewriting needs a language model of \(Self.size(model.file.size)) from Hugging Face. It stays on your Mac and uses about 3 GB of memory while you dictate into an app below.")
+        }
+        // The only way back from here is a new download, so it asks first (#215, AC8).
+        .alert("Remove the language model?", isPresented: $confirmingRemoval) {
+            Button("Remove", role: .destructive) {
+                unloadModel()
+                settings.rewriteByApp = false
+                model.remove()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Its file (\(Self.size(model.file.size))) is deleted from Murmeli's own folder on this Mac, and rewriting is turned off. To use it again, download it again.")
         }
         .alert("This app can't be added", isPresented: Binding(get: { refused != nil }, set: { if !$0 { refused = nil } })) {
             Button("OK", role: .cancel) {}
@@ -335,10 +328,7 @@ struct RewritingPane: View {
     private var modelStatus: some View {
         switch model.state {
         case .absent:
-            HStack {
-                Text("Not downloaded").foregroundStyle(.look(.textSecondary))
-                Button("Download…") { confirmingDownload = true }
-            }
+            Button("Download…") { confirmingDownload = true }
             .uiProbe("rewriting.modelAbsent")
         case .downloading(let fraction):
             HStack {
@@ -353,17 +343,21 @@ struct RewritingPane: View {
                 Text("Checking…").foregroundStyle(.look(.textSecondary))
             }
         case .ready:
-            HStack {
-                Text("Qwen3.5 4B, \(Self.size(model.file.size))").foregroundStyle(.look(.textSecondary))
-                Button("Remove") {
-                    unloadModel()
-                    settings.rewriteByApp = false
-                    model.remove()
+            HStack(spacing: DesignScale.s) {
+                DoneLabel("Ready").uiProbe("rewriting.modelReady")
+                Menu {
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.url]) }
+                    Divider()
+                    Button("Remove model…", role: .destructive) { confirmingRemoval = true }
+                } label: {
+                    Image(systemName: "ellipsis")
                 }
+                .lookMenu(.symbol)
+                .accessibilityLabel(Text("More for the language model"))
             }
         case .failed:
-            HStack {
-                Text("Download failed").foregroundStyle(.look(.textSecondary))
+            HStack(spacing: DesignScale.s) {
+                Text("Download failed").foregroundStyle(.look(.danger))
                 Button("Try again") { model.download() }
             }
         }

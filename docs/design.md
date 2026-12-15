@@ -82,11 +82,17 @@ lists History, Notes, Dictionary and Statistics and, alone at its bottom, Settin
 the settings: their own sidebar with "‹ Murmeli" at the top (back to the section shown before, also ⌘[ and Esc once
 nothing nearer takes Esc), the settings search, then General, Dictation, Languages, Rewriting and About, each with its
 SF Symbol. There is no settings window of its own. One page per pane
-(#157, D-70): the pane's name as a 24 pt semibold title, 36 pt from the top and 48 pt from the sides, then its sections
-as rows (#181, D-95): a bold section heading (16 pt, semibold), then rows between thin lines, each with its title in
-medium weight and a gray line of help on the left and its control on the right (a switch, a pop-up menu, a button; at
-most 260 pt wide, longer text wraps), 12 pt above and below; no box around a section; a footnote under a section for
-explanations. Statistics (#203, D-102; #214, D-109) is the
+(#157, D-70; #215, D-111): the same header as the app's pages with the pane's name (4.2.1), the page scrolling beneath it; its
+sections in a column in the page's middle, at most 680 pt wide with at least 40 pt at its sides, 32 pt apart. A section is
+(#181, D-95) a bold heading (16 pt, semibold), then rows between thin lines, at least 48 pt high with 12 pt above and below:
+the setting's name in medium weight and its help on the left, its control on the right (one switch, menu, field or
+button, at most 260 pt wide, 24 pt from the text). No box around a section and no paragraph under it: help is at most two
+lines of about 60 characters, and conditions, limits and what is read, kept or sent are behind the info button of the
+setting or the section, in full. A warning you need before you act stays in view. The licenses' credits are the one text
+that may be longer. A state is a word with its symbol: Ready and Allowed with a check, progress with a percentage, or the
+one button that helps; what you rarely need (Show in Finder, Remove model…) is in the row's … menu. General has the
+sections Murmeli folder, Permissions, Writing, While you dictate and App; About the app's icon (88 pt), name (20 pt) and version
+in the middle, then Updates, Help and Licenses as rows. Statistics (#203, D-102; #214, D-109) is the
 design system's Statistics component: the period as segments in the page's header, four tiles (26 pt semibold tabular
 figure, label, a context line; a hairline and 12 pt corners, no fill) in one row, two by two below 560 pt of content,
 then "Words per day" (accent bars at most 24 pt wide, a stub for a day without dictation, weeks past a year of days) and
@@ -129,8 +135,8 @@ The selected sidebar row is a light tint of it (13 %, in dark mode 24 %, 8 pt co
 and its title in medium weight, not the system's full accent fill with white text. No border: while the arrow keys choose
 it the tint is stronger (20 and 34 %), and only Increase Contrast adds a 1 pt edge (#181, D-96; #214, D-109).
 4.1.4. Settings → General starts with the "Murmeli folder" section (#200, D-107): Folder with the path as secondary text,
-Change… and Show in Finder on one row, the sync switch, and a footer saying what is in the folder, that settings sync only
-when the folder is kept in step, and what syncs and what stays. Before a Murmeli folder is chosen, Folder reads "None yet",
+Change… on one row (the path opens it in Finder), the sync switch, and behind the heading's info button what is in the folder, that
+settings sync only when the folder is kept in step, and what syncs and what stays. Before a Murmeli folder is chosen, Folder reads "None yet",
 two help lines say where the dictionary and the voice notes are now, and the row has "Move into the Murmeli folder…"
 and Choose folder…; both ask first in a standard alert (Move, Cancel) that names what moves and warns about other Macs.
 After a move one help line says how many notes moved, in red when something stayed behind. A folder that can't be

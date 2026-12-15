@@ -252,4 +252,40 @@ extension DemoCheck {
             fail(part, "selection", "the selected row's text is \(String(describing: color))")
         }
     }
+
+    /// Every settings page has its name where the app's pages have it and its settings in a column in the page's middle, at
+    /// most 680 pt wide, and after the window got narrower or wider it still scrolls to its last line (#215, AC5, AC6).
+    static func checkSettingsColumn(_ main: DemoMode.SampleMain) async {
+        guard let window = main.controller.window else { return fail("main", "settings column", "no window") }
+        let usual = window.frame
+        let left = DesignScale.sidebarWidth + 1
+        for pane in SettingsWindowController.Pane.allCases {
+            main.model.section = MainSection(pane)
+            for width in [usual.width, MainWindowView.minimumSize.width, 1_180] {
+                window.setContentSize(NSSize(width: width, height: 560))
+                await pause(0.4)
+                let part = "settings column \(pane.rawValue) \(Int(width))"
+                guard let page = main.settingsPages.shownPage, let column = UIProbe.frames["settings.column"]?["column"],
+                      let name = UIProbe.frames["page.title"]?[pane.title] else {
+                    fail("main", part, "no page, column or title")
+                    continue
+                }
+                if abs(name.minX - left - DesignScale.pageMargin) > 0.5 || abs(name.midY - DesignScale.headerTop - DesignScale.controlHeight / 2) > 1 {
+                    fail("main", part, "the title is at \(name)")
+                }
+                let content = width - left
+                if column.width > DesignScale.column + 0.5 || column.minX - left < DesignScale.columnSide - 0.5
+                    || abs((column.midX - left) - content / 2) > 1 {
+                    fail("main", part, "the column is at \(column) in a page \(content) pt wide")
+                }
+                let needed = main.settingsPages.shownPageHeight, height = page.documentView?.frame.height ?? 0
+                if height + 1 < needed || height > max(needed, page.frame.height) + 1 {
+                    fail("main", part, "the page is \(height) pt tall, its settings need \(needed) pt")
+                }
+            }
+        }
+        window.setFrame(usual, display: true)
+        main.model.section = .history
+        await pause(0.3)
+    }
 }

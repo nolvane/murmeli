@@ -103,6 +103,9 @@ All notable changes to Murmeli are listed here. The format follows
   above or below, and the sidebar is one flat tone without a border on the chosen section. The sidebar always shows (#214).
 - Lists are easier to read: taller rows in the Dictionary, a light selection that keeps the text readable, bigger type in a
   note, and one look for every empty page. A new word opens at the top of the list, and Return opens the next one (#214).
+- Settings are shorter: every setting says in a line or two what it does, with the rest behind an info button, in a column in the
+  window's middle. General is sorted into Writing, While you dictate and App, About shows when Murmeli last looked for an
+  update, and removing the rewriting model asks first (#215).
 - One look for every control: flat buttons, pop-up menus, switches, segments and text fields in the same size, color and
   type in all windows, light and dark; switches instead of checkboxes; a focus ring only when you use the keyboard, no
   longer after a click; your own accent color is followed while Murmeli runs and always stays readable (#213).

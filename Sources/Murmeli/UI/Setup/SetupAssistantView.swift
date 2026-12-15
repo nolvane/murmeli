@@ -79,7 +79,7 @@ struct SetupAssistantView: View {
             StepPage(symbol: "waveform", title: "The speech model",
                      text: "Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognizes the language you speak by itself.") {
                 Card { LabeledContent("Status") { ModelStatusView(engine: engine) } }
-                Text("You can go on: the download keeps running.").settingsFootnote()
+                HelpLine("You can go on: the download keeps running.")
             }
             .uiProbe("setup.step", item: "model")
         case .folder:

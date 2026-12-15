@@ -26,7 +26,7 @@ struct ModelStatusView: View {
                 .foregroundStyle(.look(.textSecondary))
                 .uiProbe("languages.filesDeleted")
         case .ready:
-            Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.look(.stateOk))
+            DoneLabel("Ready")
                 .uiProbe("model.status", item: "ready")
         case .failed(let message):
             VStack(alignment: .trailing, spacing: DesignScale.xs) {

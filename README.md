@@ -87,7 +87,7 @@ Or download `Murmeli-<version>.dmg` from the [latest release](https://github.com
 open it and drag Murmeli to Applications. The app is signed and notarized by Apple.
 
 Murmeli updates itself. It looks for updates once a day; you can turn that off in Settings → About,
-or choose Check for updates… there. Updates are never installed without you. Homebrew
+or choose Check now there. Updates are never installed without you. Homebrew
 leaves updates to Murmeli (`brew upgrade --greedy` updates it too).
 
 To build it yourself instead:
@@ -152,8 +152,9 @@ installation from before keeps its folders until you click "Move into the Murmel
 says what moves and copies the dictionary, moves the notes and names anything it could not move. To use the same
 dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) on each of them: a folder that already has a
 dictionary is used as it is. Settings → General → "Sync settings through this folder" syncs your settings through it
-too: spoken languages, the behavior and rewriting settings with their app and
-website rules, the voice note style, how long dictations are kept and the app language (after a restart).
+too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your
+corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud
+voices and speed, how long dictations are kept and the app language (after a restart).
 Shortcuts and the microphone stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
@@ -269,8 +270,8 @@ the menu bar menu, or ⌘,) shows General, Dictation, Languages, Rewriting and A
 already shows, and "‹ Murmeli", Esc or ⌘[ go back (see [Main window](#main-window)). The search field at the top of the settings' sidebar
 finds every setting by its name ("sounds", "folder", "Wörter"), and a click on one opens its page with the setting in
 view.
-The settings with more behind them (words and names, words on screen, words from corrections,
-rewriting, your languages, filler words and self-corrections) have an info button that explains them and links to their section here.
+Each setting says in a line or two what it does; where there is more to know, such as what syncs, what is read and never kept,
+or when a rewrite isn't used, an info button explains it and links to its section here.
 
 | Setting | What it does |
 | --- | --- |
@@ -293,7 +294,7 @@ rewriting, your languages, filler words and self-corrections) have an info butto
 | Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Move into the Murmeli folder…" for an installation from before |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
-| Check for updates automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check for updates… looks right away |
+| Check automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check now looks right away |
 
 ## Main window
 
@@ -399,7 +400,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
   checksum). It uses about 3 GB of memory while you dictate into an app with a rule or record a voice
   note, loads when you press the shortcut there or the voice note's and is freed after ten minutes without
-  a rewrite. "Remove" deletes it.
+  a rewrite. Remove model… in its … menu deletes it, after asking.
 - Websites: in Safari, Chrome and other browsers, a rule for the website you are on (for example
   `mail.google.com`) wins over the rule for the browser and covers its subdomains; without one, the
   browser's rule applies. Murmeli reads the page's address only to pick the rule, compares only its host,
