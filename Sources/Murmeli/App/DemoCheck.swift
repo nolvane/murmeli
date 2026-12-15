@@ -1677,6 +1677,7 @@ enum DemoCheck {
             controller.window?.close()
         }
         settings.historyRetention = original
+        await checkHistoryUndo(settings: settings)
         await checkExportFile()
     }
 
@@ -1929,6 +1930,8 @@ enum DemoCheck {
             }
         }
 
+        await checkNotesUndo(main)
+
         // Many notes are listed off the main thread, without holding it.
         let many = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-many-\(UUID().uuidString)")
         DemoMode.writeSampleNotes(to: many, names: (0..<400).map { String(format: "2026-11-%02d 10.%02d Notiz %d.md", $0 % 28 + 1, $0 % 60, $0) })
@@ -2144,6 +2147,8 @@ enum DemoCheck {
         let store = DictionaryStore(fileURL: url)
         let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.usage"))
         stats.showDemoUsage(for: store.dictionary)
+        // As in the app: entries gone from the file lose their counts.
+        store.onLoaded = { stats.pruneDictionaryUsage(keeping: $0) }
         final class Kind: ObservableObject { @Published var value = DictionaryKind.words }
         let kind = Kind()
         struct Host: View {
@@ -2313,7 +2318,7 @@ enum DemoCheck {
             fail("dictionary", "edit", "editing in place did not change the word")
         }
         // Delete removes the selected rows; ⌘Z brings them back in their place, ⇧⌘Z removes them again (AC9).
-        let before = store.dictionary.terms
+        let before = store.dictionary.terms, usage = stats.dictionaryUsage
         table.selectRowIndexes(IndexSet([1, 2]), byExtendingSelection: false)
         coordinator.deleteSelected()
         await pause(0.4)
@@ -2323,14 +2328,14 @@ enum DemoCheck {
         table.undoManager?.undo()
         await pause(0.4)
         if store.dictionary.terms != before { fail("dictionary", "delete", "undo did not put the rows back in their place") }
+        // With their counts and dates (#216, AC3).
+        if stats.dictionaryUsage != usage || usage.isEmpty { fail("dictionary", "delete", "the words came back without their counts") }
         table.undoManager?.redo()
         await pause(0.4)
         if store.dictionary.terms.count != before.count - 2 { fail("dictionary", "delete", "redo did not remove them again") }
-        // The table's undo steps go with it (no ⌘Z from another section).
-        coordinator.clearUndo()
-        if table.undoManager?.canUndo == true, table.undoManager?.undoActionName == String(localized: "Delete") {
-            fail("dictionary", "delete", "the delete stayed undoable after the table went")
-        }
+        // The steps go with the page (no ⌘Z from another section).
+        UndoHooks.latest?.clear()
+        if table.undoManager?.canUndo == true { fail("dictionary", "delete", "the delete stayed undoable after the page went") }
         // A new replacement: Return in its first field goes on to "Write instead" and saves nothing yet, so no rule that
         // removes a word is saved by accident; Return there saves it.
         kind.value = .replacements

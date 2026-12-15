@@ -37,6 +37,13 @@ final class StatsStore: ObservableObject {
         if dictionaryUsage != before { saveUsage() }
     }
 
+    /// Undo after a removal (#216, D-114): the entries have their counts and dates back.
+    func restoreDictionaryUsage(_ kept: DictionaryUsage) {
+        guard !kept.isEmpty else { return }
+        dictionaryUsage.restore(kept)
+        saveUsage()
+    }
+
     /// "Reset statistics" starts the dictionary's counts from zero too (#109).
     func reset() {
         stats = DictationStats()

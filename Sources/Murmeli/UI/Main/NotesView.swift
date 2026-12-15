@@ -36,7 +36,7 @@ final class NotesList: ObservableObject {
     private let settings: AppSettings
     private let open: (URL) -> Void
     private let reveal: (URL) -> Void
-    private let trash: (URL) throws -> Void
+    private let trash: (URL) throws -> URL?
     private var cancellables: Set<AnyCancellable> = []
     private var generation = 0
     private var searchGeneration = 0
@@ -45,7 +45,7 @@ final class NotesList: ObservableObject {
     init(settings: AppSettings, noteStore: NoteStore,
          open: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
          reveal: @escaping (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
-         trash: @escaping (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) {
+         trash: @escaping (URL) throws -> URL? = NotesList.moveToTrash) {
         self.settings = settings
         self.noteStore = noteStore
         detail = NoteDetailModel(noteStore: noteStore)
@@ -162,16 +162,66 @@ final class NotesList: ObservableObject {
         }
     }
 
-    /// Moves notes to the Trash (AC6); the file names that couldn't be moved come back.
-    func moveToTrash(_ names: [String]) -> [String] {
+    /// Where a note moved to the Trash was and is, with what it held: macOS may refuse to take a file out of the Trash again, and
+    /// then Undo writes it anew (#216, D-114).
+    struct Trashed {
+        let url: URL
+        let place: URL?
+        let data: Data?
+        let created: Date?
+        let modified: Date?
+    }
+
+    /// The file's new place in the Trash.
+    nonisolated static func moveToTrash(_ url: URL) throws -> URL? {
+        var place: NSURL?
+        try FileManager.default.trashItem(at: url, resultingItemURL: &place)
+        return place as URL?
+    }
+
+    /// Moves notes to the Trash (#199, AC6): what was moved, and the file names that couldn't be.
+    func moveToTrash(_ names: [String]) -> (trashed: [Trashed], failed: [String]) {
         let urls = names.map { folder.appendingPathComponent($0) }
-        detail.forget(urls)
-        var failed: [String] = []
+        // What was typed less than a second ago goes into the file first, so Undo brings it back too.
+        detail.saveBeforeTrash(urls)
+        var trashed: [Trashed] = [], failed: [String] = []
         for url in urls {
-            do { try trash(url) } catch { failed.append(url.lastPathComponent) }
+            let values = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
+            let data = try? Data(contentsOf: url)
+            do {
+                trashed.append(Trashed(url: url, place: try trash(url), data: data, created: values?.creationDate,
+                                       modified: values?.contentModificationDate))
+            } catch { failed.append(url.lastPathComponent) }
+        }
+        detail.forget(trashed.map(\.url))
+        reload()
+        return (trashed, failed)
+    }
+
+    /// Puts notes back into the folder they came from, never over a file: a taken name gets ` 2`. Returns where they are now
+    /// and the names that couldn't be put back.
+    func putBack(_ trashed: [Trashed]) -> (back: [URL], failed: [String]) {
+        var back: [URL] = [], failed: [String] = []
+        for note in trashed {
+            if let url = Self.putBack(note) { back.append(url) } else { failed.append(note.url.lastPathComponent) }
         }
         reload()
-        return failed
+        return (back, failed)
+    }
+
+    private static func putBack(_ note: Trashed) -> URL? {
+        for number in 1...200 {
+            let target = VoiceNote.numbered(note.url, number)
+            guard !FileManager.default.fileExists(atPath: target.path) else { continue }
+            if let place = note.place, (try? NoteDetailModel.move(place, to: target)) != nil { return target }
+            guard let data = note.data, (try? data.write(to: target, options: .withoutOverwriting)) != nil else { return nil }
+            var dates: [FileAttributeKey: Any] = [:]
+            if let created = note.created { dates[.creationDate] = created }
+            if let modified = note.modified { dates[.modificationDate] = modified }
+            try? FileManager.default.setAttributes(dates, ofItemAtPath: target.path)
+            return target
+        }
+        return nil
     }
 }
 
@@ -182,6 +232,10 @@ struct NotesView: View {
     @State private var selection: Set<String> = []
     @State private var query = ""
     @State private var trashFailed: [String] = []
+    @State private var putBackFailed: [String] = []
+    @StateObject private var undo = UndoMessages()
+    /// Bumped after a delete: the list takes the keyboard, so ⌘Z reaches it and not the note's own typing.
+    @State private var listFocus = 0
     /// Notes are beneath the list's header.
     @State private var scrolled = false
     @ObservedObject private var detail: NoteDetailModel
@@ -204,6 +258,7 @@ struct NotesView: View {
         page
             .frame(minWidth: 460, minHeight: 360)
             .background(.look(.surfaceContent))
+            .undoMessage(undo)
             .murmeliLook()
             .onChange(of: query) { _, new in notes.search(new) }
             .onAppear {
@@ -232,6 +287,12 @@ struct NotesView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(verbatim: trashFailed.joined(separator: "\n"))
+            }
+            .alert("These notes couldn't be put back. They are in the Trash.", isPresented: Binding(
+                get: { !putBackFailed.isEmpty }, set: { if !$0 { putBackFailed = [] } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(verbatim: putBackFailed.joined(separator: "\n"))
             }
     }
 
@@ -289,7 +350,7 @@ struct NotesView: View {
                     NotesTable(notes: shown, heads: notes.heads, selection: guardedSelection,
                                open: { for note in $0 { notes.open(note) } },
                                reveal: { notes.reveal($0) },
-                               delete: { delete($0.map(\.fileName)) },
+                               delete: { delete($0.map(\.fileName)) }, focusRequests: listFocus,
                                scrolled: { scrolled = $0 })
                         .onDisappear { scrolled = false }
                 } else {
@@ -384,7 +445,7 @@ struct NotesView: View {
         }
     }
 
-    /// Notes go to the Trash, without a question (AC6): the selected ones from the Delete button and key, the
+    /// Notes go to the Trash, without a question and with Undo (AC6; #216, D-114): the selected ones from the Delete button and key, the
     /// clicked ones from the context menu. When the shown note goes, the next one in the list is shown, else the
     /// previous, else none; a note that couldn't be moved stays selected. Another shown note stays as it is.
     private func delete(_ names: [String]) {
@@ -395,8 +456,15 @@ struct NotesView: View {
         let list = shown.contains(where: { doomed.contains($0.fileName) }) ? shown : all
         let first = list.firstIndex { doomed.contains($0.fileName) } ?? 0
         let rest = list.filter { !doomed.contains($0.fileName) }
-        let failed = Set(notes.moveToTrash(names))
-        trashFailed = Array(failed).sorted()
+        let (trashed, notMoved) = notes.moveToTrash(names)
+        let failed = Set(notMoved)
+        trashFailed = notMoved.sorted()
+        if !trashed.isEmpty {
+            undo.deleted(trashed.count == 1 ? String(localized: "Note moved to the Trash")
+                             : String(localized: "\(trashed.count) notes moved to the Trash"),
+                         undo: { putBack(trashed) }, redo: { delete(trashed.map(\.url.lastPathComponent)) })
+            listFocus += 1
+        }
         if !failed.isEmpty {
             selection = failed
             return
@@ -408,6 +476,20 @@ struct NotesView: View {
         let next = rest.isEmpty ? nil : rest[min(first, rest.count - 1)]
         selection = next.map { [$0.fileName] } ?? []
         detail.show(next.map { [notes.url(of: $0)] } ?? [])
+    }
+
+    /// Undo: the notes are back in their folder, and selected.
+    private func putBack(_ trashed: [NotesList.Trashed]) -> Bool {
+        // The note being typed is saved before another one is shown.
+        let mayShow = detail.mayLeave()
+        let (back, failed) = notes.putBack(trashed)
+        putBackFailed = failed.sorted()
+        if mayShow, !back.isEmpty {
+            query = ""
+            selection = Set(back.map(\.lastPathComponent))
+            detail.show(back)
+        }
+        return !back.isEmpty
     }
 
     /// Another note is shown once the note shown so far is saved (AC2).

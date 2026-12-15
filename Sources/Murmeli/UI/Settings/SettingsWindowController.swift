@@ -150,13 +150,14 @@ final class SettingsWindowController: NSObject {
 
     private func makePages() -> PageContainer {
         if let pages { return pages }
-        let heights = PageHeights()
+        let heights = PageHeights(), undo = UndoMessages()
         let pages = PageContainer(heights: heights, pages: Pane.allCases.enumerated().map { index, pane in
             let hosting = NSHostingController(rootView: AnyView(
-                SettingsPage(onHeight: { heights.report(index, $0) }) { makePane(pane) }))
+                SettingsPage(onHeight: { heights.report(index, $0) }) { makePane(pane) }
+                    .environment(\.undoMessages, undo)))
             hosting.sizingOptions = []
             return hosting
-        }, titles: Pane.allCases.map(\.title))
+        }, titles: Pane.allCases.map(\.title), undo: undo)
         self.pages = pages
         return pages
     }
@@ -316,6 +317,9 @@ final class PageContainer: NSViewController, NSWindowDelegate {
     private var currentIndex: Int?
     private let titles: [String]
     private let headerModel = SettingsHeaderModel()
+    /// What was removed from a list on the shown page, and the way back (#216, D-114).
+    private let undo: UndoMessages
+    private lazy var message = UndoMessageHost(messages: undo)
     private lazy var header: NSView = {
         let view = NSHostingView(rootView: SettingsPageHeader(model: headerModel))
         // It starts at the window's top, under the clear title bar.
@@ -325,7 +329,8 @@ final class PageContainer: NSViewController, NSWindowDelegate {
     }()
     private let scrollObserver = ScrollObserver()
 
-    init(heights: PageHeights, pages: [NSViewController], titles: [String]) {
+    init(heights: PageHeights, pages: [NSViewController], titles: [String], undo: UndoMessages) {
+        self.undo = undo
         self.pages = pages
         self.titles = titles
         self.heights = heights
@@ -344,6 +349,7 @@ final class PageContainer: NSViewController, NSWindowDelegate {
     override func loadView() {
         view = TopDownView(frame: NSRect(x: 0, y: 0, width: SettingsPageWidth.smallest, height: 400))
         view.addSubview(header)
+        view.addSubview(message)
         scrollObserver.changed = { [weak self] in self?.headerModel.scrolled = $0 }
     }
 
@@ -355,8 +361,14 @@ final class PageContainer: NSViewController, NSWindowDelegate {
         layoutPage()
     }
 
+    override func viewDidDisappear() {
+        super.viewDidDisappear()
+        undo.clear()
+    }
+
     func show(_ index: Int) {
         guard index != currentIndex else { return }
+        undo.clear()
         // A field still being edited in the page you leave keeps its value and gives up the keyboard; the sidebar keeps it, so
         // the arrow keys go on through the pages.
         if let current = currentIndex, let focused = view.window?.firstResponder as? NSView, focused.isDescendant(of: scroller(current)) {
@@ -389,6 +401,8 @@ final class PageContainer: NSViewController, NSWindowDelegate {
         if header.frame != headerFrame { header.frame = headerFrame }
         let frame = NSRect(x: 0, y: top, width: view.bounds.width, height: max(0, view.bounds.height - top))
         if scroller.frame != frame { scroller.frame = frame }
+        let messageFrame = NSRect(x: 0, y: view.bounds.height - UndoMessageHost.height, width: view.bounds.width, height: UndoMessageHost.height)
+        if message.frame != messageFrame { message.frame = messageFrame }
         let needed = heights.values[index] ?? Self.height(of: pages[index], width: frame.width)
         let size = NSSize(width: frame.width, height: max(needed, frame.height))
         if scroller.documentView?.frame.size != size { scroller.documentView?.frame.size = size }

@@ -37,6 +37,43 @@ struct DictationHistoryTests {
         #expect(history.entries.isEmpty)
     }
 
+    @Test("A removed dictation comes back in its old place, with its time and app, and only once")
+    func restore() throws {
+        var history = DictationHistory()
+        for (index, text) in ["eins", "zwei", "drei"].enumerated() {
+            history.add(text, appName: "Mail", appBundleID: "com.apple.mail", verbatim: index == 1, at: hours(Double(index)),
+                        retention: .week)
+        }
+        let before = history
+        let entry = try #require(history.entries.first { $0.text == "zwei" })
+        history.remove(id: entry.id)
+        #expect(history.entries.map(\.text) == ["drei", "eins"])
+        let restored = history.restore(entry, retention: .week, now: hours(3))
+        #expect(restored)
+        #expect(history == before)
+        let again = history.restore(entry, retention: .week, now: hours(3))
+        #expect(!again)
+        #expect(history == before)
+    }
+
+    @Test("A removed dictation whose time is up, or with the history off, does not come back")
+    func restoreTooOld() throws {
+        var history = DictationHistory()
+        history.add("alt", at: hours(0), retention: .forever)
+        history.add("neu", at: hours(30), retention: .forever)
+        let old = try #require(history.entries.last)
+        history.remove(id: old.id)
+        let tooOld = history.restore(old, retention: .day, now: hours(30))
+        #expect(!tooOld)
+        #expect(history.entries.map(\.text) == ["neu"])
+        let historyOff = history.restore(old, retention: .off, now: hours(30))
+        #expect(!historyOff)
+        #expect(history.entries.map(\.text) == ["neu"])
+        let kept = history.restore(old, retention: .forever, now: hours(30))
+        #expect(kept)
+        #expect(history.entries.map(\.text) == ["neu", "alt"])
+    }
+
     @Test("Drops dictations once they are older than the chosen time")
     func retention() {
         var history = DictationHistory()

@@ -194,7 +194,7 @@ Add word (Add replacement, Add snippet) are right of the name. Add opens an empt
 focused ("New word"); Return there saves it and opens the next one, and Return in an empty one ends it. A
 double-click or Return edits a row in place, Return saves, Esc cancels, Tab goes to a replacement's second field; a
 refused entry keeps what was typed and says why in a popover at the row. A snippet's text is edited in a popover at
-its row with Cancel and Save. Delete removes the selected rows, ⌘Z puts them back. Empty, each list shows the Empty
+its row with Cancel and Save. Delete removes the selected rows, with Undo (4.3.2). Empty, each list shows the Empty
 state with its own text and Add button; a search without match says so. Under the table a line says the count ("142 words ·
 23 added from your corrections"). The header's … menu has Import…, Export…, the vocabulary packs (#110, D-68), Open
 dictionary file and Show in Finder. Another Mac's copy and a folder that can't be reached or a
@@ -210,6 +210,11 @@ New note (`square.and.pencil`) and the search are in the list's header; Dictate 
 light accent and "Stop dictating" while it runs), Share (`square.and.arrow.up`, the system share menu) and Delete
 (`trash`) at the note's top right. Empty, the section says how to dictate a note with your shortcut or write one, with a New note
 button; none or several selected say so in an empty state.
+4.3.2. Deleting (#216, D-114, the design system's Undo message): a word, a dictation, a note, or a language, app or website in
+the settings goes at once, without a question. A message at the page's bottom center (`UndoMessages`, 40 pt high, raised, 20 pt from the
+edge) says what went, with Undo, for 8 s and as long as the pointer is on it; a new one replaces it, and VoiceOver reads it out. ⌘Z does
+the same, also later, until you leave the page or close the window. A question comes only where there is no way back: Clear
+history…, Reset statistics… and Remove model….
 4.4. Symbols are SF Symbols at the weight of the text next to them
 ([SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)).
 

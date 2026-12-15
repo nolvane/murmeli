@@ -2165,3 +2165,25 @@ said nothing. Now there is only the field; its menu has the three actions by nam
   typed like any other and ⌫ removes one while recording; the one-step reset of the old Default button is gone.
 - Translate, shown only from macOS 26, takes no part in the duplicate check before it: a refusal would name a row that isn't
   there.
+
+## D-114: Delete at once, with Undo (#216, part 1)
+Deleting asked nothing and said nothing, and only the Dictionary had ⌘Z. Extends D-105 (undo in the Dictionary) and D-106 (notes go to the
+Trash).
+
+- The message's button and ⌘Z run the same step, and the button takes its step out of the window's undo manager, so a delete never
+  comes back twice. Every page has its own steps; they go when you leave it or close the window, as D-105 had it, so ⌘Z in Notes never
+  brings back a dictation.
+- Nothing waits for the 8 seconds: a dictation is out of `History.json` at once and comes back from memory. Quitting waits for that
+  write, so a dictation deleted right before is really gone. Clear history and "Don't keep" drop the steps too.
+- A note goes to the Trash and is moved back. macOS protects the Trash, and iCloud Drive and other disks have their own, so its
+  text and dates are kept in memory until you leave Notes, and the file is written anew when it can't be moved back; then a copy stays
+  in the Trash. Never over a file: a taken name gets ` 2`.
+- A word comes back with its count, its date and its "From your corrections". Deleting such a word in any way keeps Murmeli from
+  adding it again for 30 days (D-41 did so only for the x beside it); Undo takes that back too.
+- In the settings only the removed entry returns, to its place, not the list as it was: another Mac may have changed it
+  meanwhile (D-80).
+- `UndoMessageClock` holds the time rule, so the pauses are unit tests.
+- Saving a note keeps the date it was created: the atomic write is a new file, which had the time of the save, so a note
+  brought back after its last words were saved had another date.
+- `demo check` asks whether ⌘Z brings something back, not whether the undo manager has an action: it runs as one long event, in
+  which the window's first undo group stays open.

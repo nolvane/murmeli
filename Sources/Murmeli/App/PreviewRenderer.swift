@@ -227,6 +227,10 @@ enum PreviewRenderer {
         smallMacModel.previewComfortableMemory = false
         panes.append(("settings-rewriting-small-mac", AnyView(RewritingPane(settings: rewritingSettings,
                                                                             model: smallMacModel, unloadModel: {}))))
+        // The message after a delete, with Undo (#216, D-114), at a page's bottom.
+        let undoMessages = UndoMessages()
+        undoMessages.deleted(String(localized: "Dictation deleted"), undo: { true }, redo: {})
+        panes.append(("undo-message", AnyView(UndoMessageView(messages: undoMessages).frame(width: 480, height: 110, alignment: .bottom))))
         // The setup assistant (#125, D-51): each step, with nothing allowed yet and the model downloading.
         let setupPermissions = Permissions(preview: .notDetermined, accessibility: false)
         let setupEngine = TranscriptionEngine()

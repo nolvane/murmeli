@@ -340,6 +340,12 @@ final class NoteDetailModel: ObservableObject {
         }
     }
 
+    /// The shown note is about to go to the Trash: the last words typed go into its file first.
+    func saveBeforeTrash(_ urls: [URL]) {
+        guard let shown = loaded?.url, urls.contains(shown), hasUnsavedChanges else { return }
+        _ = save()
+    }
+
     /// The shown note goes to the Trash: nothing of it is written any more.
     func forget(_ urls: [URL]) {
         guard let shown = loaded?.url, urls.contains(shown) else { return }
@@ -350,7 +356,13 @@ final class NoteDetailModel: ObservableObject {
         var coordinationError: NSError?
         var writeError: Error?
         NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in
-            do { try Data(text.utf8).write(to: target, options: .atomic) } catch { writeError = error }
+            // An atomic write is a new file: the note keeps the date it was created (#216, D-114), read from a URL that caches
+            // nothing.
+            let created = try? URL(fileURLWithPath: target.path).resourceValues(forKeys: [.creationDateKey]).creationDate
+            do {
+                try Data(text.utf8).write(to: target, options: .atomic)
+                if let created { try? FileManager.default.setAttributes([.creationDate: created], ofItemAtPath: target.path) }
+            } catch { writeError = error }
         }
         if let error = coordinationError ?? writeError { throw error }
     }

@@ -19,6 +19,14 @@ public enum VoiceNote {
         return "\(stamp) \(cleaned)\(suffix).md"
     }
 
+    /// The same file name with ` 2`, ` 3` and so on before its ending, for a name that is taken; 1 is the name itself.
+    public static func numbered(_ url: URL, _ number: Int) -> URL {
+        guard number > 1 else { return url }
+        let name = "\(url.deletingPathExtension().lastPathComponent) \(number)"
+        let next = url.deletingLastPathComponent().appendingPathComponent(name)
+        return url.pathExtension.isEmpty ? next : next.appendingPathExtension(url.pathExtension)
+    }
+
     /// The first words of the note, cut at a word boundary, without the punctuation it was cut at.
     public static func fallbackTitle(from text: String) -> String {
         let firstLine = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""

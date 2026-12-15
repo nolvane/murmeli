@@ -83,6 +83,28 @@ final class CorrectionStore: ObservableObject {
         save()
     }
 
+    /// You deleted entries: those Murmeli added aren't added again for 30 days (D-41). Returns these, for Undo.
+    func remove(_ entries: [DictionaryEntry]) throws -> (removal: DictionaryFile.Removal, added: [DictionaryEntry]) {
+        // Before the file changes: an entry gone from it loses its mark.
+        let added = entries.filter { learning.isAdded($0) }
+        let removal = try dictionaryStore.remove(entries)
+        guard !added.isEmpty else { return (removal, []) }
+        for entry in added {
+            learning.undoRemoval(of: entry)
+            learning.removedByUser(entry, now: Date())
+        }
+        save()
+        return (removal, added)
+    }
+
+    /// Undo after `remove` (#216, D-114): the entries are back in the dictionary and get their mark back.
+    func restored(_ added: [DictionaryEntry]) {
+        guard !added.isEmpty else { return }
+        for entry in added { learning.undoRemoval(of: entry) }
+        learning.forgetMissing(in: dictionaryStore.dictionary)
+        save()
+    }
+
     func markSeen() {
         guard learning.unseen > 0 else { return }
         learning.markSeen()

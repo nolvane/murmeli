@@ -15,6 +15,7 @@ struct HistoryView: View {
     @State private var confirmingClear = false
     /// Dictations are beneath the header.
     @State private var scrolled = false
+    @StateObject private var undo = UndoMessages()
 
     init(history: HistoryStore, settings: AppSettings, copy: @escaping (String) -> Void, initialQuery: String = "",
          export: @escaping @MainActor ([DictationHistory.Entry]) -> Void = { HistoryExporter.export($0) }) {
@@ -33,13 +34,19 @@ struct HistoryView: View {
         }
         .frame(minWidth: 460, minHeight: 360)
         .background(.look(.surfaceContent))
+        .undoMessage(undo)
         .murmeliLook()
+        // What "Don't keep" deletes is gone for good, also what you deleted before.
+        .onChange(of: settings.historyRetention) { _, now in if now == .off { undo.clear() } }
         .onAppear {
             // The UI checks can't open a menu unseen (D-98), so they take its Export… here.
             if UIProbe.isRecording { HistoryViewHooks.export = { export(history.history.entries) } }
         }
         .confirmationDialog("Clear the history?", isPresented: $confirmingClear) {
-            Button("Clear history", role: .destructive) { history.clear() }
+            Button("Clear history", role: .destructive) {
+                undo.clear()
+                history.clear()
+            }
         } message: {
             Text("All saved dictations are deleted from this Mac.")
         }
@@ -123,7 +130,7 @@ struct HistoryView: View {
                         Section {
                             ForEach(group.entries) { entry in
                                 HistoryRow(entry: entry, copied: copiedID == entry.id, copy: { copyEntry(entry) },
-                                           delete: { history.remove(entry.id) })
+                                           delete: { Self.delete(entry, from: history, undo: undo) })
                                 // A line under every row but a day's last, from the text's edge.
                                 if entry.id != group.entries.last?.id {
                                     RowDivider()
@@ -153,6 +160,16 @@ struct HistoryView: View {
             .background(.look(.surfaceContent))
             .animation(.snappy, value: entries.count)
         }
+    }
+
+    /// Deletes at once, with Undo (#216, D-114).
+    static func delete(_ entry: DictationHistory.Entry, from history: HistoryStore, undo: UndoMessages) {
+        history.remove(entry.id)
+        undo.deleted(String(localized: "Dictation deleted"),
+                     undo: { [weak history] in history?.restore(entry) ?? false },
+                     redo: { [weak history, weak undo] in
+                         if let history, let undo { delete(entry, from: history, undo: undo) }
+                     })
     }
 
     private func copyEntry(_ entry: DictationHistory.Entry) {

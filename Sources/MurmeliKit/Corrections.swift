@@ -315,6 +315,14 @@ public struct CorrectionLearning: Codable, Equatable, Sendable {
         if !added.contains(mark) { added.append(mark) }
     }
 
+    /// Undo after `removedByUser` (#216, D-114): the entry has its mark again and may be added again.
+    public mutating func undoRemoval(of entry: DictionaryEntry) {
+        let mark = Mark(entry)
+        restore(mark)
+        guard let right = mark.replacement ?? mark.term else { return }
+        removed.removeAll { $0.right == right }
+    }
+
     public mutating func markSeen() {
         unseen = 0
     }

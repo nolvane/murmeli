@@ -140,6 +140,23 @@ struct CorrectionLearningTests {
         #expect(record(&learning, pair, at: later) == .term("Kloud"))
     }
 
+    @Test func undoingARemovalGivesTheMarkBackAndLetsTheWordBeAddedAgain() {
+        var learning = CorrectionLearning()
+        let rule = DictionaryReplacement(pattern: "Kwerwex", replacement: "Quorvex")
+        learning.markAdded(.term("Kloud"), pair: pair)
+        learning.markAdded(.replacement(rule), pair: CorrectionPair(wrong: "Kwerwex", right: "Quorvex"))
+        let before = learning
+        learning.removedByUser(.term("Kloud"), now: start)
+        learning.removedByUser(.replacement(rule), now: start)
+        #expect(learning.removed.count == 2)
+        learning.undoRemoval(of: .term("Kloud"))
+        learning.undoRemoval(of: .replacement(rule))
+        #expect(learning.added == before.added)
+        #expect(learning.removed.isEmpty)
+        learning.undoRemoval(of: .term("Kloud"))
+        #expect(learning.added == before.added)
+    }
+
     @Test func aCorrectionSeenOnceIsForgottenAfterThirtyDays() {
         var learning = CorrectionLearning()
         _ = record(&learning, pair, at: start)
