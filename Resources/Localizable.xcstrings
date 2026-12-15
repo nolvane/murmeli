@@ -1425,6 +1425,34 @@
         }
       }
     },
+    "Germany, Austria: ß, 30.000": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deutschland, Österreich: ß, 30.000"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alemania, Austria: ß, 30.000"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allemagne, Autriche : ß, 30.000"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Germania, Austria: ß, 30.000"
+          }
+        }
+      }
+    },
     "Help": {
       "localizations": {
         "de": {
@@ -4698,6 +4726,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Condividi…"
+          }
+        }
+      }
+    },
+    "Switzerland: ss, 30'000": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schweiz: ss, 30'000"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suiza: ss, 30'000"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suisse : ss, 30'000"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svizzera: ss, 30'000"
           }
         }
       }
@@ -10350,34 +10406,6 @@
         }
       }
     },
-    "Standard: ß, 30.000": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard: ß, 30.000"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estándar: ß, 30.000"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard : ß, 30.000"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard: ß, 30.000"
-          }
-        }
-      }
-    },
     "Start dictation": {
       "localizations": {
         "de": {
@@ -10570,34 +10598,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estilo"
-          }
-        }
-      }
-    },
-    "Swiss: ss, 30'000": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schweiz: ss, 30'000"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suiza: ss, 30'000"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suisse : ss, 30'000"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Svizzera: ss, 30'000"
           }
         }
       }

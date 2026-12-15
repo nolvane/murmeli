@@ -289,7 +289,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; "All languages" under Add language lets it write any |
 | Read aloud: a voice per language, Speed | The voice that reads each of your languages (Automatic: the most natural installed one), with a sample to listen to, and how fast it reads; Get voices… opens where macOS downloads more natural voices |
 | Translate into, Download… | The language the translate shortcut writes in (English, German, French or Italian; English to start), and a button that asks macOS to download the languages it still needs |
-| Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
+| Spelling (German) | Germany, Austria ("ß", 30.000), or Switzerland: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Move into the Murmeli folder…" for an installation from before |
@@ -446,7 +446,7 @@ language list does:
   languages, a short dictation is first heard without the sentence, and that result is kept when it has three words
   or more: the sentence turned English terms into German ones ("History als File" came out as "History als Pfeil"),
   while one or two words still need it ("Ja" alone is heard as "Yeah").
-- German has one spelling setting, standard or Swiss ("ss" for "ß", 30'000 for 30.000). The model
+- German has one spelling setting, Germany and Austria or Switzerland ("ss" for "ß", 30'000 for 30.000). The model
   hears no difference between dialect and Standard German, so the spelling follows your choice, not
   your accent, and German can't be added twice.
 

@@ -98,6 +98,8 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- German's spelling choices in Settings → Languages are named by country: "Germany, Austria: ß, 30.000" and
+  "Switzerland: ss, 30'000" (#235).
 - A new installation starts with a shortcut for every action: ⌥⇧V pastes the last dictation, ⌥⇧T translates (macOS 26)
   and ⌥⇧S reads the selection aloud; an existing installation keeps the shortcuts it has (#234).
 - The main window is calmer: History, Notes, Dictionary and Statistics share one header on a white page, with no gray bars

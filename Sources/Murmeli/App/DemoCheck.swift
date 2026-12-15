@@ -1157,6 +1157,25 @@ enum DemoCheck {
         } else {
             fail("settings", "growing page", "no page shown")
         }
+        // German's spelling, named by country (#235): each choice shown whole when chosen, also at the window's smallest size.
+        let wide = controller.window?.frame
+        if let window = controller.window { window.setContentSize(window.contentMinSize) }
+        defer { if let wide { controller.window?.setFrame(wide, display: false) } }
+        for code in ["de", SpeechLanguages.swissGerman] {
+            settings.spokenLanguages = [code, "en"]
+            await pause(0.5)
+            let spellings = [String(localized: "Germany, Austria: ß, 30.000"), String(localized: "Switzerland: ss, 30'000")]
+            guard let page = controller.shownPage,
+                  let popup = descendants(of: page).compactMap({ $0 as? NSPopUpButton })
+                    .first(where: { spellings.contains($0.titleOfSelectedItem ?? "") }) else {
+                fail("settings", "spelling", "no spelling choice for \(code)")
+                continue
+            }
+            let title = popup.titleOfSelectedItem ?? ""
+            if popup.itemTitles != spellings { fail("settings", "spelling", "the choices are \(popup.itemTitles)") }
+            UICheck.labelFailures([title: LookPopUpFace.titleWidth(title)], columnWidth: LookPopUpFace.titleRoom(in: popup.bounds.width))
+                .forEach { fail("settings", "spelling", $0) }
+        }
         // A clicked language goes with the Delete key, the last one stays: an empty list means every language (#215, AC16).
         // The frames are read once: the second step's list is the one the first left, which records no frame again.
         UIProbe.reset()
