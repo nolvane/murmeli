@@ -260,6 +260,8 @@ enum DemoCheck {
                                    makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
         let controller = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(controller)
+        // Read on Dictation, checked after every page: the check's own window would change what the page's checks see.
+        var shortcutFields: [String: CGRect] = [:]
         for pane in SettingsWindowController.Pane.allCases {
             UIProbe.reset()
             controller.show(pane, activating: false)
@@ -325,6 +327,7 @@ enum DemoCheck {
             if pane == .dictation, UIProbe.count("shortcut.row") != shortcutRows {
                 fail("settings", pane.rawValue, "\(UIProbe.count("shortcut.row")) shortcut rows, expected \(shortcutRows)")
             }
+            if pane == .dictation { shortcutFields = UIProbe.frames["shortcut.field"] ?? [:] }
             // The translation target, or the note that it needs macOS 26 (#65, D-52), under Languages and nowhere else
             // (#201, D-103); the translate shortcut stays under Dictation.
             let translation = UIProbe.count("translation.target") + UIProbe.count("translation.unavailable")
@@ -393,6 +396,7 @@ enum DemoCheck {
             }
         }
         controller.window?.close()
+        await checkShortcutFields(shortcutFields, rows: AppleTranslator.isAvailable ? 6 : 5)
     }
 
     /// On a screen too short for a pane, the window stays inside it and the pane scrolls from its top (D-50).
@@ -3820,7 +3824,8 @@ enum DemoCheck {
 }
 
 /// A window of the check's own (a stand-in app's window, a measuring window), on the stage while one is set (#190).
-private final class StagedWindow: NSWindow {
+/// A window for a check, placed on the stage and kept there: macOS would move a titled window onto a display.
+final class StagedWindow: NSWindow {
     override init(contentRect: NSRect, styleMask: NSWindow.StyleMask, backing: NSWindow.BackingStoreType, defer flag: Bool) {
         var rect = contentRect
         if let area = WindowStage.area { rect.origin = CGPoint(x: area.minX + rect.minX, y: area.minY + rect.minY) }

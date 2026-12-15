@@ -109,6 +109,8 @@ All notable changes to Murmeli are listed here. The format follows
   row's … button, by right-click or with the Delete key. Add app offers every installed app, not only the running ones, and
   "All languages" is a choice of its own. While rewriting is off, its rules and the voice notes style can be read but not
   changed (#215).
+- Shortcuts are one field each, all ending at the same edge. Change, the standard shortcut and Remove are in the field's right-click
+  menu, the standard shortcut is no longer taken twice, and a single key says when it needs Accessibility access (#215).
 - One look for every control: flat buttons, pop-up menus, switches, segments and text fields in the same size, color and
   type in all windows, light and dark; switches instead of checkboxes; a focus ring only when you use the keyboard, no
   longer after a click; your own accent color is followed while Murmeli runs and always stays readable (#213).

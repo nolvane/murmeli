@@ -1033,6 +1033,34 @@
         }
       }
     },
+    "Change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica"
+          }
+        }
+      }
+    },
     "Check for updates": {
       "localizations": {
         "de": {
@@ -2769,30 +2797,30 @@
         }
       }
     },
-    "Already used by another Murmeli shortcut": {
+    "%@ already uses it, pick a different one.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird schon von einem anderen Murmeli-Tastenkürzel verwendet"
+            "value": "„%@“ verwendet es schon, wähle ein anderes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya lo usa otro atajo de Murmeli"
+            "value": "«%@» ya lo usa, elige otro."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déjà utilisé par un autre raccourci de Murmeli"
+            "value": "« %@ » l'utilise déjà, choisissez-en un autre."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Già usata da un'altra scorciatoia di Murmeli"
+            "value": "«%@» la usa già, scegline un'altra."
           }
         }
       }
@@ -4310,30 +4338,30 @@
         }
       }
     },
-    "Default": {
+    "Use the standard shortcut": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Par défaut"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Predefinito"
+            "value": "Standardkürzel verwenden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado"
+            "value": "Usar el atajo estándar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser le raccourci standard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la scorciatoia standard"
           }
         }
       }
@@ -8278,30 +8306,30 @@
         }
       }
     },
-    "Press a shortcut…": {
+    "Press the new shortcut": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastenkürzel drücken …"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appuyez sur un raccourci…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Premi una scorciatoia…"
+            "value": "Neues Kürzel drücken"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsa un atajo…"
+            "value": "Pulsa el atajo nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez sur le raccourci"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premi la scorciatoia"
           }
         }
       }
@@ -11358,30 +11386,30 @@
         }
       }
     },
-    "Turn this shortcut off": {
+    "Add shortcut": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Tastenkürzel ausschalten"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactiver ce raccourci"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disattiva questa scorciatoia"
+            "value": "Kürzel hinzufügen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivar este atajo"
+            "value": "Añadir atajo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un raccourci"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi scorciatoia"
           }
         }
       }
@@ -11470,30 +11498,30 @@
         }
       }
     },
-    "Use %@": {
+    "A single key needs Accessibility access.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ verwenden"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa %@"
+            "value": "Eine einzelne Taste braucht Zugriff auf die Bedienungshilfen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar %@"
+            "value": "Una tecla sola necesita acceso a Accesibilidad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une touche seule nécessite l'accès à l'accessibilité."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tasto singolo richiede l'accesso ad Accessibilità."
           }
         }
       }
