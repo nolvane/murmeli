@@ -1174,6 +1174,11 @@ enum DemoCheck {
             if popup.itemTitles != spellings { fail("settings", "spelling", "the choices are \(popup.itemTitles)") }
             UICheck.labelFailures([title: LookPopUpFace.titleWidth(title)], columnWidth: LookPopUpFace.titleRoom(in: popup.bounds.width))
                 .forEach { fail("settings", "spelling", $0) }
+            // The pop-up keeps its width, so the row must still fit the page.
+            let frame = popup.convert(popup.bounds, to: page)
+            if frame.maxX > page.bounds.maxX - DesignScale.m || frame.minX < page.bounds.minX {
+                fail("settings", "spelling", "the spelling choice leaves the page: \(frame) in \(page.bounds)")
+            }
         }
         if let wide { controller.window?.setFrame(wide, display: false) }
         await pause(0.3)
@@ -1739,6 +1744,8 @@ enum DemoCheck {
         }
         settings.historyRetention = original
         await checkHistoryUndo(settings: settings)
+        // The row menus' Delete and Remove apart from any list, also one that is off (#236).
+        checkRowMenuDestructive()
         await checkExportFile()
     }
 

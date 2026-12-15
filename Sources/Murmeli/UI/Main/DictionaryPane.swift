@@ -253,11 +253,7 @@ struct DictionaryPane: View {
 
     /// "Developer terms · 126 words": one line, one item.
     static func menuTitle(of pack: VocabularyPack) -> String {
-        let name = switch pack.id {
-        case "developer": String(localized: "Developer terms")
-        default: pack.id
-        }
-        return "\(name) · \(String(localized: "\(pack.words.count) words"))"
+        "\(name(of: pack)) · \(String(localized: "\(pack.words.count) words"))"
     }
 
     /// How many entries the list has, always in view under the table.
@@ -453,13 +449,15 @@ struct DictionaryPane: View {
         return lines.joined(separator: "\n")
     }
 
-    /// A pack's name in the interface language (D-68).
-    static func title(of pack: VocabularyPack) -> LocalizedStringKey {
+    /// A pack's name in the interface language (D-68), the one place that names it.
+    static func name(of pack: VocabularyPack) -> String {
         switch pack.id {
-        case "developer": return "Developer terms"
-        default: return LocalizedStringKey(pack.id)
+        case "developer": String(localized: "Developer terms")
+        default: pack.id
         }
     }
+
+    static func title(of pack: VocabularyPack) -> LocalizedStringKey { LocalizedStringKey(name(of: pack)) }
 
     /// How many words would be boosted with `pack` on, counted as the engine counts them.
     static func boostedCount(adding pack: VocabularyPack, to dictionary: UserDictionary) -> Int {

@@ -24,8 +24,8 @@ extension DemoCheck {
         items.filter { !$0.isSeparatorItem }.map { $0.isEnabled ? $0.title : "\($0.title) (off)" }
     }
 
-    /// #236, D-118: Delete or Remove is the last item, behind a divider, with its whole title in the menu's own colors, under the
-    /// pointer and after it: macOS 27 kept a red title red on the accent color, where it couldn't be read.
+    /// #236, D-118: Delete or Remove is the last item, behind a divider, with its whole title in the menu's own colors: macOS 27 kept a
+    /// red title red on the accent color under the pointer, where it couldn't be read.
     static func checkDestructive(_ items: [NSMenuItem], _ part: String) {
         let red = items.compactMap { $0 as? RowMenu.Item }.filter(\.isDestructive)
         if red.count != 1 { return fail(part, "menu", "\(red.count) Delete or Remove items, expected one") }
@@ -37,14 +37,11 @@ extension DemoCheck {
         if let text = item.attributedTitle, text.length > 0, text.attribute(.foregroundColor, at: 0, effectiveRange: nil) != nil {
             fail(part, "menu", "\"\(title)\" has a color of its own")
         }
+        // Nothing in the menu changes while it tracks the pointer: macOS 27 doesn't draw such a change (D-118). How the pointer's
+        // highlight looks is macOS's own and is looked at by hand.
         guard let menu = item.menu else { return fail(part, "menu", "\"\(title)\" has no menu") }
-        for _ in 0..<3 {
-            for pointed in [item, nil] as [NSMenuItem?] {
-                menu.delegate?.menu?(menu, willHighlight: pointed)
-                if item.title != title || (item.attributedTitle.map { $0.string != title } ?? false) {
-                    fail(part, "menu", "\"\(title)\" changed to \"\(item.attributedTitle?.string ?? item.title)\" under the pointer")
-                }
-            }
+        if menu.delegate?.responds(to: #selector(NSMenuDelegate.menu(_:willHighlight:))) == true {
+            fail(part, "menu", "the menu changes items under the pointer")
         }
     }
 
@@ -82,7 +79,7 @@ extension DemoCheck {
     }
 
     /// The same apart from any list, also for an item that is off.
-    static func checkRowMenuHighlight() {
+    static func checkRowMenuDestructive() {
         for off in [false, true] {
             let menu = RowMenu {
                 [[RowAction(title: String(localized: "Copy"), key: .copy) {}],

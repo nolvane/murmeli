@@ -66,7 +66,7 @@ final class AppSettings: ObservableObject {
     @Published var note: Shortcut? { didSet { store(note, forKey: Key.note) } }
     /// Starts a dictation that is translated into `translationTarget` before it is pasted (#65, D-52).
     @Published var translate: Shortcut? { didSet { store(translate, forKey: Key.translate) } }
-    /// Reads the selected text aloud; off until you turn it on (#132, D-72).
+    /// Reads the selected text aloud (#132, D-72); ⌥⇧S on a new installation (D-116).
     @Published var readAloud: Shortcut? { didSet { store(readAloud, forKey: Key.readAloud) } }
     /// The language the translate shortcut writes in; only languages in `TranslateFlow.targets` take effect.
     @Published var translationTarget: String { didSet { defaults.set(translationTarget, forKey: Key.translationTarget) } }
