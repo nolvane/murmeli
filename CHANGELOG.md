@@ -161,6 +161,8 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- Delete and Remove in the lists' menus can be read under the pointer: they are no longer red. The Dictionary's … menu
+  shows each vocabulary pack as one item with a checkmark, without an empty row (#236).
 - The meeting reminder is shown whole and says less: one line about agreement above the app choice, and the speaker
   switch's note only before its model is downloaded (#225).
 - Settings → Dictation: only one shortcut field records at a time, and your shortcuts stay paused until none does, so the

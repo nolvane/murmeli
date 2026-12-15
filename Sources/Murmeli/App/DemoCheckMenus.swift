@@ -14,12 +14,83 @@ extension DemoCheck {
                                              context: nil, eventNumber: 0, clickCount: 1, pressure: 1),
               let menu = table.menu(for: event) as? RowMenu else { return [] }
         menu.menuNeedsUpdate(menu)
+        // Kept: an item doesn't keep its menu.
+        DemoMode.keepAlive.append(menu)
         return menu.items
     }
 
     /// The titles without the dividers; one that is off ends in "(off)".
     static func titles(_ items: [NSMenuItem]) -> [String] {
         items.filter { !$0.isSeparatorItem }.map { $0.isEnabled ? $0.title : "\($0.title) (off)" }
+    }
+
+    /// #236, D-118: Delete or Remove is the last item, behind a divider, with its whole title in the menu's own colors, under the
+    /// pointer and after it: macOS 27 kept a red title red on the accent color, where it couldn't be read.
+    static func checkDestructive(_ items: [NSMenuItem], _ part: String) {
+        let red = items.compactMap { $0 as? RowMenu.Item }.filter(\.isDestructive)
+        if red.count != 1 { return fail(part, "menu", "\(red.count) Delete or Remove items, expected one") }
+        let item = red[0], title = item.title
+        if title.isEmpty { fail(part, "menu", "Delete or Remove has no title") }
+        if item !== items.last || (items.count > 1 && items[items.count - 2].isSeparatorItem == false) {
+            fail(part, "menu", "\"\(title)\" is not last behind a divider")
+        }
+        if let text = item.attributedTitle, text.length > 0, text.attribute(.foregroundColor, at: 0, effectiveRange: nil) != nil {
+            fail(part, "menu", "\"\(title)\" has a color of its own")
+        }
+        guard let menu = item.menu else { return fail(part, "menu", "\"\(title)\" has no menu") }
+        for _ in 0..<3 {
+            for pointed in [item, nil] as [NSMenuItem?] {
+                menu.delegate?.menu?(menu, willHighlight: pointed)
+                if item.title != title || (item.attributedTitle.map { $0.string != title } ?? false) {
+                    fail(part, "menu", "\"\(title)\" changed to \"\(item.attributedTitle?.string ?? item.title)\" under the pointer")
+                }
+            }
+        }
+    }
+
+    /// #236: the Dictionary's … menu as its button builds it: Import… and Export…, the packs under their title with a checkmark,
+    /// Open dictionary file and Show in Finder, and no empty row.
+    static func checkDictionaryMore(packOn: Bool, editable: Bool, _ step: String) -> [NSMenuItem] {
+        guard let groups = RowMenuHooks.header["dictionary"] else {
+            fail("dictionary", "more menu", "no … menu (\(step))")
+            return []
+        }
+        let menu = RowMenu(groups)
+        menu.menuNeedsUpdate(menu)
+        DemoMode.keepAlive.append(menu)
+        let items = menu.items
+        let pack = DictionaryPane.menuTitle(of: .developer)
+        let expected = [String(localized: "Import…"), String(localized: "Export…"), String(localized: "Vocabulary packs"), pack,
+                        String(localized: "Open dictionary file"), String(localized: "Show in Finder")]
+        let shown = items.filter { !$0.isSeparatorItem }.map(\.title)
+        if shown != expected { fail("dictionary", "more menu", "\(step): \(shown)") }
+        if items.contains(where: { !$0.isSeparatorItem && $0.title.isEmpty }) { fail("dictionary", "more menu", "\(step): an empty row") }
+        for (index, item) in items.enumerated() where item.isSeparatorItem {
+            if index == 0 || index == items.count - 1 || items[index - 1].isSeparatorItem {
+                fail("dictionary", "more menu", "\(step): a divider at the edge or two in a row")
+            }
+        }
+        if items.first(where: { $0.title == String(localized: "Vocabulary packs") })?.isSectionHeader != true {
+            fail("dictionary", "more menu", "\(step): the packs have no section title")
+        }
+        if let item = items.first(where: { $0.title == pack }) {
+            if item.state != (packOn ? .on : .off) { fail("dictionary", "more menu", "\(step): the pack's checkmark is \(item.state == .on)") }
+            if item.isEnabled != editable { fail("dictionary", "more menu", "\(step): the pack is \(item.isEnabled ? "on" : "off") to click") }
+        }
+        if items.first?.isEnabled != editable { fail("dictionary", "more menu", "\(step): Import… is \(editable ? "off" : "on")") }
+        return items
+    }
+
+    /// The same apart from any list, also for an item that is off.
+    static func checkRowMenuHighlight() {
+        for off in [false, true] {
+            let menu = RowMenu {
+                [[RowAction(title: String(localized: "Copy"), key: .copy) {}],
+                 [RowAction(title: String(localized: "Remove"), key: .delete, isOff: off, isDestructive: true) {}]]
+            }
+            menu.menuNeedsUpdate(menu)
+            checkDestructive(menu.items, "menus")
+        }
     }
 
     static func press(_ title: String, in items: [NSMenuItem]) -> Bool {
@@ -39,6 +110,7 @@ extension DemoCheck {
         items = rowMenu(of: table, row: 1)
         let deleteThree = String(localized: "Delete \(3) words")
         if titles(items) != ["\(edit) (off)", copy, deleteThree] { fail("dictionary", "menu", "three words offer \(titles(items))") }
+        checkDestructive(items, "dictionary")
         let before = store.dictionary.terms
         if !press(deleteThree, in: items) { fail("dictionary", "menu", "\"\(deleteThree)\" did nothing") }
         await pause(0.5)
@@ -95,6 +167,7 @@ extension DemoCheck {
         table.deselectAll(nil)
         var items = rowMenu(of: table, row: 1)
         if titles(items) != [show, share, delete] { fail("notes", "menu", "a note offers \(titles(items))") }
+        checkDestructive(items, "notes")
         if table.selectedRowIndexes != IndexSet(integer: 1) { fail("notes", "menu", "a right-click did not choose the note") }
         await pause(0.3)
         checkMoreButtons(table, "notes")
@@ -117,6 +190,7 @@ extension DemoCheck {
                                              windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1),
               let menu = catcher.menu(for: event) as? RowMenu else { return [] }
         menu.menuNeedsUpdate(menu)
+        DemoMode.keepAlive.append(menu)
         return menu.items
     }
 
@@ -125,6 +199,7 @@ extension DemoCheck {
         let copy = String(localized: "Copy"), delete = String(localized: "Delete")
         let items = rowMenu(at: 0, in: window)
         if titles(items) != [copy, delete] { fail("history", "menu", "a dictation offers \(titles(items))") }
+        checkDestructive(items, "history")
         let before = store.history
         if !press(delete, in: items) { fail("history", "menu", "\"\(delete)\" did nothing") }
         await pause(0.4)

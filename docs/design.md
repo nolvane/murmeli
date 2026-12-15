@@ -196,8 +196,8 @@ double-click or Return edits a row in place, Return saves, Esc cancels, Tab goes
 refused entry keeps what was typed and says why in a popover at the row. A snippet's text is edited in a popover at
 its row with Cancel and Save. Delete removes the selected rows, with Undo (4.3.2). Empty, each list shows the Empty
 state with its own text and Add button; a search without match says so. Under the table a line says the count ("142 words ·
-23 added from your corrections"). The header's … menu has Import…, Export…, the vocabulary packs (#110, D-68), Open
-dictionary file and Show in Finder. Another Mac's copy and a folder that can't be reached or a
+23 added from your corrections"). The header's … menu, a row menu (4.3.3), has Import… and Export…, the vocabulary packs under their section title,
+each one item with its word count and a checkmark when on (#110, D-68, #236), then Open dictionary file and Show in Finder. Another Mac's copy and a folder that can't be reached or a
 read-only file show as a line above the table. Turning a pack on opens a sheet with every word of the pack, Cancel
 (Escape) and Add (Return); turning it off removes it.
 4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 260 pt wide, each row the note's first line in
@@ -218,8 +218,8 @@ the same, also later, until you leave the page or close the window. A question c
 history…, Reset statistics… and Remove model….
 4.3.3. The row menu (#216, D-115, the design system's Row menu; `RowMenu`): in every list a right-click anywhere on a row, also on a
 dictation's text, opens one menu: Edit, Copy and Delete for a dictionary entry, Copy and Delete for a dictation, Show in Finder, Share…
-and Delete for a note, Remove for a language, an app or a website. The last one is red and behind a divider, the keys that do the same
-are shown. The … button (secondary color, at the row's right end; 26 pt in a table's rows, the symbol button's size elsewhere) opens the
+and Delete for a note, Remove for a language, an app or a website. The last one is behind a divider, in the menu's own colors like
+macOS's menus (#236, D-118: a red title stayed red on the accent color under the pointer), the keys that do the same are shown. The … button (secondary color, at the row's right end; 26 pt in a table's rows, the symbol button's size elsewhere) opens the
 same menu; it shows under the pointer and on the chosen row, always in the settings, and its place stays free, so no text moves. A
 right-click chooses the row and leaves the keyboard where it was; on one of several chosen rows the menu acts on all and says how many.
 In the History a click or the arrow keys choose a dictation, Delete deletes it and ⌘C copies it, unless you marked a part of a text by

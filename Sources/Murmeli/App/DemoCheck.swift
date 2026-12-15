@@ -2439,6 +2439,7 @@ enum DemoCheck {
         UIProbe.reset()
         await pause(0.4)
         if UIProbe.count("dictionary.readOnly") != 1 { fail("dictionary", "read-only", "no line says the file is read-only") }
+        _ = checkDictionaryMore(packOn: false, editable: false, "read-only")
         coordinator.addRow()
         await pause(0.3)
         if coordinator.editingRow >= 0 { fail("dictionary", "read-only", "a row could be added to a read-only file") }
@@ -2488,6 +2489,7 @@ enum DemoCheck {
         if UIProbe.seen["dictionary.pack"] != ["\(pack.id) off"] {
             fail("dictionary", "packs", "pack row \(UIProbe.seen["dictionary.pack"]?.sorted() ?? []), expected \(pack.id) off")
         }
+        _ = checkDictionaryMore(packOn: false, editable: true, "pack off")
         var cancelled = false
         let sheet = HostingWindowController(title: "", size: NSSize(width: 440, height: 380),
                                             minimumSize: NSSize(width: 440, height: 300)) {
@@ -2521,7 +2523,14 @@ enum DemoCheck {
             if store.dictionary.terms != words || !store.dictionary.boostTerms.contains(pack.words[0]) {
                 fail("dictionary", "packs", "adding the pack changed the word list or boosted none of its words")
             }
-            try store.removePack(pack.id)
+            // The checked pack in the … menu removes it (#236).
+            let items = checkDictionaryMore(packOn: true, editable: true, "pack on")
+            if !press(DictionaryPane.menuTitle(of: pack), in: items) { fail("dictionary", "packs", "the checked pack did nothing") }
+            await pause(0.4)
+            if store.dictionary.packs.contains(pack.id) {
+                fail("dictionary", "packs", "the checked pack in the … menu did not remove it")
+                try store.removePack(pack.id)
+            }
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
             if text.contains(VocabularyPack.line(for: pack.id)) || store.dictionary.terms != words
                 || store.dictionary.boostTerms.contains(pack.words[0]) {
@@ -2529,6 +2538,14 @@ enum DemoCheck {
             }
         } catch {
             fail("dictionary", "packs", "adding or removing failed: \(error)")
+        }
+        // The pack that is off asks first, with its sheet (#236).
+        await pause(0.4)
+        let items = checkDictionaryMore(packOn: false, editable: true, "pack removed")
+        if !press(DictionaryPane.menuTitle(of: pack), in: items) { fail("dictionary", "packs", "the pack did nothing") }
+        await pause(0.4)
+        if UIProbe.values["dictionary.packToAdd"] != pack.id || store.dictionary.packs.contains(pack.id) {
+            fail("dictionary", "packs", "the pack in the … menu did not ask with its sheet first")
         }
     }
 

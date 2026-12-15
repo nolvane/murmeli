@@ -99,7 +99,8 @@ struct DictionaryPane: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             dictionaryStore.reload()
         }
-        .sheet(item: $packToAdd) { pack in
+        // `demo check` reads which pack would ask instead of showing the sheet, which would take its window onto a display (D-98).
+        .sheet(item: Binding(get: { UIProbe.isRecording ? nil : packToAdd }, set: { packToAdd = $0 })) { pack in
             PackSheet(pack: pack, title: Self.title(of: pack),
                       boostedAfter: Self.boostedCount(adding: pack, to: dictionaryStore.dictionary),
                       add: { addPack(pack) }, cancel: { packToAdd = nil })
@@ -217,43 +218,46 @@ struct DictionaryPane: View {
         }
     }
 
-    /// Import… and Export…, the vocabulary packs, Open dictionary file and Show in Finder.
+    /// Import… and Export…, the vocabulary packs, Open dictionary file and Show in Finder. A row menu of the app's own (#236): SwiftUI
+    /// drew the pack's switch as a gray line and an empty row.
     private var moreMenu: some View {
         let state = VocabularyPack.bundled
             .map { "\($0.id) \(dictionaryStore.dictionary.packs.contains($0.id) ? "on" : "off")" }
             .joined(separator: ",")
-        return Menu {
-            Button("Import…") { importDictionary() }
-                .disabled(!dictionaryStore.isEditable)
-            Button("Export…") { exportDictionary() }
-                .disabled(!dictionaryStore.isReachable)
-            Divider()
-            Section("Vocabulary packs") {
-                ForEach(VocabularyPack.bundled) { pack in
-                    Toggle(isOn: Binding(
-                        get: { dictionaryStore.dictionary.packs.contains(pack.id) },
-                        set: { on in if on { packToAdd = pack } else { removePack(pack) } })) {
-                        Text(Self.title(of: pack)) + Text(verbatim: " · ") + Text("\(pack.words.count) words")
-                    }
-                    .disabled(!dictionaryStore.isEditable)
-                }
+        return RowMoreButton(label: Text("More")) { moreActions }
+            .uiProbe("dictionary.pack", item: state)
+            .uiProbe("dictionary.import", item: dictionaryStore.isEditable ? "enabled" : "disabled")
+            .uiProbe("dictionary.export", item: dictionaryStore.isReachable ? "enabled" : "disabled")
+            .uiProbeFrame("page.more", item: "menu")
+            .uiProbeValue("dictionary.packToAdd", value: packToAdd?.id ?? "")
+            .onAppear { if UIProbe.isRecording { RowMenuHooks.header["dictionary"] = { moreActions } } }
+            .id(state + kind.rawValue)
+    }
+
+    private var moreActions: [[RowAction]] {
+        let editable = dictionaryStore.isEditable, reachable = dictionaryStore.isReachable
+        let packs = VocabularyPack.bundled.map { pack in
+            let on = dictionaryStore.dictionary.packs.contains(pack.id)
+            return RowAction(title: Self.menuTitle(of: pack), isOff: !editable, isChecked: on) {
+                if on { removePack(pack) } else { packToAdd = pack }
             }
-            Divider()
-            Button("Open dictionary file") { dictionaryStore.open() }
-                .disabled(!dictionaryStore.isReachable)
-            Button("Show in Finder") { dictionaryStore.revealInFinder() }
-                .disabled(!dictionaryStore.isReachable)
-        } label: {
-            Label("More", systemImage: "ellipsis")
         }
-        .lookMenu(.symbol)
-        .help(Text("More"))
-        .accessibilityLabel(Text("More"))
-        .uiProbe("dictionary.pack", item: state)
-        .uiProbe("dictionary.import", item: dictionaryStore.isEditable ? "enabled" : "disabled")
-        .uiProbe("dictionary.export", item: dictionaryStore.isReachable ? "enabled" : "disabled")
-        .uiProbeFrame("page.more", item: "menu")
-        .id(state + kind.rawValue)
+        return [
+            [RowAction(title: String(localized: "Import…"), isOff: !editable) { importDictionary() },
+             RowAction(title: String(localized: "Export…"), isOff: !reachable) { exportDictionary() }],
+            [.header(String(localized: "Vocabulary packs"))] + packs,
+            [RowAction(title: String(localized: "Open dictionary file"), isOff: !reachable) { dictionaryStore.open() },
+             RowAction(title: String(localized: "Show in Finder"), isOff: !reachable) { dictionaryStore.revealInFinder() }],
+        ]
+    }
+
+    /// "Developer terms · 126 words": one line, one item.
+    static func menuTitle(of pack: VocabularyPack) -> String {
+        let name = switch pack.id {
+        case "developer": String(localized: "Developer terms")
+        default: pack.id
+        }
+        return "\(name) · \(String(localized: "\(pack.words.count) words"))"
     }
 
     /// How many entries the list has, always in view under the table.

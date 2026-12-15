@@ -2242,3 +2242,18 @@ said in four places what the title already says.
 - The speaker switch's caption is shown only while the model is not there: its size before the download (which keeps turning the
   switch on the confirmation of D-83), the download, or a failure.
 - Rejected: a fixed larger panel; any longer translation or a start error would cut it again.
+
+## D-118: Delete and Remove in the menu's own colors (#236)
+Changes D-115 (the last item red). On macOS 27 a menu item whose title changes while the pointer is on it is not drawn again,
+so the red Remove stayed red on the accent color and couldn't be read; the owner's decision on #236 was to drop the red if it
+can't stay readable.
+
+- Delete and Remove stay the last item, behind a divider, with their key shown; their title is the menu's own text in every
+  state, as in macOS's own menus. Nothing in a row menu changes while it tracks the pointer.
+- The Dictionary's … menu is a row menu too (`RowMenu`, opened by `RowMoreButton`): SwiftUI drew the pack's switch inside a
+  section as a gray line plus an empty row. A pack is one item with a checkmark under the section title "Vocabulary packs"
+  (`RowAction.isChecked`, `RowAction.header`). VoiceOver's actions leave the title out.
+- `demo check` reads the menu through `RowMenuHooks`, since an open menu tracks the mouse until it closes (D-98); while it
+  records, the pack's sheet isn't shown (it would take its window onto a display): the check reads which pack would ask.
+- Rejected: a menu item with a view of its own, which could draw red text only at rest but loses macOS's own highlight, keys and
+  VoiceOver.
