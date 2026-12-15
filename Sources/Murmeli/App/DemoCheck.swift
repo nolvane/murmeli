@@ -2474,6 +2474,34 @@ enum DemoCheck {
         await pause(0.4)
         await checkPacks(store: store, file: url)
         await checkDictionaryEmpty(settings: settings)
+        await checkDictionaryUnreachable(settings: settings)
+    }
+
+    /// A chosen folder that can't be reached (#236, AC9): Import…, Export…, the packs, Open dictionary file and Show in Finder are off.
+    private static func checkDictionaryUnreachable(settings: AppSettings) async {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let url = base.appendingPathComponent("Dictionary.txt")
+        try? "Kubernetes\n".write(to: url, atomically: true, encoding: .utf8)
+        let store = DictionaryStore(fileURL: url, folder: base.appendingPathComponent("Disconnected drive/Murmeli", isDirectory: true))
+        let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.unreachable"))
+        let controller = HostingWindowController(title: "Dictionary", size: NSSize(width: 720, height: 520),
+                                                 minimumSize: NSSize(width: 540, height: 360)) {
+            DictionaryPane(settings: settings, dictionaryStore: store, corrections: .throwaway(dictionaryStore: store), stats: stats)
+        }
+        DemoMode.keepAlive.append(contentsOf: [store, stats, controller] as [AnyObject])
+        RowMenuHooks.header["dictionary"] = nil
+        controller.show(activating: false)
+        await pause(0.6)
+        defer { controller.window?.close() }
+        if store.isReachable { return fail("dictionary", "unreachable", "a folder that is gone reads as reachable") }
+        guard let groups = RowMenuHooks.header["dictionary"] else { return fail("dictionary", "unreachable", "no … menu") }
+        let menu = RowMenu(groups)
+        menu.menuNeedsUpdate(menu)
+        DemoMode.keepAlive.append(menu)
+        let on = menu.items.filter { !$0.isSeparatorItem && !$0.isSectionHeader && $0.isEnabled }.map(\.title)
+        if !on.isEmpty { fail("dictionary", "unreachable", "\(on) can be clicked while the folder can't be reached") }
     }
 
     /// An empty dictionary shows the design system's empty state with its Add button (AC12).
