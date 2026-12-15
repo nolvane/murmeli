@@ -2,7 +2,7 @@ import AppKit
 import MurmeliKit
 
 /// The apps Add app offers in Settings → Rewriting (#215, D-112): the ones in the applications folders and those running now.
-/// Read when the page shows, off the main thread (D-31), only names and bundle IDs, kept in memory while the page is there.
+/// Read when the page shows, off the main thread (D-31), only names and bundle IDs; the page keeps the list while it is there.
 struct InstalledApp: Hashable, Sendable {
     let bundleID: String
     let name: String

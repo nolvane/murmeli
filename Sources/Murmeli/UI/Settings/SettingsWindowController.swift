@@ -287,6 +287,8 @@ struct SettingsPage<Content: View>: View {
             })
             // A page shorter than the window sits at its top; the height reported above stays the page's own.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Where the UI checks find a row on the page, the same at every scroll position.
+            .coordinateSpace(name: SettingsPageSpace.name)
     }
 }
 

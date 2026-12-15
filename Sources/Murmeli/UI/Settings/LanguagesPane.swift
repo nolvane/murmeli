@@ -52,7 +52,7 @@ struct LanguagesPane: View {
                             Button(language.name) { add(language.code) }
                         }
                         if !settings.spokenLanguages.isEmpty {
-                            Divider()
+                            if !addable.isEmpty { Divider() }
                             Button("All languages") { withAnimation(.snappy) { settings.spokenLanguages = [] } }
                         }
                     }

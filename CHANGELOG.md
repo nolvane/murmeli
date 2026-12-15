@@ -107,7 +107,8 @@ All notable changes to Murmeli are listed here. The format follows
   update, and removing the rewriting model asks first (#215).
 - Languages, apps and websites in the settings are lists as long as their entries, with Add at the heading and Remove in each
   row's … button, by right-click or with the Delete key. Add app offers every installed app, not only the running ones, and
-  "All languages" is a choice of its own (#215).
+  "All languages" is a choice of its own. While rewriting is off, its rules and the voice notes style can be read but not
+  changed (#215).
 - One look for every control: flat buttons, pop-up menus, switches, segments and text fields in the same size, color and
   type in all windows, light and dark; switches instead of checkboxes; a focus ring only when you use the keyboard, no
   longer after a click; your own accent color is followed while Murmeli runs and always stays readable (#213).

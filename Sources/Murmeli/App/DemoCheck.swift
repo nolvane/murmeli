@@ -403,7 +403,7 @@ enum DemoCheck {
         defer { SettingsWindowController.heightLimitForChecks = nil }
         let controller = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(controller)
-        for pane in [SettingsWindowController.Pane.dictation, .general, .rewriting] {
+        for pane in [SettingsWindowController.Pane.dictation, .general, .languages, .rewriting] {
             controller.show(pane, activating: false)
             await pause(0.7)
             guard let window = controller.window, let content = window.contentView,
@@ -822,12 +822,15 @@ enum DemoCheck {
         window.close()
     }
 
-    /// The scroll views inside a settings page that can scroll by themselves.
+    /// The scroll views inside a settings page that can scroll by themselves: more content than they show. macOS 14's
+    /// grouped form is a scroll view as tall as its content, which never scrolls.
     private static func innerScrollViews(in page: PaneScrollView) -> [NSScrollView] {
         func all(_ view: NSView) -> [NSScrollView] {
             view.subviews.flatMap { sub in ((sub as? NSScrollView).map { [$0] } ?? []) + all(sub) }
         }
-        return page.documentView.map(all) ?? []
+        return (page.documentView.map(all) ?? []).filter { scroll in
+            (scroll.documentView?.frame.height ?? 0) > scroll.contentView.bounds.height + 1
+        }
     }
 
     /// One mouse wheel step down at a point in the window, sent through the window as a real wheel event is. An
@@ -937,10 +940,11 @@ enum DemoCheck {
             settings.appTemplates = apps
             settings.websiteTemplates = websites
         }
+        // In the page's own coordinates: the window's follow a scroll only now and then (#157).
         func inView(_ name: String) -> Bool {
-            guard let frame = UIProbe.frames["list.row"]?[name] else { return false }
-            let shown = page.convert(page.bounds, to: nil)
-            return frame.minY >= window.frame.height - shown.maxY - 1 && frame.maxY <= window.frame.height - shown.minY + 1
+            guard let frame = UIProbe.frames["list.row.page"]?[name] else { return false }
+            let shown = page.contentView.bounds
+            return frame.minY >= shown.minY - 1 && frame.maxY <= shown.maxY + 1
         }
         // With 30 apps no list scrolls by itself and the page holds every row (AC12).
         settings.appTemplates = (1...30).map { AppTemplate(bundleID: "com.example.app\($0)", appName: "App \($0)", style: .formal) }
@@ -949,7 +953,13 @@ enum DemoCheck {
         if !page.scrolls || (page.documentView?.frame.height ?? 0) + 1 < controller.shownPageHeight {
             fail("settings", "lists", "the page does not hold 30 rows")
         }
-        // An app added through the pane, here one that sorts last, comes into view (AC14); a password app never gets in (AC18).
+        // Add app offers neither password apps nor Murmeli (AC18): it filters by the same rule as a rule's check.
+        let offered = await InstalledApps.load()
+        if let refused = offered.first(where: { !AppTemplates.mayRewrite(bundleID: $0.bundleID, ownBundleID: Bundle.main.bundleIdentifier) }) {
+            fail("settings", "lists", "Add app offers \(refused.bundleID)")
+        }
+        if offered.isEmpty { fail("settings", "lists", "Add app offers no app") }
+        // An app added through the pane, here one that sorts last, comes into view (AC14).
         page.scrollToTop()
         addApp("com.example.zzz", "Zzz Example")
         await pause(1.2)
@@ -998,13 +1008,11 @@ enum DemoCheck {
         await enter("half typed", #selector(NSResponder.cancelOperation(_:)))
         if field() != nil || settings.websiteTemplates.count != websites.count + 1 { fail("settings", "lists", "Esc didn't drop the new website row") }
         // The Delete key removes the row that was clicked (AC16).
-        if let frame = UIProbe.frames["list.row"]?["example.net"] {
+        if !inView("example.net") { fail("settings", "lists", "example.net has no row in view to click") }
+        if let point = rowPoint("example.net", in: page) {
             // As a click in the window in front: a window that isn't key gives no row the focus.
-            await clickInFront(window, at: NSPoint(x: frame.minX + 60, y: window.frame.height - frame.midY))
-            if let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
-                                          context: nil, characters: "\u{7F}", charactersIgnoringModifiers: "\u{7F}", isARepeat: false, keyCode: 51) {
-                window.sendEvent(key)
-            }
+            await clickInFront(window, at: point)
+            pressDelete(window)
             await pause(0.4)
             if settings.websiteTemplates != websites { fail("settings", "lists", "the Delete key did not remove the clicked website") }
         }
@@ -1014,14 +1022,34 @@ enum DemoCheck {
         await pause(0.5)
         if UIProbe.count("list.empty") != 1 { fail("settings", "lists", "no line in the empty websites box") }
         settings.websiteTemplates = websites
-        // Off with rewriting, the style can be read but not changed (AC17).
+        // Off with rewriting, the style can be read but not changed, and a click and the Delete key remove nothing (AC17).
         settings.rewriteByApp = false
         await pause(0.5)
         if descendants(of: page).compactMap({ $0 as? NSPopUpButton }).contains(where: \.isEnabled) {
             fail("settings", "lists", "a style can be changed while rewriting is off")
         }
+        if let host = websites.first?.host, let point = rowPoint(host, in: page) {
+            await clickInFront(window, at: point)
+            pressDelete(window)
+            await pause(0.4)
+            if settings.websiteTemplates != websites { fail("settings", "lists", "the Delete key removed a website while rewriting is off") }
+        }
         settings.rewriteByApp = true
         await pause(0.3)
+    }
+
+    /// A point on a list row's name in the window, from where the row is on its page: 40 pt in, past the icon.
+    private static func rowPoint(_ name: String, in page: PaneScrollView) -> NSPoint? {
+        guard let frame = UIProbe.frames["list.row.page"]?[name], let document = page.documentView else { return nil }
+        return document.convert(NSPoint(x: frame.minX + 60, y: frame.midY), to: nil)
+    }
+
+    /// The Delete key, sent to the window's first responder.
+    private static func pressDelete(_ window: NSWindow) {
+        if let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                      context: nil, characters: "\u{7F}", charactersIgnoringModifiers: "\u{7F}", isARepeat: false, keyCode: 51) {
+            window.sendEvent(key)
+        }
     }
 
     private static func descendants(of view: NSView) -> [NSView] {
@@ -1089,6 +1117,25 @@ enum DemoCheck {
             }
         } else {
             fail("settings", "growing page", "no page shown")
+        }
+        // A clicked language goes with the Delete key, the last one stays: an empty list means every language (#215, AC16).
+        // The frames are read once: the second step's list is the one the first left, which records no frame again.
+        UIProbe.reset()
+        for (languages, remove, left) in [(["en", "fr"], "fr", ["en"]), (["en"], "en", ["en"])] {
+            settings.spokenLanguages = languages
+            controller.shownPage?.scrollToTop()
+            await pause(0.6)
+            guard let window = controller.window, let page = controller.shownPage,
+                  let point = rowPoint(LanguagesPane.name(of: remove), in: page) else {
+                fail("settings", "languages", "\(remove) has no row to click")
+                continue
+            }
+            await clickInFront(window, at: point)
+            pressDelete(window)
+            await pause(0.4)
+            if settings.spokenLanguages != left {
+                fail("settings", "languages", "Delete on \(remove) in \(languages) left \(settings.spokenLanguages), expected \(left)")
+            }
         }
         settings.spokenLanguages = before
         await pause(0.3)

@@ -418,7 +418,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
   got the expected terms right in about nine of ten test dictations, so check commands before you run them.
 - Add app lists the apps in your applications folders and the ones running (Other app… picks any other); Add website adds
   a row to type the address into. Remove a rule with its … button, a right-click or the Delete key. While rewriting is off,
-  the rules can be read but not changed.
+  the rules and the voice notes style can be read but not changed; turn it on to set them up.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
 - Voice notes: notes keep what you said by default; "Voice notes" sets a style for them (notes up to 150
   words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and

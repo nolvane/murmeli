@@ -150,8 +150,8 @@ scrolls, never the box. Add language and Add app open a menu (All languages and 
 with its field focused: Return saves it, an invalid address or one that already has a rule says why in red under the field and
 keeps the text, Esc, Return in the empty field or leaving the page drops the row. A new row comes into view. Remove is in the …
 button, in the right-click menu and on the Delete key of the row clicked or reached with Tab; the last language can't be
-removed. Empty, the box has one line that says what an entry does. While rewriting is off its two lists can't be changed:
-their styles and buttons are dimmed as every control that is off, the names and icons stay at full strength.
+removed. Empty, the box has one line that says what an entry does. While rewriting is off its two lists and the voice notes
+style can't be changed: their styles and buttons are dimmed as every control that is off, the names and icons stay at full strength.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
 is its only decoration. The main window (#118; #214, D-109) is two flat columns up to the window's top, a hairline between them:

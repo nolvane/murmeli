@@ -84,7 +84,8 @@ struct ListRow<Value: View>: View {
                         .help(Text(verbatim: name))
                         .accessibilityHidden(true)
                 } else {
-                    label.help(Text(verbatim: name))
+                    // The row's own label already names it for VoiceOver.
+                    label.help(Text(verbatim: name)).accessibilityHidden(true)
                 }
                 value
                 Menu { actions } label: { Image(systemName: "ellipsis") }
@@ -106,13 +107,15 @@ struct ListRow<Value: View>: View {
         .focusable(interactions: .edit)
         .focused($focused)
         .focusEffectDisabled()
-        .onDeleteCommand { if canRemove { remove() } }
+        // Not while the list is off, which a key and VoiceOver's action would otherwise get past.
+        .onDeleteCommand { if canRemove, isEnabled { remove() } }
         .background(RowReveal(reveals: reveals))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: name))
-        .accessibilityAction(named: Text("Remove")) { if canRemove { remove() } }
+        .accessibilityAction(named: Text("Remove")) { if canRemove, isEnabled { remove() } }
         .uiProbe("list.row", item: name)
         .uiProbeFrame("list.row", item: name)
+        .uiProbeFrame("list.row.page", item: name, in: .named(SettingsPageSpace.name))
     }
 
     /// The row's icon and name.
@@ -136,7 +139,7 @@ struct ListRow<Value: View>: View {
     @ViewBuilder private var actions: some View {
         // Without its key here: a shortcut in a row's menu would take Delete from the whole window.
         Button("Remove", role: .destructive, action: remove)
-            .disabled(!canRemove)
+            .disabled(!canRemove || !isEnabled)
     }
 }
 
