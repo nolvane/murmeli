@@ -2150,3 +2150,12 @@ and with them the helpers that scrolled a SwiftUI list's hidden table.
   row (D-109). The click is on a button over the row's icon and name: SwiftUI gives a focusable view the focus by click only
   while "Keyboard navigation" is on, and a tap gesture did not fire on the made-up clicks of `demo check`. The style and …
   keep their click.
+
+## D-113: A shortcut is one field (#215, part 3)
+Each shortcut had a button, an undo arrow and an x, shown or not, so the fields ended at different edges and the small buttons
+said nothing. Now there is only the field; its menu has the three actions by name.
+
+- The standard shortcut goes through the same check as a typed one: it was set even when another row had it.
+- The line under the name says the most urgent thing: what to press, why it was refused, that another app has it, that a single
+  key needs Accessibility access (with Allow…), else what the shortcut does.
+- The field and its row are one type for all six shortcuts (`ShortcutRow` by role), so a new shortcut is one case.

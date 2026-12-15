@@ -136,7 +136,8 @@ reads the text around the cursor before the paste and once more when you leave t
 word you corrected; that text stays in memory and only the word pair is kept.
 
 The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
-(⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn).
+(⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn). Click a shortcut to change it, right-click
+it for the standard shortcut or to remove it.
 If you use fn and it opens the emoji picker, set System Settings → Keyboard →
 "Press 🌐 key to" → "Do Nothing".
 

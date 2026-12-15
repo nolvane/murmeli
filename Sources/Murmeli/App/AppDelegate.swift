@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             case .general:
                 AnyView(GeneralPane(settings: settings, permissions: permissions, sync: settingsSync))
             case .dictation:
-                AnyView(DictationPane(settings: settings, hotkeys: hotkeys,
+                AnyView(DictationPane(settings: settings, hotkeys: hotkeys, permissions: permissions,
                                       words: WordsSection(settings: settings, engine: engine,
                                                           dictionaryStore: dictionaryStore)))
             case .languages:

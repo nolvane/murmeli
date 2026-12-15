@@ -158,7 +158,9 @@ enum PreviewRenderer {
         usageStats.showDemoUsage(for: dictionaryStore.dictionary)
         var panes: [(String, AnyView)] = [
             ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions(), sync: syncPreview))),
+            // Accessibility allowed, so the picture never depends on the Mac it is rendered on.
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager(),
+                                                         permissions: Permissions(preview: .authorized, accessibility: true),
                                                          words: WordsSection(settings: appSettings, engine: engine,
                                                                              dictionaryStore: dictionaryStore)))),
             // The main window's Statistics section (#118, D-54; #203), pictured whole at its own height, at the
@@ -207,6 +209,12 @@ enum PreviewRenderer {
                                                                   unloadModel: {}))))
         panes.append(("settings-rewriting-download", AnyView(RewritingPane(settings: emptySettings,
                                                                            model: downloadingModel, unloadModel: {}))))
+        // A single modifier key without Accessibility access says so under its row, with Allow… (#215, AC22).
+        let singleKeySettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.single-key"))
+        singleKeySettings.pushToTalk = .modifierKey(.rightOption)
+        panes.append(("settings-dictation-no-access", AnyView(DictationPane(
+            settings: singleKeySettings, hotkeys: HotkeyManager(), permissions: Permissions(preview: .authorized, accessibility: false),
+            words: WordsSection(settings: singleKeySettings, engine: engine, dictionaryStore: dictionaryStore)))))
         // Rewriting off with its rules kept: names and styles readable, nothing to change (#215, AC17).
         let offSettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.rewriting-off"))
         offSettings.appTemplates = rewritingSettings.appTemplates

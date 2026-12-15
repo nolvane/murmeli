@@ -112,7 +112,10 @@ MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; ho
   the main button for the first permission missing in Settings, a normal one in the setup assistant.
 - Pop-up menu (`LookPopUp`): the choice and a chevron, at least 120 pt, as wide as its widest choice; the menu is
   macOS's. Segments (`LookSegments`), switch (`LookSwitch`, 38 by 22 pt, no checkboxes), text and search field
-  (`lookField()`, `LookSearchField`), a shortcut as key caps (`KeyCaps`).
+  (`lookField()`, `LookSearchField`), a shortcut as key caps (`KeyCaps`) in one field (`ShortcutRecorder`): click it and press the
+  new one, Esc cancels, ⌫ turns it off; Change, Use the standard shortcut and Remove are in its right-click menu and VoiceOver's
+  actions, so nothing stands beside it and all fields end at the same edge. What is wrong with it stands under the row's name
+  (#215, D-113).
 - Focus ring: 2 pt in the accent color, 2 pt outside the control, only after Tab, an arrow, Home, End or a Page key, never
   after a click; a text field shows it whenever the cursor is in it.
 - Rows of the Dictionary and Notes (`LookRowView`, #214, D-110) have the sidebar's grounds: light accent when chosen, stronger

@@ -239,7 +239,7 @@ enum DemoMode {
         return { pane in
             switch pane {
             case .general: AnyView(GeneralPane(settings: settings, permissions: permissions, sync: sync))
-            case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys,
+            case .dictation: AnyView(DictationPane(settings: settings, hotkeys: hotkeys, permissions: permissions,
                                                    words: WordsSection(settings: settings, engine: engine,
                                                                        dictionaryStore: dictionaryStore)))
             case .languages: AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage))
@@ -323,6 +323,21 @@ enum DemoMode {
         let folder: URL
         let dictionaryStore: DictionaryStore
         let settingsPages: SettingsWindowController
+    }
+
+    /// The shortcut rows alone, for `checkShortcutFields`.
+    static func shortcutsWindow(settings: AppSettings) -> NSWindow {
+        let hotkeys = HotkeyManager(), permissions = Permissions()
+        let rows = VStack { ForEach(HotkeyManager.Role.allCases, id: \.self) { ShortcutRow(role: $0, settings: settings, hotkeys: hotkeys, permissions: permissions) } }
+            .padding().frame(width: 560).murmeliLook()
+        let hosting = NSHostingView(rootView: rows)
+        let window = StagedWindow(contentRect: NSRect(origin: .zero, size: hosting.fittingSize), styleMask: [.borderless],
+                                  backing: .buffered, defer: false)
+        window.contentView = hosting
+        window.isReleasedWhenClosed = false
+        keepAlive.append(contentsOf: [hotkeys, permissions, window] as [AnyObject])
+        window.orderFrontRegardless()
+        return window
     }
 
     static func sampleMainWindow(settings: AppSettings, defaults: UserDefaults, history: HistoryStore,
