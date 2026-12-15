@@ -2060,10 +2060,9 @@ focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's
   key or click decides. `PagedWindow.sendEvent` reports too, since an event monitor doesn't see what the UI checks send.
 - A selected row of the two AppKit tables draws the light accent itself (`LookRowView`): macOS's full accent fill only turns
   its own label colors light, so text in the design system's colors would be unreadable on it. The rest of the tables' look
-  is #214's. The rules' lists in Settings → Rewriting keep macOS's fill until #215, with their text and menus set for it.
+  is #214's, the rules' lists in Settings → Rewriting are #215's.
 - A unit test reads the views' source and refuses macOS's control looks, bare pickers, text styles and system colors
-  outside the shared styles, with a short list of exceptions: menus, the pill, text on the meeting cards' glass, the
-  rules' lists (until #215).
+  outside the shared styles, with a short list of exceptions: menus, the pill and text on the meeting cards' glass.
 - Tab through buttons and switches needs "Keyboard navigation" in System Settings, which SwiftUI reads past the process's
   own defaults, so `demo check` tries it only on a Mac that has it on; else it is tried by hand, as are opening a pop-up
   menu (an open menu holds the check and shows on a display, D-98) and VoiceOver.
@@ -2136,3 +2135,18 @@ D-35 (an info button on five settings only).
 - Remove model… asks first, the only deletion in the settings that costs a 2.7 GB download to take back.
 - "Change…" from the Dictionary to General's end is gone with its checks: the folder is the first section since D-107.
 - macOS 14 keeps the grouped form with the same texts, not looked at.
+
+## D-112: Lists in the settings as long as their entries (#215, part 2)
+Two bordered lists of six rows scrolled inside a page that scrolls itself, with + and − under them. Replaces the six rows of #198,
+and with them the helpers that scrolled a SwiftUI list's hidden table.
+
+- `ListTable` is plain stacks. A page with 30 rules gets longer; nothing scrolls inside it, so the mouse wheel needs no rule
+  for lists on these pages any more (D-90 keeps it for macOS 14's form), and the table warning of D-67 can't come back.
+- "All languages" is an entry of Add language. It was reachable only by removing every language, which the last row's Remove no
+  longer allows.
+- Add app offers the installed apps, not only the running ones: an app you want a rule for is often closed. The applications
+  folders are read when the page shows, off the main thread, names and bundle IDs only, never stored (`SECURITY.md`).
+- A row takes the keyboard on a click or with Tab, so the Delete key has a row to act on; its ground is the one of every chosen
+  row (D-109). The click is on a button over the row's icon and name: SwiftUI gives a focusable view the focus by click only
+  while "Keyboard navigation" is on, and a tap gesture did not fire on the made-up clicks of `demo check`. The style and …
+  keep their click.

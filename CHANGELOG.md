@@ -17,8 +17,7 @@ All notable changes to Murmeli are listed here. The format follows
 - Dictionary as one table that fills the window: Words, Replacements and Snippets, search and Add word above it, rows
   edited in place, several rows deleted at once with ⌘Z to bring them back, and the packs, Import… and Export… in a
   … menu (#198).
-- Settings → Rewriting: the Apps and Websites lists show six rows, an added app is selected and in view, and a
-  website is added in place in the list instead of a sheet (#198).
+- Settings → Rewriting: a website is added in place in the list instead of a sheet (#198).
 - Read aloud: a voice of your choice per language in Settings → Languages, with a sample to listen to and a speed
   slider; without a choice the most natural installed voice reads, Premium before Enhanced before a plain one, and
   Get voices… opens where macOS downloads its free natural voices (#202).
@@ -106,6 +105,9 @@ All notable changes to Murmeli are listed here. The format follows
 - Settings are shorter: every setting says in a line or two what it does, with the rest behind an info button, in a column in the
   window's middle. General is sorted into Writing, While you dictate and App, About shows when Murmeli last looked for an
   update, and removing the rewriting model asks first (#215).
+- Languages, apps and websites in the settings are lists as long as their entries, with Add at the heading and Remove in each
+  row's … button, by right-click or with the Delete key. Add app offers every installed app, not only the running ones, and
+  "All languages" is a choice of its own (#215).
 - One look for every control: flat buttons, pop-up menus, switches, segments and text fields in the same size, color and
   type in all windows, light and dark; switches instead of checkboxes; a focus ring only when you use the keyboard, no
   longer after a click; your own accent color is followed while Murmeli runs and always stays readable (#213).

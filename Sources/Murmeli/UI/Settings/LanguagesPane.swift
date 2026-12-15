@@ -13,62 +13,52 @@ struct LanguagesPane: View {
     /// The installed voices, read off the main thread when the page appears (#202, D-31).
     @State private var voices: [ReadAloud.Voice] = []
     @ObservedObject private var preview = VoicePreview.shared
+    /// The language just added, whose row comes into view.
+    @State private var added: String?
 
     var body: some View {
         let addable = SpeechLanguages.addable(chosen: settings.spokenLanguages, name: Self.name(of:))
         SettingsPane {
             Section {
-                if settings.spokenLanguages.isEmpty {
-                    Text("All languages")
-                        .foregroundStyle(.look(.textSecondary))
-                }
-                // One row per language; German keeps its row when you switch its spelling.
-                ForEach(settings.spokenLanguages.map(SpeechLanguages.baseCode), id: \.self) { base in
-                    let code = settings.spokenLanguages.first { SpeechLanguages.baseCode($0) == base } ?? base
-                    LabeledContent {
-                        HStack(spacing: DesignScale.m) {
+                ListTable(title: "Language", valueTitle: spokenBases.contains("de") ? "Spelling" : nil,
+                          isEmpty: settings.spokenLanguages.isEmpty,
+                          emptyText: "All languages. Add yours, and Murmeli writes only in their alphabet.") {
+                    // One row per language; German keeps its row when you switch its spelling.
+                    ForEach(spokenBases, id: \.self) { base in
+                        let code = settings.spokenLanguages.first { SpeechLanguages.baseCode($0) == base } ?? base
+                        ListRow(name: base == "de" ? Self.name(of: "de") : Self.name(of: code),
+                                // The last one stays: an empty list means every language, which Add language offers.
+                                canRemove: settings.spokenLanguages.count > 1, reveals: added == base,
+                                remove: { withAnimation(.snappy) { settings.spokenLanguages.removeAll { $0 == code } } }) {
                             if base == "de" {
                                 LookPopUp(String(localized: "Spelling"), selection: spelling(of: code), choices: [
-                                    .init(String(localized: "Standard"), "de"),
-                                    .init(String(localized: "Swiss"), SpeechLanguages.swissGerman),
+                                    .init(String(localized: "Standard: ß, 30.000"), "de"),
+                                    .init(String(localized: "Swiss: ss, 30'000"), SpeechLanguages.swissGerman),
                                 ])
-                                .help("Spelling")
                             }
-                            removeButton(code)
-                        }
-                    } label: {
-                        if base == "de" {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: Self.name(of: "de"))
-                                if code == SpeechLanguages.swissGerman {
-                                    HelpLine("Swiss spelling: ss instead of ß, 30'000")
-                                } else {
-                                    HelpLine("Standard spelling: ß, 30.000")
-                                }
-                            }
-                        } else {
-                            Text(verbatim: Self.name(of: code))
                         }
                     }
                 }
-                HStack {
-                    Menu("Add language") {
-                        ForEach(addable, id: \.code) { language in
-                            Button(language.name) { add(language.code) }
-                        }
-                    }
-                    .lookMenu()
-                    .disabled(addable.isEmpty)
-                    Spacer()
-                }
-                .settingsItem(.addLanguage)
+                .uiProbe("languages.list")
                 if let mostUsed {
                     LabeledContent("Used most") {
                         Text(verbatim: mostUsed).foregroundStyle(.look(.textSecondary))
                     }
                 }
             } header: {
-                HeadingWithHelp("Languages you speak", .languages)
+                ListHeading("Languages you speak", .languages) {
+                    Menu("Add language") {
+                        ForEach(addable, id: \.code) { language in
+                            Button(language.name) { add(language.code) }
+                        }
+                        if !settings.spokenLanguages.isEmpty {
+                            Divider()
+                            Button("All languages") { withAnimation(.snappy) { settings.spokenLanguages = [] } }
+                        }
+                    }
+                    .lookMenu()
+                    .settingsItem(.addLanguage)
+                }
                 .settingsItem(.spokenLanguages)
             }
 
@@ -136,10 +126,11 @@ struct LanguagesPane: View {
 
     /// German starts with Swiss spelling on a Mac set to Switzerland.
     private func add(_ code: String) {
-        let added = code == "de"
+        let new = code == "de"
             ? SpeechLanguages.defaults(preferredLanguages: ["de"], regionCode: Locale.current.region?.identifier).first ?? code
             : code
-        withAnimation(.snappy) { settings.spokenLanguages.append(added) }
+        withAnimation(.snappy) { settings.spokenLanguages.append(new) }
+        added = SpeechLanguages.baseCode(new)
     }
 
     /// Switches German between standard and Swiss spelling in place.
@@ -152,16 +143,7 @@ struct LanguagesPane: View {
             })
     }
 
-    private func removeButton(_ code: String) -> some View {
-        Button {
-            withAnimation(.snappy) { settings.spokenLanguages.removeAll { $0 == code } }
-        } label: {
-            Image(systemName: "minus.circle")
-        }
-        .buttonStyle(.look(.symbol))
-        .help("Remove")
-        .accessibilityLabel(Text("Remove \(Self.name(of: code))"))
-    }
+    private var spokenBases: [String] { settings.spokenLanguages.map(SpeechLanguages.baseCode) }
 
     /// "Deutsch · 78 %" once there are enough dictations to say.
     private var mostUsed: String? {

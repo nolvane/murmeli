@@ -150,8 +150,6 @@ struct SharedControlsTests {
             // The rows the arrow keys move through, and the hidden button that gives Esc its shortcut.
             "SidebarRow.swift": [".buttonStyle(.plain)"],
             "MainWindowView.swift": [".buttonStyle(.plain)"],
-            // The rules' lists get their own look with #215.
-            "DictionaryPane.swift": [".bordered"],
             // The marmot's line drawing, drawn in a canvas.
             "MarmotViews.swift": ["LabelColor"],
         ]

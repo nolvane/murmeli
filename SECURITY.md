@@ -37,6 +37,8 @@ Do not open a public issue for security problems.
   on while you dictate and off afterwards. It remembers only which output device it muted (its system
   ID, in Murmeli's settings), so it can unmute it after a quit or crash, and never reads or changes
   the volume.
+- Settings → Rewriting reads the names and bundle IDs of the apps in your applications folders while the page is open, to
+  offer them under Add app. Only the apps you add are stored, with the style you chose.
 - The only network requests download models from Hugging Face and, in releases, check GitHub for
   updates. With the translate shortcut (macOS 26 or later), "Download…" in Settings → Languages asks macOS to
   download its translation languages; macOS does that, not Murmeli. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
