@@ -2177,12 +2177,17 @@ Trash).
   write, so a dictation deleted right before is really gone. Clear history and "Don't keep" drop the steps too.
 - A note goes to the Trash and is moved back. macOS protects the Trash, and iCloud Drive and other disks have their own, so its
   text and dates are kept in memory until you leave Notes, and the file is written anew when it can't be moved back; then a copy stays
-  in the Trash. Never over a file: a taken name gets ` 2`.
+  in the Trash. Never over a file: a taken name gets ` 2`. Only the text of a note on this Mac is kept: reading one iCloud Drive
+  hasn't downloaded would hold the window until it has. A note gone from the Trash (emptied, or put back in Finder) is not written
+  anew, so a note deleted for good stays gone and one put back is not there twice. ⇧⌘Z deletes the notes where Undo put them, a
+  ` 2` included. A note changed elsewhere while you typed isn't saved before its delete, which would leave a new note behind.
 - A word comes back with its count, its date and its "From your corrections". Deleting such a word in any way keeps Murmeli from
-  adding it again for 30 days (D-41 did so only for the x beside it); Undo takes that back too.
+  adding it again for 30 days (D-41 did so only for the x beside it); Undo takes that back too. A word you added again by hand
+  meanwhile stays as it is, without the deleted one's counts and mark. Quitting waits for the corrections' last write.
 - In the settings only the removed entry returns, to its place, not the list as it was: another Mac may have changed it
   meanwhile (D-80).
-- `UndoMessageClock` holds the time rule, so the pauses are unit tests.
+- `UndoMessageClock` holds the time rule, so the pauses are unit tests. The message also stays while VoiceOver is on it, and in the
+  settings it takes clicks only on itself, not in the strip around it.
 - Saving a note keeps the date it was created: the atomic write is a new file, which had the time of the save, so a note
   brought back after its last words were saved had another date.
 - `demo check` asks whether ⌘Z brings something back, not whether the undo manager has an action: it runs as one long event, in

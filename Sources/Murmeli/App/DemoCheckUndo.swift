@@ -96,7 +96,7 @@ extension DemoCheck {
         func names() -> Set<String> {
             Set((try? FileManager.default.contentsOfDirectory(atPath: main.folder.path))?.filter { $0.hasSuffix(".md") } ?? [])
         }
-        func deleteKey() {
+        func deleteKey(in table: NSTableView) {
             window.makeFirstResponder(table)
             if let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
                                           context: nil, characters: "\u{7F}", charactersIgnoringModifiers: "\u{7F}", isARepeat: false, keyCode: 51) {
@@ -110,7 +110,7 @@ extension DemoCheck {
         let created = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate
         // Typed right before the delete, not saved yet.
         main.notes.detail.text += "\nZuletzt getippt"
-        deleteKey()
+        deleteKey(in: table)
         await pause(0.8)
         if names() != all.subtracting([url.lastPathComponent]) { fail("notes", "undo", "Delete left \(names().count) of \(all.count) notes") }
         if undo.shown?.hasUndo != true { fail("notes", "undo", "no message with Undo") }
@@ -118,6 +118,10 @@ extension DemoCheck {
         undo.undoShown()
         await pause(0.8)
         if names() != all { fail("notes", "undo", "Undo did not bring the note back under its name") }
+        // ⌘Z after Undo in the message brings nothing back a second time.
+        window.undoManager?.undo()
+        await pause(0.6)
+        if names() != all { fail("notes", "undo", "⌘Z after Undo changed the notes: \(names().count) of \(all.count)") }
         if (try? String(contentsOf: url, encoding: .utf8))?.contains("Zuletzt getippt") != true { fail("notes", "undo", "the last words typed are gone") }
         // Read from a new URL, which caches nothing; a date set on a file keeps microseconds, not the nanoseconds it had.
         let createdNow = try? URL(fileURLWithPath: url.path).resourceValues(forKeys: [.creationDateKey]).creationDate
@@ -126,7 +130,7 @@ extension DemoCheck {
         }
         if main.notes.detail.shownURL?.lastPathComponent != url.lastPathComponent { fail("notes", "undo", "the note is not shown again") }
         // A note of that name is there meanwhile: both stay.
-        deleteKey()
+        deleteKey(in: table)
         await pause(0.8)
         try? "Eine andere Notiz\n".write(to: url, atomically: true, encoding: .utf8)
         window.undoManager?.undo()
@@ -134,11 +138,36 @@ extension DemoCheck {
         if names().count != all.count + 1 || (try? String(contentsOf: url, encoding: .utf8)) != "Eine andere Notiz\n" {
             fail("notes", "undo", "a note with the same name was replaced or the deleted one is gone")
         }
-        try? FileManager.default.removeItem(at: VoiceNote.numbered(url, 2))
+        // ⇧⌘Z deletes the note where Undo put it, under its new name, not the other one.
+        window.undoManager?.redo()
+        await pause(0.8)
+        if FileManager.default.fileExists(atPath: VoiceNote.numbered(url, 2).path) || !FileManager.default.fileExists(atPath: url.path) {
+            fail("notes", "undo", "⇧⌘Z deleted another note than the one Undo put back")
+        }
+        // Leaving the page takes its steps: ⌘Z in History brings no note back.
+        let left = names()
         main.model.section = .history
         await pause(0.4)
-        if window.undoManager?.canUndo == true { fail("notes", "undo", "⌘Z in History would bring back a note") }
+        window.undoManager?.undo()
+        await pause(0.6)
+        if names() != left { fail("notes", "undo", "⌘Z in History brought back a note") }
         main.model.section = .notes
+        await pause(0.6)
+        // A note deleted for good from the Trash (or put back in Finder) is not written anew. Asked of the list itself: the page
+        // would say so in an alert, which comes onto a display.
+        guard let gone = names().sorted().first, let kept = try? Data(contentsOf: main.folder.appendingPathComponent(gone)) else {
+            return fail("notes", "undo", "no note to delete")
+        }
+        let before = names()
+        let (trashed, notMoved) = main.notes.moveToTrash([gone])
+        if !notMoved.isEmpty || names() != before.subtracting([gone]) { fail("notes", "undo", "\(gone) was not moved to the Trash") }
+        try? FileManager.default.removeItem(at: main.trash.appendingPathComponent(gone))
+        let (back, failed) = main.notes.putBack(trashed)
+        if !back.isEmpty || failed != [gone] || names() != before.subtracting([gone]) {
+            fail("notes", "undo", "a note gone from the Trash came back: \(back.map(\.lastPathComponent))")
+        }
+        try? kept.write(to: main.folder.appendingPathComponent(gone), options: .withoutOverwriting)
+        main.notes.reload()
         await pause(0.6)
     }
 }

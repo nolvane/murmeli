@@ -320,9 +320,11 @@ struct DictionaryPane: View {
             UIProbe.saw("dictionary.deleted", item: "\(entries.count)")
             undo.deleted(Self.deletedText(entries), undo: {
                 do {
+                    // An entry added again by hand meanwhile stays as it is, without the deleted one's counts and mark.
+                    let returning = entries.filter { !dictionaryStore.dictionary.holds($0) }
                     let back = try dictionaryStore.restore(removal)
-                    stats.restoreDictionaryUsage(kept)
-                    corrections.restored(added)
+                    stats.restoreDictionaryUsage(kept.counters(of: returning))
+                    corrections.restored(added.filter(returning.contains))
                     return back > 0
                 } catch {
                     failure = Self.message(for: error)

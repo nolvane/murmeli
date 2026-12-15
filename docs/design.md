@@ -212,7 +212,8 @@ light accent and "Stop dictating" while it runs), Share (`square.and.arrow.up`, 
 button; none or several selected say so in an empty state.
 4.3.2. Deleting (#216, D-114, the design system's Undo message): a word, a dictation, a note, or a language, app or website in
 the settings goes at once, without a question. A message at the page's bottom center (`UndoMessages`, 40 pt high, raised, 20 pt from the
-edge) says what went, with Undo, for 8 s and as long as the pointer is on it; a new one replaces it, and VoiceOver reads it out. ⌘Z does
+edge) says what went, with Undo, for 8 s and as long as the pointer, the keyboard or VoiceOver is on it; a new one replaces it, and
+VoiceOver reads it out. ⌘Z does
 the same, also later, until you leave the page or close the window. A question comes only where there is no way back: Clear
 history…, Reset statistics… and Remove model….
 4.4. Symbols are SF Symbols at the weight of the text next to them

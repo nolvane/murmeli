@@ -163,7 +163,8 @@ final class NotesList: ObservableObject {
     }
 
     /// Where a note moved to the Trash was and is, with what it held: macOS may refuse to take a file out of the Trash again, and
-    /// then Undo writes it anew (#216, D-114).
+    /// then Undo writes it anew (#216, D-114). Only what is on this Mac is held: reading a note iCloud has not downloaded would
+    /// wait for the download.
     struct Trashed {
         let url: URL
         let place: URL?
@@ -186,8 +187,10 @@ final class NotesList: ObservableObject {
         detail.saveBeforeTrash(urls)
         var trashed: [Trashed] = [], failed: [String] = []
         for url in urls {
-            let values = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
-            let data = try? Data(contentsOf: url)
+            let values = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey, .isUbiquitousItemKey,
+                                                           .ubiquitousItemDownloadingStatusKey])
+            let onThisMac = values?.isUbiquitousItem != true || values?.ubiquitousItemDownloadingStatus == .current
+            let data = onThisMac ? try? Data(contentsOf: url) : nil
             do {
                 trashed.append(Trashed(url: url, place: try trash(url), data: data, created: values?.creationDate,
                                        modified: values?.contentModificationDate))
@@ -210,6 +213,9 @@ final class NotesList: ObservableObject {
     }
 
     private static func putBack(_ note: Trashed) -> URL? {
+        // Gone from the Trash (emptied, or put back in Finder): nothing is written anew, so a note deleted for good stays gone
+        // and one put back is not there twice.
+        if let place = note.place, !FileManager.default.fileExists(atPath: place.path) { return nil }
         for number in 1...200 {
             let target = VoiceNote.numbered(note.url, number)
             guard !FileManager.default.fileExists(atPath: target.path) else { continue }
@@ -460,9 +466,16 @@ struct NotesView: View {
         let failed = Set(notMoved)
         trashFailed = notMoved.sorted()
         if !trashed.isEmpty {
+            // Redo deletes the notes where Undo put them, which may be under a new name (` 2`).
+            let back = BackPlaces()
             undo.deleted(trashed.count == 1 ? String(localized: "Note moved to the Trash")
                              : String(localized: "\(trashed.count) notes moved to the Trash"),
-                         undo: { putBack(trashed) }, redo: { delete(trashed.map(\.url.lastPathComponent)) })
+                         undo: {
+                             guard back.urls == nil else { return false }
+                             back.urls = putBack(trashed)
+                             return back.urls?.isEmpty == false
+                         },
+                         redo: { delete((back.urls ?? trashed.map(\.url)).map(\.lastPathComponent)) })
             listFocus += 1
         }
         if !failed.isEmpty {
@@ -479,7 +492,8 @@ struct NotesView: View {
     }
 
     /// Undo: the notes are back in their folder, and selected.
-    private func putBack(_ trashed: [NotesList.Trashed]) -> Bool {
+    /// Returns where the notes are now.
+    private func putBack(_ trashed: [NotesList.Trashed]) -> [URL] {
         // The note being typed is saved before another one is shown.
         let mayShow = detail.mayLeave()
         let (back, failed) = notes.putBack(trashed)
@@ -489,7 +503,7 @@ struct NotesView: View {
             selection = Set(back.map(\.lastPathComponent))
             detail.show(back)
         }
-        return !back.isEmpty
+        return back
     }
 
     /// Another note is shown once the note shown so far is saved (AC2).
@@ -509,4 +523,10 @@ struct NotesView: View {
                 detail.show(new.sorted().map { notes.folder.appendingPathComponent($0) })
             })
     }
+}
+
+/// Where Undo put deleted notes back, once it did.
+@MainActor
+private final class BackPlaces {
+    var urls: [URL]?
 }

@@ -37,9 +37,6 @@ final class UndoMessages: ObservableObject {
         show(text, hasUndo: true)
     }
 
-    /// A message without a way back ("Copied").
-    func say(_ text: String) { show(text, hasUndo: false) }
-
     /// The message's button: the delete it names, also when ⌘Z would now undo something else.
     func undoShown() {
         guard let message = shown, message.hasUndo, let step = steps.last else { return }
@@ -154,6 +151,10 @@ struct UndoMessageView: View {
     @ObservedObject var messages: UndoMessages
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
+    /// Where VoiceOver is on the message: it stays while VoiceOver reads it, as for the pointer and the keyboard.
+    @AccessibilityFocusState private var voiceOver: Part?
+
+    private enum Part: Hashable { case text, button }
 
     static let height: CGFloat = 40
 
@@ -165,11 +166,13 @@ struct UndoMessageView: View {
                     Text(verbatim: message.text)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .accessibilityFocused($voiceOver, equals: .text)
                         .uiProbeFrame("undo.text", item: "")
                     if message.hasUndo {
                         Button("Undo") { messages.undoShown() }
                             .buttonStyle(.look)
                             .focused($focused)
+                            .accessibilityFocused($voiceOver, equals: .button)
                             .uiProbeFrame("undo.button", item: "")
                     }
                 }
@@ -181,6 +184,7 @@ struct UndoMessageView: View {
                 .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
                 .onHover { $0 ? messages.hold("pointer") : messages.release("pointer") }
                 .onChange(of: focused) { _, now in now ? messages.hold("keyboard") : messages.release("keyboard") }
+                .onChange(of: voiceOver) { _, now in now != nil ? messages.hold("voiceOver") : messages.release("voiceOver") }
                 .accessibilityElement(children: .contain)
                 .padding(.horizontal, DesignScale.l)
                 .padding(.bottom, 20)
@@ -221,10 +225,13 @@ final class UndoMessageHost: NSHostingView<UndoMessageView> {
     /// Room for the message, its distance from the bottom and its shadow.
     static let height: CGFloat = UndoMessageView.height + 48
 
+    /// Only the message itself, 20 pt above the bottom: the strip around it lets clicks through to the page.
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard messages.shown != nil else { return nil }
         let size = fittingSize, local = convert(point, from: superview)
-        return abs(local.x - bounds.midX) <= size.width / 2 ? super.hitTest(point) : nil
+        let bottom = isFlipped ? bounds.maxY - 20 : bounds.minY + 20
+        let vertical = isFlipped ? (bottom - UndoMessageView.height)...bottom : bottom...(bottom + UndoMessageView.height)
+        return abs(local.x - bounds.midX) <= size.width / 2 && vertical.contains(local.y) ? super.hitTest(point) : nil
     }
 }
 

@@ -255,7 +255,7 @@ checker in your languages), changed endings and plurals, several changes and big
 count. The second time the same correction is seen, the right spelling goes into your dictionary file:
 as a word when the two spellings are at least 70 % alike or the wrong one is an ordinary word, else as a
 replacement. Added entries carry "From your corrections" in the main window's Dictionary, with a button that removes them;
-a removed word is not added again for 30 days. The menu says how many words were added since you last
+a word removed there or deleted in any other way is not added again for 30 days. The menu says how many words were added since you last
 opened the dictionary; the line opens it.
 
 The field's text stays in memory for that watch only and is never stored, logged or sent. Only word

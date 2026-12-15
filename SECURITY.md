@@ -106,7 +106,7 @@ Do not open a public issue for security problems.
   file a moment after you stop and when you leave it, and renames the file after its first line; a new note becomes a
   new file in the notes folder, never over another. A file changed elsewhere while you typed is never overwritten:
   your text is saved as a new note next to it. Delete moves notes to the Trash, and Undo moves them back; until you leave Notes or close the
-  window, their text also stays in memory for it. Dictate into this note puts the
+  window, the text of those on this Mac also stays in memory for it. Dictate into this note puts the
   transcript into the note's text only: not on the clipboard, not in the history; the statistics count it.
   With rewriting on, the title, and the note in the style you set, are written by the language model on
   your Mac; nothing is sent.

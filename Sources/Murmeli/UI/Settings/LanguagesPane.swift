@@ -126,7 +126,6 @@ struct LanguagesPane: View {
 
     // MARK: - Languages
 
-    /// German starts with Swiss spelling on a Mac set to Switzerland.
     /// Removes one language, with Undo (#216, D-114): it comes back with its spelling, to its place.
     private func remove(_ code: String) {
         var list = settings.spokenLanguages
@@ -154,6 +153,7 @@ struct LanguagesPane: View {
         }, redo: { useAllLanguages() })
     }
 
+    /// German starts with Swiss spelling on a Mac set to Switzerland.
     private func add(_ code: String) {
         let new = code == "de"
             ? SpeechLanguages.defaults(preferredLanguages: ["de"], regionCode: Locale.current.region?.identifier).first ?? code

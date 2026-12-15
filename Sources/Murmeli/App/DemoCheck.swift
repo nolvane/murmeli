@@ -1014,11 +1014,25 @@ enum DemoCheck {
         // The Delete key removes the row that was clicked (AC16).
         if !inView("example.net") { fail("settings", "lists", "example.net has no row in view to click") }
         if let point = rowPoint("example.net", in: page) {
+            let withNew = settings.websiteTemplates
             // As a click in the window in front: a window that isn't key gives no row the focus.
             await clickInFront(window, at: point)
             pressDelete(window)
             await pause(0.4)
             if settings.websiteTemplates != websites { fail("settings", "lists", "the Delete key did not remove the clicked website") }
+            // Undo in the message and ⌘Z bring it back in its place (#216, D-114).
+            if UndoHooks.latest?.shown?.hasUndo != true { fail("settings", "lists", "no message with Undo after a website was removed") }
+            UndoHooks.latest?.undoShown()
+            await pause(0.4)
+            if settings.websiteTemplates != withNew { fail("settings", "lists", "Undo did not bring the website back in its place") }
+            await clickInFront(window, at: point)
+            pressDelete(window)
+            await pause(0.4)
+            window.undoManager?.undo()
+            await pause(0.4)
+            if settings.websiteTemplates != withNew { fail("settings", "lists", "⌘Z did not bring the website back") }
+            settings.websiteTemplates = websites
+            await pause(0.3)
         }
         // Empty: one line that says what an entry does (AC12).
         UIProbe.reset()
@@ -1139,6 +1153,12 @@ enum DemoCheck {
             await pause(0.4)
             if settings.spokenLanguages != left {
                 fail("settings", "languages", "Delete on \(remove) in \(languages) left \(settings.spokenLanguages), expected \(left)")
+            }
+            // Undo brings the language back in its place (#216, D-114).
+            if languages != left {
+                UndoHooks.latest?.undoShown()
+                await pause(0.4)
+                if settings.spokenLanguages != languages { fail("settings", "languages", "Undo did not bring \(remove) back in its place") }
             }
         }
         settings.spokenLanguages = before
@@ -2333,9 +2353,13 @@ enum DemoCheck {
         table.undoManager?.redo()
         await pause(0.4)
         if store.dictionary.terms.count != before.count - 2 { fail("dictionary", "delete", "redo did not remove them again") }
-        // The steps go with the page (no ⌘Z from another section).
+        // Cleared steps, as leaving the page or closing the window clears them, bring nothing back with ⌘Z (the notes
+        // check leaves its page).
         UndoHooks.latest?.clear()
-        if table.undoManager?.canUndo == true { fail("dictionary", "delete", "the delete stayed undoable after the page went") }
+        let cleared = store.dictionary.terms
+        table.undoManager?.undo()
+        await pause(0.4)
+        if store.dictionary.terms != cleared { fail("dictionary", "delete", "⌘Z brought back a delete whose steps were cleared") }
         // A new replacement: Return in its first field goes on to "Write instead" and saves nothing yet, so no rule that
         // removes a word is saved by accident; Return there saves it.
         kind.value = .replacements

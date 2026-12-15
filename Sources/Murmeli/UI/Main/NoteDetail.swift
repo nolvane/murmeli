@@ -340,9 +340,10 @@ final class NoteDetailModel: ObservableObject {
         }
     }
 
-    /// The shown note is about to go to the Trash: the last words typed go into its file first.
+    /// The shown note is about to go to the Trash: the last words typed go into its file first. Not when the file changed
+    /// elsewhere: saving would make a new note next to it, which the delete would leave behind.
     func saveBeforeTrash(_ urls: [URL]) {
-        guard let shown = loaded?.url, urls.contains(shown), hasUnsavedChanges else { return }
+        guard let loaded, urls.contains(loaded.url), hasUnsavedChanges, !Self.changed(since: loaded) else { return }
         _ = save()
     }
 

@@ -321,6 +321,8 @@ enum DemoMode {
         let notes: NotesList
         let noteStore: NoteStore
         let folder: URL
+        /// The demo's own Trash, where Delete moves notes.
+        let trash: URL
         let dictionaryStore: DictionaryStore
         let settingsPages: SettingsWindowController
     }
@@ -389,7 +391,7 @@ enum DemoMode {
         let chrome = MainWindowChrome.follow(model, in: controller)
         keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller, pages, chrome] as [AnyObject])
         return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder,
-                          dictionaryStore: dictionaryStore, settingsPages: pages)
+                          trash: trash, dictionaryStore: dictionaryStore, settingsPages: pages)
     }
 
     /// A few notes as the note shortcut names them, in German like the other samples.

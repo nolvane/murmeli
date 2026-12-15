@@ -567,6 +567,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         muter.restore()
         dictation?.finishPendingPaste()
         history.finishWriting()
+        corrections?.finishWriting()
         rewriter?.unload(wait: true)
     }
 
