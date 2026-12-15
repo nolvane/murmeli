@@ -34,9 +34,12 @@ struct LanguagesPane: View {
                                 remove: { remove(code) }) {
                             if base == "de" {
                                 LookPopUp(String(localized: "Spelling"), selection: spelling(of: code), choices: [
-                                    .init(String(localized: "Standard: ß, 30.000"), "de"),
-                                    .init(String(localized: "Swiss: ss, 30'000"), SpeechLanguages.swissGerman),
+                                    // Named by country (#235): Austria writes ß like Germany.
+                                    .init(String(localized: "Germany, Austria: ß, 30.000"), "de"),
+                                    .init(String(localized: "Switzerland: ss, 30'000"), SpeechLanguages.swissGerman),
                                 ])
+                                // As wide as its longest choice; the language's name gives way first (#235).
+                                .fixedSize()
                             }
                         }
                     }

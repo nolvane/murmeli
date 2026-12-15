@@ -328,9 +328,9 @@ enum DemoMode {
     }
 
     /// The shortcut rows alone, for `checkShortcutFields`.
-    static func shortcutsWindow(settings: AppSettings) -> NSWindow {
+    static func shortcutsWindow(settings: AppSettings, hotkeys: HotkeyManager? = nil) -> NSWindow {
         // A fixed state, as in the check's other windows (#44), not this Mac's.
-        let hotkeys = HotkeyManager(), permissions = Permissions(preview: .authorized, accessibility: true)
+        let hotkeys = hotkeys ?? HotkeyManager(), permissions = Permissions(preview: .authorized, accessibility: true)
         let rows = VStack { ForEach(HotkeyManager.Role.allCases, id: \.self) { ShortcutRow(role: $0, settings: settings, hotkeys: hotkeys, permissions: permissions) } }
             .padding().frame(width: 560).murmeliLook()
         let hosting = NSHostingView(rootView: rows)

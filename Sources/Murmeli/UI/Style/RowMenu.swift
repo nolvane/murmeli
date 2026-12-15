@@ -14,9 +14,22 @@ struct RowAction {
     var key: Key?
     /// Can't act now: shown, but off.
     var isOff = false
-    /// Deletes or removes.
+    /// Deletes or removes: the last item, behind a divider, in the menu's own text color (D-118).
     var isDestructive = false
+    /// A checkmark before the title: on or off. Nil shows none (#236).
+    var isChecked: Bool?
+    /// A group's title, which does nothing (#236): `RowAction.header(_:)`.
+    var isHeader = false
     let run: () -> Void
+
+    /// A group's title, drawn as macOS draws a menu's section title.
+    static func header(_ title: String) -> RowAction { RowAction(title: title, isHeader: true) {} }
+}
+
+/// The headers' menus, for `demo check` (#236): an open menu tracks the mouse until it closes, so the check reads the groups.
+@MainActor
+enum RowMenuHooks {
+    static var header: [String: () -> [[RowAction]]] = [:]
 }
 
 /// A row's menu: the groups of its actions with dividers between them, built anew each time it opens.
@@ -38,13 +51,8 @@ final class RowMenu: NSMenu, NSMenuDelegate {
         removeAllItems()
         for (index, group) in groups().filter({ !$0.isEmpty }).enumerated() {
             if index > 0 { addItem(.separator()) }
-            for action in group { addItem(Item(action)) }
+            for action in group { addItem(action.isHeader ? .sectionHeader(title: action.title) : Item(action)) }
         }
-    }
-
-    /// Red text would not read on the chosen line's accent color.
-    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
-        for case let row as Item in items { row.color(highlighted: row === item) }
     }
 
     /// Opens the menu under a … button.
@@ -73,17 +81,16 @@ final class RowMenu: NSMenu, NSMenuDelegate {
                 keyEquivalentModifierMask = []
             case nil: break
             }
-            color(highlighted: false)
+            if let checked = action.isChecked { state = checked ? .on : .off }
+            // No red: macOS 27 doesn't redraw an item whose title changes while the pointer is on it, so a red title stayed red on
+            // the accent color and couldn't be read (#236, D-118).
         }
 
         @available(*, unavailable)
         required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-        fileprivate func color(highlighted: Bool) {
-            guard action_.isDestructive, isEnabled else { return }
-            attributedTitle = highlighted ? nil
-                : NSAttributedString(string: title, attributes: [.foregroundColor: NSColor.look(.danger), .font: NSFont.menuFont(ofSize: 0)])
-        }
+        /// For `demo check` (#236).
+        var isDestructive: Bool { action_.isDestructive }
 
         @objc private func runAction() { action_.run() }
     }
@@ -140,7 +147,7 @@ extension View {
     /// The row's actions for VoiceOver, the same as its menu's.
     func rowActions(_ groups: @escaping () -> [[RowAction]]) -> some View {
         accessibilityActions {
-            ForEach(Array(groups().joined().filter { !$0.isOff }.enumerated()), id: \.offset) { _, action in
+            ForEach(Array(groups().joined().filter { !$0.isOff && !$0.isHeader }.enumerated()), id: \.offset) { _, action in
                 Button(action.title, action: action.run)
             }
         }

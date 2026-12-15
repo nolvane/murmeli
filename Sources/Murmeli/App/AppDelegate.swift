@@ -322,6 +322,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         settings.learnFromCorrections = true
         settings.pushToTalk = TestSession.pushToTalk
         settings.toggle = TestSession.toggle
+        // Paste last dictation has a standard shortcut on a new installation (D-116); never the installed copy's.
+        settings.pasteLast = nil
         // Voice notes (#85) into the session's own folder.
         settings.note = TestSession.note
         settings.notesFolder = nil

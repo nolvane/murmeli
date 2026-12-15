@@ -66,7 +66,7 @@ final class AppSettings: ObservableObject {
     @Published var note: Shortcut? { didSet { store(note, forKey: Key.note) } }
     /// Starts a dictation that is translated into `translationTarget` before it is pasted (#65, D-52).
     @Published var translate: Shortcut? { didSet { store(translate, forKey: Key.translate) } }
-    /// Reads the selected text aloud; off until you turn it on (#132, D-72).
+    /// Reads the selected text aloud (#132, D-72); ⌥⇧S on a new installation (D-116).
     @Published var readAloud: Shortcut? { didSet { store(readAloud, forKey: Key.readAloud) } }
     /// The language the translate shortcut writes in; only languages in `TranslateFlow.targets` take effect.
     @Published var translationTarget: String { didSet { defaults.set(translationTarget, forKey: Key.translationTarget) } }
@@ -181,12 +181,14 @@ final class AppSettings: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let firstLaunch = !defaults.bool(forKey: Key.hasLaunchedBefore)
         pushToTalk = Self.loadShortcut(defaults, Key.pushToTalk, fallback: .defaultPushToTalk)
         toggle = Self.loadShortcut(defaults, Key.toggle, fallback: .defaultToggle)
-        // Off on new installations and after an update: no fallback for a key never set (#76).
-        pasteLast = Self.loadShortcut(defaults, Key.pasteLast, fallback: nil)
-        translate = Self.loadShortcut(defaults, Key.translate, fallback: nil)
-        readAloud = Self.loadShortcut(defaults, Key.readAloud, fallback: nil)
+        // D-116: on a new installation every action has its standard shortcut, saved once; an older installation that never
+        // set one keeps it off, as D-92 did for voice notes.
+        pasteLast = Self.newInstallShortcut(defaults, Key.pasteLast, standard: .defaultPasteLast, isFirstLaunch: firstLaunch)
+        translate = Self.newInstallShortcut(defaults, Key.translate, standard: .defaultTranslate, isFirstLaunch: firstLaunch)
+        readAloud = Self.newInstallShortcut(defaults, Key.readAloud, standard: .defaultReadAloud, isFirstLaunch: firstLaunch)
         translationTarget = defaults.string(forKey: Key.translationTarget)
             .flatMap { TranslateFlow.targets.contains($0) ? $0 : nil } ?? TranslateFlow.targets[0]
         notesFolder = defaults.string(forKey: Key.notesFolder)
@@ -201,7 +203,6 @@ final class AppSettings: ObservableObject {
         removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
         // D-20: a new installation starts at 60 words per minute; an installation of 1.0.0 that never set it
         // keeps the 40 it showed then. D-24: the languages start as the Mac's, saved once.
-        let firstLaunch = !defaults.bool(forKey: Key.hasLaunchedBefore)
         let speed = SettingDefault.resolve(
             stored: defaults.object(forKey: Key.typingWordsPerMinute) as? Int, isFirstLaunch: firstLaunch,
             legacy: { DictationStats.legacyTypingWordsPerMinute }, current: DictationStats.defaultTypingWordsPerMinute)
@@ -209,11 +210,7 @@ final class AppSettings: ObservableObject {
         if speed.save { defaults.set(speed.value, forKey: Key.typingWordsPerMinute) }
         // D-92: voice notes start on in a new installation, saved once; an older one that never set the shortcut
         // keeps it off. A shortcut turned off is stored as empty data and stays off.
-        let note = SettingDefault.resolve(
-            stored: defaults.data(forKey: Key.note).map { Self.decodeShortcut($0) }, isFirstLaunch: firstLaunch,
-            legacy: { nil }, current: Shortcut.defaultNote)
-        self.note = note.value
-        if note.save { defaults.set(note.value.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: Key.note) }
+        note = Self.newInstallShortcut(defaults, Key.note, standard: .defaultNote, isFirstLaunch: firstLaunch)
         let languages = SpeechLanguages.initial(
             stored: defaults.stringArray(forKey: Key.spokenLanguages), isFirstLaunch: firstLaunch,
             preferredLanguages: Locale.preferredLanguages, regionCode: Locale.current.region?.identifier)
@@ -247,6 +244,16 @@ final class AppSettings: ObservableObject {
         guard let data = defaults.data(forKey: key) else { return fallback }
         if data.isEmpty { return nil }
         return (try? JSONDecoder().decode(Shortcut.self, from: data)) ?? fallback
+    }
+
+    /// D-92, D-116: the standard shortcut on a new installation, saved once; none on an older one that never set it. A shortcut
+    /// turned off is stored as empty data and stays off.
+    private static func newInstallShortcut(_ defaults: UserDefaults, _ key: String, standard: Shortcut,
+                                           isFirstLaunch: Bool) -> Shortcut? {
+        let resolved = SettingDefault.resolve(stored: defaults.data(forKey: key).map { decodeShortcut($0) },
+                                              isFirstLaunch: isFirstLaunch, legacy: { nil }, current: standard)
+        if resolved.save { defaults.set(resolved.value.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: key) }
+        return resolved.value
     }
 
     /// A stored shortcut; empty data, or data that can't be read, is no shortcut.

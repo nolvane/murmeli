@@ -118,10 +118,10 @@ On first launch Murmeli:
 | Hands-free | Press **⌥⇧Space** to start, press again to stop |
 | Cancel | **Esc** while dictating, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
-| Paste the last dictation again | Turn on **Paste last dictation** in Settings → Dictation (default ⌥⇧V), then press it where the text should go |
+| Paste the last dictation again | Press ⌥⇧V where the text should go (**Paste last dictation** in Settings → Dictation; an older installation sets it there first) |
 | Voice note | ⌥⇧N (set in Settings → Dictation), press it to start and again to save; see [Voice notes](#voice-notes) |
-| Translate | Turn on **Translate** in Settings → Dictation (macOS 26 or later, default: ⌥⇧T), press to start and again to paste in the language chosen in Settings → Languages; see [Translation](#translation) |
-| Read selected text aloud | Turn on **Read aloud** in Settings → Dictation (default ⌥⇧S), select text in any app and press it; press it again or Esc to stop. The most natural installed voice of the text's language reads it, or the one you pick per language in Settings → Languages → Read aloud, at the speed set there; Get voices… opens System Settings, where macOS's free Enhanced and Premium voices are downloaded. Password fields and password apps are never read, and the selection never leaves your Mac |
+| Translate | ⌥⇧T (**Translate** in Settings → Dictation, macOS 26 or later; an older installation sets it there first), press to start and again to paste in the language chosen in Settings → Languages; see [Translation](#translation) |
+| Read selected text aloud | ⌥⇧S (**Read aloud** in Settings → Dictation; an older installation sets it there first): select text in any app and press it; press it again or Esc to stop. The most natural installed voice of the text's language reads it, or the one you pick per language in Settings → Languages → Read aloud, at the speed set there; Get voices… opens System Settings, where macOS's free Enhanced and Premium voices are downloaded. Password fields and password apps are never read, and the selection never leaves your Mac |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
@@ -276,7 +276,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 
 | Setting | What it does |
 | --- | --- |
-| Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; Voice note is ⌥⇧N in a new installation; Paste last dictation, Translate and Read aloud are off until you set them (Translate needs macOS 26) |
+| Push to talk, Hands-free, Paste last dictation, Voice note, Translate, Read aloud | The shortcuts, or off; in a new installation each has its standard shortcut (right ⌥, ⌥⇧Space, ⌥⇧V, ⌥⇧N, ⌥⇧T, ⌥⇧S); an installation from before keeps the ones it had (Translate needs macOS 26) |
 | Microphone | System default or a specific input |
 | Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
@@ -289,7 +289,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; "All languages" under Add language lets it write any |
 | Read aloud: a voice per language, Speed | The voice that reads each of your languages (Automatic: the most natural installed one), with a sample to listen to, and how fast it reads; Get voices… opens where macOS downloads more natural voices |
 | Translate into, Download… | The language the translate shortcut writes in (English, German, French or Italian; English to start), and a button that asks macOS to download the languages it still needs |
-| Spelling (German) | Standard, or Swiss: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
+| Spelling (German) | Germany, Austria ("ß", 30.000), or Switzerland: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Move into the Murmeli folder…" for an installation from before |
@@ -379,8 +379,8 @@ the speakers is never overwritten. A summary comes in a later version.
 
 ## Translation
 
-On macOS 26 or later, set a shortcut for Translate in Settings → Dictation (off by default, ⌥⇧T suggested; a shortcut
-you set before stays). Press it, speak German, French, Italian or English, press it again, and the text is pasted in
+On macOS 26 or later, Translate has the shortcut ⌥⇧T in a new installation (Settings → Dictation; an installation from
+before sets it there first, and a shortcut you set before stays). Press it, speak German, French, Italian or English, press it again, and the text is pasted in
 the language chosen under Translate into in Settings → Languages (English, German, French or Italian), translated with
 the Apple Translation framework on your Mac. macOS downloads the languages once ("Download…" in Settings → Languages
 asks it to); nothing is sent anywhere. App and website rules don't rewrite a translated dictation, and a dictation
@@ -446,7 +446,7 @@ language list does:
   languages, a short dictation is first heard without the sentence, and that result is kept when it has three words
   or more: the sentence turned English terms into German ones ("History als File" came out as "History als Pfeil"),
   while one or two words still need it ("Ja" alone is heard as "Yeah").
-- German has one spelling setting, standard or Swiss ("ss" for "ß", 30'000 for 30.000). The model
+- German has one spelling setting, Germany and Austria or Switzerland ("ss" for "ß", 30'000 for 30.000). The model
   hears no difference between dialect and Standard German, so the spelling follows your choice, not
   your accent, and German can't be added twice.
 

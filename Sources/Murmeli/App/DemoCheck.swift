@@ -254,6 +254,27 @@ enum DemoCheck {
         let custom = ThrowawayDefaults.make(prefix: "murmeli.check.note.custom")
         AppSettings(defaults: custom).note = .defaultReadAloud
         if AppSettings(defaults: custom).note != .defaultReadAloud { fail("settings", "defaults", "a chosen voice note shortcut was not kept") }
+
+        // D-116: Paste last dictation, Translate and Read aloud start with their standard shortcut on a new installation too.
+        for role in [HotkeyManager.Role.pasteLast, .translate, .readAloud] {
+            let name = role.title
+            let fresh = ThrowawayDefaults.make(prefix: "murmeli.check.shortcut.new")
+            if AppSettings(defaults: fresh)[keyPath: role.setting] != role.standard {
+                fail("settings", "defaults", "a new installation has no \(name) shortcut")
+            }
+            let again = AppSettings(defaults: fresh)
+            if again[keyPath: role.setting] != role.standard { fail("settings", "defaults", "\(name) was not kept on the second launch") }
+            again[keyPath: role.setting] = nil
+            if AppSettings(defaults: fresh)[keyPath: role.setting] != nil { fail("settings", "defaults", "\(name) turned off came back") }
+            let older = ThrowawayDefaults.make(prefix: "murmeli.check.shortcut.old")
+            older.set(true, forKey: "hasLaunchedBefore")
+            if AppSettings(defaults: older)[keyPath: role.setting] != nil {
+                fail("settings", "defaults", "an installation that never set \(name) got a shortcut")
+            }
+            let chosen = ThrowawayDefaults.make(prefix: "murmeli.check.shortcut.custom")
+            AppSettings(defaults: chosen)[keyPath: role.setting] = .defaultPushToTalk
+            if AppSettings(defaults: chosen)[keyPath: role.setting] != .defaultPushToTalk { fail("settings", "defaults", "a chosen \(name) shortcut was not kept") }
+        }
     }
 
     private static func checkPanes(defaults: UserDefaults,
@@ -1136,6 +1157,31 @@ enum DemoCheck {
         } else {
             fail("settings", "growing page", "no page shown")
         }
+        // German's spelling, named by country (#235): each choice shown whole when chosen, also at the window's smallest size.
+        let wide = controller.window?.frame
+        if let window = controller.window { window.setContentSize(window.contentMinSize) }
+        for code in ["de", SpeechLanguages.swissGerman] {
+            settings.spokenLanguages = [code, "en"]
+            await pause(0.5)
+            let spellings = [String(localized: "Germany, Austria: ß, 30.000"), String(localized: "Switzerland: ss, 30'000")]
+            guard let page = controller.shownPage,
+                  let popup = descendants(of: page).compactMap({ $0 as? NSPopUpButton })
+                    .first(where: { spellings.contains($0.titleOfSelectedItem ?? "") }) else {
+                fail("settings", "spelling", "no spelling choice for \(code)")
+                continue
+            }
+            let title = popup.titleOfSelectedItem ?? ""
+            if popup.itemTitles != spellings { fail("settings", "spelling", "the choices are \(popup.itemTitles)") }
+            UICheck.labelFailures([title: LookPopUpFace.titleWidth(title)], columnWidth: LookPopUpFace.titleRoom(in: popup.bounds.width))
+                .forEach { fail("settings", "spelling", $0) }
+            // The pop-up keeps its width, so the row must still fit the page.
+            let frame = popup.convert(popup.bounds, to: page)
+            if frame.maxX > page.bounds.maxX - DesignScale.m || frame.minX < page.bounds.minX {
+                fail("settings", "spelling", "the spelling choice leaves the page: \(frame) in \(page.bounds)")
+            }
+        }
+        if let wide { controller.window?.setFrame(wide, display: false) }
+        await pause(0.3)
         // A clicked language goes with the Delete key, the last one stays: an empty list means every language (#215, AC16).
         // The frames are read once: the second step's list is the one the first left, which records no frame again.
         UIProbe.reset()
@@ -1698,6 +1744,8 @@ enum DemoCheck {
         }
         settings.historyRetention = original
         await checkHistoryUndo(settings: settings)
+        // The row menus' Delete and Remove apart from any list, also one that is off (#236).
+        checkRowMenuDestructive()
         await checkExportFile()
     }
 
@@ -2418,6 +2466,7 @@ enum DemoCheck {
         UIProbe.reset()
         await pause(0.4)
         if UIProbe.count("dictionary.readOnly") != 1 { fail("dictionary", "read-only", "no line says the file is read-only") }
+        _ = checkDictionaryMore(packOn: false, editable: false, "read-only")
         coordinator.addRow()
         await pause(0.3)
         if coordinator.editingRow >= 0 { fail("dictionary", "read-only", "a row could be added to a read-only file") }
@@ -2433,6 +2482,34 @@ enum DemoCheck {
         await pause(0.4)
         await checkPacks(store: store, file: url)
         await checkDictionaryEmpty(settings: settings)
+        await checkDictionaryUnreachable(settings: settings)
+    }
+
+    /// A chosen folder that can't be reached (#236, AC9): Import…, Export…, the packs, Open dictionary file and Show in Finder are off.
+    private static func checkDictionaryUnreachable(settings: AppSettings) async {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let url = base.appendingPathComponent("Dictionary.txt")
+        try? "Kubernetes\n".write(to: url, atomically: true, encoding: .utf8)
+        let store = DictionaryStore(fileURL: url, folder: base.appendingPathComponent("Disconnected drive/Murmeli", isDirectory: true))
+        let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.unreachable"))
+        let controller = HostingWindowController(title: "Dictionary", size: NSSize(width: 720, height: 520),
+                                                 minimumSize: NSSize(width: 540, height: 360)) {
+            DictionaryPane(settings: settings, dictionaryStore: store, corrections: .throwaway(dictionaryStore: store), stats: stats)
+        }
+        DemoMode.keepAlive.append(contentsOf: [store, stats, controller] as [AnyObject])
+        RowMenuHooks.header["dictionary"] = nil
+        controller.show(activating: false)
+        await pause(0.6)
+        defer { controller.window?.close() }
+        if store.isReachable { return fail("dictionary", "unreachable", "a folder that is gone reads as reachable") }
+        guard let groups = RowMenuHooks.header["dictionary"] else { return fail("dictionary", "unreachable", "no … menu") }
+        let menu = RowMenu(groups)
+        menu.menuNeedsUpdate(menu)
+        DemoMode.keepAlive.append(menu)
+        let on = menu.items.filter { !$0.isSeparatorItem && !$0.isSectionHeader && $0.isEnabled }.map(\.title)
+        if !on.isEmpty { fail("dictionary", "unreachable", "\(on) can be clicked while the folder can't be reached") }
     }
 
     /// An empty dictionary shows the design system's empty state with its Add button (AC12).
@@ -2467,6 +2544,7 @@ enum DemoCheck {
         if UIProbe.seen["dictionary.pack"] != ["\(pack.id) off"] {
             fail("dictionary", "packs", "pack row \(UIProbe.seen["dictionary.pack"]?.sorted() ?? []), expected \(pack.id) off")
         }
+        _ = checkDictionaryMore(packOn: false, editable: true, "pack off")
         var cancelled = false
         let sheet = HostingWindowController(title: "", size: NSSize(width: 440, height: 380),
                                             minimumSize: NSSize(width: 440, height: 300)) {
@@ -2500,7 +2578,14 @@ enum DemoCheck {
             if store.dictionary.terms != words || !store.dictionary.boostTerms.contains(pack.words[0]) {
                 fail("dictionary", "packs", "adding the pack changed the word list or boosted none of its words")
             }
-            try store.removePack(pack.id)
+            // The checked pack in the … menu removes it (#236).
+            let items = checkDictionaryMore(packOn: true, editable: true, "pack on")
+            if !press(DictionaryPane.menuTitle(of: pack), in: items) { fail("dictionary", "packs", "the checked pack did nothing") }
+            await pause(0.4)
+            if store.dictionary.packs.contains(pack.id) {
+                fail("dictionary", "packs", "the checked pack in the … menu did not remove it")
+                try store.removePack(pack.id)
+            }
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
             if text.contains(VocabularyPack.line(for: pack.id)) || store.dictionary.terms != words
                 || store.dictionary.boostTerms.contains(pack.words[0]) {
@@ -2508,6 +2593,14 @@ enum DemoCheck {
             }
         } catch {
             fail("dictionary", "packs", "adding or removing failed: \(error)")
+        }
+        // The pack that is off asks first, with its sheet (#236).
+        await pause(0.4)
+        let items = checkDictionaryMore(packOn: false, editable: true, "pack removed")
+        if !press(DictionaryPane.menuTitle(of: pack), in: items) { fail("dictionary", "packs", "the pack did nothing") }
+        await pause(0.4)
+        if UIProbe.values["dictionary.packToAdd"] != pack.id || store.dictionary.packs.contains(pack.id) {
+            fail("dictionary", "packs", "the pack in the … menu did not ask with its sheet first")
         }
     }
 
@@ -3812,23 +3905,85 @@ enum DemoCheck {
         let controller = MeetingController(engine: TranscriptionEngine(), settings: settings, notes: notes) {
             .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
         }
+        UIProbe.clearSeen()
         controller.showReminder()
         let card = NSHostingView(rootView: MeetingBarView(controller: controller))
         if card.fittingSize.width > 520 || card.fittingSize.height > 360 || card.fittingSize.height < 120 {
             fail("meeting", "reminder", "size \(card.fittingSize)")
         }
+        // #225: the panel holds the whole reminder, keeps its top edge when the switch appears, and says one line besides
+        // its title, pop-up, switch and buttons.
+        await pause(0.4)
+        checkMeetingPanel(controller, "reminder")
+        if UIProbe.count("meeting.reminder.line") != 1 {
+            fail("meeting", "reminder", "\(UIProbe.count("meeting.reminder.line")) lines of text, expected one")
+        }
+        let top = controller.panelForChecks?.frame.maxY
+        controller.speakers.showForPreview(state: .notDownloaded)
+        controller.showForPreview(choices: [MeetingAppChoice(bundleID: "com.example.calls", name: "Calls", playsSound: true)])
+        await pause(0.4)
+        checkMeetingPanel(controller, "reminder with an app")
+        if let top, let now = controller.panelForChecks?.frame.maxY, abs(now - top) > 1 {
+            fail("meeting", "reminder", "the top edge moved from \(top) to \(now) when the switch appeared")
+        }
+        if controller.canTapApps, SpeakerSeparator.isSupported {
+            if UIProbe.values["meeting.speakers.caption"]?.contains("35") != true {
+                fail("meeting", "reminder", "the switch doesn't name the download's size")
+            }
+            controller.speakers.showForPreview(state: .ready)
+            await pause(0.3)
+            if UIProbe.values["meeting.speakers.caption"] != "" {
+                fail("meeting", "reminder", "the switch keeps a caption once the model is there")
+            }
+        }
+        controller.showStartErrorForChecks()
+        await pause(0.3)
+        checkMeetingPanel(controller, "reminder with an error")
         controller.cancel()
-        let (shown, shownMic) = make(app: Source(), reason: AppAudioTapError.unsupportedSystem.localizedDescription)
+        let quietApp = Source()
+        quietApp.heard = false
+        let (shown, shownMic) = make(app: quietApp, reason: AppAudioTapError.unsupportedSystem.localizedDescription, hint: 1)
         try? shown.start()
         shownMic.speak(seconds: 2, amplitude: 0.6)
         controller.present(shown)
         let bar = NSHostingView(rootView: MeetingBarView(controller: controller))
         if bar.fittingSize.width > 520 || bar.fittingSize.width < 200 { fail("meeting", "bar", "size \(bar.fittingSize)") }
+        // The bar under the menu bar, in the middle, with two notices below it, whole.
+        _ = await waitUntil(timeout: 4) { shown.notices.count >= 2 }
+        await pause(0.3)
+        checkMeetingPanel(controller, "bar with \(shown.notices.count) notices")
+        if let panel = controller.panelForChecks, let area = WindowStage.visibleFrame(for: panel),
+           abs(panel.frame.maxY - (area.maxY - 12)) > 1 || abs(panel.frame.midX - area.midX) > 1 {
+            fail("meeting", "bar", "not at the top centre: \(panel.frame) in \(area)")
+        }
         if !controller.isRecording { fail("meeting", "bar", "the controller doesn't report the meeting") }
         shown.stop()
         if !controller.isBusy { fail("meeting", "bar", "a saving meeting isn't busy, so quitting wouldn't wait") }
         await shown.finished()
         controller.cancel()
+
+        // The naming card with five speakers, whole.
+        let told = make(app: Source()).0
+        told.showFinishedForPreview(others: (1...5).map { .init(source: .others, start: Double($0), text: "Hello.", speaker: $0) },
+                                    file: folder.appendingPathComponent("speakers.md"))
+        controller.present(told)
+        controller.showForPreview(naming: true)
+        await pause(0.4)
+        checkMeetingPanel(controller, "naming card")
+        controller.cancel()
+    }
+
+    /// #225: the meeting panel holds its whole content and stays inside the visible area.
+    private static func checkMeetingPanel(_ controller: MeetingController, _ part: String) {
+        guard let panel = controller.panelForChecks, panel.isVisible else { return fail("meeting", part, "no panel shown") }
+        // Measured on its own: the panel's own view may report the panel's size, not its content's.
+        let needed = NSHostingView(rootView: MeetingBarView(controller: controller)).fittingSize
+        if needed.width > panel.frame.width + 1 || needed.height > panel.frame.height + 1 {
+            fail("meeting", part, "the panel is \(panel.frame.size), its content needs \(needed)")
+        }
+        if let area = WindowStage.visibleFrame(for: panel), !area.insetBy(dx: -1, dy: -1).contains(panel.frame) {
+            fail("meeting", part, "the panel leaves the visible area: \(panel.frame) in \(area)")
+        }
     }
 
     // MARK: - Helpers

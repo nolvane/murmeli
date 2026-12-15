@@ -33,9 +33,9 @@ struct ShortcutRecorder: View {
     /// The app's other shortcuts by name, which this one may not take (#76), read when a shortcut is offered: the menu's
     /// step may run after another row changed.
     let otherShortcuts: () -> [(name: String, shortcut: Shortcut?)]
-    let onRecordingChange: (Bool) -> Void
+    /// Whether this field records: shared by every field, so starting one ends the other's recording (#224).
+    @Binding var isRecording: Bool
 
-    @State private var isRecording = false
     @State private var monitor: Any?
     @State private var pendingModifier: ModifierKey?
 
@@ -65,11 +65,20 @@ struct ShortcutRecorder: View {
         .accessibilityAction(named: Text("Use the standard shortcut")) { accept(defaultShortcut) }
         .accessibilityAction(named: Text("Remove")) { remove() }
         .uiProbeFrame("shortcut.field", item: title)
+        .uiProbeValue("shortcut.listening.\(title)", value: monitor == nil ? "no" : "yes")
         .onAppear {
             // The menu's own steps for the UI checks, which can't open a menu unseen (D-98).
-            if UIProbe.isRecording { ShortcutHooks.useStandard[title] = { accept(defaultShortcut) } }
+            if UIProbe.isRecording {
+                ShortcutHooks.useStandard[title] = { accept(defaultShortcut) }
+                ShortcutHooks.change[title] = { start() }
+                ShortcutHooks.stop[title] = { stop() }
+            }
         }
         .onDisappear { stop() }
+        // Another field started recording: this one lets go of the keys and its hint (#224).
+        .onChange(of: isRecording) { _, recording in
+            if !recording, monitor != nil { endRecording() }
+        }
     }
 
     @ViewBuilder private var actions: some View {
@@ -86,19 +95,23 @@ struct ShortcutRecorder: View {
         hint = .recording
         pendingModifier = nil
         isRecording = true
-        onRecordingChange(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
             handle(event) ? nil : event
         }
     }
 
+    /// Ends this field's recording; another field's recording stays (#224).
     private func stop() {
+        endRecording()
+        if isRecording { isRecording = false }
+    }
+
+    /// Lets go of the keys and clears what the field said while it recorded.
+    private func endRecording() {
+        let wasRecording = monitor != nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
-        guard isRecording else { return }
-        isRecording = false
-        onRecordingChange(false)
-        hint = nil
+        if wasRecording { hint = nil }
     }
 
     private func remove() {
@@ -164,6 +177,9 @@ struct ShortcutRecorder: View {
 @MainActor
 enum ShortcutHooks {
     static var useStandard: [String: () -> Void] = [:]
+    /// The menu's Change, and Esc while the field records (#224).
+    static var change: [String: () -> Void] = [:]
+    static var stop: [String: () -> Void] = [:]
 }
 
 extension HotkeyManager.Role {
@@ -242,7 +258,10 @@ struct ShortcutRow: View {
                 title: role.title, shortcut: Binding(get: { settings[keyPath: role.setting] }, set: { settings[keyPath: role.setting] = $0 }),
                 hint: $hint, defaultShortcut: role.standard,
                 otherShortcuts: { HotkeyManager.Role.allCases.filter { $0 != role && $0.isAvailable }.map { ($0.title, settings[keyPath: $0.setting]) } },
-                onRecordingChange: { hotkeys.isPaused = $0 })
+                // One field records at a time, and the shortcuts pause until none does (#224).
+                isRecording: Binding(get: { hotkeys.recording == role }, set: { on in
+                    if on { hotkeys.recording = role } else if hotkeys.recording == role { hotkeys.recording = nil }
+                }))
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: role.title)

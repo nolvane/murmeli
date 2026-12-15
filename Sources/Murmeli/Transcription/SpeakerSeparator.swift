@@ -24,6 +24,9 @@ final class SpeakerSeparator: ObservableObject {
         state = Self.isDownloaded ? .ready : .notDownloaded
     }
 
+    /// For `demo check` only: the switch's caption in a given state (#225).
+    func showForPreview(state: State) { self.state = state }
+
     /// macOS 14 has a Core ML bug that can crash the offline pipeline (named in FluidAudio's own manager, fixed in
     /// macOS 15), and a crash would end the meeting: the switch is offered from macOS 15 on.
     static var isSupported: Bool {

@@ -98,6 +98,10 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- German's spelling choices in Settings → Languages are named by country: "Germany, Austria: ß, 30.000" and
+  "Switzerland: ss, 30'000" (#235).
+- A new installation starts with a shortcut for every action: ⌥⇧V pastes the last dictation, ⌥⇧T translates (macOS 26)
+  and ⌥⇧S reads the selection aloud; an existing installation keeps the shortcuts it has (#234).
 - The main window is calmer: History, Notes, Dictionary and Statistics share one header on a white page, with no gray bars
   above or below, and the sidebar is one flat tone without a border on the chosen section. The sidebar always shows (#214).
 - Lists are easier to read: taller rows in the Dictionary, a light selection that keeps the text readable, bigger type in a
@@ -159,6 +163,12 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- Delete and Remove in the lists' menus can be read under the pointer: they are no longer red. The Dictionary's … menu
+  shows each vocabulary pack as one item with a checkmark, without an empty row (#236).
+- The meeting reminder is shown whole and says less: one line about agreement above the app choice, and the speaker
+  switch's note only before its model is downloaded (#225).
+- Settings → Dictation: only one shortcut field records at a time, and your shortcuts stay paused until none does, so the
+  shortcut you press for a field is recorded instead of starting a dictation (#224).
 - Saving a note no longer changes the date it was created (#216).
 - The activity heatmap in Statistics follows the pointer without lag, and the main window no longer jumps when you
   switch to Dictionary or Statistics (#184).

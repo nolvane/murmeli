@@ -2216,3 +2216,44 @@ corrections is gone: Delete does the same) and D-106 (the notes' menu).
   menu's Share shares the open note as typed, as the Share button does.
 - `demo check` clicks the History's rows through the app's event queue: only events the app hands out itself reach the mouse-up
   watch. ⌘C isn't checked there, as it goes through the Edit menu, which the checks don't have.
+
+## D-116: Every action has its standard shortcut on a new installation (#234)
+Paste last dictation, Translate and Read aloud started empty (#76, D-52, D-72), so a new user found three rows without a
+shortcut and didn't know why. Extends D-92 (voice notes) to the three.
+
+- A new installation gets ⌥⇧V, ⌥⇧T and ⌥⇧S, saved once, like ⌥⇧N for voice notes. An installation from before that never set
+  them keeps them off: an update never takes keys another app may use now (the owner's decision on #234: new installations
+  only). A shortcut turned off stays off, one set stays.
+- Translate is stored on macOS 14 and 15 too, but its row is hidden and nothing registers it there (D-113); after an upgrade to
+  macOS 26 it works.
+- Test sessions set Paste last dictation off, as they replace every other shortcut, so a test build never takes the installed
+  copy's ⌥⇧V.
+
+## D-117: The meeting reminder takes its content's size and says one line (#225)
+The reminder sat in a fixed 440 × 220 pt panel while its card needs about 500 × 320 pt, so it was cut on every side, and it
+said in four places what the title already says.
+
+- The panel takes its content's size (the hosting view's default sizing), so no language, state or error cuts it again. A size
+  change keeps the panel's top centre, which the first placement sets and a drag moves, and `HostingWindowController.fit`
+  keeps it inside the screen's visible part (D-50).
+- Besides its title, pop-up, switch and buttons the card says one line, "In some places everyone has to agree first." (the
+  owner's decision on #225). What is recorded as Me and Others and where the transcript goes stays in the README and the bar's
+  notices; before macOS 14.2 the reason the app's sound can't be recorded is the pop-up's help and, after Start, the bar's notice.
+- The speaker switch's caption is shown only while the model is not there: its size before the download (which keeps turning the
+  switch on the confirmation of D-83), the download, or a failure.
+- Rejected: a fixed larger panel; any longer translation or a start error would cut it again.
+
+## D-118: Delete and Remove in the menu's own colors (#236)
+Changes D-115 (the last item red). On macOS 27 a menu item whose title changes while the pointer is on it is not drawn again,
+so the red Remove stayed red on the accent color and couldn't be read; the owner's decision on #236 was to drop the red if it
+can't stay readable.
+
+- Delete and Remove stay the last item, behind a divider, with their key shown; their title is the menu's own text in every
+  state, as in macOS's own menus. Nothing in a row menu changes while it tracks the pointer.
+- The Dictionary's … menu is a row menu too (`RowMenu`, opened by `RowMoreButton`): SwiftUI drew the pack's switch inside a
+  section as a gray line plus an empty row. A pack is one item with a checkmark under the section title "Vocabulary packs"
+  (`RowAction.isChecked`, `RowAction.header`). VoiceOver's actions leave the title out.
+- `demo check` reads the menu through `RowMenuHooks`, since an open menu tracks the mouse until it closes (D-98); while it
+  records, the pack's sheet isn't shown (it would take its window onto a display): the check reads which pack would ask.
+- Rejected: a menu item with a view of its own, which could draw red text only at rest but loses macOS's own highlight, keys and
+  VoiceOver.
