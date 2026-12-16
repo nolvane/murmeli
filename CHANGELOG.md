@@ -104,6 +104,7 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- Settings pages start under their title, as the app's other pages do, and grow with the window up to 900 pt (#232).
 - A note's text uses the note's whole width, 40 pt from its sides, instead of stopping at about 66 characters (#229).
 - German's spelling choices in Settings → Languages are named by country: "Germany, Austria: ß, 30.000" and
   "Switzerland: ss, 30'000" (#235).

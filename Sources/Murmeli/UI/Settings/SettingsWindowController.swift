@@ -240,7 +240,7 @@ struct SettingsSidebar: View {
 }
 
 enum SettingsPageWidth {
-    /// The narrowest a page gets, in the smallest window: the column shrinks with it (#215, D-111).
+    /// The narrowest a page gets, in the smallest window: the rows shrink with it (#215, D-111; #232, D-121).
     static let smallest: CGFloat = 596
 }
 
@@ -265,7 +265,7 @@ struct SettingsPageHeader: View {
     }
 }
 
-/// One settings page: the pane in a column of at most 680 pt in the page's middle (#215, D-111).
+/// One settings page: the pane from under the page's title, as wide as the page up to 900 pt (#232, D-121).
 struct SettingsPage<Content: View>: View {
     /// The page's own height, each time it changes: a page that grows by itself (Languages when you add one), or whose
     /// text wraps differently in a narrower window, gets its whole scroll area.
@@ -274,9 +274,9 @@ struct SettingsPage<Content: View>: View {
 
     var body: some View {
         content
-            .frame(maxWidth: DesignScale.column)
+            .frame(maxWidth: DesignScale.settingsWidth, alignment: .leading)
             .uiProbeFrame("settings.column", item: "column")
-            .padding(.horizontal, DesignScale.columnSide)
+            .padding(.horizontal, DesignScale.pageMargin)
             .padding(.bottom, DesignScale.xxl)
             // Its own height at this width, whatever the scroll area offers: offered too little, a text would be cut
             // and the page would report the height it had before the window got narrower.
@@ -286,8 +286,9 @@ struct SettingsPage<Content: View>: View {
                     .onAppear { onHeight(proxy.size.height) }
                     .onChange(of: proxy.size.height) { _, height in onHeight(height) }
             })
-            // A page shorter than the window sits at its top; the height reported above stays the page's own.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // A page shorter than the window sits at its top, a wide window's extra space on the right; the height reported
+            // above stays the page's own.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             // Where the UI checks find a row on the page, the same at every scroll position.
             .coordinateSpace(name: SettingsPageSpace.name)
     }

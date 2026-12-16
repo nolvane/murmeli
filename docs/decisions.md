@@ -2119,7 +2119,7 @@ Changes D-105 (a new row at the end) and D-108 (the tables' selection without ho
 - A note's line is at most 470 pt wide, about 66 characters: the text container has its own width instead of the view's.
 - The list beside a note is 260 pt wide and no longer dragged wider: `HSplitView` gave it more than half of a small window.
 
-## D-111: Settings in a column, with short help (#215, part 1)
+## D-111: Settings in a column, with short help (#215, part 1) → D-121: the rows start under the title
 The owner found the settings long and dated. Changes D-70 (the page's title and width), D-95 (footnotes under a section) and
 D-35 (an info button on five settings only).
 
@@ -2293,4 +2293,16 @@ Changes D-110's two points on notes: lines of at most 470 pt, and a fixed 260 pt
   the window grows. The width is this Mac's (`AppSettings.notesListWidth`, never synced): it belongs to its screen.
 - Rejected: an `NSSplitView` around the page (more code for one edge) and a reading width cap in a wide window (the owner
   asked for the whole width).
+
+## D-121: Settings start under the page's title and grow to 900 pt (#232)
+Changes D-111's column (at most 680 pt in the page's middle, at least 40 pt at its sides). In a wide window the column left a
+band on both sides and its rows didn't line up with the page's title, unlike the app's other pages. The owner's decision on
+#232: start under the title and grow with the window up to about 900 pt, extra space only on the right.
+
+- `SettingsPage` pads the pane with the page margin (32 pt) on both sides, as History, the Dictionary and Statistics do, and
+  caps the rows at `DesignScale.settingsWidth` (900 pt), placed at the left. The rows need no change: a control never gets
+  wider than 260 pt and help wraps at 420 pt, so a wider row only moves the control to the right.
+- The page still measures its own height (D-111). At the smallest window the rows get 16 pt wider than before.
+- macOS 14's grouped form is left as it is (D-111: not looked at).
+- Rejected: the whole width with no cap (a switch 1,300 pt from its name in a very wide window).
 

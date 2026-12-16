@@ -276,7 +276,7 @@ extension DemoCheck {
         let left = DesignScale.sidebarWidth + 1
         for pane in SettingsWindowController.Pane.allCases {
             main.model.section = MainSection(pane)
-            for width in [usual.width, MainWindowView.minimumSize.width, 1_180] {
+            for width in [usual.width, MainWindowView.minimumSize.width, 1_180, 1_650] {
                 window.setContentSize(NSSize(width: width, height: 560))
                 await pause(0.4)
                 let part = "settings column \(pane.rawValue) \(Int(width))"
@@ -288,10 +288,11 @@ extension DemoCheck {
                 if abs(name.minX - left - DesignScale.pageMargin) > 0.5 || abs(name.midY - DesignScale.headerTop - DesignScale.controlHeight / 2) > 1 {
                     fail("main", part, "the title is at \(name)")
                 }
-                let content = width - left
-                if column.width > DesignScale.column + 0.5 || column.minX - left < DesignScale.columnSide - 0.5
-                    || abs((column.midX - left) - content / 2) > 1 {
-                    fail("main", part, "the column is at \(column) in a page \(content) pt wide")
+                // Under the title, as wide as the page up to 900 pt, the extra space on the right (#232, D-121).
+                let content = (window.contentView?.bounds.width ?? width) - left
+                let wanted = min(DesignScale.settingsWidth, content - 2 * DesignScale.pageMargin)
+                if abs(column.minX - name.minX) > 0.5 || abs(column.width - wanted) > 1 {
+                    fail("main", part, "the settings are at \(column), expected \(Int(wanted)) pt from under the title in a page \(Int(content)) pt wide")
                 }
                 let needed = main.settingsPages.shownPageHeight, height = page.documentView?.frame.height ?? 0
                 if height + 1 < needed || height > max(needed, page.frame.height) + 1 {
