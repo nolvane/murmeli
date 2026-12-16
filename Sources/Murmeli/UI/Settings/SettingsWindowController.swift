@@ -46,7 +46,7 @@ final class SettingsWindowController: NSObject {
     var present: ((Pane, Bool) -> Void)?
     /// The main window, once it was made.
     var hostWindow: () -> NSWindow? = { nil }
-    /// The settings page the main window shows, nil while it shows History, Notes, Dictionary or Statistics.
+    /// The settings page the main window shows, nil while it shows History, Notes, Meetings, Dictionary or Statistics.
     var hostPane: () -> Pane? = { nil }
 
     /// The window the pages are in: the main window in the app.

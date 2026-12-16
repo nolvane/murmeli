@@ -68,4 +68,36 @@ struct MeetingTranscriptTests {
         #expect(!MeetingApps.belongs(processBundleID: "com.apple.WebKit.GPU", to: "com.example.calls"))
         #expect(!MeetingApps.belongs(processBundleID: "com.example.calls", to: ""))
     }
+
+    @Test("A meeting is recognized by its first turn in every language, with named speakers, an edited heading and hours")
+    func recognized() {
+        var english = MeetingTranscript(started: Date(), appName: nil)
+        english.add(.init(source: .me, start: 0, text: "Hello."))
+        english.add(.init(source: .others, start: 12, text: "Hi."))
+        #expect(MeetingTranscript.isMeeting(text: english.markdown(names: [.me: "Me", .others: "Others"], heading: "Meeting, 9 December 2026 at 10:00")))
+        for (me, others, heading) in [("Ich", "Andere", "Besprechung in FaceTime, 9. Dezember 2026 um 10:00"),
+                                      ("Moi", "Autres", "Réunion, 9 décembre 2026 à 10:00"),
+                                      ("Io", "Altri", "Riunione, 9 dicembre 2026 alle 10:00"),
+                                      ("Yo", "Otros", "Reunión, 9 de diciembre de 2026, 10:00")] {
+            let text = english.markdown(names: [.me: me, .others: others], heading: heading)
+            #expect(MeetingTranscript.isMeeting(text: text), "\(heading)")
+        }
+        var named = MeetingTranscript(started: Date(), appName: "Calls")
+        named.add(.init(source: .others, start: 3_725, text: "Budget.", speaker: 1))
+        let text = named.markdown(names: [:], heading: "Meeting", speakerName: { _ in "Anna Keller" })
+        #expect(text.contains("(1:02:05)"))
+        #expect(MeetingTranscript.isMeeting(text: text))
+        #expect(MeetingTranscript.isMeeting(text: "Budget review with Anna\n\n**Me** (0:00): Hello.\n"))
+    }
+
+    @Test("Voice notes, typed notes, a bold time further down and empty files are not meetings")
+    func notRecognized() {
+        #expect(!MeetingTranscript.isMeeting(text: "Garage anrufen\n\nWegen der Winterreifen.\n"))
+        #expect(!MeetingTranscript.isMeeting(text: "# Ideen fürs Teamessen\n\nWir treffen uns am **Freitag** um 19 Uhr.\n"))
+        #expect(!MeetingTranscript.isMeeting(text: "Plan\n\nFirst the agenda.\n\n**Standup** (9:30): every day\n"))
+        #expect(!MeetingTranscript.isMeeting(text: "**Me** (0:00): only one line, no title"))
+        #expect(!MeetingTranscript.isMeeting(text: "Agenda\n\n**Standup** at 9:30: every day\n"))
+        #expect(!MeetingTranscript.isMeeting(text: ""))
+        #expect(!MeetingTranscript.isMeeting(text: "Meeting\n\n"))
+    }
 }

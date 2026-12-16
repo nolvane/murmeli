@@ -1,0 +1,161 @@
+import AppKit
+import MurmeliKit
+import SwiftUI
+
+extension DemoCheck {
+    /// The Meetings page (#240, D-122): after Notes in the sidebar and reopened on; only the recorded meetings of the notes
+    /// folder, newest first, also renamed, with an edited heading or in another language, and Notes without them; nothing
+    /// in the folder changed by looking; search; Record meeting… and Stop meeting; a meeting's file appearing and growing;
+    /// the bar's Open showing the meeting; the empty page, a gone folder and 400 files.
+    static func checkMeetingsPage(_ main: DemoMode.SampleMain, settings: AppSettings) async {
+        let folder = main.folder
+        let notesFolder = settings.notesFolder
+        let toggle = main.meetingAction.toggle
+        defer {
+            settings.notesFolder = notesFolder
+            main.meetingAction.toggle = toggle
+            main.meetingAction.busy = false
+        }
+        settings.notesFolder = folder.path
+        func show(_ section: MainSection) async {
+            UIProbe.reset()
+            main.model.section = section
+            await pause(0.6)
+        }
+        func listed() -> [String] {
+            if case .notes(let list) = main.notes.state { return list.map(\.fileName) }
+            return []
+        }
+        func write(_ text: String, _ url: URL) { try? Data(text.utf8).write(to: url) }
+        func snapshot(_ folder: URL) -> [String: Date] {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            return Dictionary(uniqueKeysWithValues: names.map { name in
+                (name, (try? FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(name).path))?[.modificationDate] as? Date ?? .distantPast)
+            })
+        }
+
+        // AC1: after Notes, named in this language; the window reopens on it when it was shown last.
+        if Array(MainSection.app.prefix(3)) != [.history, .notes, .meetings] {
+            fail("main", "meetings", "the sidebar's sections are \(MainSection.app.map(\.rawValue))")
+        }
+        let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.meetings.section")
+        MainWindowModel(defaults: defaults).section = .meetings
+        if MainWindowModel(defaults: defaults).section != .meetings { fail("main", "meetings", "the window doesn't reopen on Meetings") }
+
+        // AC2, AC4, AC15: only the meetings, newest first; looking at one and leaving changes no file.
+        let before = snapshot(folder)
+        await show(.meetings)
+        let meetings = DemoMode.sampleMeetingNames
+        if listed() != meetings || UIProbe.count(NotesView.rowIdentifier) != meetings.count {
+            fail("main", "meetings", "listed \(listed()), \(UIProbe.count(NotesView.rowIdentifier)) rows, expected \(meetings)")
+        }
+        if UIProbe.frames["page.title"]?[String(localized: "Meetings")] == nil { fail("main", "meetings", "the page isn't named Meetings") }
+        let first = folder.appendingPathComponent(meetings[0])
+        main.notes.requested = first
+        _ = await waitUntil { main.notes.detail.shownURL == first && main.notes.detail.content == .note }
+        // AC6: shown ready to read and edit, as a note is.
+        if main.notes.detail.content != .note || main.notes.detail.text != (try? String(contentsOf: first, encoding: .utf8)) {
+            fail("main", "meetings", "the meeting shows \(main.notes.detail.content), not its text")
+        }
+        await show(.history)
+        if snapshot(folder) != before { fail("main", "meetings", "looking at a meeting changed the folder: \(snapshot(folder).keys.sorted())") }
+        await show(.notes)
+        if !Set(listed()).isDisjoint(with: meetings) || listed().count != DemoMode.sampleNoteNames.count {
+            fail("main", "meetings", "Notes lists \(listed())")
+        }
+
+        // AC3: a meeting renamed, with its heading edited and English names, is still one.
+        let renamed = folder.appendingPathComponent("2026-12-11 08.15 Budget review.md")
+        write("Budget review with the team\n\n**Me** (0:00): Let's start the kickoff.\n\n**Others** (0:04): Fine.\n", renamed)
+        await show(.meetings)
+        main.notes.reload()
+        _ = await waitUntil { listed().contains(renamed.lastPathComponent) }
+        if listed() != [renamed.lastPathComponent] + meetings { fail("main", "meetings", "after a renamed meeting: \(listed())") }
+        // AC6: search finds a meeting by its text.
+        main.notes.search("kickoff")
+        _ = await waitUntil { main.notes.matches != nil }
+        if main.notes.matches != [renamed.lastPathComponent] { fail("main", "meetings", "the search found \(main.notes.matches?.sorted() ?? [])") }
+        main.notes.search("")
+
+        // AC10: the bar's Open asks for a meeting; the page shows it selected.
+        main.notes.requested = renamed
+        _ = await waitUntil { main.notes.detail.shownURL == renamed }
+        if main.notes.detail.shownURL != renamed || main.notes.requested != nil {
+            fail("main", "meetings", "Open showed \(main.notes.detail.shownURL?.lastPathComponent ?? "nothing")")
+        }
+        // AC9: a meeting's file appears at the top once it is made, and grows in the note shown while you don't type.
+        let live = folder.appendingPathComponent("2026-12-12 07.00 Meeting.md")
+        write("# Meeting, 12 December 2026\n\n**Me** (0:00): First words.\n", live)
+        main.noteStore.changed(live)
+        _ = await waitUntil { listed().first == live.lastPathComponent }
+        if listed().first != live.lastPathComponent { fail("main", "meetings", "a new meeting's file isn't listed first: \(listed())") }
+        main.notes.requested = live
+        _ = await waitUntil { main.notes.detail.shownURL == live && main.notes.detail.content == .note }
+        write("# Meeting, 12 December 2026\n\n**Me** (0:00): First words.\n\n**Others** (0:31): More words.\n", live)
+        main.noteStore.changed(live)
+        _ = await waitUntil { main.notes.detail.text.contains("More words.") }
+        if !main.notes.detail.text.contains("More words.") { fail("main", "meetings", "the meeting shown didn't grow") }
+
+        // AC7, AC8: Record meeting… calls the menu's toggle; while one records, the button says Stop meeting.
+        var toggled = 0
+        main.meetingAction.toggle = { toggled += 1 }
+        await show(.history)
+        await show(.meetings)
+        if UIProbe.values["meetings.record"] != "record" { fail("main", "meetings", "the button showed \(UIProbe.values["meetings.record"] ?? "nothing")") }
+        if let window = main.controller.window, let frame = UIProbe.frames["page.action"]?["record"] {
+            await clickInFront(window, at: NSPoint(x: frame.midX, y: window.frame.height - frame.midY))
+            if toggled != 1 { fail("main", "meetings", "Record meeting… called the toggle \(toggled) times") }
+            main.meetingAction.busy = true
+            await pause(0.3)
+            if UIProbe.values["meetings.record"] != "stop" { fail("main", "meetings", "no Stop meeting while one records") }
+            await clickInFront(window, at: NSPoint(x: frame.midX, y: window.frame.height - frame.midY))
+            if toggled != 2 { fail("main", "meetings", "Stop meeting called the toggle \(toggled - 1) times") }
+            main.meetingAction.busy = false
+        } else {
+            fail("main", "meetings", "no Record meeting… button")
+        }
+
+        // AC5: a folder with only meetings shows Notes' empty page. AC11, AC12: Meetings empty and gone.
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-meetings-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        let only = base.appendingPathComponent("Only meetings", isDirectory: true)
+        DemoMode.writeSampleNotes(to: only, names: [])
+        settings.notesFolder = only.path
+        await show(.notes)
+        if main.notes.state != .empty || UIProbe.count(NotesView.emptyIdentifier) != 1 {
+            fail("main", "meetings", "Notes with only meetings shows \(main.notes.state)")
+        }
+        let empty = base.appendingPathComponent("Empty", isDirectory: true)
+        DemoMode.writeSampleNotes(to: empty, names: DemoMode.sampleNoteNames, meetings: false)
+        settings.notesFolder = empty.path
+        await show(.meetings)
+        if main.notes.state != .empty || UIProbe.count(NotesView.meetingsEmptyIdentifier) != 1 || UIProbe.count("meetings.emptyRecord") != 1 {
+            fail("main", "meetings", "without meetings the page shows \(main.notes.state), \(UIProbe.seen.keys.sorted())")
+        }
+        UIProbe.reset()
+        settings.notesFolder = base.appendingPathComponent("Gone").path
+        await pause(0.6)
+        if main.notes.state != .missing || UIProbe.count(NotesView.meetingsMissingIdentifier) != 1 {
+            fail("main", "meetings", "with the folder gone the page shows \(main.notes.state)")
+        }
+
+        // AC13: 400 notes and meetings, the meetings listed off the main thread, without holding it.
+        let many = base.appendingPathComponent("Many", isDirectory: true)
+        DemoMode.writeSampleNotes(to: many, names: (0..<200).map { String(format: "2026-11-%02d 10.%02d Notiz %d.md", $0 % 28 + 1, $0 % 60, $0) },
+                                  meetings: false)
+        for index in 0..<200 {
+            write("# Meeting \(index)\n\n**Me** (0:00): Words \(index).\n",
+                  many.appendingPathComponent(String(format: "2026-10-%02d 09.%02d Meeting %d.md", index % 28 + 1, index % 60, index)))
+        }
+        let started = Date()
+        settings.notesFolder = many.path
+        while listed().count != 200, Date().timeIntervalSince(started) < 3 { await pause(0.1) }
+        let took = Date().timeIntervalSince(started)
+        if listed().count != 200 {
+            fail("main", "meetings", "200 of 400 files were not listed as meetings: \(listed().count)")
+        } else if took > 2 {
+            fail("main", "meetings", String(format: "400 notes and meetings took %.1f s", took))
+        }
+        await show(.history)
+    }
+}

@@ -48,8 +48,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
-- **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes,
-  your dictionary and your statistics in its sidebar, and the settings as their own view from Settings at its bottom. Murmeli is a menu bar app; while one of its windows is open it also has a
+- **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes, your
+  recorded meetings, your dictionary and your statistics in its sidebar, and the settings as their own view from Settings at its bottom. Murmeli is a menu bar app; while one of its windows is open it also has a
   Dock icon, ⌘Tab and menus at the top of the screen (Edit with copy, paste and undo, Window), and they go away
   when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
@@ -306,14 +306,15 @@ it forward.
 | Section | What it shows |
 | --- | --- |
 | History | Your kept dictations by day, with search, copy, delete (with Undo; arrow keys, Delete and ⌘C work too), how long they are kept, and Export history and Clear history in the … menu. "Show history…" in the menu opens it |
-| Notes | Your notes in the notes folder, newest first, each with its first line, date and the start of its text, like a notebook: select one and type, it saves a moment after you stop and when you leave it, and its first line is its title, also in Finder (the file is renamed when you leave it, keeping its date). Markdown is styled as you type (headings, bold, lists, code), its signs kept. New note starts an empty one; Dictate into this note (microphone) puts what you say at the cursor, without the clipboard or the history, and a second click or Esc ends it; search finds notes by their text; Share and Delete (to the Trash, with Undo) are at the note's top right. If the file changed elsewhere while you typed, your text is saved as a new note next to it. Double-click opens a note in its default app; a right-click or the … button has Show in Finder, Share and Delete. Drag the edge between the list and the note to make the list wider or narrower; a double-click on it puts it back. Works also with the voice note shortcut off |
+| Notes | Your notes in the notes folder (recorded meetings are under Meetings), newest first, each with its first line, date and the start of its text, like a notebook: select one and type, it saves a moment after you stop and when you leave it, and its first line is its title, also in Finder (the file is renamed when you leave it, keeping its date). Markdown is styled as you type (headings, bold, lists, code), its signs kept. New note starts an empty one; Dictate into this note (microphone) puts what you say at the cursor, without the clipboard or the history, and a second click or Esc ends it; search finds notes by their text; Share and Delete (to the Trash, with Undo) are at the note's top right. If the file changed elsewhere while you typed, your text is saved as a new note next to it. Double-click opens a note in its default app; a right-click or the … button has Show in Finder, Share and Delete. Drag the edge between the list and the note to make the list wider or narrower; a double-click on it puts it back. Works also with the voice note shortcut off |
+| Meetings | Your recorded meetings, newest first, from the same notes folder: read, edit, search, share and delete them as notes. Record meeting… at the top starts one as the menu does, Stop meeting ends the one under way. A meeting being recorded appears at once and grows as it is transcribed. A meeting stays one after you rename its file or change its heading |
 | Dictionary | Your words and names, replacements and snippets in one table that fills the window, with how often and when last each was used: Words, Replacements and Snippets, search and Add word above the table, double-click or Return to change a row in place, Delete to remove the selected rows (Undo or ⌘Z brings them back with their counts), and in the … menu Import…, Export…, the vocabulary packs, Open dictionary file and Show in Finder. The folder is chosen in Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
 | Statistics | The period (7 days, 30 days, a year, or all once you have used Murmeli for more than a year), then four figures of the period: words dictated (with the change on the period before), time saved (at your typing speed, set in Settings → General, 60 words per minute until you set it), words per minute (how many times as fast as typing) and days with dictation (days in a row and the longest run); the words per day as bars, a heatmap of the last 53 weeks, which day with Murmeli it is, and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
 Settings at the bottom of the sidebar opens the settings (see [Settings](#settings)). Time saved in the statistics compares speaking
 with typing at your typing speed.
 
-<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics and Settings at its bottom, the period in the header, four figures of the last 7 days, the words per day as bars and a heatmap of the year"></p>
+<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Meetings, Dictionary and Statistics and Settings at its bottom, the period in the header, four figures of the last 7 days, the words per day as bars and a heatmap of the year"></p>
 
 ## Voice notes
 
@@ -367,7 +368,8 @@ time, a waveform, Pause and Stop; it never takes the focus from the call.
 Your microphone is transcribed as "Me" and, on macOS 14.2 or later, the chosen app's sound as "Others" (macOS asks
 once for the system audio recording permission). macOS's echo cancellation keeps the others' voices from your
 speakers out of "Me". The meeting is transcribed in pieces of up to 30 seconds while it runs, with the same clean-up
-as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), so Stop
+as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), listed under
+Meetings in the main window (Open in the bar shows it there), so Stop
 takes only seconds and a crash loses at most what wasn't transcribed yet (when the file can't be written, the bar
 says so and offers Copy transcript). Locking the screen or two hours stop and save the
 meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's

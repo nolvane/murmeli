@@ -5,9 +5,17 @@ import SwiftUI
 
 /// The notes in the notes folder (#118, D-54), newest first. Each row shows the note's first line and the start of its
 /// text, read from the first kilobyte of its file off the main thread and kept by modification date; a search reads
-/// the notes' text off the main thread too (#199, D-106). Texts stay in memory on this Mac only.
+/// the notes' text off the main thread too (#199, D-106). Texts stay in memory on this Mac only. Notes and Meetings show
+/// the same folder, each its own kind (#240, D-122), so one list and one editor serve both pages, never shown together.
 @MainActor
 final class NotesList: ObservableObject {
+    /// The page shown: recorded meetings, or every other note (#240).
+    enum Kind: Equatable {
+        case notes, meetings
+
+        func lists(isMeeting: Bool) -> Bool { isMeeting == (self == .meetings) }
+    }
+
     enum State: Equatable {
         case loading
         /// A chosen folder that is gone; it is not created.
@@ -23,9 +31,17 @@ final class NotesList: ObservableObject {
         let title: String
         let preview: String
         let modified: Date?
+        /// Read from the same kilobyte: the note is a recorded meeting (#240).
+        var isMeeting = false
     }
 
+    /// The page's notes: the folder's notes of the shown kind.
     @Published private(set) var state: State = .loading
+    @Published private(set) var kind: Kind = .notes
+    /// A note to show selected once its page is shown: the meeting the bar's Open asked for (#240, AC10).
+    @Published var requested: URL?
+    /// The whole folder, every kind.
+    private var listed: State = .loading
     @Published private(set) var heads: [String: Head] = [:]
     /// The file names a search matched, nil without a search.
     @Published private(set) var matches: Set<String>?
@@ -59,6 +75,10 @@ final class NotesList: ObservableObject {
             .store(in: &cancellables)
         settings.$notesFolder.dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.reload() } }
+            .store(in: &cancellables)
+        // A meeting's file, made and growing while it records (#240, AC9).
+        noteStore.changes
+            .sink { [weak self] _ in self?.reload() }
             .store(in: &cancellables)
         detail.onFilesChanged = { [weak self] _ in self?.reload() }
     }
@@ -98,11 +118,33 @@ final class NotesList: ObservableObject {
             let found = heads
             await MainActor.run { [weak self] in
                 guard let self, current == self.generation else { return }
-                self.state = state
+                self.listed = state
                 self.heads = found
+                self.state = Self.filtered(state, heads: found, kind: self.kind)
                 self.detail.refreshFromDisk()
             }
         }
+    }
+
+    /// Shows the page of this kind: the note shown so far is let go (leaving was asked first) and the list filtered again.
+    func show(_ kind: Kind) {
+        guard kind != self.kind else { return }
+        self.kind = kind
+        matches = nil
+        detail.show([])
+        state = Self.filtered(listed, heads: heads, kind: kind)
+    }
+
+    /// The notes of one kind; a note whose start can't be read is a note, not a meeting.
+    nonisolated static func filtered(_ state: State, heads: [String: Head], kind: Kind) -> State {
+        guard case let .notes(all) = state else { return state }
+        let kept = all.filter { kind.lists(isMeeting: heads[$0.fileName]?.isMeeting ?? false) }
+        return kept.isEmpty ? .empty : .notes(kept)
+    }
+
+    /// Whether the file is a recorded meeting, from its first kilobyte, off the main thread (D-31).
+    nonisolated static func isMeeting(_ url: URL) async -> Bool {
+        await Task.detached { head(of: url, modified: nil)?.isMeeting ?? false }.value
     }
 
     nonisolated private static func list(_ folder: URL, chosen: Bool) -> State {
@@ -122,7 +164,7 @@ final class NotesList: ObservableObject {
     }
 
     /// The first line and the start of the text, from the file's first kilobyte.
-    nonisolated private static func head(of url: URL, modified: Date?) -> Head? {
+    nonisolated static func head(of url: URL, modified: Date?) -> Head? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         guard var data = try? handle.read(upToCount: 1024) else { return nil }
@@ -133,7 +175,8 @@ final class NotesList: ObservableObject {
             text = String(data: data, encoding: .utf8)
         }
         guard let text else { return nil }
-        return Head(title: VoiceNote.title(ofText: text), preview: VoiceNote.preview(ofText: text), modified: modified)
+        return Head(title: VoiceNote.title(ofText: text), preview: VoiceNote.preview(ofText: text), modified: modified,
+                    isMeeting: MeetingTranscript.isMeeting(text: text))
     }
 
     /// Filters the list by title and text (AC5); the texts are read off the main thread.
@@ -249,18 +292,35 @@ struct NotesView: View {
     @ObservedObject private var detail: NoteDetailModel
     @ObservedObject private var noteStore: NoteStore
     @ObservedObject private var settings: AppSettings
+    /// Notes, or Meetings (#240, D-122): the same page for each kind of note in the folder.
+    let kind: NotesList.Kind
+    @ObservedObject private var meetingAction: MeetingAction
 
-    init(notes: NotesList, settings: AppSettings, openSettings: @escaping () -> Void) {
+    init(notes: NotesList, settings: AppSettings, kind: NotesList.Kind = .notes, meetingAction: MeetingAction,
+         openSettings: @escaping () -> Void) {
         self.notes = notes
         self.openSettings = openSettings
+        self.kind = kind
+        self.meetingAction = meetingAction
         detail = notes.detail
         noteStore = notes.noteStore
         self.settings = settings
     }
 
+    private var title: String { kind == .meetings ? String(localized: "Meetings") : String(localized: "Notes") }
+
+    /// The list is never narrower than its header needs, the page's name whole beside its button (#240): more than 200 pt
+    /// for a long name such as Meetings in German.
+    private var narrowestList: CGFloat {
+        let name = (title as NSString).size(withAttributes: [.font: NSFont.look(.pageTitle)]).width.rounded(.up)
+        return DesignScale.pageMargin + name + 2 * DesignScale.m + DesignScale.s + DesignScale.controlHeight + DesignScale.l
+    }
+
     static let rowIdentifier = "notes.row"
     static let missingIdentifier = "notes.missing"
     static let emptyIdentifier = "notes.empty"
+    static let meetingsMissingIdentifier = "meetings.missing"
+    static let meetingsEmptyIdentifier = "meetings.empty"
 
     var body: some View {
         page
@@ -270,20 +330,29 @@ struct NotesView: View {
             .murmeliLook()
             .onChange(of: query) { _, new in notes.search(new) }
             .onAppear {
+                notes.show(kind)
                 notes.reload()
                 detail.onFilesChanged = { [notes] url in
                     notes.reload()
                     if let url { selection = [url.lastPathComponent] }
                 }
+                takeRequest()
             }
             .onChange(of: notes.state) { _, _ in if !query.isEmpty { notes.search(query) } }
-            // A voice note dictated while Notes is open is shown, selected, after the note you typed in is saved (AC8).
+            // A voice note dictated while Notes is open is shown, selected, after the note you typed in is saved (AC8); a
+            // meeting saved while Meetings is open likewise (#240), each only on its own page.
             .onReceive(noteStore.$lastNote.dropFirst()) { url in
-                guard let url, url != detail.shownURL, detail.mayLeave() else { return }
-                query = ""
-                selection = [url.lastPathComponent]
-                detail.show([url])
+                guard let url, url != detail.shownURL else { return }
+                Task {
+                    guard kind.lists(isMeeting: await NotesList.isMeeting(url)), notes.kind == kind,
+                          url != detail.shownURL, detail.mayLeave() else { return }
+                    query = ""
+                    selection = [url.lastPathComponent]
+                    detail.show([url])
+                }
             }
+            // Read after the change: a published value tells before it is set.
+            .onReceive(notes.$requested) { _ in DispatchQueue.main.async { takeRequest() } }
             // Notes added in Finder appear when you come back to the main window (not to another window).
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
                 if (notification.object as? NSWindow)?.contentViewController is NSHostingController<MainWindowView> {
@@ -309,22 +378,31 @@ struct NotesView: View {
         switch notes.state {
         case .loading:
             VStack(spacing: 0) {
-                PageHeader(String(localized: "Notes")) { newNoteButton }
+                PageHeader(title) { headerButton }
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         case .missing:
             VStack(spacing: 0) {
-                PageHeader(String(localized: "Notes")) { newNoteButton }
+                PageHeader(title) { headerButton }
                 EmptyPage("The notes folder is gone", symbol: "questionmark.folder",
                           text: "Choose another Murmeli folder in Settings → General.") {
                     Button("Open Settings", action: openSettings)
                 }
-                .uiProbe(Self.missingIdentifier)
+                .uiProbe(kind == .meetings ? Self.meetingsMissingIdentifier : Self.missingIdentifier)
+            }
+        case .empty where kind == .meetings:
+            VStack(spacing: 0) {
+                PageHeader(title) { headerButton }
+                EmptyPage("No meetings yet", symbol: "person.2", text: "The meetings you record are listed here.") {
+                    Button("Record meeting…") { meetingAction.toggle() }
+                        .uiProbe("meetings.emptyRecord")
+                }
+                .uiProbe(Self.meetingsEmptyIdentifier)
             }
         case .empty where !detail.isNew:
             VStack(spacing: 0) {
-                PageHeader(String(localized: "Notes")) { newNoteButton }
+                PageHeader(title) { headerButton }
                 EmptyPage("No notes yet", symbol: "note.text", text: emptyText) {
                     Button("New note") { detail.newNote() }
                 }
@@ -334,7 +412,8 @@ struct NotesView: View {
             // The list as wide as you dragged its edge, within its limits and leaving the note its room (#229, D-120).
             GeometryReader { proxy in
                 let page = proxy.size.width
-                let listWidth = NotesListWidth.shown(stored: draggedWidth ?? CGFloat(settings.notesListWidth), page: page)
+                let listWidth = NotesListWidth.shown(stored: draggedWidth ?? CGFloat(settings.notesListWidth), page: page,
+                                                     narrowest: narrowestList)
                 HStack(spacing: 0) {
                     list
                         .frame(width: listWidth)
@@ -342,7 +421,7 @@ struct NotesView: View {
                     Rectangle().fill(.look(.separator)).frame(width: NotesListWidth.separator).accessibilityHidden(true)
                         .overlay {
                             NotesSplitHandle(width: listWidth) { width in
-                                draggedWidth = NotesListWidth.shown(stored: width, page: page)
+                                draggedWidth = NotesListWidth.shown(stored: width, page: page, narrowest: narrowestList)
                             } commit: {
                                 if let draggedWidth { settings.notesListWidth = Double(draggedWidth) }
                                 draggedWidth = nil
@@ -352,7 +431,7 @@ struct NotesView: View {
                         .zIndex(1)
                     VStack(spacing: 0) {
                         noteActions
-                        NoteDetailView(detail: detail)
+                        NoteDetailView(detail: detail, kind: kind)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -363,10 +442,10 @@ struct NotesView: View {
     /// The page's name, New note and the search over the list (#214, D-109).
     private var list: some View {
         VStack(spacing: 0) {
-            PageHeader(String(localized: "Notes"), scrolled: scrolled, trailingMargin: DesignScale.l) {
-                newNoteButton
+            PageHeader(title, scrolled: scrolled, trailingMargin: DesignScale.l) {
+                headerButton
             } secondLine: {
-                LookSearchField(prompt: "Search notes", text: $query)
+                LookSearchField(prompt: kind == .meetings ? "Search meetings" : "Search notes", text: $query)
                     .uiProbeFrame("page.search", item: "field")
             }
             Group {
@@ -384,6 +463,26 @@ struct NotesView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    /// New note on Notes; on Meetings, Record meeting… as the menu has it, Stop meeting while one records or saves (#240).
+    @ViewBuilder
+    private var headerButton: some View {
+        if kind == .meetings { recordButton } else { newNoteButton }
+    }
+
+    private var recordButton: some View {
+        Button { meetingAction.toggle() } label: {
+            if meetingAction.busy {
+                Label("Stop meeting", systemImage: "stop.circle")
+            } else {
+                Label("Record meeting…", systemImage: "record.circle")
+            }
+        }
+        .buttonStyle(.look(.symbol))
+        .help(meetingAction.busy ? "Stop meeting" : "Record meeting…")
+        .uiProbeValue("meetings.record", value: meetingAction.busy ? "stop" : "record")
+        .uiProbeFrame("page.action", item: "record")
     }
 
     private var newNoteButton: some View {
@@ -540,6 +639,16 @@ struct NotesView: View {
         return back
     }
 
+    /// The meeting the bar's Open asked for, shown selected once its page is shown (#240, AC10).
+    private func takeRequest() {
+        guard let url = notes.requested, notes.kind == kind else { return }
+        notes.requested = nil
+        guard url != detail.shownURL, detail.mayLeave() else { return }
+        query = ""
+        selection = [url.lastPathComponent]
+        detail.show([url])
+    }
+
     /// Another note is shown once the note shown so far is saved (AC2).
     private var guardedSelection: Binding<Set<String>> {
         Binding(
@@ -563,4 +672,13 @@ struct NotesView: View {
 @MainActor
 private final class BackPlaces {
     var urls: [URL]?
+}
+
+/// The Meetings page's button (#240, D-122): Record meeting… opens the same reminder as the menu, Stop meeting stops the
+/// meeting under way. Made before the meeting controller, which `AppDelegate` connects to it afterwards.
+@MainActor
+final class MeetingAction: ObservableObject {
+    /// A meeting records, is paused or saves its last pieces.
+    @Published var busy = false
+    var toggle: () -> Void = {}
 }

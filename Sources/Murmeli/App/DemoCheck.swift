@@ -559,7 +559,7 @@ enum DemoCheck {
         if main.model.lastAppSection != .history { fail("main", "settings", "the last section is \(main.model.lastAppSection)") }
     }
 
-    /// Settings as their own view of the main window (#197, D-101): the app's sidebar has its four sections and Settings
+    /// Settings as their own view of the main window (#197, D-101): the app's sidebar has its five sections (#240) and Settings
     /// at the bottom; Settings show their pages with the way back and the search on top; "‹ Murmeli", Esc and ⌘[ go
     /// back to the section before. The pages' headers are `checkPageHeaders`.
     private static func checkSettingsView(_ main: DemoMode.SampleMain) async {
@@ -575,7 +575,7 @@ enum DemoCheck {
                 window.sendEvent(event)
             }
         }
-        // The app's sidebar: four sections, Settings at the bottom, no search; from the settings, so its rows appear anew.
+        // The app's sidebar: five sections (#240), Settings at the bottom, no search; from the settings, so its rows appear anew.
         main.model.section = .general
         await pause(0.5)
         UIProbe.reset()
@@ -1850,7 +1850,7 @@ enum DemoCheck {
             await pause(0.3)
             if main.model.section != .notes { fail("main", "sidebar", "a click on Notes showed \(String(describing: main.model.section))") }
             if grounds(MainSection.app) != ["notes light"] { fail("main", "sidebar", "after the click: \(grounds(MainSection.app)), expected notes light") }
-            for (down, expected) in [(true, MainSection.dictionary), (false, MainSection.notes)] {
+            for (down, expected) in [(true, MainSection.meetings), (false, MainSection.notes)] {
                 arrow(down, in: window)
                 await pause(0.3)
                 if main.model.section != expected {
@@ -2052,6 +2052,7 @@ enum DemoCheck {
             if UIProbe.count("notes.off") != 0 { fail("main", "notes \(state.name)", "\"Voice notes are off\" is still shown") }
         }
         if FileManager.default.fileExists(atPath: gone.path) { fail("main", "notes missing", "the gone folder was created") }
+        await checkMeetingsPage(main, settings: settings)
 
         // The Dictionary in the main window (#198, D-105; #214, D-109): one table, the search, Add word, the segments, the
         // info button and the menu in the header, the sample word added from corrections with its badge.
@@ -3948,6 +3949,9 @@ enum DemoCheck {
         let quietApp = Source()
         quietApp.heard = false
         let (shown, shownMic) = make(app: quietApp, reason: AppAudioTapError.unsupportedSystem.localizedDescription, hint: 1)
+        // Each write of the file is told, so the Meetings page lists it and shows it growing (#240, AC9).
+        var written: [URL] = []
+        shown.onWrite = { written.append($0) }
         try? shown.start()
         shownMic.speak(seconds: 2, amplitude: 0.6)
         controller.present(shown)
@@ -3962,9 +3966,15 @@ enum DemoCheck {
             fail("meeting", "bar", "not at the top centre: \(panel.frame) in \(area)")
         }
         if !controller.isRecording { fail("meeting", "bar", "the controller doesn't report the meeting") }
+        // The Meetings page's button says Stop meeting while one records or saves (#240, AC8).
+        if !controller.busy { fail("meeting", "bar", "a recording meeting isn't busy for the Meetings page") }
         shown.stop()
-        if !controller.isBusy { fail("meeting", "bar", "a saving meeting isn't busy, so quitting wouldn't wait") }
+        if !controller.isBusy || !controller.busy { fail("meeting", "bar", "a saving meeting isn't busy, so quitting wouldn't wait") }
         await shown.finished()
+        if controller.busy { fail("meeting", "bar", "a saved meeting is still busy for the Meetings page") }
+        if written.isEmpty || written.contains(where: { $0 != shown.fileURL }) {
+            fail("meeting", "file", "the writes told \(written.map(\.lastPathComponent)), file \(shown.fileURL?.lastPathComponent ?? "none")")
+        }
         controller.cancel()
 
         // The naming card with five speakers, whole.
@@ -3972,6 +3982,12 @@ enum DemoCheck {
         told.showFinishedForPreview(others: (1...5).map { .init(source: .others, start: Double($0), text: "Hello.", speaker: $0) },
                                     file: folder.appendingPathComponent("speakers.md"))
         controller.present(told)
+        // Open shows the meeting in the Meetings page (#240, AC10).
+        var opened: URL?
+        controller.showInApp = { opened = $0 }
+        controller.openFile()
+        controller.showInApp = nil
+        if opened == nil || opened != told.fileURL { fail("meeting", "open", "Open showed \(opened?.lastPathComponent ?? "nothing") in the app") }
         controller.showForPreview(naming: true)
         await pause(0.4)
         checkMeetingPanel(controller, "naming card")

@@ -79,6 +79,7 @@ extension DemoCheck {
         let wanted: [MainSection: [String: [String]]] = [
             .history: ["page.search": ["field"], "page.more": ["menu"]],
             .notes: ["page.search": ["field"], "page.action": ["delete", "dictate", "new", "share"]],
+            .meetings: ["page.search": ["field"], "page.action": ["delete", "dictate", "record", "share"]],
             .dictionary: ["page.search": ["field"], "page.main": ["add"], "page.more": ["menu"], "page.segments": ["kind"]],
             .statistics: ["page.segments": ["period"]],
         ]
@@ -89,7 +90,7 @@ extension DemoCheck {
                 await pause(0.4)
             }
             if size == "narrowest list" { settings.notesListWidth = Double(NotesListWidth.narrowest) }
-            for section in size == "narrowest list" ? [.notes] : MainSection.app {
+            for section in size == "narrowest list" ? [.notes, .meetings] : MainSection.app {
                 main.model.section = section == .history ? .notes : .history
                 await pause(0.3)
                 UIProbe.reset()
@@ -129,7 +130,7 @@ extension DemoCheck {
                 for (left, right) in zip(line, line.dropFirst()) where right.minX < left.maxX - 0.5 {
                     fail("main", part, "two things in the header overlap: \(left) and \(right)")
                 }
-                if let search = UIProbe.frames["page.search"]?["field"], search.width < (section == .notes ? 120 : 139.5) {
+                if let search = UIProbe.frames["page.search"]?["field"], search.width < (section == .notes || section == .meetings ? 120 : 139.5) {
                     fail("main", part, "the search is \(Int(search.width)) pt wide")
                 }
                 // The window's buttons sit in the sidebar and stay there.

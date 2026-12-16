@@ -1013,7 +1013,7 @@ reached or a failed read loses nothing. Only keys, counts and
 dates are stored, never dictated text (CLAUDE.md, statistics). `scripts/test-dictionary-folder.sh` checks the count
 of an applied replacement and that an unreachable folder keeps the counters.
 
-## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page → D-93: settings inside the main window → D-99: a tidier menu
+## D-54: A main window with history, notes and statistics; Settings stay their own window (#118) → D-90: no History settings page → D-93: settings inside the main window → D-99: a tidier menu → D-122: Meetings
 The owner decided on 2026-12-10 (taking the triage's recommendations): "Open Murmeli…" in the menu bar menu opens
 one window with a sidebar of History, Notes and Statistics; the settings stay their own window (the Mac's convention,
 and the pane switching of D-12 and the screen fitting of D-50 stay as they are); no Dock icon or ⌘-Tab entry (D-19's
@@ -2309,3 +2309,27 @@ band on both sides and its rows didn't line up with the page's title, unlike the
 - About's block (icon, name, version) is centered over the rows, not the page: it heads them, as a section's title does.
 - Rejected: the whole width with no cap (a switch 1,300 pt from its name in a very wide window).
 
+## D-122: Meetings, a page of the main window (#240)
+Extends D-54's sections, D-101's sidebar and D-109's one header for every page; D-82 and D-107 stay as they are. Recorded
+meetings were listed among the notes, the bar said "saved in your notes" and its Open went to another app. The owner's
+decisions on #240: meetings are listed only in Meetings, Notes leaves them out, and their files stay in the notes folder; the
+page is a view of them.
+
+- A note is a meeting when, after its first line, its first paragraph is a turn as the transcript writes it: `**name** (m:ss): `
+  or `(h:mm:ss)` (`MeetingTranscript.isMeeting`, MurmeliKit). That is the same in every language, survives a renamed file and
+  an edited heading, and recognizes every meeting recorded so far without a marker or a migration. It is read from the
+  first kilobyte the list already reads (D-106), so nothing new is read. A typed note that starts with such a line counts as a
+  meeting. Should a later part of #112 write a summary above the transcript, that part must keep the check working.
+- One `NotesList` and its one editor serve both pages, which are never shown together: the page shown sets the list's kind,
+  lets the shown note go (leaving asks first, as leaving Notes does) and filters the folder's notes. Every hook of the editor
+  (a meeting being written, the folder move, closing, quitting, dictating into a note) stays wired once.
+- The header has Record meeting… in place of New note: the menu's own toggle, so it does the same on every macOS (microphone
+  only before 14.2), and Stop meeting while one records or saves.
+- A meeting tells the note store each time it writes its file, so the page lists it at once and shows it growing (D-106's
+  rule for a file changed elsewhere refreshes the note shown while you don't type in it).
+- The bar's Open shows the meeting selected in the page, and its line says "Transcript saved in Meetings."
+- The list is never narrower than its header needs, the name whole beside its button (`NotesListWidth.shown(…, narrowest:)`):
+  "Besprechungen" needs about 283 pt, so in the smallest window the note gets 312 pt instead of 320 pt there. A whole name is
+  worth the 8 pt; every other page and language stays within D-120's limits.
+- Rejected: a folder of their own for meetings (D-82 and D-107 would change, with the move and the sync), and a marker
+  written into new meetings (those recorded before would need a migration).

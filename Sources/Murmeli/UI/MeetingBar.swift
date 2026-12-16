@@ -35,6 +35,10 @@ final class MeetingController: ObservableObject {
     }
     /// The app a call was noticed in, while its reminder is shown and nobody answered it (#226, D-119).
     @Published private(set) var offered: String?
+    /// A meeting records, is paused or saves its last pieces, for the Meetings page's button (#240).
+    @Published private(set) var busy = false
+    /// Open after a meeting: the meeting in its page of the main window (#240, AC10); without it, the file's own app.
+    var showInApp: ((URL) -> Void)?
     /// The offered reminder was clicked or typed into: it no longer goes away when the call ends.
     private(set) var touched = false
     /// The running apps the reminder offers; stand-ins on `demo check`.
@@ -199,6 +203,8 @@ final class MeetingController: ObservableObject {
             writer: MeetingNoteWriter(folder: notes.folder, createFolder: notes.usesDefaultFolder),
             names: Self.sourceNames, heading: { Self.heading(appName: $0, date: Date()) }, fileTitle: Self.fileTitle,
             separate: separate)
+        // The Meetings page lists the file as soon as it is made and shows it growing (#240, AC9).
+        session.onWrite = { [weak notes] url in notes?.changed(url) }
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: break
         case .notDetermined:
@@ -238,6 +244,7 @@ final class MeetingController: ObservableObject {
         session.$phase
             .sink { [weak self, weak session] phase in
                 guard let self, let session, case .session(let shown) = stage, shown === session else { return }
+                busy = phase == .recording || phase == .paused || phase == .finishing
                 if case .finished(let url) = phase, let url { notes.saved(url) }
                 if case .finished = phase { hideLater() }
                 if phase == .finishing, settings.playSounds { Sounds.playStop() }
@@ -305,7 +312,8 @@ final class MeetingController: ObservableObject {
     }
 
     func openFile() {
-        if case .session(let session) = stage, let url = session.fileURL { NSWorkspace.shared.open(url) }
+        guard case .session(let session) = stage, let url = session.fileURL else { return }
+        if let showInApp { showInApp(url) } else { NSWorkspace.shared.open(url) }
     }
 
     /// System Settings at the system audio recording permission.
@@ -612,7 +620,7 @@ struct MeetingSessionBar: View {
             Text(session.separating ? "Telling the speakers apart…" : "Saving the transcript…")
                 .font(.look(.rowLabel))
         case .finished(let url):
-            Text(url == nil ? "Nothing was said." : "Transcript saved in your notes.")
+            Text(url == nil ? "Nothing was said." : "Transcript saved in Meetings.")
                 .font(.look(.rowLabel))
             if url != nil {
                 if !session.speakers.isEmpty, !controller.naming {

@@ -5,14 +5,14 @@ import SwiftUI
 /// The main window's sections (#118, D-54; Dictionary #169, D-86) and the settings pages (#181, D-93; their own
 /// view, #197, D-101).
 enum MainSection: String, CaseIterable, Identifiable {
-    case history, notes, dictionary, statistics
+    case history, notes, meetings, dictionary, statistics
     // The settings pages, in the settings' own sidebar (#197, D-101); named like their panes.
     case general, dictation, languages, rewriting, about
 
     var id: String { rawValue }
 
     /// The app's own sections, first in the sidebar.
-    static let app: [MainSection] = [.history, .notes, .dictionary, .statistics]
+    static let app: [MainSection] = [.history, .notes, .meetings, .dictionary, .statistics]
     /// The settings pages, after the divider.
     static let settings: [MainSection] = SettingsWindowController.Pane.allCases.map { MainSection($0) }
 
@@ -20,13 +20,14 @@ enum MainSection: String, CaseIterable, Identifiable {
         self = MainSection(rawValue: pane.rawValue) ?? .general
     }
 
-    /// The settings pane this section shows, nil for History, Notes, Dictionary and Statistics.
+    /// The settings pane this section shows, nil for History, Notes, Meetings, Dictionary and Statistics.
     var pane: SettingsWindowController.Pane? { SettingsWindowController.Pane(rawValue: rawValue) }
 
     var title: String {
         switch self {
         case .history: return String(localized: "History")
         case .notes: return String(localized: "Notes")
+        case .meetings: return String(localized: "Meetings")
         case .dictionary: return String(localized: "Dictionary")
         case .statistics: return String(localized: "Statistics")
         default: return pane?.title ?? rawValue
@@ -37,6 +38,7 @@ enum MainSection: String, CaseIterable, Identifiable {
         switch self {
         case .history: return "clock.arrow.circlepath"
         case .notes: return "note.text"
+        case .meetings: return "person.2"
         case .dictionary: return "character.book.closed"
         case .statistics: return "chart.bar"
         default: return pane?.symbol ?? "gearshape"
@@ -88,7 +90,7 @@ final class MainWindowModel: ObservableObject {
     }
 }
 
-/// One window for history, notes, the dictionary and statistics (#118, D-54; #169), and the settings as its own view
+/// One window for history, notes, meetings (#240, D-122), the dictionary and statistics (#118, D-54; #169), and the settings as its own view
 /// (#181, D-93; #197, D-101), opened from the menu bar menu.
 struct MainWindowView: View {
     @ObservedObject var model: MainWindowModel
@@ -101,6 +103,8 @@ struct MainWindowView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var stats: StatsStore
     @ObservedObject var notes: NotesList
+    /// The Meetings page's Record meeting… and Stop meeting (#240).
+    let meetingAction: MeetingAction
     @ObservedObject var dictionaryStore: DictionaryStore
     /// Words from corrections, for their marks in the dictionary (#77).
     @ObservedObject var corrections: CorrectionStore
@@ -334,11 +338,11 @@ struct MainWindowView: View {
     }
 
     /// The section a sidebar click leads to, or nil to stay: a click that deselects never empties the window, and
-    /// Notes is left only once an unsaved note was saved or dropped.
+    /// Notes or Meetings is left only once an unsaved note was saved or dropped.
     static func sectionChange(from current: MainSection?, to new: MainSection?,
                               mayLeave: () -> Bool) -> MainSection? {
         guard let new, new != current else { return nil }
-        if current == .notes, !mayLeave() { return nil }
+        if current == .notes || current == .meetings, !mayLeave() { return nil }
         return new
     }
 
@@ -352,7 +356,11 @@ struct MainWindowView: View {
         case .history:
             HistoryView(history: history, settings: settings, copy: copy)
         case .notes:
-            NotesView(notes: notes, settings: settings, openSettings: { guardedSection.wrappedValue = .general })
+            NotesView(notes: notes, settings: settings, kind: .notes, meetingAction: meetingAction,
+                      openSettings: { guardedSection.wrappedValue = .general })
+        case .meetings:
+            NotesView(notes: notes, settings: settings, kind: .meetings, meetingAction: meetingAction,
+                      openSettings: { guardedSection.wrappedValue = .general })
         case .dictionary:
             DictionaryPane(settings: settings, dictionaryStore: dictionaryStore, corrections: corrections, stats: stats,
                            kind: $model.dictionaryKind)

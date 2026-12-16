@@ -23,4 +23,14 @@ struct NotesListWidthTests {
     func tooSmall() {
         #expect(NotesListWidth.shown(stored: 260, page: 400) == 200)
     }
+
+    @Test("A list whose header needs more than 200 pt never gets narrower than that, also in the smallest page (#240)")
+    func header() {
+        #expect(NotesListWidth.shown(stored: 120, page: 1_400, narrowest: 273) == 273)
+        #expect(NotesListWidth.shown(stored: 260, page: 1_400, narrowest: 273) == 273)
+        #expect(NotesListWidth.shown(stored: 300, page: 1_400, narrowest: 273) == 300)
+        #expect(NotesListWidth.shown(stored: 480, page: 596, narrowest: 273) == 275)
+        #expect(NotesListWidth.shown(stored: 260, page: 400, narrowest: 273) == 273)
+        #expect(NotesListWidth.shown(stored: 120, page: 1_400, narrowest: 150) == 200)
+    }
 }

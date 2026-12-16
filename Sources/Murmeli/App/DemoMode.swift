@@ -325,6 +325,8 @@ enum DemoMode {
         let trash: URL
         let dictionaryStore: DictionaryStore
         let settingsPages: SettingsWindowController
+        /// The Meetings page's button, with a stand-in for the meeting controller (#240).
+        let meetingAction: MeetingAction
     }
 
     /// The shortcut rows alone, for `checkShortcutFields`.
@@ -366,6 +368,7 @@ enum DemoMode {
         })
         let model = MainWindowModel(defaults: defaults)
         if let section { model.section = section }
+        let meetingAction = MeetingAction()
         let (dictionaryStore, corrections) = sampleDictionary(stats: stats)
         let pages = SettingsWindowController(makePane: samplePanes(settings: settings, history: history))
         let controller = HostingWindowController(
@@ -373,6 +376,7 @@ enum DemoMode {
             followsActiveSpace: true, fullSizeContent: true
         ) {
             MainWindowView(model: model, history: history, settings: settings, stats: stats, notes: notes,
+                           meetingAction: meetingAction,
                            dictionaryStore: dictionaryStore, corrections: corrections,
                            copy: { _ in }, settingsPages: pages)
         }
@@ -389,9 +393,9 @@ enum DemoMode {
         controller.shownPage = { pages.shownPage }
         // The title bar as in the app (#197, D-101).
         let chrome = MainWindowChrome.follow(model, in: controller)
-        keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller, pages, chrome] as [AnyObject])
+        keepAlive.append(contentsOf: [stats, noteStore, notes, model, controller, pages, chrome, meetingAction] as [AnyObject])
         return SampleMain(controller: controller, model: model, notes: notes, noteStore: noteStore, folder: folder,
-                          trash: trash, dictionaryStore: dictionaryStore, settingsPages: pages)
+                          trash: trash, dictionaryStore: dictionaryStore, settingsPages: pages, meetingAction: meetingAction)
     }
 
     /// A few notes as the note shortcut names them, in German like the other samples.
@@ -418,14 +422,46 @@ enum DemoMode {
     Mehr auf [der Website](https://example.com).
     """
 
-    static func writeSampleNotes(to folder: URL, names: [String] = sampleNoteNames) {
+    static func writeSampleNotes(to folder: URL, names: [String] = sampleNoteNames, meetings: Bool = true) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Each note starts with its title, as voice notes do (#199), then a line of text for the list's preview.
         for name in names {
             let title = VoiceNote.parse(fileName: name)?.title ?? "Notiz"
             try? Data("\(title)\n\nEin paar Zeilen zu \(title).\n".utf8).write(to: folder.appendingPathComponent(name))
         }
+        // Two recorded meetings, as a meeting writes them, for the Meetings page (#240).
+        guard meetings else { return }
+        for (name, text) in zip(sampleMeetingNames, sampleMeetingTexts) {
+            try? Data(text.utf8).write(to: folder.appendingPathComponent(name))
+        }
     }
+
+    /// Two meetings, newest first, in German like the other samples.
+    nonisolated static let sampleMeetingNames = [
+        "2026-12-10 09.00 Besprechung FaceTime.md",
+        "2026-12-03 14.30 Besprechung.md",
+    ]
+
+    nonisolated static let sampleMeetingTexts = [
+        """
+        # Besprechung in FaceTime, 10. Dezember 2026 um 09:00
+
+        **Ich** (0:00): Guten Morgen. Wollen wir mit dem Budget anfangen?
+
+        **Andere** (0:06): Ja, gern. Die Zahlen vom dritten Quartal sind da.
+
+        **Ich** (0:15): Gut, dann gehen wir sie bis Freitag durch.
+
+        """,
+        """
+        # Besprechung, 3. Dezember 2026 um 14:30
+
+        **Ich** (0:00): Kurz zum Umzug: Die Kisten kommen am Montag.
+
+        **Anna** (0:09): Ich kann ab acht Uhr helfen.
+
+        """,
+    ]
 
     /// `count` sample dictations, one every 20 minutes back from now, for the long-list checks (#135).
     static func longHistory(count: Int) -> DictationHistory {

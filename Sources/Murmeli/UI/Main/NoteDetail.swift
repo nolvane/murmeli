@@ -403,14 +403,20 @@ final class NoteDetailModel: ObservableObject {
 /// The right side of the Notes section: the note's text, always editable, and a line saying whether it is saved.
 struct NoteDetailView: View {
     @ObservedObject var detail: NoteDetailModel
+    /// On Meetings there is no New note (#240).
+    var kind: NotesList.Kind = .notes
 
     static let editorIdentifier = "notes.editor"
 
     var body: some View {
         Group {
             switch detail.content {
+            case .none where kind == .meetings:
+                EmptyPage("Select a meeting", symbol: "person.2")
             case .none:
                 EmptyPage("Select a note", symbol: "note.text", text: "Or click New note to write one.")
+            case let .several(count) where kind == .meetings:
+                EmptyPage("\(count) meetings selected", symbol: "person.2")
             case let .several(count):
                 EmptyPage("\(count) notes selected", symbol: "note.text")
             case .loading:

@@ -865,6 +865,34 @@
         }
       }
     },
+    "%lld meetings selected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Besprechungen ausgewählt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld reuniones seleccionadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld réunions sélectionnées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld riunioni selezionate"
+          }
+        }
+      }
+    },
     "A polite tone and the polite form of address (Sie, vous, Lei). The people you mention stay as you named them.": {
       "localizations": {
         "de": {
@@ -1869,6 +1897,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli è aggiornato"
+          }
+        }
+      }
+    },
+    "No meetings yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Besprechungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay reuniones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune réunion pour l’instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna riunione"
           }
         }
       }
@@ -4954,6 +5010,62 @@
         }
       }
     },
+    "Search meetings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechungen durchsuchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar reuniones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des réunions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca riunioni"
+          }
+        }
+      }
+    },
+    "Select a meeting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine Besprechung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selecciona una reunión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sélectionnez une réunion"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleziona una riunione"
+          }
+        }
+      }
+    },
     "Share…": {
       "localizations": {
         "de": {
@@ -5006,6 +5118,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Svizzera: ss, 30'000"
+          }
+        }
+      }
+    },
+    "The meetings you record are listed here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Besprechungen, die du aufnimmst, stehen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las reuniones que grabes aparecen aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réunions que vous enregistrez sont listées ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le riunioni che registri sono elencate qui."
           }
         }
       }
@@ -16597,30 +16737,30 @@
         }
       }
     },
-    "Transcript saved in your notes.": {
+    "Transcript saved in Meetings.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkript in deinen Notizen gesichert."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcription enregistrée dans vos notes."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascrizione salvata nelle tue note."
+            "value": "Transkript in «Besprechungen» gesichert."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcripción guardada en tus notas."
+            "value": "Transcripción guardada en «Reuniones»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcription enregistrée dans «Réunions»."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascrizione salvata in «Riunioni»."
           }
         }
       }
