@@ -63,6 +63,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if !MURMELI_TEST_HOOKS
+        // Only the app itself keeps and loads website icons; the checks, previews and test build never go online for them
+        // (#237, D-123). A rule removed anywhere, also by settings sync while Settings is closed, takes its icon along.
+        WebsiteIcons.shared.folder = WebsiteIcons.defaultFolder
+        WebsiteIcons.shared.loader = { await WebsiteIconLoader.load(host: $0) }
+        settings.$websiteTemplates
+            .sink { WebsiteIcons.shared.prune(keeping: $0.map(\.host)) }
+            .store(in: &cancellables)
+        #endif
         #if MURMELI_TEST_HOOKS
         if let testSession {
             startTestSession(testSession)

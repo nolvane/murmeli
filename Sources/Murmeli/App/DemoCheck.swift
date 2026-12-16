@@ -45,6 +45,8 @@ enum DemoCheck {
             await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
             Unseen.step = "checkStyleHelp"
             await checkStyleHelp()
+            Unseen.step = "checkWebsiteIcons"
+            await checkWebsiteIcons(settings: settings, makePane: panes)
             Unseen.step = "checkSwitching"
             await checkSwitching(settings: settings, defaults: defaults, makePane: panes)
             Unseen.step = "checkSmallScreen"

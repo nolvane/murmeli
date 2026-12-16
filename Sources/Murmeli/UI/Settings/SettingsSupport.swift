@@ -338,7 +338,7 @@ struct HelpPopover: View {
         case .appStyles:
             return ["In the apps you list, what you dictate in German, French, Italian or English is rewritten in the style you pick before it is pasted. Password apps can't be added."]
         case .websites:
-            return ["In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it."]
+            return ["In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it. Each website's icon is loaded once from that website."]
         case .voiceNotes:
             return ["While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words."]
         }

@@ -7,6 +7,8 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Settings → Rewriting: a website's row shows its site's icon, loaded once from that website while rewriting is on and
+  kept on your Mac until you remove the rule; local names and IP addresses keep the globe (#237).
 - The meeting reminder appears by itself when a call starts in another app (microphone and sound for a few seconds),
   with that app chosen, leaving the keyboard to the call; it goes away when the call ends and comes once per call.
   Nothing records until you click Start recording. On by default, "Offer to record when a call starts" in Settings →

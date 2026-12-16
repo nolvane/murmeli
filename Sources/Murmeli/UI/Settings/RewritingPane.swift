@@ -15,6 +15,8 @@ struct RewritingPane: View {
     /// The address typed into the new website row, or nil when there is none (#198: added in place, no sheet).
     @State private var newWebsite: String?
     @State private var websiteError: LocalizedStringKey?
+    @ObservedObject private var websiteIcons = WebsiteIcons.shared
+    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var newWebsiteFocused: Bool
     /// The entry just added, whose row comes into view.
     @State private var added: String?
@@ -79,15 +81,25 @@ struct RewritingPane: View {
                 ListTable(title: "Website", valueTitle: "Style", isEmpty: settings.websiteTemplates.isEmpty && newWebsite == nil,
                           emptyText: "No websites yet. A website's style wins over the browser's.") {
                     ForEach($settings.websiteTemplates) { $template in
-                        ListRow(icon: Image(systemName: "globe"), name: template.host, reveals: added == template.host,
-                                remove: { remove(website: template.host) }) {
+                        // The site's own icon once it is loaded, the globe until then and without one (#237, D-123).
+                        let icon = websiteIcons.image(for: template.host, dark: colorScheme == .dark)
+                        ListRow(icon: icon.map { Image(nsImage: $0) } ?? Image(systemName: "globe"), name: template.host,
+                                reveals: added == template.host, remove: { remove(website: template.host) }) {
                             StylePicker(style: $template.style)
                         }
+                        .uiProbeValue("rewriting.websiteIcon.\(template.host)", value: icon == nil ? "globe" : "site")
                     }
                     if newWebsite != nil { newWebsiteRow }
                 }
                 .disabled(!settings.rewriteByApp)
                 .uiProbe("rewriting.websites")
+                // Icons of new rules, rules from before and rules from another Mac, loaded while rewriting is on; a removed
+                // rule's icon is deleted (an Undo loads it again).
+                .task(id: WebsiteIconRequest(hosts: settings.websiteTemplates.map(\.host), online: settings.rewriteByApp)) {
+                    let hosts = settings.websiteTemplates.map(\.host)
+                    websiteIcons.prune(keeping: hosts)
+                    await websiteIcons.show(hosts, mayLoad: settings.rewriteByApp)
+                }
             } header: {
                 ListHeading("Websites", .websites) {
                     Button("Add website", action: startAddingWebsite)
@@ -334,4 +346,10 @@ private struct StylePicker: View {
 enum RewritingPaneHooks {
     static var addApp: ((String, String) -> Void)?
     static var addWebsite: (() -> Void)?
+}
+
+/// What the website icons are loaded for: the rules' sites, and whether rewriting is on (#237).
+private struct WebsiteIconRequest: Equatable {
+    let hosts: [String]
+    let online: Bool
 }

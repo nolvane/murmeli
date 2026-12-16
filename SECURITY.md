@@ -45,8 +45,8 @@ Do not open a public issue for security problems.
   the volume.
 - Settings → Rewriting reads the names and bundle IDs of the apps in your applications folders while the page is open, to
   offer them under Add app. Only the apps you add are stored, with the style you chose.
-- The only network requests download models from Hugging Face and, in releases, check GitHub for
-  updates. With the translate shortcut (macOS 26 or later), "Download…" in Settings → Languages asks macOS to
+- The only network requests download models from Hugging Face, in releases check GitHub for
+  updates, and load a website rule's icon (see below). With the translate shortcut (macOS 26 or later), "Download…" in Settings → Languages asks macOS to
   download its translation languages; macOS does that, not Murmeli. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked
   against its checksum) only after you turn on rewriting by app and confirm the download; the speaker model (about
@@ -54,6 +54,17 @@ Do not open a public issue for security problems.
   check runs once a day (on by default; turn it off in Settings → About), or when you choose Check now. GitHub sees your IP
   address and the version you use. Updates are installed only when their signature checks out. A
   build from source never checks.
+- Website icons (#237): when you add a website rule in Settings → Rewriting while rewriting is on, and once per start for
+  a rule that has no icon yet (also rules from before and from another Mac through settings sync), Murmeli asks that
+  website for its page and then its icon, over https only. It asks only the rule's own site, its host or a subdomain
+  of it, also after a redirect; an icon kept on another website is not loaded. Rules for an IP address or a local name
+  (such as `printer.local`), and names that lead to an address on your local network, never load an icon. No cookies are
+  sent or kept, nothing is cached, no password or certificate is offered, and the request names the client only as
+  "Murmeli" with a fixed language ("en"). The website sees your IP address, the time and that Murmeli asks; your DNS
+  resolver sees the website's name. No dictated text, no page you visit and no other rule is sent. Only PNG, ICO, JPEG,
+  GIF, BMP and WebP pictures of up to 2,048 px are read, at most 1 MB, and a site gets 20 seconds in all. The icon is kept
+  as a small picture in Murmeli's caches folder on this Mac (`~/Library/Caches`), not in the synced Murmeli folder, and
+  deleted when you remove the rule. The log says only whether an icon was loaded, never for which website.
 - Transcripts are pasted through the clipboard. Murmeli marks its clipboard entry as transient
   (so clipboard managers that honour the convention skip it) and as this Mac only (so Universal
   Clipboard doesn't send it to your other devices), and restores your previous clipboard once the
@@ -143,9 +154,10 @@ Do not open a public issue for security problems.
   written to your dictionary file. Password fields, Murmeli, Passwords, Keychain Access, 1Password,
   Bitwarden and KeePassXC are never read, and strings shaped like keys or tokens never count.
 - Rewriting by app (beta, off by default): the dictation is rewritten on your Mac by a language model
-  run with llama.cpp; nothing is sent anywhere. It never runs in password fields, in Murmeli or in
+  run with llama.cpp; no text is sent anywhere. It never runs in password fields, in Murmeli or in
   password apps. With a rule for a website, Murmeli reads the address of the page you dictate into, in a
-  browser only, to pick the rule; only its host is compared, and it is never stored, logged or sent. No
+  browser only, to pick the rule; only its host is compared, and it is never stored, logged or sent (a rule's
+  icon is loaded from the website you typed into the rule, see Website icons above). No
   dictated or rewritten text is logged; the history keeps the text that was pasted (translated, when you used the
   translate shortcut), and the statistics keep only counts: words, dictations and speaking time per day. "Remove" in
   Settings deletes the model.

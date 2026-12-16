@@ -4422,30 +4422,30 @@
         }
       }
     },
-    "In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it.": {
+    "In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it. Each website's icon is loaded once from that website.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In einem Browser gilt die Regel der Website, auf der du bist, vor der Regel des Browsers, auch für ihre Subdomains. Murmeli liest nur die Adresse der Website, um die Regel zu wählen, und behält sie nie."
+            "value": "In einem Browser gilt die Regel der Website, auf der du bist, vor der Regel des Browsers, auch für ihre Subdomains. Murmeli liest nur die Adresse der Website, um die Regel zu wählen, und behält sie nie. Das Icon jeder Website wird einmal von dieser Website geladen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un navegador, la regla del sitio web en el que estás tiene prioridad sobre la del navegador y también cubre sus subdominios. Murmeli solo lee la dirección del sitio para elegir la regla y nunca la guarda."
+            "value": "En un navegador, la regla del sitio web en el que estás tiene prioridad sobre la del navegador y también cubre sus subdominios. Murmeli solo lee la dirección del sitio para elegir la regla y nunca la guarda. El icono de cada sitio se carga una vez desde ese sitio."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans un navigateur, la règle du site web sur lequel vous êtes l'emporte sur celle du navigateur et couvre aussi ses sous-domaines. Murmeli lit seulement l'adresse du site pour choisir la règle et ne la conserve jamais."
+            "value": "Dans un navigateur, la règle du site web sur lequel vous êtes l'emporte sur celle du navigateur et couvre aussi ses sous-domaines. Murmeli lit seulement l'adresse du site pour choisir la règle et ne la conserve jamais. L’icône de chaque site est chargée une fois depuis ce site."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In un browser, la regola del sito web su cui sei vale prima di quella del browser e copre anche i suoi sottodomini. Murmeli legge solo l'indirizzo del sito per scegliere la regola e non lo conserva mai."
+            "value": "In un browser, la regola del sito web su cui sei vale prima di quella del browser e copre anche i suoi sottodomini. Murmeli legge solo l'indirizzo del sito per scegliere la regola e non lo conserva mai. L’icona di ogni sito viene caricata una volta da quel sito."
           }
         }
       }

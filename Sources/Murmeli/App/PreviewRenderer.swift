@@ -8,6 +8,19 @@ import SwiftUI
 /// for checking the UI and for the README.
 @MainActor
 enum PreviewRenderer {
+    /// A website icon's stand-in for the previews (#237): a mark of one color, on a rounded square when `ground` is set.
+    static func standInIcon(_ mark: NSColor, ground: NSColor?) -> NSImage {
+        NSImage(size: NSSize(width: 64, height: 64), flipped: false) { rect in
+            if let ground {
+                ground.setFill()
+                NSBezierPath(roundedRect: rect, xRadius: 14, yRadius: 14).fill()
+            }
+            mark.setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 16, dy: 16)).fill()
+            return true
+        }
+    }
+
 
     static func run(_ arguments: [String]) -> Int32 {
         guard arguments.count >= 2 else {
@@ -207,6 +220,20 @@ enum PreviewRenderer {
         let emptySettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.rewriting-empty"))
         panes.append(("settings-rewriting", AnyView(RewritingPane(settings: rewritingSettings, model: readyModel,
                                                                   unloadModel: {}))))
+        // Website icons (#237): drawn stand-ins, never loaded: a dark mark on clear, a full square, a light mark on clear.
+        let iconSettings = AppSettings(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.rewriting-icons"))
+        iconSettings.rewriteByApp = true
+        iconSettings.websiteTemplates = [
+            WebsiteTemplate(host: "example.com", style: .formal),
+            WebsiteTemplate(host: "example.org", style: .informal),
+            WebsiteTemplate(host: "example.net", style: .short),
+            WebsiteTemplate(host: "noicon.example.com", style: .precise),
+        ]
+        WebsiteIcons.shared.preset(Self.standInIcon(.black, ground: nil), for: "example.com")
+        WebsiteIcons.shared.preset(Self.standInIcon(.white, ground: .systemTeal), for: "example.org")
+        WebsiteIcons.shared.preset(Self.standInIcon(NSColor(white: 0.9, alpha: 1), ground: nil), for: "example.net")
+        panes.append(("settings-rewriting-icons", AnyView(RewritingPane(settings: iconSettings, model: readyModel,
+                                                                        unloadModel: {}))))
         panes.append(("settings-rewriting-download", AnyView(RewritingPane(settings: emptySettings,
                                                                            model: downloadingModel, unloadModel: {}))))
         // A single modifier key without Accessibility access says so under its row, with Allow… (#215, AC22).
