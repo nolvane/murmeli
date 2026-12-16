@@ -58,7 +58,10 @@ struct LookSlider: View {
             }
             // A click on the track takes the nearest step, and so does every point of a drag; also the first click in a window
             // that isn't in front, as on macOS's slider.
-            .overlay(TrackArea { x in set(stepping.index(at: x, width: proxy.size.width, knob: knob)) })
+            .overlay(TrackArea { x in
+                // SwiftUI's `disabled` doesn't reach the AppKit view.
+                if isEnabled { set(stepping.index(at: x, width: proxy.size.width, knob: knob)) }
+            })
         }
         .frame(height: DesignScale.controlHeight)
         .opacity(isEnabled ? 1 : disabledOpacity)

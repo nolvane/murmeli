@@ -11,6 +11,20 @@ final class RowFieldGround: NSView {
     /// From the ground to the ring's outer edge.
     static var ring: CGFloat { FocusRing.width + FocusRing.gap }
 
+    private var contrastWatch: NSObjectProtocol?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        // Increase Contrast's line comes and goes without an appearance change.
+        contrastWatch = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.needsDisplay = true } }
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    deinit { if let contrastWatch { NSWorkspace.shared.notificationCenter.removeObserver(contrastWatch) } }
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override func viewDidChangeEffectiveAppearance() { needsDisplay = true }
 
