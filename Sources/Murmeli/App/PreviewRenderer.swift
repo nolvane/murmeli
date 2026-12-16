@@ -244,8 +244,8 @@ enum PreviewRenderer {
         for (name, pane) in panes {
             // A settings page as wide as in the smallest window; the others bring their own width.
             let settings = name.hasPrefix("settings-")
-            let view = pane.frame(width: settings ? SettingsPageWidth.smallest - 2 * DesignScale.columnSide : nil)
-                .padding(.horizontal, settings ? DesignScale.columnSide : 0)
+            let view = pane.frame(width: settings ? SettingsPageWidth.smallest - 2 * DesignScale.pageMargin : nil)
+                .padding(.horizontal, settings ? DesignScale.pageMargin : 0)
                 .padding(.vertical, settings ? DesignScale.l : 0)
                 .background(Color.look(.surfaceContent))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))

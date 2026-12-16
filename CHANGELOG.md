@@ -7,6 +7,12 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- The meeting reminder appears by itself when a call starts in another app (microphone and sound for a few seconds),
+  with that app chosen, leaving the keyboard to the call; it goes away when the call ends and comes once per call.
+  Nothing records until you click Start recording. On by default, "Offer to record when a call starts" in Settings →
+  General turns it off (#226).
+- Notes: drag the edge between the list and the note to make the list wider or narrower (200 to 480 pt); a
+  double-click puts it back (#229).
 - One Murmeli folder, `Documents/Murmeli`, for the dictionary, the voice notes and the synced settings, chosen once
   at the top of Settings → General; "Move into the Murmeli folder…" takes an existing installation's files along
   (#200).
@@ -98,6 +104,8 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- Settings pages start under their title, as the app's other pages do, and grow with the window up to 900 pt (#232).
+- A note's text uses the note's whole width, 40 pt from its sides, instead of stopping at about 66 characters (#229).
 - German's spelling choices in Settings → Languages are named by country: "Germany, Austria: ß, 30.000" and
   "Switzerland: ss, 30'000" (#235).
 - A new installation starts with a shortcut for every action: ⌥⇧V pastes the last dictation, ⌥⇧T translates (macOS 26)

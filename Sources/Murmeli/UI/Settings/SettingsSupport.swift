@@ -9,7 +9,8 @@ enum SettingsRowWidth {
 }
 
 /// A settings pane: its sections as rows (macOS 15 and later, D-95) or a grouped form (macOS 14, which has no way to take a
-/// form's sections apart), as wide as its column and as tall as its content, shown in its page (`SettingsPage`).
+/// form's sections apart), as wide as its page allows (at most 900 pt, D-121) and as tall as its content, shown in its page
+/// (`SettingsPage`).
 /// The page's own coordinates, from the top of the page's document, which a scroll doesn't change.
 enum SettingsPageSpace {
     static let name = "settingsPage"
@@ -310,7 +311,7 @@ struct HelpPopover: View {
             return ["Removes sounds like \u{201C}ähm\u{201D}, \u{201C}uh\u{201D} and \u{201C}hm\u{201D}. When you correct yourself with a word like \u{201C}no\u{201D}, \u{201C}sorry\u{201D} or \u{201C}I mean\u{201D} and then repeat or replace a word, only the correction is written. A sentence that could be read either way is left as you said it.",
                     "Filler words are sounds like \u{201C}ähm\u{201D} or \u{201C}uh\u{201D}, an English \u{201C}like\u{201D} or \u{201C}you know\u{201D} between commas, a \u{201C}So,\u{201D} at the start of a sentence and a small word said twice (\u{201C}the the\u{201D}). When you correct yourself (\u{201C}at 3, no, at 4\u{201D}), only the correction is written. Say \u{201C}new paragraph\u{201D} or \u{201C}new line\u{201D} on its own for a break, and \u{201C}comma\u{201D}, \u{201C}period\u{201D}, \u{201C}question mark\u{201D}, \u{201C}exclamation mark\u{201D} or \u{201C}colon\u{201D} on its own for the sign. For a list, say \u{201C}numbered list\u{201D}, then \u{201C}first\u{201D}, \u{201C}second\u{201D} and so on before each item."]
         case .murmeliFolder:
-            return ["Your dictionary, voice notes and synced settings are in this folder, each in its own folder. Settings sync between Macs only when the folder is kept in step, by iCloud Drive or another sync tool. With sync on: your spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept and the app language (after a restart). Shortcuts and the microphone stay on each Mac. The history, statistics and models stay in Murmeli's own folder."]
+            return ["Your dictionary, voice notes and synced settings are in this folder, each in its own folder. Settings sync between Macs only when the folder is kept in step, by iCloud Drive or another sync tool. With sync on: your spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept, offering to record a call and the app language (after a restart). Shortcuts and the microphone stay on each Mac. The history, statistics and models stay in Murmeli's own folder."]
         case .shortcuts:
             return ["Esc cancels while you dictate. Single modifier keys such as right ⌥ or fn need Accessibility access. If fn opens the emoji picker, change what the 🌐 key does in System Settings > Keyboard."]
         case .translation:

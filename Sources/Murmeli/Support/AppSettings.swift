@@ -15,6 +15,8 @@ final class AppSettings: ObservableObject {
         static let notesFolder = "notesFolder"
         static let playSounds = "playSounds"
         static let meetingSpeakers = "meetingSpeakers"
+        static let offerMeetings = "offerMeetings"
+        static let notesListWidth = "notesListWidth"
         static let muteWhileDictating = "muteWhileDictating"
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
@@ -76,6 +78,10 @@ final class AppSettings: ObservableObject {
     /// Tells the others in a meeting apart (#112, part 3, D-83); off until turned on on the reminder card, which
     /// downloads the speaker model. Not synced: each Mac downloads its own model.
     @Published var meetingSpeakers: Bool { didSet { defaults.set(meetingSpeakers, forKey: Key.meetingSpeakers) } }
+    /// The meeting reminder appears by itself when a call starts in another app (#226, D-119); on unless turned off.
+    @Published var offerMeetings: Bool { didSet { defaults.set(offerMeetings, forKey: Key.offerMeetings) } }
+    /// The notes list's dragged width (#229, D-120): this Mac's screen, so never synced.
+    @Published var notesListWidth: Double { didSet { defaults.set(notesListWidth, forKey: Key.notesListWidth) } }
     /// Mutes the sound output while recording (#74, D-37, D-49); on unless turned off.
     @Published var muteWhileDictating: Bool {
         didSet { defaults.set(muteWhileDictating, forKey: Key.muteWhileDictating) }
@@ -194,6 +200,8 @@ final class AppSettings: ObservableObject {
         notesFolder = defaults.string(forKey: Key.notesFolder)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         meetingSpeakers = defaults.bool(forKey: Key.meetingSpeakers)
+        offerMeetings = defaults.object(forKey: Key.offerMeetings) as? Bool ?? true
+        notesListWidth = defaults.object(forKey: Key.notesListWidth) as? Double ?? Double(NotesListWidth.standard)
         muteWhileDictating = defaults.object(forKey: Key.muteWhileDictating) as? Bool ?? true
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true
@@ -282,7 +290,7 @@ extension AppSettings {
         "spokenLanguages", "removeDisfluencies", "smartSpacing", "capitalizeSentenceStart", "livePreview",
         "playSounds", "muteWhileDictating", "restoreClipboard", "typingWordsPerMinute", "useScreenWords",
         "learnFromCorrections", "rewriteByApp", "noteStyle", "historyRetention", "appLanguage", "translationTarget",
-        "readAloudVoices", "readAloudRate",
+        "readAloudVoices", "readAloudRate", "offerMeetings",
     ]
 
     private static func json<T: Encodable>(_ value: T) -> String {
@@ -316,6 +324,7 @@ extension AppSettings {
             "translationTarget": Self.json(translationTarget),
             "readAloudVoices": Self.json(readAloudVoices),
             "readAloudRate": Self.json(readAloudRate),
+            "offerMeetings": Self.json(offerMeetings),
         ]
     }
 
@@ -341,6 +350,7 @@ extension AppSettings {
         case "restoreClipboard": return bool { if restoreClipboard != $0 { restoreClipboard = $0 } }
         case "useScreenWords": return bool { if useScreenWords != $0 { useScreenWords = $0 } }
         case "learnFromCorrections": return bool { if learnFromCorrections != $0 { learnFromCorrections = $0 } }
+        case "offerMeetings": return bool { if offerMeetings != $0 { offerMeetings = $0 } }
         // Rewriting turned on here starts no download: the Rewriting pane offers Download… (AC9).
         case "rewriteByApp": return bool { if rewriteByApp != $0 { rewriteByApp = $0 } }
         case "typingWordsPerMinute":

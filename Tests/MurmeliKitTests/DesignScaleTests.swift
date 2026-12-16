@@ -9,7 +9,7 @@ struct DesignScaleTests {
         #expect(DesignScale.spacings == [4, 8, 12, 16, 24, 32])
         #expect([DesignScale.xs, DesignScale.s, DesignScale.m, DesignScale.l, DesignScale.xl, DesignScale.xxl]
                 == DesignScale.spacings)
-        #expect(DesignScale.column == 680 && DesignScale.columnSide == 40)
+        #expect(DesignScale.settingsWidth == 900 && DesignScale.pageMargin == 32)
         #expect(DesignScale.controlRadius == 8 && DesignScale.innerRadius == 6 && DesignScale.groupRadius == 12)
         #expect(DesignScale.controlHeight == 30)
         #expect([DesignScale.pageTitle, DesignScale.section, DesignScale.body, DesignScale.help, DesignScale.caption]

@@ -244,6 +244,8 @@ struct NotesView: View {
     @State private var listFocus = 0
     /// Notes are beneath the list's header.
     @State private var scrolled = false
+    /// The list's width while its edge is dragged; stored when the drag ends (#229).
+    @State private var draggedWidth: CGFloat?
     @ObservedObject private var detail: NoteDetailModel
     @ObservedObject private var noteStore: NoteStore
     @ObservedObject private var settings: AppSettings
@@ -329,15 +331,31 @@ struct NotesView: View {
                 .uiProbe(Self.emptyIdentifier)
             }
         case .empty, .notes:
-            HStack(spacing: 0) {
-                list
-                    .frame(width: DesignScale.notesList)
-                Rectangle().fill(.look(.separator)).frame(width: 1).accessibilityHidden(true)
-                VStack(spacing: 0) {
-                    noteActions
-                    NoteDetailView(detail: detail)
+            // The list as wide as you dragged its edge, within its limits and leaving the note its room (#229, D-120).
+            GeometryReader { proxy in
+                let page = proxy.size.width
+                let listWidth = NotesListWidth.shown(stored: draggedWidth ?? CGFloat(settings.notesListWidth), page: page)
+                HStack(spacing: 0) {
+                    list
+                        .frame(width: listWidth)
+                        .uiProbeFrame("notes.list", item: "list")
+                    Rectangle().fill(.look(.separator)).frame(width: NotesListWidth.separator).accessibilityHidden(true)
+                        .overlay {
+                            NotesSplitHandle(width: listWidth) { width in
+                                draggedWidth = NotesListWidth.shown(stored: width, page: page)
+                            } commit: {
+                                if let draggedWidth { settings.notesListWidth = Double(draggedWidth) }
+                                draggedWidth = nil
+                            }
+                            .frame(width: 8)
+                        }
+                        .zIndex(1)
+                    VStack(spacing: 0) {
+                        noteActions
+                        NoteDetailView(detail: detail)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
             }
         }
     }

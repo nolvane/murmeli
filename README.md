@@ -155,7 +155,7 @@ dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) 
 dictionary is used as it is. Settings → General → "Sync settings through this folder" syncs your settings through it
 too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your
 corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud
-voices and speed, how long dictations are kept and the app language (after a restart).
+voices and speed, how long dictations are kept, offering to record a call and the app language (after a restart).
 Shortcuts and the microphone stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
@@ -306,7 +306,7 @@ it forward.
 | Section | What it shows |
 | --- | --- |
 | History | Your kept dictations by day, with search, copy, delete (with Undo; arrow keys, Delete and ⌘C work too), how long they are kept, and Export history and Clear history in the … menu. "Show history…" in the menu opens it |
-| Notes | Your notes in the notes folder, newest first, each with its first line, date and the start of its text, like a notebook: select one and type, it saves a moment after you stop and when you leave it, and its first line is its title, also in Finder (the file is renamed when you leave it, keeping its date). Markdown is styled as you type (headings, bold, lists, code), its signs kept. New note starts an empty one; Dictate into this note (microphone) puts what you say at the cursor, without the clipboard or the history, and a second click or Esc ends it; search finds notes by their text; Share and Delete (to the Trash, with Undo) are at the note's top right. If the file changed elsewhere while you typed, your text is saved as a new note next to it. Double-click opens a note in its default app; a right-click or the … button has Show in Finder, Share and Delete. Works also with the voice note shortcut off |
+| Notes | Your notes in the notes folder, newest first, each with its first line, date and the start of its text, like a notebook: select one and type, it saves a moment after you stop and when you leave it, and its first line is its title, also in Finder (the file is renamed when you leave it, keeping its date). Markdown is styled as you type (headings, bold, lists, code), its signs kept. New note starts an empty one; Dictate into this note (microphone) puts what you say at the cursor, without the clipboard or the history, and a second click or Esc ends it; search finds notes by their text; Share and Delete (to the Trash, with Undo) are at the note's top right. If the file changed elsewhere while you typed, your text is saved as a new note next to it. Double-click opens a note in its default app; a right-click or the … button has Show in Finder, Share and Delete. Drag the edge between the list and the note to make the list wider or narrower; a double-click on it puts it back. Works also with the voice note shortcut off |
 | Dictionary | Your words and names, replacements and snippets in one table that fills the window, with how often and when last each was used: Words, Replacements and Snippets, search and Add word above the table, double-click or Return to change a row in place, Delete to remove the selected rows (Undo or ⌘Z brings them back with their counts), and in the … menu Import…, Export…, the vocabulary packs, Open dictionary file and Show in Finder. The folder is chosen in Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
 | Statistics | The period (7 days, 30 days, a year, or all once you have used Murmeli for more than a year), then four figures of the period: words dictated (with the change on the period before), time saved (at your typing speed, set in Settings → General, 60 words per minute until you set it), words per minute (how many times as fast as typing) and days with dictation (days in a row and the longest run); the words per day as bars, a heatmap of the last 53 weeks, which day with Murmeli it is, and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
@@ -356,7 +356,12 @@ Applications folder; if the Quick Action is missing, turn it on in System Settin
 
 Choose Record meeting… in the menu bar menu. Before every meeting a reminder asks you to tell the others that you
 are recording (in some places everyone has to agree first) and lets you pick the call's app, or only your
-microphone. Nothing records until you click Start recording. A small bar then floats above your windows with the
+microphone. Nothing records until you click Start recording. On macOS 14.2 or later the reminder also appears by
+itself when a call starts: when an app has used the microphone and played sound for a few seconds, with that app
+chosen. It leaves the keyboard to the call, goes away when the call ends unless you clicked it, and comes once per
+call; it never appears while Murmeli dictates, reads aloud or records, nor for a call in Safari, whose sound Murmeli
+can't record on its own. Murmeli only asks macOS which apps use the microphone and play sound, every two seconds, keeps
+which app is in a call in memory only while it uses the microphone, and never writes, logs or sends any of it. Turn it off with "Offer to record when a call starts" in Settings → General. A small bar then floats above your windows with the
 time, a waveform, Pause and Stop; it never takes the focus from the call.
 
 Your microphone is transcribed as "Me" and, on macOS 14.2 or later, the chosen app's sound as "Others" (macOS asks

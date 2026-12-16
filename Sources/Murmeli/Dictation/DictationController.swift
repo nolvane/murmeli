@@ -114,6 +114,8 @@ final class DictationController: ObservableObject {
     private let muter: OutputMuter?
     /// Reads the selected text aloud (#132, D-72).
     private let speaker = SelectionSpeaker()
+    /// Selected text is being read aloud: no call is offered meanwhile (#226).
+    var isReadingAloud: Bool { speaker.isReading }
     /// Whether a meeting is recording (#112), set by the app.
     var isMeetingRecording: () -> Bool = { false }
     /// A press of the read-aloud shortcut still reading the selection, so a second press can't start another.

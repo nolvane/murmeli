@@ -227,6 +227,24 @@ final class AppAudioTap: @unchecked Sendable {
 
     // MARK: - Core Audio helpers
 
+    /// Which processes run input and which run output now, by their bundle IDs (#226, D-119): only these two flags and the ID,
+    /// no sound. Blocks while Core Audio answers, so it runs off the main thread.
+    static func activity() -> [(bundleID: String, input: Bool, output: Bool)] {
+        guard #available(macOS 14.2, *) else { return [] }
+        return processObjects().compactMap { object in
+            guard let id = string(object, kAudioProcessPropertyBundleID) else { return nil }
+            return (id, flag(object, kAudioProcessPropertyIsRunningInput), flag(object, kAudioProcessPropertyIsRunningOutput))
+        }
+    }
+
+    private static func flag(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) -> Bool {
+        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr && value != 0
+    }
+
     private static func processObjects() -> [AudioObjectID] {
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList,
                                                  mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)

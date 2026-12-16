@@ -20,6 +20,12 @@ Do not open a public issue for security problems.
   name; it is not added to the history or the statistics. Locking the screen, switching users or two hours stop
   and save the meeting. Dictation is paused while a meeting records. Logs hold only the length, never what was
   said. Recording other people may require their consent where you are; Murmeli reminds you, the decision is yours.
+- Noticing a call (#226, macOS 14.2 or later, on until you turn off "Offer to record when a call starts" in Settings →
+  General): every two seconds Murmeli asks macOS which apps are running and Core Audio which processes have their
+  microphone input and their sound output running, two yes-or-no flags per process and its bundle ID, never any sound.
+  When one app has had both for four seconds, the meeting reminder appears with that app chosen; nothing records until
+  you click Start recording. Which app is in a call stays in memory only while that app uses the microphone; none of it
+  is written, logged or sent, and it asks for no permission.
 - Telling the others in a meeting apart (Tell the other speakers apart on the reminder, macOS 15 or later, off until you
   turn it on):
   turning it on downloads a speaker model (about 35 MB) from Hugging Face once, into Murmeli's Models folder. While
@@ -65,7 +71,7 @@ Do not open a public issue for security problems.
   reads the other Macs' files there. It holds only setting values (spoken languages, the settings under Writing
   and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with
   its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how
-  long dictations are kept, the app language), the time each was changed and a random ID made on that Mac, never the Mac's or your name. The
+  long dictations are kept, the app language, offering to record a call), the time each was changed and a random ID made on that Mac, never the Mac's or your name. The
   history, statistics, words from corrections, shortcuts, the microphone, the folders and the models never go
   there. Murmeli itself sends nothing; your sync tool copies the folder. Logs count changes only. A second copy
   of the dictionary that a sync tool kept is merged only when you click Merge, then moved to the Trash.

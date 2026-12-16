@@ -69,8 +69,10 @@ extension DemoCheck {
     /// Every page has its name at the same place in the same size, on its own ground up to the window's top, with no title
     /// or toolbar of the window's, and nothing in its header is cut off, also at the smallest size (AC1 to AC3, AC7, AC9 to
     /// AC11, AC13, AC14, AC16).
-    static func checkPageHeaders(_ main: DemoMode.SampleMain) async {
+    static func checkPageHeaders(_ main: DemoMode.SampleMain, settings: AppSettings) async {
         guard let window = main.controller.window else { return fail("main", "header", "no window") }
+        let listWidth = settings.notesListWidth
+        defer { settings.notesListWidth = listWidth }
         let usual = window.frame
         let page = DesignScale.sidebarWidth + 1
         var title: CGRect?, buttons: NSRect?
@@ -80,12 +82,14 @@ extension DemoCheck {
             .dictionary: ["page.search": ["field"], "page.main": ["add"], "page.more": ["menu"], "page.segments": ["kind"]],
             .statistics: ["page.segments": ["period"]],
         ]
-        for size in ["default", "smallest"] {
+        // The notes list at its narrowest too (#229): its header and rows still fit.
+        for size in ["default", "smallest", "narrowest list"] {
             if size == "smallest" {
                 window.setContentSize(window.contentMinSize)
                 await pause(0.4)
             }
-            for section in MainSection.app {
+            if size == "narrowest list" { settings.notesListWidth = Double(NotesListWidth.narrowest) }
+            for section in size == "narrowest list" ? [.notes] : MainSection.app {
                 main.model.section = section == .history ? .notes : .history
                 await pause(0.3)
                 UIProbe.reset()
@@ -135,6 +139,17 @@ extension DemoCheck {
                     buttons = buttons ?? frame
                     if frame.minX < 0 || frame.maxX > DesignScale.sidebarWidth || -frame.midY > DesignScale.sidebarTop {
                         fail("main", part, "the close button is not in the sidebar's top: \(frame)")
+                    }
+                }
+                if size == "narrowest list" {
+                    // Each row's title and date inside the row, cut with an ellipsis.
+                    for table in views(of: NSTableView.self, in: window.contentView) {
+                        for field in views(of: NSTextField.self, in: table) where !field.stringValue.isEmpty {
+                            let frame = field.convert(field.bounds, to: table)
+                            if frame.maxX > table.bounds.width + 0.5 || field.lineBreakMode != .byTruncatingTail {
+                                fail("main", part, "a row's \"\(field.stringValue)\" reaches \(Int(frame.maxX)) pt in a \(Int(table.bounds.width)) pt list")
+                            }
+                        }
                     }
                 }
                 guard size == "default" else { continue }
@@ -253,15 +268,15 @@ extension DemoCheck {
         }
     }
 
-    /// Every settings page has its name where the app's pages have it and its settings in a column in the page's middle, at
-    /// most 680 pt wide, and after the window got narrower or wider it still scrolls to its last line (#215, AC5, AC6).
+    /// Every settings page has its name where the app's pages have it and its settings starting under it, as wide as the page
+    /// up to 900 pt (#232, D-121), and after the window got narrower or wider it still scrolls to its last line (#215, AC5, AC6).
     static func checkSettingsColumn(_ main: DemoMode.SampleMain) async {
         guard let window = main.controller.window else { return fail("main", "settings column", "no window") }
         let usual = window.frame
         let left = DesignScale.sidebarWidth + 1
         for pane in SettingsWindowController.Pane.allCases {
             main.model.section = MainSection(pane)
-            for width in [usual.width, MainWindowView.minimumSize.width, 1_180] {
+            for width in [usual.width, MainWindowView.minimumSize.width, 1_180, 1_650] {
                 window.setContentSize(NSSize(width: width, height: 560))
                 await pause(0.4)
                 let part = "settings column \(pane.rawValue) \(Int(width))"
@@ -273,10 +288,11 @@ extension DemoCheck {
                 if abs(name.minX - left - DesignScale.pageMargin) > 0.5 || abs(name.midY - DesignScale.headerTop - DesignScale.controlHeight / 2) > 1 {
                     fail("main", part, "the title is at \(name)")
                 }
-                let content = width - left
-                if column.width > DesignScale.column + 0.5 || column.minX - left < DesignScale.columnSide - 0.5
-                    || abs((column.midX - left) - content / 2) > 1 {
-                    fail("main", part, "the column is at \(column) in a page \(content) pt wide")
+                // Under the title, as wide as the page up to 900 pt, the extra space on the right (#232, D-121).
+                let content = (window.contentView?.bounds.width ?? width) - left
+                let wanted = min(DesignScale.settingsWidth, content - 2 * DesignScale.pageMargin)
+                if abs(column.minX - name.minX) > 0.5 || abs(column.width - wanted) > 1 {
+                    fail("main", part, "the settings are at \(column), expected \(Int(wanted)) pt from under the title in a page \(Int(content)) pt wide")
                 }
                 let needed = main.settingsPages.shownPageHeight, height = page.documentView?.frame.height ?? 0
                 if height + 1 < needed || height > max(needed, page.frame.height) + 1 {

@@ -83,7 +83,8 @@ the settings: their own sidebar with "‹ Murmeli" at the top (back to the secti
 nothing nearer takes Esc), the settings search, then General, Dictation, Languages, Rewriting and About, each with its
 SF Symbol. There is no settings window of its own. One page per pane
 (#157, D-70; #215, D-111): the same header as the app's pages with the pane's name (4.2.1), the page scrolling beneath it; its
-sections in a column in the page's middle, at most 680 pt wide with at least 40 pt at its sides, 32 pt apart. A section is
+sections starting under the page's title (32 pt from the sidebar) and as wide as the page up to 900 pt, a wide window's extra
+space on the right (#232, D-121), 32 pt apart. A section is
 (#181, D-95) a bold heading (16 pt, semibold), then rows between thin lines, at least 48 pt high with 12 pt above and below:
 the setting's name in medium weight and its help on the left, its control on the right (one switch, menu, field or
 button, at most 260 pt wide, 24 pt from the text). No box around a section and no paragraph under it: help is at most two
@@ -200,10 +201,11 @@ state with its own text and Add button; a search without match says so. Under th
 each one item with its word count and a checkmark when on (#110, D-68, #236), then Open dictionary file and Show in Finder. Another Mac's copy and a folder that can't be reached or a
 read-only file show as a line above the table. Turning a pack on opens a sheet with every word of the pack, Cancel
 (Escape) and Add (Return); turning it off removes it.
-4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 260 pt wide, each row the note's first line in
+4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 260 pt wide unless you drag its edge (200 to
+480 pt, the note keeping at least 320 pt; a double-click puts 260 pt back, #229, D-120), each row the note's first line in
 medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
-always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines of at most 470 pt, 40 pt
-from the sides; Markdown is styled while you type (headings 20, 17, 16 and 14 pt, all semibold, bold, italic, struck through, code monospaced, quotes in secondary text)
+always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines as wide as the note, 40 pt
+from its sides (#229, D-120); Markdown is styled while you type (headings 20, 17, 16 and 14 pt, all semibold, bold, italic, struck through, code monospaced, quotes in secondary text)
 with its signs kept in secondary text. Under the text one line in secondary help text: "Saved" and the folder as a
 link to Finder, or in red why the note couldn't be saved, or that it changed elsewhere and your text became a new note.
 New note (`square.and.pencil`) and the search are in the list's header; Dictate into this note (`mic`; `mic.fill` on the
@@ -242,7 +244,9 @@ its help), then Cancel (Esc) and Start recording (Return, the prominent accent b
 red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards.
 After Stop the capsule says it is saving, then "Transcript saved in your notes." with Open and Close, and hides
-after 20 s; a failure says why, with Copy transcript and Close.
+after 20 s; a failure says why, with Copy transcript and Close. When a call starts in another app the same reminder card
+appears by itself, with that app chosen (#226, D-119): it doesn't take the keys, so typing, Return and Esc stay with the call
+and its buttons answer it with a click, and it goes away when the call ends unless you clicked it.
 4.6.1. Departures, kept: the reminder card has the app pop-up the design's card doesn't show, because the app has to be
 chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.

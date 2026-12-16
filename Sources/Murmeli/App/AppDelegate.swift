@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     /// Transcribed files' windows (#117, D-78); files opened before launch finished wait in `pendingFiles`.
     private var fileWindows: FileTranscriptWindows?
     private var meetings: MeetingController?
+    private var calls: CallWatcher?
     private var pendingFiles: [URL] = []
     private let fileServices = FileServices()
     #if MURMELI_TEST_HOOKS
@@ -199,6 +200,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             .removeDuplicates()
             .sink { [weak notesList] in notesList?.detail.canStopDictation = $0 }
             .store(in: &cancellables)
+        // A call noticed in another app offers the meeting reminder (#226, D-119), while the switch in General is on.
+        let calls = CallWatcher()
+        self.calls = calls
+        calls.isBusy = { [unowned self] in meetings.isShown || dictation.phase != .idle || dictation.isReadingAloud }
+        calls.offer = { meetings.offer($0) }
+        calls.withdraw = { meetings.withdrawOffer() }
+        meetings.onAnswer = { calls.answered() }
+        settings.$offerMeetings.removeDuplicates().sink { calls.isOn = $0 }.store(in: &cancellables)
         statusItem.isMeetingRecording = { meetings.isRecording }
         statusItem.toggleMeeting = { meetings.toggle() }
         dictation.isMeetingRecording = { meetings.isRecording }

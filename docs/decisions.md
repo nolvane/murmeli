@@ -1539,7 +1539,7 @@ through a main menu.
 - Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
   recording (part 2).
 
-## D-82: Recording a meeting with two sources (#112, part 2)
+## D-82: Recording a meeting with two sources (#112, part 2) → D-119: the reminder also appears when a call starts
 - Record meeting… in the menu shows a reminder before every meeting (the triage's recommendation A on the
   consent question, the owner's design in the design system's MeetingBar): nothing records until Start recording.
   The reminder only reminds; whether others must agree is the user's to know, and a question for a professional
@@ -2097,7 +2097,7 @@ D-105 and D-106 put their buttons.
 - `demo check` clicks the header through the title bar, compares every page's title and the window's buttons, and reads the
   drawn grounds; dragging with the real pointer and full screen are tried by hand.
 
-## D-110: One selection, new rows at the top, one empty page (#214, part 2)
+## D-110: One selection, new rows at the top, one empty page (#214, part 2) → D-120: a note's lines and the list's width
 Changes D-105 (a new row at the end) and D-108 (the tables' selection without hover or keyboard ground).
 
 - `LookRowView` takes its ground from `RowGround`, the same function as the sidebar, so a row chosen with the arrow keys looks
@@ -2119,7 +2119,7 @@ Changes D-105 (a new row at the end) and D-108 (the tables' selection without ho
 - A note's line is at most 470 pt wide, about 66 characters: the text container has its own width instead of the view's.
 - The list beside a note is 260 pt wide and no longer dragged wider: `HSplitView` gave it more than half of a small window.
 
-## D-111: Settings in a column, with short help (#215, part 1)
+## D-111: Settings in a column, with short help (#215, part 1) → D-121: the rows start under the title
 The owner found the settings long and dated. Changes D-70 (the page's title and width), D-95 (footnotes under a section) and
 D-35 (an info button on five settings only).
 
@@ -2257,3 +2257,55 @@ can't stay readable.
   records, the pack's sheet isn't shown (it would take its window onto a display): the check reads which pack would ask.
 - Rejected: a menu item with a view of its own, which could draw red text only at rest but loses macOS's own highlight, keys and
   VoiceOver.
+
+## D-119: The meeting reminder appears by itself when a call starts (#226)
+Adds a second way to D-82's reminder; D-82's rule stays: a reminder before every start, nothing records before Start recording.
+The owner's decisions on #226: on by default with a switch in Settings → General, and the card itself appears, with the call's
+app chosen.
+
+- A call is an app whose processes have run Core Audio's microphone input and sound output together for four seconds
+  (`CallDetector`, MurmeliKit): a short sound or a voice message is shorter, an app that only listens never counts, nor does
+  Murmeli's own microphone. Helper processes count for their app as for the tap (`MeetingApps`), so a call in Safari, played by
+  WebKit's shared processes, is never offered.
+- `CallWatcher` asks Core Audio every two seconds, off the main thread (D-31), only from macOS 14.2 on and only while the switch
+  is on: the running apps, the process list and two flags and the bundle ID per process, never sound, no permission. Which
+  app is in a call stays in memory only while it uses the microphone; nothing is written, logged or sent. A timer, not a listener per process: one listener for each process object, added and removed as
+  processes come and go, is more code for the same answer, and about 30 objects read every two seconds cost nothing noticeable.
+- The offered reminder leaves the keys to the call (Return and Esc stay there), goes away when the app lets go of the
+  microphone for two reads in a row (a device change stops input for a moment) unless it was clicked or typed into, and comes
+  once per call: Cancel or Start recording, and closing a meeting's bar after a recording (which may have started before the
+  call's app took the microphone), hold every call going on until its app lets go of the microphone. Nothing is offered
+  while a meeting card or bar is shown, while Murmeli dictates, records a voice note or reads aloud. Turning the switch off
+  takes an offered reminder away.
+- The switch syncs like the other settings (D-80). Core Audio's output flag means an open stream, not audible sound: an app
+  that keeps both streams open without a call (another dictation app, for example) would be offered; a hand check.
+- Rejected: watching the camera (no API tells which app uses it, and many calls run without it), and a notification instead of
+  the card (the owner's decision A).
+
+## D-120: A note's lines as wide as the note, and a list you can drag wider (#229)
+Changes D-110's two points on notes: lines of at most 470 pt, and a fixed 260 pt list. The owner asked for both in #229.
+
+- The note's lines follow the note's width, 40 pt from its sides (`widthTracksTextView`): in a wide window a line gets long,
+  as in Apple's Notes, which also wraps at the window's width. Headings, lists, quotes and code share the one text container.
+- The list's edge is dragged (`NotesSplitHandle`, one AppKit view over the 1 pt line: the resize pointer, a drag, a
+  double-click for 260 pt, and a VoiceOver splitter with increment and decrement of 20 pt). SwiftUI's resize pointer needs
+  macOS 15, and `HSplitView` is what D-110 removed for giving the list more than half of a small window.
+- `NotesListWidth` (MurmeliKit): 260 pt by default, 200 to 480 pt, and the note keeps at least 320 pt, so in the smallest
+  window the list is 200 to 275 pt. A narrower window shrinks the list without changing the stored width, which comes back when
+  the window grows. The width is this Mac's (`AppSettings.notesListWidth`, never synced): it belongs to its screen.
+- Rejected: an `NSSplitView` around the page (more code for one edge) and a reading width cap in a wide window (the owner
+  asked for the whole width).
+
+## D-121: Settings start under the page's title and grow to 900 pt (#232)
+Changes D-111's column (at most 680 pt in the page's middle, at least 40 pt at its sides). In a wide window the column left a
+band on both sides and its rows didn't line up with the page's title, unlike the app's other pages. The owner's decision on
+#232: start under the title and grow with the window up to about 900 pt, extra space only on the right.
+
+- `SettingsPage` pads the pane with the page margin (32 pt) on both sides, as History, the Dictionary and Statistics do, and
+  caps the rows at `DesignScale.settingsWidth` (900 pt), placed at the left. The rows need no change: a control never gets
+  wider than 260 pt and help wraps at 420 pt, so a wider row only moves the control to the right.
+- The page still measures its own height (D-111). At the smallest window the rows get 16 pt wider than before.
+- macOS 14's grouped form is left as it is (D-111: not looked at).
+- About's block (icon, name, version) is centered over the rows, not the page: it heads them, as a section's title does.
+- Rejected: the whole width with no cap (a switch 1,300 pt from its name in a very wide window).
+

@@ -12,9 +12,8 @@ public enum DesignScale {
     public static let xl: CGFloat = 24
     public static let xxl: CGFloat = 32
 
-    /// A settings page's column (#215, D-111): at most 680 pt wide, in the page's middle, with at least 40 pt at its sides.
-    public static let column: CGFloat = 680
-    public static let columnSide: CGFloat = 40
+    /// A settings page's rows (#232, D-121): from under the page's title, as wide as the page up to 900 pt.
+    public static let settingsWidth: CGFloat = 900
 
     /// The main window (#214, D-109): the page's header starts 28 pt from the top edge, with 32 pt at the page's sides; the
     /// sidebar is 216 pt wide, its first 52 pt hold the window's buttons, its rows are 32 pt high.
@@ -23,8 +22,6 @@ public enum DesignScale {
     public static let sidebarWidth: CGFloat = 216
     public static let sidebarTop: CGFloat = 52
     public static let sidebarRow: CGFloat = 32
-    /// The list beside a note (D-110).
-    public static let notesList: CGFloat = 260
 
     /// Controls and rows.
     public static let controlRadius: CGFloat = 8
