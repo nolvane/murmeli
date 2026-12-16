@@ -837,6 +837,62 @@
         }
       }
     },
+    "A polite tone and the polite form of address (Sie, vous, Lei). The people you mention stay as you named them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein höflicher Ton und die Höflichkeitsform (Sie, vous, Lei). Die Personen, die du erwähnst, bleiben, wie du sie genannt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tono cortés y el trato de usted (Sie, vous, Lei). Las personas que mencionas quedan como las nombraste."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ton poli et le vouvoiement (Sie, vous, Lei). Les personnes mentionnées restent telles que vous les avez nommées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tono cortese e la forma di cortesia (Sie, vous, Lei). Le persone che nomini restano come le hai nominate."
+          }
+        }
+      }
+    },
+    "A relaxed tone and the familiar form of address (du, tu). A request stays a request.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein lockerer Ton und die Du-Form (du, tu). Eine Bitte bleibt eine Bitte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tono relajado y el tuteo (du, tu). Una petición sigue siendo una petición."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ton détendu et le tutoiement (du, tu). Une demande reste une demande."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tono rilassato e la forma informale (du, tu). Una richiesta resta una richiesta."
+          }
+        }
+      }
+    },
     "About reading aloud": {
       "localizations": {
         "de": {
@@ -1257,6 +1313,34 @@
         }
       }
     },
+    "Complete, unambiguous sentences: half sentences completed from what you said, a vague “it” replaced by what it refers to when you said it, nothing added. No legal review. “The delivery, it comes on Monday, but only if the warehouse confirms” becomes “The delivery comes on Monday, but only if the warehouse confirms it.”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollständige, eindeutige Sätze: halbe Sätze aus dem Gesagten ergänzt, ein vages „das“ durch das ersetzt, worauf es sich bezieht, wenn du es gesagt hast, nichts hinzugefügt. Keine rechtliche Prüfung. „Die Lieferung, die kommt am Montag, aber nur wenn das Lager bestätigt“ wird zu „Die Lieferung kommt am Montag, aber nur wenn das Lager sie bestätigt.“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frases completas y sin ambigüedad: las frases a medias se completan con lo que dijiste, un «eso» vago se sustituye por aquello a lo que se refiere cuando lo dijiste, sin añadir nada. Sin revisión legal. «La entrega, llega el lunes, pero solo si el almacén confirma» pasa a «La entrega llega el lunes, pero solo si el almacén la confirma.»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des phrases complètes et sans ambiguïté : phrases inachevées complétées, un « ça » vague remplacé par ce qu’il désigne quand vous l’avez dit, rien d’ajouté. Pas de relecture juridique. « La livraison, elle arrive lundi, mais seulement si l’entrepôt confirme » devient « La livraison arrive lundi, mais seulement si l’entrepôt la confirme. »"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frasi complete e univoche: le frasi a metà completate da ciò che hai detto, un “questo” vago sostituito da ciò a cui si riferisce quando l’hai detto, nulla di aggiunto. Nessuna verifica legale. “La consegna, arriva lunedì, ma solo se il magazzino conferma” diventa “La consegna arriva lunedì, ma solo se il magazzino la conferma.”"
+          }
+        }
+      }
+    },
     "Couldn't check. Try again when you're online.": {
       "localizations": {
         "de": {
@@ -1425,6 +1509,34 @@
         }
       }
     },
+    "Drops filler words, repetitions and sign-offs; keeps the greeting, every fact, warning, condition and deadline, and a question stays a question. “Hi Anna, the meeting, the meeting is on Monday at 3, best, Tom” becomes “Hi Anna, the meeting is on Monday at 3.”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt Füllwörter, Wiederholungen und Grussformeln weg; behält die Begrüssung, jede Tatsache, Warnung, Bedingung und Frist, und eine Frage bleibt eine Frage. „Hallo Anna, die Sitzung, die Sitzung ist am Montag um 3, Gruss, Tom“ wird zu „Hallo Anna, die Sitzung ist am Montag um 3.“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita muletillas, repeticiones y despedidas; mantiene el saludo, cada dato, advertencia, condición y plazo, y una pregunta sigue siendo una pregunta. «Hola Anna, la reunión, la reunión es el lunes a las 3, saludos, Tom» pasa a «Hola Anna, la reunión es el lunes a las 3.»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprime le remplissage, les répétitions et les formules de fin ; garde la salutation, chaque fait, avertissement, condition et délai, et une question reste une question. « Bonjour Anna, la réunion, la réunion est lundi à 3 heures, bien à vous, Tom » devient « Bonjour Anna, la réunion est lundi à 3 heures. »"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toglie riempitivi, ripetizioni e saluti finali; mantiene il saluto iniziale, ogni fatto, avvertenza, condizione e scadenza, e una domanda resta una domanda. “Ciao Anna, la riunione, la riunione è lunedì alle 3, a presto, Tom” diventa “Ciao Anna, la riunione è lunedì alle 3.”"
+          }
+        }
+      }
+    },
     "Germany, Austria: ß, 30.000": {
       "localizations": {
         "de": {
@@ -1533,6 +1645,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il suo file (%@) viene eliminato dalla cartella di Murmeli su questo Mac e la riscrittura viene disattivata. Per usarla di nuovo, scaricalo di nuovo."
+          }
+        }
+      }
+    },
+    "Keeps the note as you said it. A style rewrites notes up to 150 words; longer ones stay as spoken.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Notiz bleibt, wie du sie gesagt hast. Ein Stil schreibt Notizen bis 150 Wörter um; längere bleiben wie gesprochen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nota queda tal como la dijiste. Un estilo reescribe las notas de hasta 150 palabras; las más largas quedan tal como se dictaron."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La note reste telle que dite. Un style réécrit les notes jusqu’à 150 mots ; les plus longues restent telles que dictées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nota resta come l’hai detta. Uno stile riscrive le note fino a 150 parole; quelle più lunghe restano come dettate."
           }
         }
       }
@@ -5318,30 +5458,30 @@
         }
       }
     },
-    "Formal uses the polite form of address, informal the familiar one, short keeps only the facts, precise writes complete, unambiguous sentences (no legal review), developer writes terms and commands the way you type them. Password apps can't be added.": {
+    "In the apps you list, your dictation is rewritten in the style you pick before it is pasted. Password apps can't be added.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formell schreibt mit «Sie», locker mit «du», kurz behält nur die Fakten, präzise schreibt vollständige, eindeutige Sätze (keine rechtliche Prüfung), Entwickler schreibt Begriffe und Befehle, wie du sie tippst. Passwort-Apps lassen sich nicht hinzufügen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Formel vouvoie, informel tutoie, court ne garde que les faits, précis écrit des phrases complètes et sans ambiguïté (pas une relecture juridique), développeur écrit les termes et les commandes tels que vous les tapez. Les apps de mots de passe ne peuvent pas être ajoutées."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Formale usa il «Lei», informale il «tu», breve tiene solo i fatti, preciso scrive frasi complete e univoche (non è una verifica legale), sviluppatore scrive termini e comandi come li digiti. Le app per le password non si possono aggiungere."
+            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen im gewählten Stil umgeschrieben. Passwort-Apps lassen sich nicht hinzufügen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formal trata de usted, informal de tú, breve deja solo los hechos, preciso escribe frases completas e inequívocas (no es una revisión legal) y desarrollador escribe términos y comandos como los tecleas. Las apps de contraseñas no se pueden añadir."
+            "value": "En las apps de tu lista, tu dictado se reescribe en el estilo que elijas antes de pegarse. Las apps de contraseñas no se pueden añadir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans les apps de votre liste, votre dictée est réécrite dans le style choisi avant d’être collée. Les apps de mots de passe ne peuvent pas être ajoutées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nelle app del tuo elenco, la dettatura viene riscritta nello stile scelto prima di essere incollata. Le app per le password non si possono aggiungere."
           }
         }
       }
@@ -14266,6 +14406,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le tue note vocali sono in %@."
+          }
+        }
+      }
+    },
+    "Your wording, with terms, commands, paths and spoken symbols the way developers type them: “dash dash force” becomes -⁠-⁠force, “main ts” becomes main.ts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Wortwahl, mit Begriffen, Befehlen, Pfaden und gesprochenen Zeichen so, wie Entwickler sie tippen: „Bindestrich Bindestrich force“ wird zu -⁠-⁠force, „main ts“ wird zu main.ts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus palabras, con términos, comandos, rutas y símbolos dichos como los escriben los desarrolladores: «guion guion force» pasa a -⁠-⁠force, «main ts» pasa a main.ts."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos mots, avec les termes, commandes, chemins et symboles dictés tels que les développeurs les tapent : « tiret tiret force » devient -⁠-⁠force, « main ts » devient main.ts."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tue parole, con termini, comandi, percorsi e simboli detti come li scrivono gli sviluppatori: “trattino trattino force” diventa -⁠-⁠force, “main ts” diventa main.ts."
           }
         }
       }

@@ -89,7 +89,8 @@ space on the right (#232, D-121), 32 pt apart. A section is
 the setting's name in medium weight and its help on the left, its control on the right (one switch, menu, field or
 button, at most 260 pt wide, 24 pt from the text). No box around a section and no paragraph under it: help is at most two
 lines of about 60 characters, and conditions, limits and what is read, kept or sent are behind the info button of the
-setting or the section, in full. A warning you need before you act stays in view. The licenses' credits are the one text
+setting or the section, in full; the explanation is 320 pt wide, the styles' explanations of Settings → Rewriting 460 pt,
+each style under its name in the row label's style (#238). A warning you need before you act stays in view. The licenses' credits are the one text
 that may be longer. A state is a word with its symbol: Ready and Allowed with a check, progress with a percentage, or the
 one button that helps; what you rarely need (Show in Finder, Remove model…) is in the row's … menu. General has the
 sections Murmeli folder, Permissions, Writing, While you dictate and App; About the app's icon (88 pt), name (20 pt) and version

@@ -426,6 +426,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
   a row to type the address into. Remove a rule with its … button, a right-click or the Delete key. While rewriting is off,
   the rules and the voice notes style can be read but not changed; turn it on to set them up.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
+- The info buttons of Apps, Websites and Voice notes explain each style, what it changes and what it keeps.
 - Voice notes: notes keep what you said by default; "Voice notes" sets a style for them (notes up to 150
   words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and
   loads while you speak it. A note waits up to about 4 seconds for its title, longer with a style.

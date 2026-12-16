@@ -270,6 +270,10 @@ struct HelpPopover: View {
     let topic: HelpTopic
 
     static let width: CGFloat = 320
+    /// Wider for the styles' explanations (#238), so the longest stays shown whole on a small screen.
+    static let stylesWidth: CGFloat = 460
+
+    static func width(of topic: HelpTopic) -> CGFloat { styles(of: topic).isEmpty ? width : stylesWidth }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignScale.m) {
@@ -278,11 +282,22 @@ struct HelpPopover: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .font(.look(.help))
             }
+            // What each style does (#238): its menu name, then what it changes and keeps.
+            ForEach(Self.styles(of: topic), id: \.name) { style in
+                VStack(alignment: .leading, spacing: DesignScale.xs) {
+                    Text(style.name)
+                        .font(.look(.rowLabel))
+                    Text(style.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .font(.look(.help))
+                }
+                .accessibilityElement(children: .combine)
+            }
             Link("Learn more", destination: topic.url)
                 .buttonStyle(.look(.link))
         }
         .padding(DesignScale.l)
-        .frame(width: Self.width, alignment: .leading)
+        .frame(width: Self.width(of: topic), alignment: .leading)
         .murmeliLook()
     }
 
@@ -321,11 +336,48 @@ struct HelpPopover: View {
         case .speechModel:
             return ["Runs on the Neural Engine. Downloaded once (about 600 MB), then works offline. It recognizes the language you speak by itself."]
         case .appStyles:
-            return ["Formal uses the polite form of address, informal the familiar one, short keeps only the facts, precise writes complete, unambiguous sentences (no legal review), developer writes terms and commands the way you type them. Password apps can't be added."]
+            return ["In the apps you list, your dictation is rewritten in the style you pick before it is pasted. Password apps can't be added."]
         case .websites:
             return ["In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it."]
         case .voiceNotes:
             return ["While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words."]
+        }
+    }
+
+    /// One style's explanation (#238): the name its menus show, and what it changes and keeps.
+    struct StyleHelp: Equatable {
+        let name: String
+        let text: String
+    }
+
+    /// The styles' explanations after the topic's own text, in the menus' order: on Apps, Websites and Voice notes, which
+    /// starts with As spoken; none elsewhere. Every statement is the style's prompt (`RewritePrompt.styleText`) in short.
+    static func styles(of topic: HelpTopic) -> [StyleHelp] {
+        let styles = RewriteStyle.allCases.map { StyleHelp(name: $0.title, text: explanation(of: $0)) }
+        switch topic {
+        case .appStyles, .websites:
+            return styles
+        case .voiceNotes:
+            let asSpoken = StyleHelp(name: String(localized: "As spoken"),
+                                     text: String(localized: "Keeps the note as you said it. A style rewrites notes up to 150 words; longer ones stay as spoken."))
+            return [asSpoken] + styles
+        default:
+            return []
+        }
+    }
+
+    private static func explanation(of style: RewriteStyle) -> String {
+        switch style {
+        case .formal:
+            return String(localized: "A polite tone and the polite form of address (Sie, vous, Lei). The people you mention stay as you named them.")
+        case .informal:
+            return String(localized: "A relaxed tone and the familiar form of address (du, tu). A request stays a request.")
+        case .short:
+            return String(localized: "Drops filler words, repetitions and sign-offs; keeps the greeting, every fact, warning, condition and deadline, and a question stays a question. \u{201C}Hi Anna, the meeting, the meeting is on Monday at 3, best, Tom\u{201D} becomes \u{201C}Hi Anna, the meeting is on Monday at 3.\u{201D}")
+        case .precise:
+            return String(localized: "Complete, unambiguous sentences: half sentences completed from what you said, a vague \u{201C}it\u{201D} replaced by what it refers to when you said it, nothing added. No legal review. \u{201C}The delivery, it comes on Monday, but only if the warehouse confirms\u{201D} becomes \u{201C}The delivery comes on Monday, but only if the warehouse confirms it.\u{201D}")
+        case .developer:
+            return String(localized: "Your wording, with terms, commands, paths and spoken symbols the way developers type them: \u{201C}dash dash force\u{201D} becomes -\u{2060}-\u{2060}force, \u{201C}main ts\u{201D} becomes main.ts.")
         }
     }
 }
