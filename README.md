@@ -152,7 +152,7 @@ folder, `Documents/Murmeli` (with `Dictionary`, `Notes` and `Settings` in it), m
 installation from before keeps its folders until you click "Move into the Murmeli folder…" in Settings → General, which
 says what moves and copies the dictionary, moves the notes and names anything it could not move. To use the same
 dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) on each of them: a folder that already has a
-dictionary is used as it is. Settings → General → "Sync settings through this folder" syncs your settings through it
+dictionary is used as it is. "Use the default folder…" goes back to `Documents/Murmeli` the same way. Settings → General → "Sync settings through this folder" syncs your settings through it
 too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your
 corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud
 voices and speed, how long dictations are kept, offering to record a call and the app language (after a restart).
@@ -292,7 +292,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Spelling (German) | Germany, Austria ("ß", 30.000), or Switzerland: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
-| Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Move into the Murmeli folder…" for an installation from before |
+| Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Use the default folder…" goes back; "Move into the Murmeli folder…" for an installation from before |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check now looks right away |

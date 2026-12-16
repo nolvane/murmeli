@@ -837,6 +837,34 @@
         }
       }
     },
+    "%@ already has a dictionary: Murmeli uses it, and your current one stays in the old folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat schon ein Wörterbuch: Murmeli verwendet es, und dein jetziges bleibt im alten Ordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ya tiene un diccionario: Murmeli lo usa, y el tuyo actual se queda en la carpeta anterior."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ contient déjà un dictionnaire : Murmeli l’utilise, et votre dictionnaire actuel reste dans l’ancien dossier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ha già un dizionario: Murmeli usa quello, e il tuo attuale resta nella vecchia cartella."
+          }
+        }
+      }
+    },
     "A polite tone and the polite form of address (Sie, vous, Lei). The people you mention stay as you named them.": {
       "localizations": {
         "de": {
@@ -5010,6 +5038,34 @@
         }
       }
     },
+    "Use the default folder…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardordner verwenden …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar la carpeta predeterminada…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser le dossier par défaut…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la cartella predefinita…"
+          }
+        }
+      }
+    },
     "Use the standard shortcut": {
       "localizations": {
         "de": {
@@ -6388,6 +6444,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrittura"
+          }
+        }
+      }
+    },
+    "Your dictionary is copied to %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wörterbuch wird nach %@ kopiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu diccionario se copia a %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dictionnaire est copié dans %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dizionario viene copiato in %@."
           }
         }
       }
@@ -13038,30 +13122,30 @@
         }
       }
     },
-    "Your dictionary is copied to %@, and your voice notes (%lld) and this Mac's synced settings are moved there. Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.": {
+    "Your voice notes (%lld) and this Mac's synced settings are moved there. Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Wörterbuch wird nach %1$@ kopiert, deine Sprachnotizen (%2$lld) und die abgeglichenen Einstellungen dieses Macs werden dorthin verschoben. Jeder Mac, der diese Ordner teilt, braucht zuerst diese Version von Murmeli, sonst verwendet er weiter die alten Dateien."
+            "value": "Deine Sprachnotizen (%lld) und die abgeglichenen Einstellungen dieses Macs werden dorthin verschoben. Jeder Mac, der diese Ordner teilt, braucht zuerst diese Version von Murmeli, sonst verwendet er weiter die alten Dateien."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu diccionario se copia a %1$@, y tus notas de voz (%2$lld) y los ajustes sincronizados de este Mac se mueven allí. Cada Mac que comparta estas carpetas necesita primero esta versión de Murmeli; si no, sigue usando los archivos antiguos."
+            "value": "Tus notas de voz (%lld) y los ajustes sincronizados de este Mac se mueven allí. Cada Mac que comparta estas carpetas necesita primero esta versión de Murmeli; si no, sigue usando los archivos antiguos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre dictionnaire est copié dans %1$@, et vos notes vocales (%2$lld) et les réglages synchronisés de ce Mac y sont déplacés. Chaque Mac qui partage ces dossiers doit d'abord avoir cette version de Murmeli, sinon il continue d'utiliser les anciens fichiers."
+            "value": "Vos notes vocales (%lld) et les réglages synchronisés de ce Mac y sont déplacés. Chaque Mac qui partage ces dossiers doit d'abord avoir cette version de Murmeli, sinon il continue d'utiliser les anciens fichiers."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo dizionario viene copiato in %1$@, e le note vocali (%2$lld) e le impostazioni sincronizzate di questo Mac vengono spostate lì. Ogni Mac che condivide queste cartelle deve prima avere questa versione di Murmeli, altrimenti continua a usare i vecchi file."
+            "value": "Le note vocali (%lld) e le impostazioni sincronizzate di questo Mac vengono spostate lì. Ogni Mac che condivide queste cartelle deve prima avere questa versione di Murmeli, altrimenti continua a usare i vecchi file."
           }
         }
       }

@@ -141,8 +141,9 @@ struct SyncSection: View {
     @ObservedObject var dictionaryStore: DictionaryStore
     @ObservedObject var folders: MurmeliFolderModel
 
-    /// The folder a move or Change… asks about, with the number of notes it takes along.
-    @State private var asking: (root: URL, notes: Int)?
+    /// The folder a move, Change… or the default folder asks about, with the number of notes it takes along and whether
+    /// the folder already has a dictionary.
+    @State private var asking: (root: URL, notes: Int, existingDictionary: Bool)?
 
     var body: some View {
         Section {
@@ -179,7 +180,7 @@ struct SyncSection: View {
                 Button("Move") { Task { await folders.use(asked.root) } }
                 Button("Cancel", role: .cancel) {}
             } message: { asked in
-                Text(Self.question(root: asked.root, notes: asked.notes))
+                Text(Self.question(root: asked.root, notes: asked.notes, existingDictionary: asked.existingDictionary))
             }
             .alert(String(localized: "Could not use this folder"), isPresented: Binding(
                 get: { folders.failure != nil }, set: { if !$0 { folders.failure = nil } }
@@ -204,12 +205,19 @@ struct SyncSection: View {
                     .uiProbe("general.folderGone")
             }
             // Only while there is something to do or to wait for: an empty row would still get its height and lines.
-            if folders.root == nil || folders.isMoving {
+            if folders.root == nil || folders.offersDefault || folders.isMoving {
                 HStack(spacing: DesignScale.s) {
                     if folders.root == nil {
                         Button("Move into the Murmeli folder…") { ask(folders.proposedRoot) }
                             .uiProbe("general.move")
                         Button("Choose folder…") { choose() }
+                    } else if folders.offersDefault {
+                        // Back to Documents/Murmeli (#233), with the same question as a move.
+                        Button("Use the default folder…") { ask(folders.defaultRoot) }
+                            .help(Text(verbatim: DictionaryPane.displayPath(of: folders.defaultRoot)))
+                            .uiProbe("general.useDefault")
+                            .uiProbeFrame("general.useDefault", item: "button")
+                            .background(EnabledProbe(mark: "general.useDefault.enabled"))
                     }
                     if folders.isMoving { ProgressView().controlSize(.small) }
                     Spacer(minLength: 0)
@@ -257,9 +265,14 @@ struct SyncSection: View {
         }
     }
 
-    /// The question before a move names what moves and warns about the other Macs (owner's decision).
-    static func question(root: URL, notes: Int) -> String {
-        String(localized: "Your dictionary is copied to \(DictionaryPane.displayPath(of: root)), and your voice notes (\(notes)) and this Mac's synced settings are moved there. Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.")
+    /// The question before a move names what moves and warns about the other Macs (owner's decision); a folder that
+    /// already has a dictionary keeps it, and the one in use stays where it is (D-25, #233).
+    static func question(root: URL, notes: Int, existingDictionary: Bool = false) -> String {
+        let place = DictionaryPane.displayPath(of: root)
+        let dictionary = existingDictionary
+            ? String(localized: "\(place) already has a dictionary: Murmeli uses it, and your current one stays in the old folder.")
+            : String(localized: "Your dictionary is copied to \(place).")
+        return dictionary + " " + String(localized: "Your voice notes (\(notes)) and this Mac's synced settings are moved there. Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.")
     }
 
     static func describe(_ report: MurmeliFolderModel.Report) -> String {
@@ -274,7 +287,13 @@ struct SyncSection: View {
     }
 
     private func ask(_ root: URL) {
-        Task { asking = (root, await folders.notesToMove()) }
+        Task {
+            let asked = (root: root, notes: await folders.notesToMove(), existingDictionary: await folders.hasDictionary(in: root))
+            guard let answer = folders.answer else { return asking = asked }
+            if answer(Self.question(root: root, notes: asked.notes, existingDictionary: asked.existingDictionary)) {
+                await folders.use(root)
+            }
+        }
     }
 
     private func choose() {

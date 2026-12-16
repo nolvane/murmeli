@@ -28,10 +28,15 @@ final class MurmeliFolderModel: ObservableObject {
     weak var syncer: SettingsSyncer?
     /// Where an installation from before keeps its notes without a chosen folder.
     var notesDefaultFolder: URL = NoteStore.documentsFolder
+    /// The default Murmeli folder, `Documents/Murmeli`; `demo check` uses a stand-in, so it never touches Documents.
+    var defaultRoot: URL = MurmeliFolder.defaultRoot
     /// A running meeting writes into the notes folder: nothing moves meanwhile (#112).
     var isBusy: () -> Bool = { false }
     /// The note being typed in is saved and let go before its file moves (#199); false keeps everything as it is.
     var beforeMove: () -> Bool = { true }
+    /// Answers the question before a move without showing it, true for Move: only `demo check` sets it, whose windows
+    /// must never reach a display, where a sheet would bring them (D-98).
+    var answer: ((String) -> Bool)?
     /// Moves originals across disks to the Trash; `demo check` replaces it.
     var trash: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
 
@@ -51,7 +56,16 @@ final class MurmeliFolderModel: ObservableObject {
     /// Where "Move into the Murmeli folder…" goes: a shared dictionary folder from before stays the shared place, so
     /// the Macs that share it keep doing so; else `Documents/Murmeli`.
     var proposedRoot: URL {
-        settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? MurmeliFolder.defaultRoot
+        settings.dictionaryFolder.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? defaultRoot
+    }
+
+    /// Another Murmeli folder than the default one is in use, so General offers to go back to the default (#233).
+    var offersDefault: Bool { root.map { !MurmeliFolder.sameFolder($0, defaultRoot) } ?? false }
+
+    /// `root` already has a dictionary, which a move uses as it is (D-25's rule), read off the main thread (D-31).
+    func hasDictionary(in root: URL) async -> Bool {
+        let file = MurmeliFolder.Layout(root: root).dictionary.appendingPathComponent(DictionaryLocation.fileName)
+        return await Task.detached { FileManager.default.fileExists(atPath: file.path) }.value
     }
 
     /// A folder too broad to be the Murmeli folder: its own `Notes` would hold the user's other files.
@@ -111,7 +125,7 @@ final class MurmeliFolderModel: ObservableObject {
         do {
             layout = try await Task.detached { try MurmeliFolder.create(root) }.value
         } catch {
-            documentsDeclined = MurmeliFolder.sameFolder(root.deletingLastPathComponent(), MurmeliFolder.defaultRoot.deletingLastPathComponent())
+            documentsDeclined = MurmeliFolder.sameFolder(root.deletingLastPathComponent(), defaultRoot.deletingLastPathComponent())
             failure = String(localized: "Murmeli can't make its folders there. If you declined access to Documents, allow it in System Settings → Privacy & Security → Files and Folders, or choose another folder.")
             return false
         }

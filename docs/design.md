@@ -144,6 +144,8 @@ Change… on one row (the path opens it in Finder), the sync switch, and behind 
 settings sync only when the folder is kept in step, and what syncs and what stays. Before a Murmeli folder is chosen, Folder reads "None yet",
 two help lines say where the dictionary and the voice notes are now, and the row has "Move into the Murmeli folder…"
 and Choose folder…; both ask first in a standard alert (Move, Cancel) that names what moves and warns about other Macs.
+With another folder than `Documents/Murmeli` in use, the row under Folder has "Use the default folder…" (#233), which asks
+the same; when the folder it goes to already has a dictionary, the alert says that one is used and yours stays.
 After a move one help line says how many notes moved, in red when something stayed behind. A folder that can't be
 reached shows a warning line. The setup assistant has a step "Your Murmeli folder" between the speech model and how to
 dictate. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge

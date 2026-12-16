@@ -2897,6 +2897,8 @@ enum DemoCheck {
         if await model.use(blocked) || settings.murmeliFolder != fresh.path || model.failure == nil {
             fail("folder", "failure", "a failed move changed the folder: \(settings.murmeliFolder ?? "none")")
         }
+        model.failure = nil
+        await checkDefaultFolder(model: model, settings: settings, sync: sync, store: store, base: base)
         sync.stop()
     }
 
