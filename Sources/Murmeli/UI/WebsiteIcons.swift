@@ -80,7 +80,11 @@ final class WebsiteIcons: ObservableObject {
             }.value
             if let found, folder == self.folder, wanted.contains(host) { icons[host] = found }
         }
-        guard mayLoad, loader != nil else { return }
+        guard mayLoad, loader != nil else {
+            // Rewriting turned off: nothing more is asked.
+            pending.removeAll()
+            return
+        }
         pending += hosts.filter { icons[$0] == nil && !tried.contains($0) && !pending.contains($0) }
         guard !running, !pending.isEmpty else { return }
         running = true
@@ -168,8 +172,8 @@ final class WebsiteIcons: ObservableObject {
 
 /// Loads a website's icon from the website itself (#237, D-123): its page's head names the icon, else `/favicon.ico`. No
 /// cookies, no cache, no stored passwords or certificates, "Murmeli" as the only description of the client, https only, only
-/// the rule's own site, also after a redirect, and never an address on the local network. The log says how it went, never
-/// which site.
+/// the rule's own site, also after a redirect, and no name that resolves to a local network address (checked before each
+/// request; the system looks the name up again to connect). The log says how it went, never which site.
 enum WebsiteIconLoader {
     /// The side of the PNG kept: a row shows 24 pt, so 48 px on a Retina display, with room to spare.
     static let side = 64
@@ -197,31 +201,37 @@ enum WebsiteIconLoader {
     }
 
     /// The icon as a PNG, or nil when the site has none Murmeli can show, can't be reached, isn't allowed or takes longer
-    /// than `timeLimit`.
+    /// than `timeLimit`. The answer comes at the limit at the latest, even while a name is still being looked up: the queue
+    /// waits for no site longer.
     static func load(host: String) async -> Data? {
         guard WebsiteIcon.fetchable(host: host) else { return nil }
-        let png = await withTaskGroup(of: Data?.self) { group in
-            group.addTask { await attempt(host: host) }
-            group.addTask {
+        let work = Task.detached { await attempt(host: host) }
+        let first = FirstAnswer()
+        let png: Data? = await withCheckedContinuation { continuation in
+            first.set(continuation)
+            Task.detached { first.answer(await work.value) }
+            Task.detached {
                 try? await Task.sleep(nanoseconds: UInt64(timeLimit * 1_000_000_000))
-                return nil
+                work.cancel()
+                first.answer(nil)
             }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
         }
         Log.app.info("Website icon: \(png == nil ? "none" : "loaded", privacy: .public)")
         return png
     }
 
     private static func attempt(host: String) async -> Data? {
-        guard let page = URL(string: "https://\(host)/") else { return nil }
         let session = URLSession(configuration: configuration, delegate: SessionGuard(ruleHost: host), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        var candidates = WebsiteIcon.candidates(html: "", page: page, ruleHost: host)
-        if let (data, final) = await fetch(page, accept: "text/html", limit: WebsiteIcon.pageLimit, overflow: .cut,
-                                           in: session, ruleHost: host) {
-            candidates = WebsiteIcon.candidates(html: String(decoding: data, as: UTF8.self), page: final, ruleHost: host)
+        // The rule keeps the name without `www.`: a site that answers only under `www.` is asked there too.
+        let pages = [host, "www." + host].compactMap { URL(string: "https://\($0)/") }
+        var candidates = pages.flatMap { WebsiteIcon.candidates(html: "", page: $0, ruleHost: host) }
+        for page in pages where !Task.isCancelled {
+            if let (data, final) = await fetch(page, accept: "text/html", limit: WebsiteIcon.pageLimit, overflow: .cut,
+                                               in: session, ruleHost: host) {
+                candidates = WebsiteIcon.candidates(html: String(decoding: data, as: UTF8.self), page: final, ruleHost: host)
+                break
+            }
         }
         for url in candidates.prefix(3) where !Task.isCancelled {
             if let (data, _) = await fetch(url, accept: "image/*", limit: WebsiteIcon.iconLimit, overflow: .refuse,
@@ -307,6 +317,31 @@ enum WebsiteIconLoader {
                                            width: width, height: height))
         guard let image = context.makeImage() else { return nil }
         return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+    }
+}
+
+/// The first of two answers, once: the load's or the time limit's.
+private final class FirstAnswer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Data?, Never>?
+    private var early: Data??
+
+    func set(_ continuation: CheckedContinuation<Data?, Never>) {
+        lock.lock()
+        defer { lock.unlock() }
+        if let early { continuation.resume(returning: early) } else { self.continuation = continuation }
+    }
+
+    func answer(_ value: Data?) {
+        lock.lock()
+        defer { lock.unlock() }
+        if let continuation {
+            continuation.resume(returning: value)
+            self.continuation = nil
+            early = .some(nil) // answered: later answers are dropped
+        } else if early == nil {
+            early = .some(value)
+        }
     }
 }
 

@@ -2346,18 +2346,22 @@ privacy statements. This is the first request that goes to a site other than Hug
 - Never an IP address (also short and hexadecimal forms), `localhost` or a local name (`.local`, `.localhost`, `.home.arpa`,
   `.internal`, `.lan`), and never a name that resolves to a loopback, private, shared, link-local, unique local or multicast
   address (`WebsiteIcon.isPublic`), checked before each request and each redirect: asking the local network could make
-  macOS ask for the Local Network permission, a prompt nobody asked for, and would reach devices at home or at work.
+  macOS ask for the Local Network permission, a prompt nobody asked for, and would reach devices at home or at work. The
+  check is a lookup of its own; URLSession looks the name up again to connect, so a name whose answer changes in between
+  (DNS rebinding), or a local network on public addresses, isn't caught. Good enough for an icon, and the texts say so.
 - A session without cookies (none sent or kept), cache or stored passwords; every sign-in or client certificate request is
   refused; "Murmeli" as the only description of the client and "en" as its language, so the request is tied to no account
-  and tells nothing of the Mac. 10 s per request and 20 s per site in all; the page is read up to 256 KB (its head is at
-  the start), an icon up to 1 MB.
+  and tells nothing of the Mac. 10 s per request and 20 s per site in all, a hard limit: the queue goes on at 20 s even
+  while a name is still being looked up. The page is read up to 256 KB (its head is at the start), an icon up to 1 MB; the
+  head's tags are found with a bounded pattern. A rule keeps its name without `www.`, so when that name doesn't answer, its
+  `www.` name is asked.
 - The page's head names the tab icon (`candidates`: `rel` icon by size, the smallest of at least 48 px first, then the home
   screen icon, then `/favicon.ico`; SVG is left out); at most three are tried. Only PNG, ICO, JPEG, GIF, BMP and WebP of up
   to 2,048 px are read, through ImageIO's thumbnail, never `NSImage(data:)` on a stranger's file, so a small file can't
   make Murmeli decode a huge or unexpected picture. It is kept as a 64 px PNG in `~/Library/Caches/<bundle ID>/Website
   icons`, on this Mac only, not in the synced Murmeli folder: an icon is not a setting, and each Mac loads its own.
-- When: while rewriting is on, for a rule added, a rule from before and a rule from another Mac (#121), each site once per
-  start, found or not, one after another in a queue of the icons' own, so leaving the page or adding a rule doesn't cut a
+- When: while rewriting is on and Settings → Rewriting is open, for a rule added, a rule from before and a rule from another
+  Mac (#121), each site once per start, found or not (turning rewriting off empties the queue), one after another in a queue of the icons' own, so leaving the page or adding a rule doesn't cut a
   load off. A removed rule's icon is deleted at once, also when settings sync removes it while Settings is closed; an Undo
   loads it again.
 - A dark mark on clear room gets a light rounded plate on a dark ground, a light mark a dark plate on a light ground

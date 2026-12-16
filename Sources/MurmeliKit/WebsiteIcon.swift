@@ -155,7 +155,8 @@ public enum WebsiteIcon {
 
     /// The attributes of every tag of a name, lowercased names.
     private static func tags(named name: String, in html: String) -> [[String: String]] {
-        guard let tag = try? NSRegularExpression(pattern: "<\(name)\\b([^>]*)>", options: .caseInsensitive),
+        // Bounded, so a page of unclosed tags can't make the search take long.
+        guard let tag = try? NSRegularExpression(pattern: "<\(name)\\b([^<>]{0,2000})>", options: .caseInsensitive),
               let attribute = try? NSRegularExpression(
                 pattern: #"([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))"#)
         else { return [] }

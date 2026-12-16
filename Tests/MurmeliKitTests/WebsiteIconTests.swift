@@ -6,7 +6,7 @@ import Testing
 struct WebsiteIconTests {
     @Test("Only a public name is loaded: never an IP address, localhost or a local name, which could make macOS ask for the Local Network permission")
     func fetchable() {
-        for host in ["example.com", "mail.google.com", "web.whatsapp.com", "xn--zrichsee-o2a.ch", "a-b.example.org"] {
+        for host in ["example.com", "mail.example.com", "web.example.org", "xn--zrichsee-o2a.ch", "a-b.example.org"] {
             #expect(WebsiteIcon.fetchable(host: host), "\(host)")
         }
         for host in ["localhost", "example", "printer.local", "nas.home.arpa", "box.lan", "db.internal", "app.localhost",
@@ -22,12 +22,12 @@ struct WebsiteIconTests {
         func url(_ string: String) -> URL { URL(string: string)! }
         #expect(WebsiteIcon.allows(url("https://example.com/"), for: "example.com"))
         #expect(WebsiteIcon.allows(url("https://www.example.com/favicon.ico"), for: "example.com"))
-        #expect(!WebsiteIcon.allows(url("https://google.com/favicon.ico"), for: "mail.google.com"))
+        #expect(!WebsiteIcon.allows(url("https://example.com/favicon.ico"), for: "mail.example.com"))
         #expect(!WebsiteIcon.allows(url("https://github.io/"), for: "user.github.io"))
         #expect(WebsiteIcon.allows(url("https://EXAMPLE.com/a.png"), for: "example.com"))
         #expect(!WebsiteIcon.allows(url("http://example.com/"), for: "example.com"))
         #expect(!WebsiteIcon.allows(url("https://cdn.other.net/icon.png"), for: "example.com"))
-        #expect(!WebsiteIcon.allows(url("https://accounts.google.com/"), for: "mail.google.com"))
+        #expect(!WebsiteIcon.allows(url("https://accounts.example.com/"), for: "mail.example.com"))
         #expect(!WebsiteIcon.allows(url("https://notexample.com/"), for: "example.com"))
         #expect(!WebsiteIcon.allows(url("https://com/"), for: "example.com"))
         #expect(!WebsiteIcon.allows(url("https://10.0.0.1/"), for: "example.com"))
@@ -100,6 +100,14 @@ struct WebsiteIconTests {
         #expect(WebsiteIcon.tone(rgba: Array(repeating: [0, 0, 0, 0], count: 50).flatMap { $0 }
             + Array(repeating: [120, 120, 120, 128], count: 50).flatMap { $0 }) == .light)
         #expect(WebsiteIcon.tone(rgba: []) == .mixed)
+    }
+
+    @Test("A page of unclosed tags is searched quickly")
+    func unclosedTags() {
+        let html = String(repeating: "<link rel=\"icon\" href=\"/a.png\" ", count: 8_000)
+        let start = Date()
+        _ = WebsiteIcon.candidates(html: html, page: URL(string: "https://example.com/")!, ruleHost: "example.com")
+        #expect(Date().timeIntervalSince(start) < 1)
     }
 
     @Test("A body is read up to its limit: a page is cut there, an icon over it counts as none")

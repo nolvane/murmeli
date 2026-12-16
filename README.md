@@ -43,8 +43,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
   to download the speech model once (and the rewriting model, if you turn rewriting on), to look
-  for updates once a day (you can turn that off in Settings → About), and to load a website's icon once from that
-  website when you add a website rule. Translation runs on your Mac too; macOS downloads its languages.
+  for updates once a day (you can turn that off in Settings → About), and to load a website rule's icon from that
+  website. Translation runs on your Mac too; macOS downloads its languages.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
@@ -414,10 +414,11 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
   browser's rule applies. Murmeli reads the page's address only to pick the rule, compares only its host,
   and never stores, logs or sends it. Where a browser doesn't tell the address, the browser's rule applies.
   Switching to another tab or website before the text is pasted pastes it as you said it.
-- A website's row shows its icon. While rewriting is on, Murmeli loads it once from that website (or a subdomain of it)
-  over https, without cookies, and keeps it on your Mac until you remove the rule; the website sees your IP address and
-  that Murmeli asks, nothing else. An icon kept on another website, a site that can't be reached, and local names such as
-  `printer.local`, an IP address or a name that leads into your local network keep the globe.
+- A website's row shows its icon. While rewriting is on and Settings → Rewriting is open, Murmeli loads it from that
+  website (or a subdomain of it) over https, without cookies, and keeps it on your Mac until you remove the rule; a site
+  without one is asked again on a later start. The website sees your IP address, the time and that Murmeli asks, and your
+  DNS resolver the website's name, nothing else. An icon kept on another website, a site that can't be reached, and
+  local names such as `printer.local`, an IP address or a name that resolves to a local network address keep the globe.
 - A rewrite takes about a second after you let go; a colored glow turns around the pill while it works. After 10
   minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).

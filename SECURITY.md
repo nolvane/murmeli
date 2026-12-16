@@ -54,11 +54,13 @@ Do not open a public issue for security problems.
   check runs once a day (on by default; turn it off in Settings → About), or when you choose Check now. GitHub sees your IP
   address and the version you use. Updates are installed only when their signature checks out. A
   build from source never checks.
-- Website icons (#237): when you add a website rule in Settings → Rewriting while rewriting is on, and once per start for
-  a rule that has no icon yet (also rules from before and from another Mac through settings sync), Murmeli asks that
+- Website icons (#237): while rewriting is on and Settings → Rewriting is open, for a rule you add and, once per start,
+  for a rule that has no icon yet (also rules from before and from another Mac through settings sync), Murmeli asks that
   website for its page and then its icon, over https only. It asks only the rule's own site, its host or a subdomain
-  of it, also after a redirect; an icon kept on another website is not loaded. Rules for an IP address or a local name
-  (such as `printer.local`), and names that lead to an address on your local network, never load an icon. No cookies are
+  of it, also after a redirect (and its `www.` name when the rule's name doesn't answer); an icon kept on another website
+  is not loaded. Rules for an IP address or a local name (such as `printer.local`) never load an icon, and a name that
+  resolves to a local network address is not asked (checked before each request; macOS looks the name up again to
+  connect, so a name whose answer changes in between is not caught). No cookies are
   sent or kept, nothing is cached, no password or certificate is offered, and the request names the client only as
   "Murmeli" with a fixed language ("en"). The website sees your IP address, the time and that Murmeli asks; your DNS
   resolver sees the website's name. No dictated text, no page you visit and no other rule is sent. Only PNG, ICO, JPEG,

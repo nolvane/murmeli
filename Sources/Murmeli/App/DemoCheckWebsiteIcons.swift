@@ -114,6 +114,19 @@ extension DemoCheck {
             fail("settings", "website icons", "a load was cut off: slow \(icons.icons["slow.example.com"] != nil), next \(icons.icons["next.example.com"] != nil)")
         }
 
+        // Turning rewriting off empties the queue: a site still waiting is not asked.
+        controller.show(.rewriting, activating: false)
+        await pause(0.5)
+        slowStarted = false
+        settings.websiteTemplates += [WebsiteTemplate(host: "slow2.example.com", style: .short),
+                                      WebsiteTemplate(host: "after.example.com", style: .short)]
+        _ = await waitUntil { slowStarted }
+        settings.rewriteByApp = false
+        await pause(1.2)
+        if asked.contains("after.example.com") { fail("settings", "website icons", "a site was asked after rewriting was turned off") }
+        controller.window?.close()
+        settings.rewriteByApp = true
+
         // A dark mark on clear room gets a light plate on a dark ground, a light one a dark plate on a light ground (AC12).
         settings.websiteTemplates = WebsiteTemplates.adding(WebsiteTemplate(host: "dark.example.com", style: .short),
                                                             to: settings.websiteTemplates)

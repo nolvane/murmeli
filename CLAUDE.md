@@ -29,9 +29,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - Audio is never written to disk. No network access except model downloads (the rewriting model only
   after the user turns rewriting on and confirms) and Sparkle's update check, which only release builds
   (`RELEASE=1`, with `SUPublicEDKey`) make, once a day by default and switchable in Settings → About (D-39), and a
-  website rule's icon, loaded once from that website itself while rewriting is on (#237, D-123: https, no cookies, never
-  another site, an IP address, a local name or a local network address; `demo check`, `render-previews` and the test build
-  never load one).
+  website rule's icon, loaded from that website itself while rewriting is on and Settings → Rewriting is open (#237,
+  D-123: https, no cookies, never another site, an IP address, a local name or a name resolving to a local network address;
+  `demo check`, `render-previews` and the test build never load one).
   `Murmeli website-icon <host> <file.png>` runs that loader once, by hand.
 - Voice notes (#85, D-42): saved as `.md` files in the Murmeli folder's `Notes` (#200, D-107: `Documents/Murmeli` with
   `Dictionary`, `Notes`, `Settings`; an installation from before keeps its folders until it moves), never pasted,
