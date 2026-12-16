@@ -152,7 +152,10 @@ dictate. A dictionary copy from a sync tool shows in the main window's Dictionar
 and Show in Finder buttons.
 4.1.5. Lists inside a settings page (`ListTable`, #215, D-112; the languages, the apps and the websites): the section's heading with
 its one Add button at the right end, below it a box with a hairline and 12 pt corners, a header row of 34 pt in 12 pt text and
-rows of 46 pt: the icon (24 pt), the name in medium weight, its menu and a … button. As long as its entries: the page
+rows of 46 pt: the icon (24 pt; a website's own icon once loaded, the `globe` until then and without one, #237, D-123; a
+dark mark on clear room sits on a light rounded plate on a dark ground, a light mark on a dark plate on a light ground, so it
+never vanishes: a departure from showing an icon as it is),
+the name in medium weight, its menu and a … button. As long as its entries: the page
 scrolls, never the box. Add language and Add app open a menu (All languages and Other app… last), Add website adds a last row
 with its field focused: Return saves it, an invalid address or one that already has a rule says why in red under the field and
 keeps the text, Esc, Return in the empty field or leaving the page drops the row. A new row comes into view. Remove is in the …

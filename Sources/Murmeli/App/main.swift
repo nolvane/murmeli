@@ -11,6 +11,27 @@ if arguments.first == "render-previews" {
     MainActor.assumeIsolated {
         DemoMode.run(arguments)
     }
+} else if arguments.first == "website-icon" {
+    // Loads one website's icon as the app does, to try the loader on real sites (#237, D-123); never run by Local CI.
+    guard arguments.count == 3 else {
+        FileHandle.standardError.write(Data("usage: Murmeli website-icon <host> <file.png>\n".utf8))
+        exit(2)
+    }
+    Task {
+        guard let png = await WebsiteIconLoader.load(host: arguments[1]) else {
+            print("No icon")
+            exit(1)
+        }
+        do {
+            try png.write(to: URL(fileURLWithPath: arguments[2]))
+            print("Wrote \(png.count) bytes")
+            exit(0)
+        } catch {
+            FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
+            exit(1)
+        }
+    }
+    RunLoop.main.run()
 } else if arguments.first == "sounds" {
     // Writes Murmeli's own sounds as WAV files to listen to them (#150, D-77).
     guard arguments.count == 2 else {

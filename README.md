@@ -42,9 +42,9 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   on your Mac. German, French, Italian and English; a rewrite that changes a number or a name, or takes
   too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
-  to download the speech model once (and the rewriting model, if you turn rewriting on) and to look
-  for updates once a day (you can turn that off in Settings → About). Translation runs on your Mac too; macOS
-  downloads its languages.
+  to download the speech model once (and the rewriting model, if you turn rewriting on), to look
+  for updates once a day (you can turn that off in Settings → About), and to load a website rule's icon from that
+  website. Translation runs on your Mac too; macOS downloads its languages.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
@@ -403,7 +403,7 @@ Settings → Rewriting (beta, off by default) rewrites what you dictate in the a
 you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (the greeting and
 the facts), **precise** (complete, unambiguous full sentences in your form of address; no legal review) or **developer** (your wording, with terms, commands, paths and spoken symbols as developers
 type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6", "main ts" becomes `main.ts`). In AI editors whose chat attaches files by name (Cursor, Windsurf, Zed, and VS Code with
-`#`), file names and paths outside a command get the sign: "check main ts" becomes `check @main.ts`. It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
+`#`), file names and paths outside a command get the sign: "check main ts" becomes `check @main.ts`. It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; no text is sent anywhere.
 
 - Turning it on asks before downloading the model (2.7 GB from Hugging Face, checked against its
   checksum). It uses about 3 GB of memory while you dictate into an app with a rule or record a voice
@@ -414,6 +414,11 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
   browser's rule applies. Murmeli reads the page's address only to pick the rule, compares only its host,
   and never stores, logs or sends it. Where a browser doesn't tell the address, the browser's rule applies.
   Switching to another tab or website before the text is pasted pastes it as you said it.
+- A website's row shows its icon. While rewriting is on and Settings → Rewriting is open, Murmeli loads it from that
+  website (or a subdomain of it) over https, without cookies, and keeps it on your Mac until you remove the rule; a site
+  without one is asked again on a later start. The website sees your IP address, the time and that Murmeli asks, and your
+  DNS resolver the website's name, nothing else. An icon kept on another website, a site that can't be reached, and
+  local names such as `printer.local`, an IP address or a name that resolves to a local network address keep the globe.
 - A rewrite takes about a second after you let go; a colored glow turns around the pill while it works. After 10
   minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.
 - German, French, Italian and English are rewritten; German keeps your spelling (Swiss "ss" too).

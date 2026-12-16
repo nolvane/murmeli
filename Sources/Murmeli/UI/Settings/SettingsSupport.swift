@@ -315,7 +315,7 @@ struct HelpPopover: View {
         case .corrections:
             return ["After a dictation, Murmeli watches the field until you leave it, at most a minute. When you replace one word or a short name with a similar spelling, it notes the pair; the second time, the word goes into your dictionary, marked with \u{2728}, and one click removes it. Common words and changed endings never count. Only the word pair is kept, for 30 days, never the text around it. Password fields and password apps are never read."]
         case .rewriting:
-            return ["In the apps you list, your dictation is rewritten formal, informal, short, precise or for developers (terms, commands and paths as you type them) before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.",
+            return ["In the apps you list, your dictation is rewritten formal, informal, short, precise or for developers (terms, commands and paths as you type them) before it is pasted, by a language model on your Mac; no text is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.",
                     "Rewriting uses about 3 GB of memory. The model is loaded when you press the shortcut in an app below or for a voice note, and freed after 10 minutes without a rewrite.",
                     "A rewrite adds about a second after you let go. After 10 minutes without a rewrite the model loads again while you speak, so the first one can take a moment longer.",
                     "German, French, Italian and English are rewritten. Other languages and password fields are pasted as you dictated them, and so is a rewrite that changes a number or a name or takes too long."]
@@ -338,7 +338,7 @@ struct HelpPopover: View {
         case .appStyles:
             return ["In the apps you list, what you dictate in German, French, Italian or English is rewritten in the style you pick before it is pasted. Password apps can't be added."]
         case .websites:
-            return ["In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it."]
+            return ["In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it. Each website's icon is loaded from that website and kept on your Mac."]
         case .voiceNotes:
             return ["While rewriting is on, the model also writes a short title for each note, loaded while you speak it. Notes in other languages, and titles that fail the check, keep the first words."]
         }

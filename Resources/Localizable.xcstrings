@@ -4422,58 +4422,58 @@
         }
       }
     },
-    "In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it.": {
+    "In a browser, the rule for the website you are on wins over the rule for the browser, and covers its subdomains. Murmeli reads only the website's address to pick the rule and never keeps it. Each website's icon is loaded from that website and kept on your Mac.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In einem Browser gilt die Regel der Website, auf der du bist, vor der Regel des Browsers, auch für ihre Subdomains. Murmeli liest nur die Adresse der Website, um die Regel zu wählen, und behält sie nie."
+            "value": "In einem Browser gilt die Regel der Website, auf der du bist, vor der Regel des Browsers, auch für ihre Subdomains. Murmeli liest nur die Adresse der Website, um die Regel zu wählen, und behält sie nie. Das Icon jeder Website wird von dieser Website geladen und auf deinem Mac behalten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un navegador, la regla del sitio web en el que estás tiene prioridad sobre la del navegador y también cubre sus subdominios. Murmeli solo lee la dirección del sitio para elegir la regla y nunca la guarda."
+            "value": "En un navegador, la regla del sitio web en el que estás tiene prioridad sobre la del navegador y también cubre sus subdominios. Murmeli solo lee la dirección del sitio para elegir la regla y nunca la guarda. El icono de cada sitio se carga desde ese sitio y se guarda en tu Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans un navigateur, la règle du site web sur lequel vous êtes l'emporte sur celle du navigateur et couvre aussi ses sous-domaines. Murmeli lit seulement l'adresse du site pour choisir la règle et ne la conserve jamais."
+            "value": "Dans un navigateur, la règle du site web sur lequel vous êtes l'emporte sur celle du navigateur et couvre aussi ses sous-domaines. Murmeli lit seulement l'adresse du site pour choisir la règle et ne la conserve jamais. L’icône de chaque site est chargée depuis ce site et conservée sur votre Mac."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In un browser, la regola del sito web su cui sei vale prima di quella del browser e copre anche i suoi sottodomini. Murmeli legge solo l'indirizzo del sito per scegliere la regola e non lo conserva mai."
+            "value": "In un browser, la regola del sito web su cui sei vale prima di quella del browser e copre anche i suoi sottodomini. Murmeli legge solo l'indirizzo del sito per scegliere la regola e non lo conserva mai. L’icona di ogni sito viene caricata da quel sito e conservata sul tuo Mac."
           }
         }
       }
     },
-    "In the apps you list, your dictation is rewritten formal, informal, short, precise or for developers (terms, commands and paths as you type them) before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.": {
+    "In the apps you list, your dictation is rewritten formal, informal, short, precise or for developers (terms, commands and paths as you type them) before it is pasted, by a language model on your Mac; no text is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz, präzise oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Sprachmodell auf deinem Mac; nichts wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
+            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz, präzise oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Sprachmodell auf deinem Mac; kein Text wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En las apps de tu lista, tu dictado se reescribe en tono formal, informal, breve, preciso o para desarrolladores (términos, comandos y rutas como los escribes) antes de pegarlo, con un modelo de lenguaje en tu Mac; no se envía nada a ningún sitio. Si una reescritura quita o añade un número, quita un nombre, pierde una advertencia, una condición o un plazo, cambia de idioma o tarda demasiado, tu dictado se pega tal como lo dijiste."
+            "value": "En las apps de tu lista, tu dictado se reescribe en tono formal, informal, breve, preciso o para desarrolladores (términos, comandos y rutas como los escribes) antes de pegarlo, con un modelo de lenguaje en tu Mac; no se envía ningún texto a ningún sitio. Si una reescritura quita o añade un número, quita un nombre, pierde una advertencia, una condición o un plazo, cambia de idioma o tarda demasiado, tu dictado se pega tal como lo dijiste."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle, courte, précise ou pour les développeurs (termes, commandes et chemins tels que vous les tapez) avant d’être collée, par un modèle de langage sur votre Mac ; rien n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
+            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle, courte, précise ou pour les développeurs (termes, commandes et chemins tels que vous les tapez) avant d’être collée, par un modèle de langage sur votre Mac ; aucun texte n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nelle app della tua lista, la dettatura viene riscritta in modo formale, informale, breve, preciso o per sviluppatori (termini, comandi e percorsi come li scrivi) prima di essere incollata, da un modello linguistico sul tuo Mac; niente viene inviato altrove. Se una riscrittura toglie o aggiunge un numero, toglie un nome, perde un avviso, una condizione o una scadenza, cambia lingua o richiede troppo tempo, la dettatura viene incollata come l’hai detta."
+            "value": "Nelle app della tua lista, la dettatura viene riscritta in modo formale, informale, breve, preciso o per sviluppatori (termini, comandi e percorsi come li scrivi) prima di essere incollata, da un modello linguistico sul tuo Mac; nessun testo viene inviato altrove. Se una riscrittura toglie o aggiunge un numero, toglie un nome, perde un avviso, una condizione o una scadenza, cambia lingua o richiede troppo tempo, la dettatura viene incollata come l’hai detta."
           }
         }
       }

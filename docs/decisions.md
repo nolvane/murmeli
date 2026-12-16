@@ -683,7 +683,7 @@ the test build still never check (no `SUPublicEDKey`), and GitHub still sees onl
 version. SECURITY.md, the README and CLAUDE.md say so. Whether a check on by default needs consent first
 under Swiss or EU data protection law is a question for a professional, not answered here.
 
-## D-40: Rewriting rules for websites, by host, in browsers only (#79)
+## D-40: Rewriting rules for websites, by host, in browsers only (#79) → D-123: their icons
 Rules can name a website as well as an app. A website rule is a host (lowercase, without `www.`, an
 international name in its ASCII form); it covers its subdomains and the most specific rule wins (owner's
 decision 2026-12-06), so "google.com" and "mail.google.com" can differ. In a browser, the rule for the page
@@ -1601,7 +1601,7 @@ through a main menu.
 - Checked by `demo check` with a stand-in separator (two speakers, names, a failure, one speaker); the real model is
   a model test by hand, not in Local CI, like the rewriting model's.
 
-## D-85: The app's icon in every history entry (#162)
+## D-85: The app's icon in every history entry (#162) → D-123: websites' icons
 - Each history entry now also stores the bundle identifier of the app it went to (`DictationHistory.Entry.appBundleID`,
   optional), read from the same running app as its name, after the paste as before (D-31). The name alone can't find
   the icon: it is shown in the system language and two apps can share one.
@@ -2333,3 +2333,45 @@ page is a view of them.
   worth the 8 pt; every other page and language stays within D-120's limits.
 - Rejected: a folder of their own for meetings (D-82 and D-107 would change, with the move and the sync), and a marker
   written into new meetings (those recorded before would need a migration).
+
+## D-123: A website rule's icon, loaded once from that website (#237)
+Extends D-40 and D-85. A website rule's row showed the globe, while an app's row shows the app's icon. The owner's decision
+on #237: Murmeli loads the site's icon from the website itself, without asking first, and says so in the help text and the
+privacy statements. This is the first request that goes to a site other than Hugging Face and GitHub, so it is held narrow.
+
+- Only the rule's own site is asked: its host or a subdomain of it (`www.`), over https, also after a redirect
+  (`WebsiteIcon.allows`, MurmeliKit). Not the domain it belongs to: without the public suffix list, `user.github.io` would
+  reach `github.io`. An icon kept on another website, such as a content network, is not loaded and the row keeps
+  the globe: that site would learn which websites have rules. No icon service is ever asked, for the same reason.
+- Never an IP address (also short and hexadecimal forms), `localhost` or a local name (`.local`, `.localhost`, `.home.arpa`,
+  `.internal`, `.lan`), and never a name that resolves to a loopback, private, shared, link-local, unique local or multicast
+  address (`WebsiteIcon.isPublic`), checked before each request and each redirect: asking the local network could make
+  macOS ask for the Local Network permission, a prompt nobody asked for, and would reach devices at home or at work. The
+  check is a lookup of its own; URLSession looks the name up again to connect, so a name whose answer changes in between
+  (DNS rebinding), or a local network on public addresses, isn't caught. Good enough for an icon, and the texts say so.
+- A session without cookies (none sent or kept), cache or stored passwords; every sign-in or client certificate request is
+  refused; "Murmeli" as the only description of the client and "en" as its language, so the request is tied to no account
+  and tells nothing of the Mac. 10 s per request and 20 s per site in all, a hard limit: the queue goes on at 20 s even
+  while a name is still being looked up. The page is read up to 256 KB (its head is at the start), an icon up to 1 MB; the
+  head's tags are found with a bounded pattern. A rule keeps its name without `www.`, so when that name doesn't answer, its
+  `www.` name is asked.
+- The page's head names the tab icon (`candidates`: `rel` icon by size, the smallest of at least 48 px first, then the home
+  screen icon, then `/favicon.ico`; SVG is left out); at most three are tried. Only PNG, ICO, JPEG, GIF, BMP and WebP of up
+  to 2,048 px are read, through ImageIO's thumbnail, never `NSImage(data:)` on a stranger's file, so a small file can't
+  make Murmeli decode a huge or unexpected picture. It is kept as a 64 px PNG in `~/Library/Caches/<bundle ID>/Website
+  icons`, on this Mac only, not in the synced Murmeli folder: an icon is not a setting, and each Mac loads its own.
+- When: while rewriting is on and Settings → Rewriting is open, for a rule added, a rule from before and a rule from another
+  Mac (#121), each site once per start, found or not (turning rewriting off empties the queue), one after another in a queue of the icons' own, so leaving the page or adding a rule doesn't cut a
+  load off. A removed rule's icon is deleted at once, also when settings sync removes it while Settings is closed; an Undo
+  loads it again.
+- A dark mark on clear room gets a light rounded plate on a dark ground, a light mark a dark plate on a light ground
+  (`WebsiteIcon.tone`); other icons are shown as they are.
+- D-40 says the page's address is "never stored, logged or sent". That is about the page you dictate into and still holds:
+  the icon request names only the rule's host, which you typed. The log says whether an icon was loaded, never for which
+  site.
+- Only the app's normal start sets the icons' folder and loader: `demo check`, `render-previews` and the test build have
+  neither, so no check goes online and no real site's logo can reach a picture in the repository; `demo check` fails if a
+  loader is set. `Murmeli website-icon <host> <file.png>` runs the loader once by hand.
+- Rejected: an icon service (it would see the whole list of rules); following an icon to another website (the same, for
+  each site that keeps its icon elsewhere); a switch to turn icons on (the owner chose no switch); a letter badge with no
+  network at all (option C on #237); `/favicon.ico` first (one request fewer, but often only 16 or 32 px, soft at 48 px).
