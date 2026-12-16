@@ -82,6 +82,14 @@ extension DemoCheck {
         }
         controller.cancel()
 
+        // Choosing another app on the card (as VoiceOver does, without a click) keeps it too.
+        read(ended, 2)
+        read(inCall, 4)
+        controller.selection = "com.example.player"
+        read(ended, 2)
+        if !shown("app changed, call ended") { fail("meeting", "call", "a reminder whose app was changed went away with the call") }
+        controller.cancel()
+
         // The menu's reminder takes the keys, as before.
         UIProbe.clearSeen()
         controller.showReminder()

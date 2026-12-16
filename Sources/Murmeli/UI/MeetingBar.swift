@@ -18,8 +18,11 @@ final class MeetingController: ObservableObject {
 
     @Published private(set) var stage: Stage = .hidden
     @Published private(set) var choices: [MeetingAppChoice] = []
-    /// The chosen app's bundle ID; nil records your microphone only.
-    @Published var selection: String?
+    /// The chosen app's bundle ID; nil records your microphone only. Changed on an offered card, it counts as touching it,
+    /// also with VoiceOver, whose presses don't arrive as clicks (#226).
+    @Published var selection: String? {
+        didSet { if offered != nil, selection != oldValue { touched = true } }
+    }
     @Published private(set) var startError: String?
     @Published private(set) var levels: [CGFloat] = Array(repeating: 0, count: 12)
 
@@ -251,6 +254,7 @@ final class MeetingController: ObservableObject {
     /// The reminder's switch: turning it on downloads the speaker model when it isn't there (the switch's caption
     /// says so, which is the confirmation).
     func setSpeakers(_ on: Bool) {
+        if offered != nil { touched = true }
         settings.meetingSpeakers = on
         if on { Task { try? await speakers.prepare() } }
     }
