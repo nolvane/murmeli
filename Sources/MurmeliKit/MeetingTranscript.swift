@@ -97,4 +97,14 @@ public struct MeetingTranscript: Equatable, Sendable {
         flush()
         return lines.joined(separator: "\n")
     }
+
+    /// Whether a note is a recorded meeting (#240, D-122): after its first line, whatever that says, the first paragraph is
+    /// a turn as `markdown` writes it, `**name** (m:ss): ` or `(h:mm:ss)`. The structure is the same in every language,
+    /// and it stays after the heading is edited or the file renamed; a note that only has a bold time further down
+    /// isn't one.
+    public static func isMeeting(text: String) -> Bool {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).dropFirst()
+        guard let first = lines.first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return false }
+        return first.range(of: #"^\*\*[^*\n]+\*\* \((\d+:)?\d{1,2}:\d{2}\): "#, options: .regularExpression) != nil
+    }
 }

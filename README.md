@@ -48,8 +48,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go
   (about 0.35 s when dictionary words are boosted).
 - **Lightweight**: a single native binary, no Electron, no account, no subscription.
-- **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes,
-  your dictionary and your statistics in its sidebar, and the settings as their own view from Settings at its bottom. Murmeli is a menu bar app; while one of its windows is open it also has a
+- **Main window**: "Open Murmeli…" in the menu bar menu opens one window with your history, your voice notes, your
+  recorded meetings, your dictionary and your statistics in its sidebar, and the settings as their own view from Settings at its bottom. Murmeli is a menu bar app; while one of its windows is open it also has a
   Dock icon, ⌘Tab and menus at the top of the screen (Edit with copy, paste and undo, Window), and they go away
   when you close the last window.
 - **History**: your recent dictations in the menu bar menu and the main window, searchable, to copy text
@@ -152,7 +152,7 @@ folder, `Documents/Murmeli` (with `Dictionary`, `Notes` and `Settings` in it), m
 installation from before keeps its folders until you click "Move into the Murmeli folder…" in Settings → General, which
 says what moves and copies the dictionary, moves the notes and names anything it could not move. To use the same
 dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) on each of them: a folder that already has a
-dictionary is used as it is. Settings → General → "Sync settings through this folder" syncs your settings through it
+dictionary is used as it is. "Use the default folder…" goes back to `Documents/Murmeli` the same way. Settings → General → "Sync settings through this folder" syncs your settings through it
 too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your
 corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud
 voices and speed, how long dictations are kept, offering to record a call and the app language (after a restart).
@@ -292,7 +292,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Spelling (German) | Germany, Austria ("ß", 30.000), or Switzerland: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
-| Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Move into the Murmeli folder…" for an installation from before |
+| Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Use the default folder…" goes back; "Move into the Murmeli folder…" for an installation from before |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check now looks right away |
@@ -306,14 +306,15 @@ it forward.
 | Section | What it shows |
 | --- | --- |
 | History | Your kept dictations by day, with search, copy, delete (with Undo; arrow keys, Delete and ⌘C work too), how long they are kept, and Export history and Clear history in the … menu. "Show history…" in the menu opens it |
-| Notes | Your notes in the notes folder, newest first, each with its first line, date and the start of its text, like a notebook: select one and type, it saves a moment after you stop and when you leave it, and its first line is its title, also in Finder (the file is renamed when you leave it, keeping its date). Markdown is styled as you type (headings, bold, lists, code), its signs kept. New note starts an empty one; Dictate into this note (microphone) puts what you say at the cursor, without the clipboard or the history, and a second click or Esc ends it; search finds notes by their text; Share and Delete (to the Trash, with Undo) are at the note's top right. If the file changed elsewhere while you typed, your text is saved as a new note next to it. Double-click opens a note in its default app; a right-click or the … button has Show in Finder, Share and Delete. Drag the edge between the list and the note to make the list wider or narrower; a double-click on it puts it back. Works also with the voice note shortcut off |
+| Notes | Your notes in the notes folder (recorded meetings are under Meetings), newest first, each with its first line, date and the start of its text, like a notebook: select one and type, it saves a moment after you stop and when you leave it, and its first line is its title, also in Finder (the file is renamed when you leave it, keeping its date). Markdown is styled as you type (headings, bold, lists, code), its signs kept. New note starts an empty one; Dictate into this note (microphone) puts what you say at the cursor, without the clipboard or the history, and a second click or Esc ends it; search finds notes by their text; Share and Delete (to the Trash, with Undo) are at the note's top right. If the file changed elsewhere while you typed, your text is saved as a new note next to it. Double-click opens a note in its default app; a right-click or the … button has Show in Finder, Share and Delete. Drag the edge between the list and the note to make the list wider or narrower; a double-click on it puts it back. Works also with the voice note shortcut off |
+| Meetings | Your recorded meetings, newest first, from the same notes folder: read, edit, search, share and delete them as notes. Record meeting… at the top starts one as the menu does, Stop meeting ends the one under way. A meeting being recorded appears at once and grows as it is transcribed. A meeting stays one after you rename its file or change its heading |
 | Dictionary | Your words and names, replacements and snippets in one table that fills the window, with how often and when last each was used: Words, Replacements and Snippets, search and Add word above the table, double-click or Return to change a row in place, Delete to remove the selected rows (Undo or ⌘Z brings them back with their counts), and in the … menu Import…, Export…, the vocabulary packs, Open dictionary file and Show in Finder. The folder is chosen in Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
 | Statistics | The period (7 days, 30 days, a year, or all once you have used Murmeli for more than a year), then four figures of the period: words dictated (with the change on the period before), time saved (at your typing speed, set in Settings → General, 60 words per minute until you set it), words per minute (how many times as fast as typing) and days with dictation (days in a row and the longest run); the words per day as bars, a heatmap of the last 53 weeks, which day with Murmeli it is, and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
 Settings at the bottom of the sidebar opens the settings (see [Settings](#settings)). Time saved in the statistics compares speaking
 with typing at your typing speed.
 
-<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Dictionary and Statistics and Settings at its bottom, the period in the header, four figures of the last 7 days, the words per day as bars and a heatmap of the year"></p>
+<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Meetings, Dictionary and Statistics and Settings at its bottom, the period in the header, four figures of the last 7 days, the words per day as bars and a heatmap of the year"></p>
 
 ## Voice notes
 
@@ -367,7 +368,8 @@ time, a waveform, Pause and Stop; it never takes the focus from the call.
 Your microphone is transcribed as "Me" and, on macOS 14.2 or later, the chosen app's sound as "Others" (macOS asks
 once for the system audio recording permission). macOS's echo cancellation keeps the others' voices from your
 speakers out of "Me". The meeting is transcribed in pieces of up to 30 seconds while it runs, with the same clean-up
-as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), so Stop
+as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), listed under
+Meetings in the main window (Open in the bar shows it there), so Stop
 takes only seconds and a crash loses at most what wasn't transcribed yet (when the file can't be written, the bar
 says so and offers Copy transcript). Locking the screen or two hours stop and save the
 meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's
@@ -398,7 +400,7 @@ send it.
 ## Rewriting
 
 Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps and websites you list, in the style
-you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (only
+you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (the greeting and
 the facts), **precise** (complete, unambiguous full sentences in your form of address; no legal review) or **developer** (your wording, with terms, commands, paths and spoken symbols as developers
 type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6", "main ts" becomes `main.ts`). In AI editors whose chat attaches files by name (Cursor, Windsurf, Zed, and VS Code with
 `#`), file names and paths outside a command get the sign: "check main ts" becomes `check @main.ts`. It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.
@@ -426,6 +428,7 @@ type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6",
   a row to type the address into. Remove a rule with its … button, a right-click or the Delete key. While rewriting is off,
   the rules and the voice notes style can be read but not changed; turn it on to set them up.
 - Never in password fields, in Murmeli itself or in password apps. The history keeps what was pasted.
+- The info buttons of Apps, Websites and Voice notes explain each style, what it changes and what it keeps.
 - Voice notes: notes keep what you said by default; "Voice notes" sets a style for them (notes up to 150
   words; longer ones stay as spoken). While rewriting is on, the model also writes each note's title and
   loads while you speak it. A note waits up to about 4 seconds for its title, longer with a style.

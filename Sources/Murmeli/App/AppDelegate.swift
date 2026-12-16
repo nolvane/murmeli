@@ -131,11 +131,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         mainModel = MainWindowModel()
         let notesList = NotesList(settings: settings, noteStore: notes)
         self.notesList = notesList
+        // The Meetings page's button, connected to the meeting controller once it is made (#240).
+        let meetingAction = MeetingAction()
         mainWindow = HostingWindowController(
             title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,
             followsActiveSpace: true, fullSizeContent: true
         ) { [unowned self] in
             MainWindowView(model: mainModel, history: history, settings: settings, stats: stats, notes: notesList,
+                           meetingAction: meetingAction,
                            dictionaryStore: dictionaryStore, corrections: corrections,
                            copy: { [unowned self] text in dictation.copy(text, confirm: false) },
                            settingsPages: settingsWindow)
@@ -208,6 +211,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         calls.withdraw = { meetings.withdrawOffer() }
         meetings.onAnswer = { calls.answered() }
         settings.$offerMeetings.removeDuplicates().sink { calls.isOn = $0 }.store(in: &cancellables)
+        meetingAction.toggle = { meetings.toggle() }
+        meetings.$busy.sink { meetingAction.busy = $0 }.store(in: &cancellables)
+        // The bar's Open shows the meeting in its page (#240, AC10).
+        meetings.showInApp = { [unowned self] url in
+            notesList.requested = url
+            showMain(.meetings)
+            // Leaving a note that can't be saved was refused: the request goes, so a later visit doesn't jump to it.
+            if mainModel.section != .meetings { notesList.requested = nil }
+        }
         statusItem.isMeetingRecording = { meetings.isRecording }
         statusItem.toggleMeeting = { meetings.toggle() }
         dictation.isMeetingRecording = { meetings.isRecording }

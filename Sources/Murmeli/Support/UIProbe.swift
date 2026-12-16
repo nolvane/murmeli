@@ -94,3 +94,15 @@ extension View {
         })
     }
 }
+
+/// Tells `demo check` whether the control it sits behind is enabled, as SwiftUI's environment has it (#233).
+struct EnabledProbe: View {
+    let mark: String
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Color.clear
+            .onAppear { UIProbe.saw(mark, item: isEnabled ? "on" : "off") }
+            .onChange(of: isEnabled) { _, enabled in UIProbe.saw(mark, item: enabled ? "on" : "off") }
+    }
+}

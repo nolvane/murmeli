@@ -11,6 +11,13 @@ All notable changes to Murmeli are listed here. The format follows
   with that app chosen, leaving the keyboard to the call; it goes away when the call ends and comes once per call.
   Nothing records until you click Start recording. On by default, "Offer to record when a call starts" in Settings →
   General turns it off (#226).
+- Meetings, a page of the main window: your recorded meetings, newest first, to read, edit, search, share and delete
+  like notes, with Record meeting… and Stop meeting at the top; Notes no longer lists them. A meeting being recorded
+  appears at once and grows, and Open in the bar shows it there (#240).
+- Settings → General: "Use the default folder…" goes back to `Documents/Murmeli` from another Murmeli folder, asking
+  first like a move (#233).
+- Settings → Rewriting: the info buttons of Apps, Websites and Voice notes explain each style, what it changes and what
+  it keeps, with an example for Short, Precise and Developer (#238).
 - Notes: drag the edge between the list and the note to make the list wider or narrower (200 to 480 pt); a
   double-click puts it back (#229).
 - One Murmeli folder, `Documents/Murmeli`, for the dictionary, the voice notes and the synced settings, chosen once

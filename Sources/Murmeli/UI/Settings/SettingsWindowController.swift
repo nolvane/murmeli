@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The settings pages (#157, D-70): one page per pane, each with its title. It opens on General, or on the pane asked
 /// for (#182, D-90). In the app the pages are part of the main window, in its sidebar after History, Notes,
-/// Dictionary and Statistics (#181, D-93): `present` shows them there. Without `present` (`demo check`), the pages get
+/// Meetings, Dictionary and Statistics (#181, D-93): `present` shows them there. Without `present` (`demo check`), the pages get
 /// a window of their own with a sidebar of the panes, as before.
 ///
 /// D-50: the window is never taller than the screen it is on, and every page scrolls in its own scroll view,
@@ -46,7 +46,7 @@ final class SettingsWindowController: NSObject {
     var present: ((Pane, Bool) -> Void)?
     /// The main window, once it was made.
     var hostWindow: () -> NSWindow? = { nil }
-    /// The settings page the main window shows, nil while it shows History, Notes, Dictionary or Statistics.
+    /// The settings page the main window shows, nil while it shows History, Notes, Meetings, Dictionary or Statistics.
     var hostPane: () -> Pane? = { nil }
 
     /// The window the pages are in: the main window in the app.

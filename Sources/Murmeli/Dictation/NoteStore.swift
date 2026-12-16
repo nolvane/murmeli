@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import MurmeliKit
 
@@ -8,6 +9,9 @@ import MurmeliKit
 final class NoteStore: ObservableObject {
     /// The note saved last in this run, for "Open last note" without listing the folder.
     @Published private(set) var lastNote: URL?
+    /// A file in the folder was written by something else than a save here: a meeting's transcript, made and growing
+    /// while it records (#240, AC9).
+    let changes = PassthroughSubject<URL, Never>()
 
     private let settings: AppSettings
     private let defaultFolder: URL
@@ -48,6 +52,11 @@ final class NoteStore: ObservableObject {
     /// A note written in the main window was saved (#147), so the list shows it.
     func saved(_ url: URL) {
         lastNote = url
+    }
+
+    /// A meeting wrote its file (#240): the lists read the folder again.
+    func changed(_ url: URL) {
+        changes.send(url)
     }
 
     /// The default folder is made when the note shortcut is turned on, so macOS asks for access to Documents

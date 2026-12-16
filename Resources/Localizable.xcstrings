@@ -837,6 +837,146 @@
         }
       }
     },
+    "Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Mac, der diese Ordner teilt, braucht zuerst diese Version von Murmeli, sonst verwendet er weiter die alten Dateien."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada Mac que comparta estas carpetas necesita primero esta versión de Murmeli; si no, sigue usando los archivos antiguos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque Mac qui partage ces dossiers doit d'abord avoir cette version de Murmeli, sinon il continue d'utiliser les anciens fichiers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni Mac che condivide queste cartelle deve prima avere questa versione di Murmeli, altrimenti continua a usare i vecchi file."
+          }
+        }
+      }
+    },
+    "That folder already has a dictionary: Murmeli uses it, and yours stays where it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Ordner hat schon ein Wörterbuch: Murmeli verwendet es, und deines bleibt, wo es ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa carpeta ya tiene un diccionario: Murmeli lo usa, y el tuyo se queda donde está."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce dossier contient déjà un dictionnaire : Murmeli l’utilise, et le vôtre reste où il est."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa cartella ha già un dizionario: Murmeli usa quello, e il tuo resta dov’è."
+          }
+        }
+      }
+    },
+    "%lld meetings selected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Besprechungen ausgewählt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld reuniones seleccionadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld réunions sélectionnées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld riunioni selezionate"
+          }
+        }
+      }
+    },
+    "A polite tone and the polite form of address for the person you write to (Sie, vous, Lei); how you refer to others stays as you said it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein höflicher Ton und die Höflichkeitsform für die Person, der du schreibst (Sie, vous, Lei); wie du von anderen sprichst, bleibt, wie du es gesagt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tono cortés y el trato de usted para quien te lee (Sie, vous, Lei); cómo hablas de los demás queda tal como lo dijiste."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ton poli et le vouvoiement pour la personne à qui vous écrivez (Sie, vous, Lei) ; la façon dont vous parlez des autres reste telle quelle."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tono cortese e la forma di cortesia per chi ti legge (Sie, vous, Lei); come parli degli altri resta come l’hai detto."
+          }
+        }
+      }
+    },
+    "A relaxed tone and the familiar form of address (du, tu). A request stays a request.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein lockerer Ton und die Du-Form (du, tu). Eine Bitte bleibt eine Bitte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tono relajado y el tuteo (du, tu). Una petición sigue siendo una petición."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ton détendu et le tutoiement (du, tu). Une demande reste une demande."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tono rilassato e la forma informale (du, tu). Una richiesta resta una richiesta."
+          }
+        }
+      }
+    },
     "About reading aloud": {
       "localizations": {
         "de": {
@@ -1257,6 +1397,34 @@
         }
       }
     },
+    "Complete, unambiguous sentences: repetitions dropped and half sentences completed from what you said, nothing added. No legal review. “The delivery, it comes on Monday, but only if the warehouse confirms” becomes “The delivery comes on Monday, but only if the warehouse confirms it.”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollständige, eindeutige Sätze: Wiederholungen weggelassen und halbe Sätze aus dem Gesagten ergänzt, nichts hinzugefügt. Keine rechtliche Prüfung. „Die Lieferung, die kommt am Montag, aber nur wenn das Lager bestätigt“ wird zu „Die Lieferung kommt am Montag, aber nur wenn das Lager sie bestätigt.“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frases completas y sin ambigüedad: se quitan las repeticiones y las frases a medias se completan con lo que dijiste, sin añadir nada. Sin revisión legal. «The delivery, it comes on Monday, but only if the warehouse confirms» pasa a «The delivery comes on Monday, but only if the warehouse confirms it.»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des phrases complètes et sans ambiguïté : répétitions supprimées et phrases inachevées complétées d’après vos mots, rien d’ajouté. Pas de relecture juridique. « La livraison, elle arrive lundi, mais seulement si l’entrepôt confirme » devient « La livraison arrive lundi, mais seulement si l’entrepôt la confirme. »"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frasi complete e univoche: ripetizioni tolte e frasi a metà completate da ciò che hai detto, nulla di aggiunto. Nessuna verifica legale. “La consegna, arriva lunedì, ma solo se il magazzino conferma” diventa “La consegna arriva lunedì, ma solo se il magazzino la conferma.”"
+          }
+        }
+      }
+    },
     "Couldn't check. Try again when you're online.": {
       "localizations": {
         "de": {
@@ -1425,6 +1593,34 @@
         }
       }
     },
+    "Drops filler words, repetitions and sign-offs; keeps the greeting, every fact, warning, condition and deadline, and a question stays a question. “Hi Anna, the meeting, the meeting is on Monday at 3, best regards” becomes “Hi Anna, the meeting is on Monday at 3.”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt Füllwörter, Wiederholungen und Grussformeln weg; behält die Begrüssung, jede Tatsache, Warnung, Bedingung und Frist, und eine Frage bleibt eine Frage. „Hallo Anna, die Sitzung, die Sitzung ist am Montag um 3, liebe Grüsse“ wird zu „Hallo Anna, die Sitzung ist am Montag um 3.“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita muletillas, repeticiones y despedidas; mantiene el saludo, cada dato, advertencia, condición y plazo, y una pregunta sigue siendo una pregunta. «Hi Anna, the meeting, the meeting is on Monday at 3, best regards» pasa a «Hi Anna, the meeting is on Monday at 3.»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprime le remplissage, les répétitions et les formules de fin ; garde la salutation, chaque fait, avertissement, condition et délai, et une question reste une question. « Bonjour Anna, la réunion, la réunion est lundi à 3 heures, bien à vous » devient « Bonjour Anna, la réunion est lundi à 3 heures. »"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toglie riempitivi, ripetizioni e saluti finali; mantiene il saluto iniziale, ogni fatto, avvertenza, condizione e scadenza, e una domanda resta una domanda. “Ciao Anna, la riunione, la riunione è lunedì alle 3, a presto” diventa “Ciao Anna, la riunione è lunedì alle 3.”"
+          }
+        }
+      }
+    },
     "Germany, Austria: ß, 30.000": {
       "localizations": {
         "de": {
@@ -1533,6 +1729,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il suo file (%@) viene eliminato dalla cartella di Murmeli su questo Mac e la riscrittura viene disattivata. Per usarla di nuovo, scaricalo di nuovo."
+          }
+        }
+      }
+    },
+    "Keeps the note as you said it. A style rewrites notes up to 150 words; longer ones stay as spoken.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Notiz bleibt, wie du sie gesagt hast. Ein Stil schreibt Notizen bis 150 Wörter um; längere bleiben wie gesprochen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nota queda tal como la dijiste. Un estilo reescribe las notas de hasta 150 palabras; las más largas quedan tal como se dictaron."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La note reste telle que dite. Un style réécrit les notes jusqu’à 150 mots ; les plus longues restent telles que dictées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nota resta come l’hai detta. Uno stile riscrive le note fino a 150 parole; quelle più lunghe restano come dettate."
           }
         }
       }
@@ -1701,6 +1925,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli è aggiornato"
+          }
+        }
+      }
+    },
+    "No meetings yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Besprechungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay reuniones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune réunion pour l’instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna riunione"
           }
         }
       }
@@ -4198,30 +4450,30 @@
         }
       }
     },
-    "In the apps you list, your dictation is rewritten formal, informal, short or for developers (terms, commands and paths as you type them) before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.": {
+    "In the apps you list, your dictation is rewritten formal, informal, short, precise or for developers (terms, commands and paths as you type them) before it is pasted, by a language model on your Mac; nothing is sent anywhere. If a rewrite drops or adds a number, drops a name, loses a warning, a condition or a deadline, changes the language or takes too long, your dictation is pasted as you said it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Sprachmodell auf deinem Mac; nichts wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
+            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz, präzise oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Sprachmodell auf deinem Mac; nichts wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En las apps de tu lista, tu dictado se reescribe en tono formal, informal, breve o para desarrolladores (términos, comandos y rutas como los escribes) antes de pegarlo, con un modelo de lenguaje en tu Mac; no se envía nada a ningún sitio. Si una reescritura quita o añade un número, quita un nombre, pierde una advertencia, una condición o un plazo, cambia de idioma o tarda demasiado, tu dictado se pega tal como lo dijiste."
+            "value": "En las apps de tu lista, tu dictado se reescribe en tono formal, informal, breve, preciso o para desarrolladores (términos, comandos y rutas como los escribes) antes de pegarlo, con un modelo de lenguaje en tu Mac; no se envía nada a ningún sitio. Si una reescritura quita o añade un número, quita un nombre, pierde una advertencia, una condición o un plazo, cambia de idioma o tarda demasiado, tu dictado se pega tal como lo dijiste."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle, courte ou pour les développeurs (termes, commandes et chemins tels que vous les tapez) avant d’être collée, par un modèle de langage sur votre Mac ; rien n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
+            "value": "Dans les apps de votre liste, votre dictée est réécrite de façon formelle, informelle, courte, précise ou pour les développeurs (termes, commandes et chemins tels que vous les tapez) avant d’être collée, par un modèle de langage sur votre Mac ; rien n’est envoyé nulle part. Si une réécriture enlève ou ajoute un nombre, enlève un nom, perd un avertissement, une condition ou un délai, change de langue ou prend trop de temps, votre dictée est collée telle que vous l’avez dite."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nelle app della tua lista, la dettatura viene riscritta in modo formale, informale, breve o per sviluppatori (termini, comandi e percorsi come li scrivi) prima di essere incollata, da un modello linguistico sul tuo Mac; niente viene inviato altrove. Se una riscrittura toglie o aggiunge un numero, toglie un nome, perde un avviso, una condizione o una scadenza, cambia lingua o richiede troppo tempo, la dettatura viene incollata come l’hai detta."
+            "value": "Nelle app della tua lista, la dettatura viene riscritta in modo formale, informale, breve, preciso o per sviluppatori (termini, comandi e percorsi come li scrivi) prima di essere incollata, da un modello linguistico sul tuo Mac; niente viene inviato altrove. Se una riscrittura toglie o aggiunge un numero, toglie un nome, perde un avviso, una condizione o una scadenza, cambia lingua o richiede troppo tempo, la dettatura viene incollata come l’hai detta."
           }
         }
       }
@@ -4786,6 +5038,62 @@
         }
       }
     },
+    "Search meetings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechungen durchsuchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar reuniones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des réunions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca riunioni"
+          }
+        }
+      }
+    },
+    "Select a meeting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine Besprechung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selecciona una reunión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sélectionnez une réunion"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleziona una riunione"
+          }
+        }
+      }
+    },
     "Share…": {
       "localizations": {
         "de": {
@@ -4842,6 +5150,34 @@
         }
       }
     },
+    "The meetings you record are listed here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Besprechungen, die du aufnimmst, stehen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las reuniones que grabes aparecen aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réunions que vous enregistrez sont listées ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le riunioni che registri sono elencate qui."
+          }
+        }
+      }
+    },
     "These notes couldn't be put back. They are in the Trash.": {
       "localizations": {
         "de": {
@@ -4866,6 +5202,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non è stato possibile rimettere a posto queste note. Sono nel cestino."
+          }
+        }
+      }
+    },
+    "Use the default folder…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardordner verwenden …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar la carpeta predeterminada…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser le dossier par défaut…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la cartella predefinita…"
           }
         }
       }
@@ -5318,30 +5682,30 @@
         }
       }
     },
-    "Formal uses the polite form of address, informal the familiar one, short keeps only the facts, precise writes complete, unambiguous sentences (no legal review), developer writes terms and commands the way you type them. Password apps can't be added.": {
+    "In the apps you list, what you dictate in German, French, Italian or English is rewritten in the style you pick before it is pasted. Password apps can't be added.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formell schreibt mit «Sie», locker mit «du», kurz behält nur die Fakten, präzise schreibt vollständige, eindeutige Sätze (keine rechtliche Prüfung), Entwickler schreibt Begriffe und Befehle, wie du sie tippst. Passwort-Apps lassen sich nicht hinzufügen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Formel vouvoie, informel tutoie, court ne garde que les faits, précis écrit des phrases complètes et sans ambiguïté (pas une relecture juridique), développeur écrit les termes et les commandes tels que vous les tapez. Les apps de mots de passe ne peuvent pas être ajoutées."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Formale usa il «Lei», informale il «tu», breve tiene solo i fatti, preciso scrive frasi complete e univoche (non è una verifica legale), sviluppatore scrive termini e comandi come li digiti. Le app per le password non si possono aggiungere."
+            "value": "In den Apps deiner Liste wird, was du auf Deutsch, Französisch, Italienisch oder Englisch diktierst, vor dem Einfügen im gewählten Stil umgeschrieben. Passwort-Apps lassen sich nicht hinzufügen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formal trata de usted, informal de tú, breve deja solo los hechos, preciso escribe frases completas e inequívocas (no es una revisión legal) y desarrollador escribe términos y comandos como los tecleas. Las apps de contraseñas no se pueden añadir."
+            "value": "En las apps de tu lista, lo que dictas en alemán, francés, italiano o inglés se reescribe en el estilo que elijas antes de pegarse. Las apps de contraseñas no se pueden añadir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans les apps de votre liste, ce que vous dictez en allemand, français, italien ou anglais est réécrit dans le style choisi avant d’être collé. Les apps de mots de passe ne peuvent pas être ajoutées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nelle app del tuo elenco, ciò che detti in tedesco, francese, italiano o inglese viene riscritto nello stile scelto prima di essere incollato. Le app per le password non si possono aggiungere."
           }
         }
       }
@@ -6248,6 +6612,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrittura"
+          }
+        }
+      }
+    },
+    "Your dictionary is copied there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wörterbuch wird dorthin kopiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu diccionario se copia allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre dictionnaire y est copié."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo dizionario viene copiato lì."
           }
         }
       }
@@ -12898,30 +13290,30 @@
         }
       }
     },
-    "Your dictionary is copied to %@, and your voice notes (%lld) and this Mac's synced settings are moved there. Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.": {
+    "Your voice notes (%lld) and this Mac's synced settings are moved to %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Wörterbuch wird nach %1$@ kopiert, deine Sprachnotizen (%2$lld) und die abgeglichenen Einstellungen dieses Macs werden dorthin verschoben. Jeder Mac, der diese Ordner teilt, braucht zuerst diese Version von Murmeli, sonst verwendet er weiter die alten Dateien."
+            "value": "Deine Sprachnotizen (%1$lld) und die abgeglichenen Einstellungen dieses Macs werden nach %2$@ verschoben."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu diccionario se copia a %1$@, y tus notas de voz (%2$lld) y los ajustes sincronizados de este Mac se mueven allí. Cada Mac que comparta estas carpetas necesita primero esta versión de Murmeli; si no, sigue usando los archivos antiguos."
+            "value": "Tus notas de voz (%1$lld) y los ajustes sincronizados de este Mac se mueven a %2$@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre dictionnaire est copié dans %1$@, et vos notes vocales (%2$lld) et les réglages synchronisés de ce Mac y sont déplacés. Chaque Mac qui partage ces dossiers doit d'abord avoir cette version de Murmeli, sinon il continue d'utiliser les anciens fichiers."
+            "value": "Vos notes vocales (%1$lld) et les réglages synchronisés de ce Mac sont déplacés dans %2$@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo dizionario viene copiato in %1$@, e le note vocali (%2$lld) e le impostazioni sincronizzate di questo Mac vengono spostate lì. Ogni Mac che condivide queste cartelle deve prima avere questa versione di Murmeli, altrimenti continua a usare i vecchi file."
+            "value": "Le note vocali (%1$lld) e le impostazioni sincronizzate di questo Mac vengono spostate in %2$@."
           }
         }
       }
@@ -14266,6 +14658,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le tue note vocali sono in %@."
+          }
+        }
+      }
+    },
+    "Your wording, with terms, commands, paths and spoken symbols the way developers type them: “dash dash force” becomes -⁠-⁠force, “main ts” becomes main.ts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Wortwahl, mit Begriffen, Befehlen, Pfaden und gesprochenen Zeichen so, wie Entwickler sie tippen: „Bindestrich Bindestrich force“ wird zu -⁠-⁠force, „main ts“ wird zu main.ts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus palabras, con términos, comandos, rutas y símbolos dichos como los escriben los desarrolladores: «dash dash force» pasa a -⁠-⁠force, «main ts» pasa a main.ts."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos mots, avec les termes, commandes, chemins et symboles dictés tels que les développeurs les tapent : « tiret tiret force » devient -⁠-⁠force, « main ts » devient main.ts."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tue parole, con termini, comandi, percorsi e simboli detti come li scrivono gli sviluppatori: “trattino trattino force” diventa -⁠-⁠force, “main ts” diventa main.ts."
           }
         }
       }
@@ -16345,30 +16765,30 @@
         }
       }
     },
-    "Transcript saved in your notes.": {
+    "Transcript saved in Meetings.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkript in deinen Notizen gesichert."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcription enregistrée dans vos notes."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascrizione salvata nelle tue note."
+            "value": "Transkript in «Besprechungen» gesichert."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcripción guardada en tus notas."
+            "value": "Transcripción guardada en «Reuniones»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcription enregistrée dans «Réunions»."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascrizione salvata in «Riunioni»."
           }
         }
       }

@@ -78,7 +78,7 @@ the macOS sound it replaced (Morse, Pop, Basso). No "done" sound: the stop sound
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
 4.1. Settings are a view of the main window (#197, D-101, the design system's Settings window): the app's sidebar
-lists History, Notes, Dictionary and Statistics and, alone at its bottom, Settings, which switches the same window to
+lists History, Notes, Meetings, Dictionary and Statistics and, alone at its bottom, Settings, which switches the same window to
 the settings: their own sidebar with "‹ Murmeli" at the top (back to the section shown before, also ⌘[ and Esc once
 nothing nearer takes Esc), the settings search, then General, Dictation, Languages, Rewriting and About, each with its
 SF Symbol. There is no settings window of its own. One page per pane
@@ -89,7 +89,8 @@ space on the right (#232, D-121), 32 pt apart. A section is
 the setting's name in medium weight and its help on the left, its control on the right (one switch, menu, field or
 button, at most 260 pt wide, 24 pt from the text). No box around a section and no paragraph under it: help is at most two
 lines of about 60 characters, and conditions, limits and what is read, kept or sent are behind the info button of the
-setting or the section, in full. A warning you need before you act stays in view. The licenses' credits are the one text
+setting or the section, in full; the explanation is 320 pt wide, the styles' explanations of Settings → Rewriting 460 pt,
+each style under its name in the row label's style (#238). A warning you need before you act stays in view. The licenses' credits are the one text
 that may be longer. A state is a word with its symbol: Ready and Allowed with a check, progress with a percentage, or the
 one button that helps; what you rarely need (Show in Finder, Remove model…) is in the row's … menu. General has the
 sections Murmeli folder, Permissions, Writing, While you dictate and App; About the app's icon (88 pt), name (20 pt) and version
@@ -143,6 +144,8 @@ Change… on one row (the path opens it in Finder), the sync switch, and behind 
 settings sync only when the folder is kept in step, and what syncs and what stays. Before a Murmeli folder is chosen, Folder reads "None yet",
 two help lines say where the dictionary and the voice notes are now, and the row has "Move into the Murmeli folder…"
 and Choose folder…; both ask first in a standard alert (Move, Cancel) that names what moves and warns about other Macs.
+With another folder than `Documents/Murmeli` in use, the row under Folder has "Use the default folder…" (#233), which asks
+the same; when the folder it goes to already has a dictionary, the alert says that one is used and yours stays.
 After a move one help line says how many notes moved, in red when something stayed behind. A folder that can't be
 reached shows a warning line. The setup assistant has a step "Your Murmeli folder" between the speech model and how to
 dictate. A dictionary copy from a sync tool shows in the main window's Dictionary as a row with a symbol, its text, and Merge
@@ -161,11 +164,11 @@ otherwise only its menu bar icon. The setup assistant and the main window use th
 is its only decoration. The main window (#118; #214, D-109) is two flat columns up to the window's top, a hairline between them:
 the sidebar (216 pt, `surfaceWindow`) and the page (`surfaceContent`). No window title, no toolbar, no bottom bar; the
 window's buttons sit in the sidebar's first 52 pt, and the sidebar always shows. Its rows are 32 pt high with a 14 pt SF
-Symbol, 10 pt, and the name: History, Notes, Dictionary and Statistics, and Settings at the bottom. The settings' own
+Symbol, 10 pt, and the name: History, Notes, Meetings (`person.2`, #240, D-122), Dictionary and Statistics, and Settings at the bottom. The settings' own
 sidebar (4.1) has a search field above its pages (#181, D-97: while something is typed the sidebar lists the matching
 settings, title over page and section in gray, or "No settings found"; a click opens the page with the row in view, lit
 for a moment in a light accent tint).
-4.2.1. The page's header (`PageHeader`, the design system's Page header) is the same on all four pages: the page's name,
+4.2.1. The page's header (`PageHeader`, the design system's Page header) is the same on all five pages: the page's name,
 24 pt semibold, 28 pt from the window's top and 32 pt from the page's sides; on its right the search (200 pt, down to
 140 pt in a small window) and at most one main button; where needed a second line 16 pt below, with segments or a filter
 on the left and a … menu on the right for what concerns the whole list. It stays while the page scrolls, a hairline shows
@@ -204,7 +207,10 @@ read-only file show as a line above the table. Turning a pack on opens a sheet w
 4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 260 pt wide unless you drag its edge (200 to
 480 pt, the note keeping at least 320 pt; a double-click puts 260 pt back, #229, D-120), each row the note's first line in
 medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
-always editable, with no edit mode, Save or Cancel. Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines as wide as the note, 40 pt
+always editable, with no edit mode, Save or Cancel. Meetings (#240, D-122) is the same page for the recorded meetings of
+the notes folder, which Notes leaves out: Record meeting… (`record.circle`, Stop meeting with `stop.circle` while one records or
+saves) in place of New note, "No meetings yet" with Record meeting… when there are none, and the list never narrower than its
+header needs (more than 200 pt for "Besprechungen"). Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines as wide as the note, 40 pt
 from its sides (#229, D-120); Markdown is styled while you type (headings 20, 17, 16 and 14 pt, all semibold, bold, italic, struck through, code monospaced, quotes in secondary text)
 with its signs kept in secondary text. Under the text one line in secondary help text: "Saved" and the folder as a
 link to Finder, or in red why the note couldn't be saved, or that it changed elsewhere and your text became a new note.
@@ -243,7 +249,8 @@ running apps (those with sound first) and "Only my microphone" (before macOS 14.
 its help), then Cancel (Esc) and Start recording (Return, the prominent accent button). While recording, a 52 pt capsule in glass: the marmot on a neutral gray circle (never
 red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards.
-After Stop the capsule says it is saving, then "Transcript saved in your notes." with Open and Close, and hides
+After Stop the capsule says it is saving, then "Transcript saved in Meetings." with Open, which shows the meeting in the main
+window's Meetings page (#240), and Close, and hides
 after 20 s; a failure says why, with Copy transcript and Close. When a call starts in another app the same reminder card
 appears by itself, with that app chosen (#226, D-119): it doesn't take the keys, so typing, Return and Esc stay with the call
 and its buttons answer it with a click, and it goes away when the call ends unless you clicked it.

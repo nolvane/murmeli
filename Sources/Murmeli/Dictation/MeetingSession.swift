@@ -65,6 +65,8 @@ final class MeetingSession: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .recording
+    /// After each write of the file, with its place (#240): the Meetings page reads the folder again.
+    var onWrite: ((URL) -> Void)?
     /// Seconds recorded, pauses left out, by the clock.
     @Published private(set) var elapsed: Double = 0
     /// 0...1, the louder of the two sources, for the waveform.
@@ -427,6 +429,7 @@ final class MeetingSession: ObservableObject {
                 }
                 lastWritten = text
                 notices.removeAll { $0 == .notSaved }
+                if let fileURL { onWrite?(fileURL) }
             } catch {
                 Log.app.error("Meeting file not written: \(error.localizedDescription, privacy: .public)")
                 if phase == .finishing {
