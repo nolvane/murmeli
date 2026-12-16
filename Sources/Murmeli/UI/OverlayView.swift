@@ -109,16 +109,14 @@ private struct StopButton: ViewModifier {
     let listening: Bool
     let stop: () -> Void
 
+    // One structure for every state, only the values change: an `if listening` here would give the pill a new identity at
+    // each change of state, and its symbols and glass would no longer animate from one state to the next.
     func body(content: Content) -> some View {
-        if listening {
-            content
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Stop dictation"))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { stop() }
-        } else {
-            content
-        }
+        content
+            .accessibilityElement(children: listening ? .ignore : .contain)
+            .accessibilityLabel(listening ? Text("Stop dictation") : Text(verbatim: ""))
+            .accessibilityAddTraits(listening ? .isButton : [])
+            .accessibilityAction { if listening { stop() } }
     }
 }
 

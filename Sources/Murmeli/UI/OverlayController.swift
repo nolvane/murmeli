@@ -151,7 +151,9 @@ final class OverlayController {
         hideTask?.cancel()
         let panel = self.panel ?? makePanel()
         self.panel = panel
-        if !panel.isVisible { position(panel) }
+        // A new recording shows on the pointer's display, also while a message or a clicked pill still shows; a later state
+        // stays where its recording was.
+        if !panel.isVisible || phase == .listening { position(panel) }
         if !panel.isVisible { panel.orderFrontRegardless() }
         if phase == .listening { clickedPill = nil }
         model.phase = phase
