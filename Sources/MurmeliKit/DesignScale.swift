@@ -23,8 +23,6 @@ public enum DesignScale {
     public static let sidebarWidth: CGFloat = 216
     public static let sidebarTop: CGFloat = 52
     public static let sidebarRow: CGFloat = 32
-    /// The list beside a note (D-110).
-    public static let notesList: CGFloat = 260
 
     /// Controls and rows.
     public static let controlRadius: CGFloat = 8

@@ -492,7 +492,8 @@ struct NoteTextView: NSViewRepresentable {
         let note = NoteTextViewWithCopy(frame: scroll.contentView.bounds)
         note.autoresizingMask = [.width]
         note.isVerticallyResizable = true
-        note.textContainer?.widthTracksTextView = false
+        // Lines as wide as the note, 40 pt from its sides (#229, D-120).
+        note.textContainer?.widthTracksTextView = true
         note.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         scroll.documentView = note
         scroll.drawsBackground = false
@@ -707,17 +708,8 @@ enum NoteStyler {
 
 /// The text view of a note: a line separator (U+2028) copied as plain text is a line break again.
 final class NoteTextViewWithCopy: NSTextView {
-    /// 40 pt at the text's sides, and a line of at most about 66 characters, as a notebook's (#214, D-110).
+    /// 40 pt at the text's sides (#214, D-110); the lines take the rest of the note's width (#229, D-120).
     static let side: CGFloat = 40
-    static let widestLine: CGFloat = 470
-
-    override func setFrameSize(_ newSize: NSSize) {
-        super.setFrameSize(newSize)
-        let width = max(80, min(newSize.width - 2 * Self.side, Self.widestLine))
-        if let textContainer, abs(textContainer.size.width - width) > 0.5 {
-            textContainer.size = NSSize(width: width, height: .greatestFiniteMagnitude)
-        }
-    }
 
     override func writeSelection(to pboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
         let written = super.writeSelection(to: pboard, types: types)

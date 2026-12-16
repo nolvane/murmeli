@@ -1,0 +1,26 @@
+import CoreGraphics
+import Testing
+@testable import MurmeliKit
+
+@Suite("Notes list width (#229, D-120)")
+struct NotesListWidthTests {
+    @Test("A wide page shows the stored width within 200 and 480 pt")
+    func limits() {
+        #expect(NotesListWidth.shown(stored: 260, page: 1_400) == 260)
+        #expect(NotesListWidth.shown(stored: 600, page: 1_400) == 480)
+        #expect(NotesListWidth.shown(stored: 120, page: 1_400) == 200)
+    }
+
+    @Test("The note keeps 320 pt: in the smallest page the list is 200 to 275 pt, and the stored width comes back later")
+    func narrowPage() {
+        // The main window's smallest page is 596 pt.
+        #expect(NotesListWidth.shown(stored: 480, page: 596) == 275)
+        #expect(NotesListWidth.shown(stored: 120, page: 596) == 200)
+        #expect(NotesListWidth.shown(stored: 480, page: 1_000) == 480)
+    }
+
+    @Test("A page too small for both keeps the list at its narrowest")
+    func tooSmall() {
+        #expect(NotesListWidth.shown(stored: 260, page: 400) == 200)
+    }
+}

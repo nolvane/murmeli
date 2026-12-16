@@ -1879,8 +1879,9 @@ enum DemoCheck {
         }
         await checkSettingsInMainWindow(main)
         await checkSettingsView(main)
-        await checkPageHeaders(main)
+        await checkPageHeaders(main, settings: settings)
         await checkSettingsColumn(main)
+        await checkNotesWidth(main, settings: settings)
         if let window = controller.window, let visible = WindowStage.visibleFrame(for: window) {
             if window.frame.height > visible.height + 0.5 || window.frame.width > visible.width + 0.5 {
                 fail("main", "window", "the window is larger than the screen")

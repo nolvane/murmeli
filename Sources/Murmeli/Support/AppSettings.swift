@@ -16,6 +16,7 @@ final class AppSettings: ObservableObject {
         static let playSounds = "playSounds"
         static let meetingSpeakers = "meetingSpeakers"
         static let offerMeetings = "offerMeetings"
+        static let notesListWidth = "notesListWidth"
         static let muteWhileDictating = "muteWhileDictating"
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
@@ -79,6 +80,8 @@ final class AppSettings: ObservableObject {
     @Published var meetingSpeakers: Bool { didSet { defaults.set(meetingSpeakers, forKey: Key.meetingSpeakers) } }
     /// The meeting reminder appears by itself when a call starts in another app (#226, D-119); on unless turned off.
     @Published var offerMeetings: Bool { didSet { defaults.set(offerMeetings, forKey: Key.offerMeetings) } }
+    /// The notes list's dragged width (#229, D-120): this Mac's screen, so never synced.
+    @Published var notesListWidth: Double { didSet { defaults.set(notesListWidth, forKey: Key.notesListWidth) } }
     /// Mutes the sound output while recording (#74, D-37, D-49); on unless turned off.
     @Published var muteWhileDictating: Bool {
         didSet { defaults.set(muteWhileDictating, forKey: Key.muteWhileDictating) }
@@ -198,6 +201,7 @@ final class AppSettings: ObservableObject {
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         meetingSpeakers = defaults.bool(forKey: Key.meetingSpeakers)
         offerMeetings = defaults.object(forKey: Key.offerMeetings) as? Bool ?? true
+        notesListWidth = defaults.object(forKey: Key.notesListWidth) as? Double ?? Double(NotesListWidth.standard)
         muteWhileDictating = defaults.object(forKey: Key.muteWhileDictating) as? Bool ?? true
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true

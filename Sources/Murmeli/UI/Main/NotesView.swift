@@ -329,15 +329,28 @@ struct NotesView: View {
                 .uiProbe(Self.emptyIdentifier)
             }
         case .empty, .notes:
-            HStack(spacing: 0) {
-                list
-                    .frame(width: DesignScale.notesList)
-                Rectangle().fill(.look(.separator)).frame(width: 1).accessibilityHidden(true)
-                VStack(spacing: 0) {
-                    noteActions
-                    NoteDetailView(detail: detail)
+            // The list as wide as you dragged its edge, within its limits and leaving the note its room (#229, D-120).
+            GeometryReader { proxy in
+                let page = proxy.size.width
+                let listWidth = NotesListWidth.shown(stored: CGFloat(settings.notesListWidth), page: page)
+                HStack(spacing: 0) {
+                    list
+                        .frame(width: listWidth)
+                        .uiProbeFrame("notes.list", item: "list")
+                    Rectangle().fill(.look(.separator)).frame(width: NotesListWidth.separator).accessibilityHidden(true)
+                        .overlay {
+                            NotesSplitHandle(width: listWidth) { width in
+                                settings.notesListWidth = Double(NotesListWidth.shown(stored: width, page: page))
+                            }
+                            .frame(width: 8)
+                        }
+                        .zIndex(1)
+                    VStack(spacing: 0) {
+                        noteActions
+                        NoteDetailView(detail: detail)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
             }
         }
     }

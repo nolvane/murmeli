@@ -1761,6 +1761,34 @@
         }
       }
     },
+    "Notes list width": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breite der Notizliste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho de la lista de notas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largeur de la liste des notes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larghezza dell'elenco note"
+          }
+        }
+      }
+    },
     "Offer to record when a call starts": {
       "localizations": {
         "de": {

@@ -1,0 +1,22 @@
+import CoreGraphics
+
+/// The notes list beside a note (#229, D-120): 260 pt unless you drag its edge, between 200 and 480 pt, and never so wide
+/// that the note gets less than 320 pt. In a narrower window the list shrinks to fit; the width you dragged stays stored
+/// and comes back when the window is wide again.
+public enum NotesListWidth {
+    public static let standard: CGFloat = 260
+    public static let narrowest: CGFloat = 200
+    public static let widest: CGFloat = 480
+    /// The least the note keeps beside the list.
+    public static let noteNarrowest: CGFloat = 320
+    /// The line between list and note.
+    public static let separator: CGFloat = 1
+    /// What VoiceOver's increment and decrement change.
+    public static let step: CGFloat = 20
+
+    /// The list's width for the stored width in a page this wide (list, line and note together).
+    public static func shown(stored: CGFloat, page: CGFloat) -> CGFloat {
+        let room = page - separator - noteNarrowest
+        return max(narrowest, min(widest, stored, room)).rounded()
+    }
+}

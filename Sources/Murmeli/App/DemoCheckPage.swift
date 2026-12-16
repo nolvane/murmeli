@@ -69,8 +69,10 @@ extension DemoCheck {
     /// Every page has its name at the same place in the same size, on its own ground up to the window's top, with no title
     /// or toolbar of the window's, and nothing in its header is cut off, also at the smallest size (AC1 to AC3, AC7, AC9 to
     /// AC11, AC13, AC14, AC16).
-    static func checkPageHeaders(_ main: DemoMode.SampleMain) async {
+    static func checkPageHeaders(_ main: DemoMode.SampleMain, settings: AppSettings) async {
         guard let window = main.controller.window else { return fail("main", "header", "no window") }
+        let listWidth = settings.notesListWidth
+        defer { settings.notesListWidth = listWidth }
         let usual = window.frame
         let page = DesignScale.sidebarWidth + 1
         var title: CGRect?, buttons: NSRect?
@@ -80,12 +82,14 @@ extension DemoCheck {
             .dictionary: ["page.search": ["field"], "page.main": ["add"], "page.more": ["menu"], "page.segments": ["kind"]],
             .statistics: ["page.segments": ["period"]],
         ]
-        for size in ["default", "smallest"] {
+        // The notes list at its narrowest too (#229): its header and rows still fit.
+        for size in ["default", "smallest", "narrowest list"] {
             if size == "smallest" {
                 window.setContentSize(window.contentMinSize)
                 await pause(0.4)
             }
-            for section in MainSection.app {
+            if size == "narrowest list" { settings.notesListWidth = Double(NotesListWidth.narrowest) }
+            for section in size == "narrowest list" ? [.notes] : MainSection.app {
                 main.model.section = section == .history ? .notes : .history
                 await pause(0.3)
                 UIProbe.reset()
@@ -135,6 +139,17 @@ extension DemoCheck {
                     buttons = buttons ?? frame
                     if frame.minX < 0 || frame.maxX > DesignScale.sidebarWidth || -frame.midY > DesignScale.sidebarTop {
                         fail("main", part, "the close button is not in the sidebar's top: \(frame)")
+                    }
+                }
+                if size == "narrowest list" {
+                    // Each row's title and date inside the row, cut with an ellipsis.
+                    for table in views(of: NSTableView.self, in: window.contentView) {
+                        for field in views(of: NSTextField.self, in: table) where !field.stringValue.isEmpty {
+                            let frame = field.convert(field.bounds, to: table)
+                            if frame.maxX > table.bounds.width + 0.5 || field.lineBreakMode != .byTruncatingTail {
+                                fail("main", part, "a row's \"\(field.stringValue)\" reaches \(Int(frame.maxX)) pt in a \(Int(table.bounds.width)) pt list")
+                            }
+                        }
                     }
                 }
                 guard size == "default" else { continue }

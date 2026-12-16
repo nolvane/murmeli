@@ -2097,7 +2097,7 @@ D-105 and D-106 put their buttons.
 - `demo check` clicks the header through the title bar, compares every page's title and the window's buttons, and reads the
   drawn grounds; dragging with the real pointer and full screen are tried by hand.
 
-## D-110: One selection, new rows at the top, one empty page (#214, part 2)
+## D-110: One selection, new rows at the top, one empty page (#214, part 2) → D-120: a note's lines and the list's width
 Changes D-105 (a new row at the end) and D-108 (the tables' selection without hover or keyboard ground).
 
 - `LookRowView` takes its ground from `RowGround`, the same function as the sidebar, so a row chosen with the arrow keys looks
@@ -2279,4 +2279,18 @@ app chosen.
   that keeps both streams open without a call (another dictation app, for example) would be offered; a hand check.
 - Rejected: watching the camera (no API tells which app uses it, and many calls run without it), and a notification instead of
   the card (the owner's decision A).
+
+## D-120: A note's lines as wide as the note, and a list you can drag wider (#229)
+Changes D-110's two points on notes: lines of at most 470 pt, and a fixed 260 pt list. The owner asked for both in #229.
+
+- The note's lines follow the note's width, 40 pt from its sides (`widthTracksTextView`): in a wide window a line gets long,
+  as in Apple's Notes, which also wraps at the window's width. Headings, lists, quotes and code share the one text container.
+- The list's edge is dragged (`NotesSplitHandle`, one AppKit view over the 1 pt line: the resize pointer, a drag, a
+  double-click for 260 pt, and a VoiceOver splitter with increment and decrement of 20 pt). SwiftUI's resize pointer needs
+  macOS 15, and `HSplitView` is what D-110 removed for giving the list more than half of a small window.
+- `NotesListWidth` (MurmeliKit): 260 pt by default, 200 to 480 pt, and the note keeps at least 320 pt, so in the smallest
+  window the list is 200 to 275 pt. A narrower window shrinks the list without changing the stored width, which comes back when
+  the window grows. The width is this Mac's (`AppSettings.notesListWidth`, never synced): it belongs to its screen.
+- Rejected: an `NSSplitView` around the page (more code for one edge) and a reading width cap in a wide window (the owner
+  asked for the whole width).
 
