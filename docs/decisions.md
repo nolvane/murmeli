@@ -2341,7 +2341,7 @@ privacy statements. This is the first request that goes to a site other than Hug
 
 - Only the rule's own site is asked: its host or a subdomain of it (`www.`), over https, also after a redirect
   (`WebsiteIcon.allows`, MurmeliKit). Not the domain it belongs to: without the public suffix list, `user.github.io` would
-  reach `github.io`. An icon kept on another website, such as a content network (Gmail's), is not loaded and the row keeps
+  reach `github.io`. An icon kept on another website, such as a content network, is not loaded and the row keeps
   the globe: that site would learn which websites have rules. No icon service is ever asked, for the same reason.
 - Never an IP address (also short and hexadecimal forms), `localhost` or a local name (`.local`, `.localhost`, `.home.arpa`,
   `.internal`, `.lan`), and never a name that resolves to a loopback, private, shared, link-local, unique local or multicast
