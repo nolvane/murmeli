@@ -155,3 +155,10 @@ public enum DesignColor: String, CaseIterable, Sendable {
         return lighter.contrast(with: text) >= minimumContrast ? lighter : fill.scaled(by: 0.96)
     }
 }
+
+/// The colors of the design system's slider (#231, D-125), kept here so their contrast is tested: the track up to the knob,
+/// and the line around the white knob, which sits on the page rather than on a fill.
+public enum SliderLook {
+    public static let fill = DesignColor.accentText
+    public static let knobEdge = DesignColor.fillSwitch
+}

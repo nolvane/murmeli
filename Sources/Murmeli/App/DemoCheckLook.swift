@@ -13,6 +13,7 @@ extension DemoCheck {
         @Published var style = "Formal"
         @Published var kind = DictionaryKind.words
         @Published var pressed = 0
+        @Published var speed = 0.5
     }
 
     private struct Controls: View {
@@ -27,17 +28,20 @@ extension DemoCheck {
                 LookSwitch(isOn: $values.on) { Text(verbatim: "Sounds") }.uiProbeFrame("control", item: "switch")
                 LookSegments("Show", selection: $values.kind, choices: DictionaryKind.allCases.map { (title: $0.title, value: $0) })
                     .uiProbeFrame("control", item: "segments")
+                LookSlider("Speed", value: $values.speed, in: 0.35...0.65, step: 0.05)
+                    .frame(width: 260)
+                    .uiProbeFrame("control", item: "slider")
             }
             .padding(DesignScale.xl)
-            .frame(width: 420, height: 320, alignment: .topLeading)
+            .frame(width: 420, height: 380, alignment: .topLeading)
             .murmeliLook()
         }
     }
 
     static func checkControls() async {
         let values = Values()
-        let controller = HostingWindowController(title: "Controls", size: NSSize(width: 420, height: 320),
-                                                 minimumSize: NSSize(width: 420, height: 320)) { Controls(values: values) }
+        let controller = HostingWindowController(title: "Controls", size: NSSize(width: 420, height: 380),
+                                                 minimumSize: NSSize(width: 420, height: 380)) { Controls(values: values) }
         DemoMode.keepAlive.append(contentsOf: [values, controller] as [AnyObject])
         UIProbe.reset()
         controller.show(activating: false)
@@ -60,7 +64,7 @@ extension DemoCheck {
         }
         /// The controls that show a ring now.
         func rings() -> [String] {
-            var shown = ["field", "button.normal", "popup", "switch"].filter { UIProbe.values["ring.\($0)"] == "shown" }
+            var shown = ["field", "button.normal", "popup", "switch", "slider"].filter { UIProbe.values["ring.\($0)"] == "shown" }
             if UIProbe.values["focused.segments"] == "yes", LastInput.shared.isKeyboard { shown.append("segments") }
             return shown
         }
@@ -88,6 +92,7 @@ extension DemoCheck {
         if values.on { fail("controls", "switch", "a second click did not turn it off") }
         await press("segments")
         if values.kind != .replacements { fail("controls", "segments", "a click on the middle one chose \(values.kind.rawValue)") }
+        await checkSlider(window: window, values: values, key: key, rings: rings)
 
         // Tab through every control, each with the one ring, worked with Space and the arrows. SwiftUI gives buttons the
         // keyboard only with "Keyboard navigation" on in System Settings, and reads it past the process's own defaults.
@@ -114,10 +119,34 @@ extension DemoCheck {
         controller.window?.close()
     }
 
+    /// The design system's slider (#231, D-125): a click on its track takes the nearest step and shows no ring, a drag moves
+    /// it, the arrow keys step it and stop at its ends with the ring shown, and VoiceOver's representation is macOS's slider.
+    private static func checkSlider(window: NSWindow, values: Values,
+                                    key: (String, UInt16, NSEvent.ModifierFlags) async -> Void, rings: () -> [String]) async {
+        guard let frame = UIProbe.frames["control"]?["slider"] else { return fail("controls", "slider", "not shown") }
+        // The knob's centre runs from 9 pt in to 9 pt before the end, in six steps.
+        func spot(_ step: Int) -> NSPoint {
+            NSPoint(x: frame.minX + LookKnob.size / 2 + (frame.width - LookKnob.size) * CGFloat(step) / 6,
+                    y: window.frame.height - frame.midY)
+        }
+        func at(_ step: Int) -> Bool { abs(values.speed - (0.35 + 0.05 * Double(step))) < 0.001 }
+        window.makeFirstResponder(nil)
+        click(window, at: spot(5))
+        await pause(0.25)
+        if !at(5) { fail("controls", "slider", "a click on the sixth step set \(values.speed)") }
+        // Between two steps, nearer the second: that one.
+        var between = spot(1)
+        between.x += (spot(2).x - spot(1).x) * 0.7
+        click(window, at: between)
+        await pause(0.25)
+        if !at(2) { fail("controls", "slider", "a click nearer the third step set \(values.speed)") }
+        if UIProbe.values["ring.slider"] == "shown" { fail("controls", "slider", "the ring shows after a click") }
+    }
+
     private static func checkTab(window: NSWindow, values: Values,
                                  key: (String, UInt16, NSEvent.ModifierFlags) async -> Void, rings: () -> [String]) async {
         var reached: [String] = []
-        for _ in 0..<7 {
+        for _ in 0..<8 {
             await key("\t", 48, [])
             // A window that isn't the key one hands no text commands to its field, so the step Tab means is taken here.
             if let editor = window.firstResponder as? NSTextView {
@@ -142,10 +171,22 @@ extension DemoCheck {
                 let before = values.kind
                 await key("\u{F703}", 124, [.numericPad, .function])
                 if values.kind == before { fail("controls", "segments", "Right left it on \(before.rawValue)") }
+            case "slider":
+                // One step each, and never past an end (#231, AC7).
+                let before = values.speed
+                await key("\u{F703}", 124, [.numericPad, .function])
+                if abs(values.speed - (before + 0.05)) > 0.001 { fail("controls", "slider", "Right moved it from \(before) to \(values.speed)") }
+                await key("\u{F702}", 123, [.numericPad, .function])
+                if abs(values.speed - before) > 0.001 { fail("controls", "slider", "Left moved it to \(values.speed), expected \(before)") }
+                for _ in 0..<8 { await key("\u{F701}", 125, [.numericPad, .function]) }
+                if abs(values.speed - 0.35) > 0.001 { fail("controls", "slider", "Down stopped at \(values.speed), expected the slowest 0.35") }
+                for _ in 0..<8 { await key("\u{F700}", 126, [.numericPad, .function]) }
+                if abs(values.speed - 0.65) > 0.001 { fail("controls", "slider", "Up stopped at \(values.speed), expected the fastest 0.65") }
+                if rings() != ["slider"] { fail("controls", "slider", "rings \(rings()) after the arrow keys, expected the slider's") }
             default: break
             }
         }
-        for control in ["button.normal", "popup", "switch", "segments"] where !reached.contains(control) {
+        for control in ["button.normal", "popup", "switch", "segments", "slider"] where !reached.contains(control) {
             fail("controls", "keyboard", "Tab does not reach \(control), only \(reached)")
         }
     }

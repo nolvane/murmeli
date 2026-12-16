@@ -2399,3 +2399,31 @@ recordings only, never reading aloud (B).
 - Checked: `demo check` (`checkPillClick`) with the pointer put in by the check and real mouse events sent through the panel;
   `scripts/test-dictation.sh` clicks the pill where Accessibility shows it, from another app, and checks that the text field's
   app stays in front.
+
+## D-125: A slider and a field in a table row of Murmeli's own (#231)
+Changes D-108, which left sliders the system's own. The owner found the read aloud speed's slider and the Dictionary's new
+row, a bare field in macOS's rectangular ring, ugly and old next to the new look, and chose option A on #231: a thin flat
+track with the part up to the knob in the accent, a round white knob and a dot for each step.
+
+- The slider is drawn in SwiftUI (`LookSlider`): SwiftUI on macOS has no slider style, and an `NSSlider` with a cell of our own
+  would draw over AppKit's private layers. The pointer goes through an AppKit view (`acceptsFirstMouse`), so the first click in
+  a window that isn't in front moves it too, as on macOS's slider; the arrow keys come from `onMoveCommand` after Tab, and
+  VoiceOver gets macOS's `Slider` through `accessibilityRepresentation`. Which step a value, a click or a key gives is pure
+  (`SliderSteps`, MurmeliKit, unit-tested), and a step's value is written on the step, so the speed reads back as 0.5.
+- The knob is the switch's (`LookKnob`), with a 1 pt edge in the switch's off fill: white on white needs it to reach 3:1.
+  The filled part takes the accent's text value, which reaches 3:1 on the page for every macOS accent and in every look.
+- The field in a row stays the table's `NSTextField` with AppKit's field editor (Tab, Return, Esc and undo as before); an
+  `NSView` behind it (`RowFieldGround`) draws the in-row field's ground and ring exactly while the field is editable, and the
+  editor's own ground is turned off, which macOS turns on when editing starts.
+- The Dictionary's columns: the first takes the room the others leave, each of them at its least, also after switching
+  lists. `sizeToFit` widened every column in a wide window, and a narrower one then pushed the last ones out of view and pressed
+  the first to its least, cutting "New replacement". "Write instead" is 140 pt at least and its placeholder is now "Empty
+  removes it", so it is not cut at the main window's default size in any language.
+- Checked: `demo check` clicks the slider's track (the nearest step, no ring), steps it with the arrow keys to both ends after
+  Tab, and reads the field's ground in a new row, an edit in place and after Tab, gone after Return and Esc, the text where
+  it was, and the placeholders whole at the main window's default size; `SharedControlsTests` refuses `Slider(` and
+  `NSSlider(` outside the shared styles; `DesignColorTests` holds the knob's edge and the filled part to 3:1.
+- Not checked by a test: VoiceOver on the slider (SwiftUI shows no accessibility elements inside its own process, and no
+  release check shows the settings), and macOS 14's grouped form. Tried by hand.
+- Rejected: a slider without step dots (option B on #231) and five named speeds as segments (option C); the typing speed's
+  stepper, which keeps macOS's look (its own issue if wanted).

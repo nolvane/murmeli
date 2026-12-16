@@ -4030,30 +4030,30 @@
         }
       }
     },
-    "Empty removes the words": {
+    "Empty removes it": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leer entfernt die Wörter"
+            "value": "Leer entfernt sie"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vacío quita las palabras"
+            "value": "Vacío las quita"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vide supprime les mots"
+            "value": "Vide les supprime"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuoto toglie le parole"
+            "value": "Vuoto le toglie"
           }
         }
       }

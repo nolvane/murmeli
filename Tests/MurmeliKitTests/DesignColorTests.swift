@@ -80,6 +80,17 @@ struct DesignColorTests {
         #expect(DesignColor.readableFill(for: SRGB(0x007AFF)).text == .white)
     }
 
+    @Test("The slider's filled track and its knob's edge stand out from the page, also with a personal accent (#231, AC10)")
+    func slider() {
+        for look in Self.looks {
+            let page = color(.surfaceContent, look)
+            #expect(color(SliderLook.knobEdge, look, on: page).contrast(with: page) >= 3, "knob edge \(look)")
+            for (name, accent) in [("own", nil)] + Self.macOSAccents.map({ ($0.key, Optional($0.value)) }) {
+                #expect(color(SliderLook.fill, look, on: page, personal: accent).contrast(with: page) >= 3, "fill \(name) \(look)")
+            }
+        }
+    }
+
     @Test("With Increase Contrast the lines are twice as strong")
     func increasedContrast() {
         for dark in [false, true] {
@@ -134,6 +145,8 @@ struct SharedControlsTests {
             ".bordered", ".borderless", ".borderedProminent", "toggleStyle(.checkbox)", "toggleStyle(.switch)",
             // `.plain` has no focus ring here: `.look(.plain)` does.
             ".roundedBorder", ".buttonStyle(.link)", ".buttonStyle(.plain)", "pickerStyle(.segmented)", " Picker(", "menuStyle(",
+            // A slider is `LookSlider` (#231).
+            " Slider(", "NSSlider(",
             // Text styles of macOS instead of the type scale.
             ".searchable(", ".toolbar {", ".font(.callout", ".font(.body", ".font(.headline", ".font(.title", ".font(.caption", ".font(.subheadline",
             "preferredFont(forTextStyle",

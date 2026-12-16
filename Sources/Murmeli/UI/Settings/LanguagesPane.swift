@@ -219,16 +219,15 @@ struct LanguagesPane: View {
                 .uiProbe("readAloud.getVoices")
             }
             LabeledContent("Speed") {
-                // Steps of 0.05, so today's speed (the middle) can be found again.
-                Slider(value: $settings.readAloudRate, in: ReadAloud.rateRange, step: 0.05) {
-                    Text("Speed")
-                } minimumValueLabel: {
-                    Text("Slower").fixedSize()
-                } maximumValueLabel: {
-                    Text("Faster").fixedSize()
+                // Steps of 0.05, so today's speed (the middle) can be found again; the design system's slider (#231).
+                HStack(spacing: DesignScale.s) {
+                    Text("Slower").fixedSize().accessibilityHidden(true)
+                    LookSlider("Speed", value: $settings.readAloudRate, in: ReadAloud.rateRange, step: 0.05)
+                        .uiProbe("readAloud.speed")
+                    Text("Faster").fixedSize().accessibilityHidden(true)
                 }
-                .labelsHidden()
-                .systemControlRing()
+                .font(.look(.body))
+                .foregroundStyle(.look(.textSecondary))
                 .frame(width: SettingsRowWidth.control)
             }
             .settingsItem(.readAloudSpeed)

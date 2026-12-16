@@ -115,6 +115,10 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- The read aloud speed in Settings → Languages is a slider in Murmeli's look, with a dot for each of its seven steps, and
+  a new or edited entry in the Dictionary is typed in Murmeli's text field instead of a bare field in a rectangular frame.
+  A replacement's "Write instead" column shows its hint in full, and switching lists in a wide window no longer pushes the
+  last columns out of view once the window gets smaller (#231).
 - Settings pages start under their title, as the app's other pages do, and grow with the window up to 900 pt (#232).
 - A note's text uses the note's whole width, 40 pt from its sides, instead of stopping at about 66 characters (#229).
 - German's spelling choices in Settings → Languages are named by country: "Germany, Austria: ß, 30.000" and

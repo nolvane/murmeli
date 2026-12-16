@@ -266,7 +266,8 @@ struct DictionaryTable: NSViewRepresentable {
                 add("field0", String(localized: "Word or name"), width: 320, min: 140)
             case .replacements:
                 add("field0", String(localized: "When the model writes"), width: 180, min: 110)
-                add("field1", String(localized: "Write instead"), width: 180, min: 110)
+                // Room for its placeholder in every language (#231, AC11): the columns start at their least.
+                add("field1", String(localized: "Write instead"), width: 180, min: 140)
             case .snippets:
                 add("field0", String(localized: "When you say"), width: 160, min: 100)
                 add("field1", String(localized: "Murmeli pastes"), width: 280, min: 140, sortable: false)
@@ -279,8 +280,15 @@ struct DictionaryTable: NSViewRepresentable {
             // The … button's place (`LookRowView`), empty without it, so no text moves when it shows.
             add(Self.moreColumn, "", width: LookRowView.moreRoom, min: LookRowView.moreRoom, max: LookRowView.moreRoom, sortable: false)
             table.sortDescriptors = []
-            // The columns fill the table's width; the … button's column keeps its fixed width.
-            table.sizeToFit()
+            // The columns fill the table's width: the first takes the room the others leave, each of them at its least, as when
+            // the table first shows. (`sizeToFit` widened every column in a wide window, and a narrower one then pushed the last
+            // ones out of view and pressed the first to its least, cutting its placeholder, #231.)
+            for column in table.tableColumns.dropFirst() { column.width = column.minWidth }
+            if let first = table.tableColumns.first, let room = table.superview?.bounds.width, room > 0 {
+                let others = table.tableColumns.dropFirst().reduce(0) { $0 + $1.width }
+                    + table.intercellSpacing.width * CGFloat(table.numberOfColumns)
+                first.width = max(first.minWidth, room - others)
+            }
         }
 
         // MARK: Sorting
@@ -339,13 +347,13 @@ struct DictionaryTable: NSViewRepresentable {
                         : rule.replacement.map { $0 == "\t" ? "⇥" : "↵" }.joined()
                     cell.show(text: shown, secondary: rule.replacement.isEmpty, editable: false)
                     cell.field.delegate = self
-                    cell.field.placeholderString = nil
+                    cell.placeholder = nil
                 } else {
                     // Editable only while an edit started by double-click or Return runs, so a click into a
                     // selected row starts none.
                     cell.show(text: fields[index], secondary: false, editable: false)
                     cell.field.delegate = self
-                    cell.field.placeholderString = isDraft ? Self.placeholder(for: kind, field: index) : nil
+                    cell.placeholder = isDraft ? Self.placeholder(for: kind, field: index) : nil
                 }
                 cell.isAdded = index == 0 && entryRow?.added == true
                 if cell.isAdded { UIProbe.saw("dictionary.added", item: fields[0]) }
@@ -375,7 +383,7 @@ struct DictionaryTable: NSViewRepresentable {
             switch (kind, field) {
             case (.words, _): return String(localized: "New word")
             case (.replacements, 0): return String(localized: "New replacement")
-            case (.replacements, _): return String(localized: "Empty removes the words")
+            case (.replacements, _): return String(localized: "Empty removes it")
             case (.snippets, _): return String(localized: "New snippet")
             }
         }
@@ -818,9 +826,22 @@ private final class CorrectionBadge: NSView {
 
 /// A cell: one text field, cut with an ellipsis, and for words from corrections their badge.
 final class DictionaryCell: NSTableCellView {
-    let field = NSTextField(string: "")
+    let field = RowField(string: "")
     private let mark = CorrectionBadge()
+    /// The design system's field behind the text while it is edited (#231, D-125).
+    let ground = RowFieldGround()
     var isAdded = false { didSet { mark.isHidden = !isAdded } }
+    /// What an empty new row's field asks for, in the secondary text color (macOS draws a prompt lighter than text may be).
+    var placeholder: String? {
+        didSet {
+            let style = NSMutableParagraphStyle()
+            style.lineBreakMode = .byTruncatingTail
+            field.placeholderAttributedString = placeholder.map {
+                NSAttributedString(string: $0, attributes: [.foregroundColor: NSColor.look(.textSecondary), .font: NSFont.look(.body),
+                                                            .paragraphStyle: style])
+            }
+        }
+    }
 
     init(identifier: String) {
         super.init(frame: .zero)
@@ -831,15 +852,28 @@ final class DictionaryCell: NSTableCellView {
         field.lineBreakMode = .byTruncatingTail
         field.cell?.truncatesLastVisibleLine = true
         field.usesSingleLineMode = true
-        field.focusRingType = .exterior
+        // The ground's ring instead of macOS's (#231).
+        field.focusRingType = .none
         field.setContentCompressionResistancePriority(.init(220), for: .horizontal)
         field.setContentHuggingPriority(.init(1), for: .horizontal)
         let stack = NSStackView(views: [field, mark])
         stack.orientation = .horizontal
         stack.spacing = 4
         stack.translatesAutoresizingMaskIntoConstraints = false
+        ground.translatesAutoresizingMaskIntoConstraints = false
+        ground.isHidden = true
+        addSubview(ground)
         addSubview(stack)
+        // Shown exactly while the field can be edited: from `beginEditing` until Return, Tab, Esc or a refused entry ends it.
+        field.editableChanged = { [weak self] editable in self?.ground.isHidden = !editable }
+        let out = RowFieldGround.padding + RowFieldGround.ring
         NSLayoutConstraint.activate([
+            // 8 pt before the text and after it, then the ring: in the first column its edge meets the table's, and the text
+            // stays where it is (#231, AC3).
+            ground.leadingAnchor.constraint(equalTo: field.leadingAnchor, constant: -out),
+            ground.trailingAnchor.constraint(equalTo: field.trailingAnchor, constant: out),
+            ground.centerYAnchor.constraint(equalTo: centerYAnchor),
+            ground.heightAnchor.constraint(equalToConstant: DesignScale.controlHeight + 2 * RowFieldGround.ring),
             // With half the space between the columns, `DictionaryTable.textInset`: the text itself, not the field's edge, is
             // what Auto Layout lines up.
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),

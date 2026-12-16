@@ -21,10 +21,10 @@ Contents
 9. [Proposals](#9-proposals)
 
 ## 1. Principles
-1.1. Native behavior, Murmeli's look (#213, D-108): the windows' buttons, pop-up menus, switches, segments and text
-fields are macOS's controls underneath, so the keyboard, VoiceOver, menus and undo work as everywhere, drawn with one
-flat surface of Murmeli's own (4.1.1). Menus, popovers, alerts, share sheets, sliders, steppers and scroll bars are the
-system's own in their default look.
+1.1. Native behavior, Murmeli's look (#213, D-108): the windows' buttons, pop-up menus, switches, segments, sliders and
+text fields are macOS's controls underneath or for VoiceOver, so the keyboard, VoiceOver, menus and undo work as
+everywhere, drawn with one flat surface of Murmeli's own (4.1.1; the slider and the field in a table row #231, D-125).
+Menus, popovers, alerts, share sheets, steppers and scroll bars are the system's own in their default look.
 1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, never key) and lets every click
 through except on its own shape (3.6), the menu bar icon changes as little as possible, and nothing animates without a
 reason.
@@ -110,7 +110,7 @@ then "Words per day" (accent bars at most 24 pt wide, a stub for a day without d
 only, never what you said" with Reset statistics…. Departure, kept: "Since <date>" (#67), which the design system leaves
 out. Departure, kept: the day
 pointed at in the bars and the grid shows in a line under them instead of a tooltip, as the heatmap has since #184,
-because a tooltip waits for the pointer to rest. The label stays "Words per minute", as in the menu. Read aloud on Languages (#202, D-104): a row per language with a voice pop-up ("Automatic (name)" first, Premium and Enhanced marked) and a borderless play button at its right, which turns into stop while the sample plays; speed is a stepped slider between "Slower" and "Faster", 260 pt wide. On macOS 14
+because a tooltip waits for the pointer to rest. The label stays "Words per minute", as in the menu. Read aloud on Languages (#202, D-104): a row per language with a voice pop-up ("Automatic (name)" first, Premium and Enhanced marked) and a borderless play button at its right, which turns into stop while the sample plays; speed is the shared slider (`LookSlider`, 4.1.1) with its seven steps between "Slower" and "Faster", 260 pt wide in all. On macOS 14
 the grouped form stays, which can't be taken apart into rows. Settings… opens the window on General (D-90), or keeps the settings page it shows, and the window keeps one
 size while you switch; every page scrolls from its top (D-50),
 with the mouse wheel and the trackpad anywhere on it (D-90).
@@ -126,6 +126,15 @@ MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; ho
   new one, Esc cancels, ⌫ turns it off; Change, Use the standard shortcut and Remove are in its right-click menu and VoiceOver's
   actions, so nothing stands beside it and all fields end at the same edge. What is wrong with it stands under the row's name
   (#215, D-113).
+- Slider (`LookSlider`, #231, D-125): a 4 pt track in the control fill, the part up to the knob in the accent's text value,
+  a dot for each step (lighter on the filled part) and the switch's 18 pt white knob (`LookKnob`) with a 1 pt edge in the
+  switch's off fill, so it stays visible on a white page (3:1, a unit test holds it). A click or a drag takes the nearest
+  step, also as the first click in a window that isn't in front; after Tab the arrow keys move it a step and stop at its
+  ends. VoiceOver reads macOS's slider with its name and value.
+- A field in a table row (`RowField` with `RowFieldGround`, #231, D-125), the AppKit side of `lookField(inRow: true)`: while
+  a Dictionary field is typed in, the page's ground with 8 pt corners and the focus ring draw behind it, 8 pt before and after
+  its text, so the text stays where it is at rest; macOS's ring and the text editor's own ground are off. The placeholder is
+  in the secondary text color.
 - Focus ring: 2 pt in the accent color, 2 pt outside the control, only after Tab, an arrow, Home, End or a Page key, never
   after a click; a text field shows it whenever the cursor is in it.
 - Rows of the Dictionary and Notes (`LookRowView`, #214, D-110) have the sidebar's grounds: light accent when chosen, stronger
@@ -206,7 +215,9 @@ last one, a header row (32 pt, 12 pt gray text on the page's ground) whose title
 what the model writes and what is written instead; snippets the phrase and the text's first line. Words,
 Replacements and Snippets are segments on the header's second line, with the info button; the search and the main button
 Add word (Add replacement, Add snippet) are right of the name. Add opens an empty row at the top, next to the button, with its field
-focused ("New word"); Return there saves it and opens the next one, and Return in an empty one ends it. A
+focused ("New word") in the field look of 4.1.1, as is every edit in place; Return there saves it and opens the next one, and
+Return in an empty one ends it. The columns other than the first keep their least width, and the first takes the rest; "Write
+instead" is wide enough for its placeholder ("Empty removes it") in every language at the main window's default size. A
 double-click or Return edits a row in place, Return saves, Esc cancels, Tab goes to a replacement's second field; a
 refused entry keeps what was typed and says why in a popover at the row. A snippet's text is edited in a popover at
 its row with Cancel and Save. Delete removes the selected rows, with Undo (4.3.2). Empty, each list shows the Empty

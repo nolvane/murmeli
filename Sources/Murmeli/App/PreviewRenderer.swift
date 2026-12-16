@@ -343,6 +343,8 @@ enum PreviewRenderer {
             ("dictionary-empty", "", .words, nil), ("dictionary-long", longDictionary, .words, nil),
             ("dictionary-replacements", longDictionary, .replacements, nil),
             ("dictionary-unreachable", longDictionary, .words, gone),
+            // A new row being typed in, with the design system's field (#231).
+            ("dictionary-new-word", longDictionary, .words, nil), ("dictionary-new-replacement", longDictionary, .replacements, nil),
         ]
         for (name, text, kind, chosen) in cases {
             let url = base.appendingPathComponent("\(name).txt")
@@ -357,6 +359,11 @@ enum PreviewRenderer {
             controller.show(activating: false)
             controller.window?.alphaValue = 0
             RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            if name.hasPrefix("dictionary-new"), let coordinator = table(in: controller.window?.contentView)?.delegate
+                as? DictionaryTable.Coordinator {
+                coordinator.addRow()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            }
             // One picture with a selected row.
             if name == "dictionary-replacements" {
                 table(in: controller.window?.contentView)?.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
