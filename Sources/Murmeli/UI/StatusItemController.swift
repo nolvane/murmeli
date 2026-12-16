@@ -25,7 +25,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// "Transcribe file…" and files dropped on the icon (#117, D-78).
     var chooseFiles: () -> Void = {}
     var transcribeFiles: ([URL]) -> Void = { _ in }
-    /// "Record meeting…" and "Stop meeting" (#112, D-82).
+    /// "Record meeting…" and "Stop meeting" (#112, D-82); the reminder also appears by itself when a call starts (#226, D-119).
     var isMeetingRecording: () -> Bool = { false }
     var toggleMeeting: () -> Void = {}
     private var cancellables: Set<AnyCancellable> = []

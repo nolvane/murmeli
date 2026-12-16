@@ -7,6 +7,10 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- The meeting reminder appears by itself when a call starts in another app (microphone and sound for a few seconds),
+  with that app chosen, leaving the keyboard to the call; it goes away when the call ends and comes once per call.
+  Nothing records until you click Start recording. On by default, "Offer to record when a call starts" in Settings →
+  General turns it off (#226).
 - One Murmeli folder, `Documents/Murmeli`, for the dictionary, the voice notes and the synced settings, chosen once
   at the top of Settings → General; "Move into the Murmeli folder…" takes an existing installation's files along
   (#200).

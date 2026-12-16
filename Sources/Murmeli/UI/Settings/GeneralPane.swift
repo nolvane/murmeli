@@ -90,6 +90,20 @@ struct GeneralPane: View {
             } header: {
                 Text("App")
             }
+
+            // A call noticed in another app offers the meeting reminder (#226, D-119); macOS 14.2 tells the apps apart.
+            if MeetingController.canNoticeCalls {
+                Section {
+                    Toggle(isOn: $settings.offerMeetings) {
+                        DetailLabel(title: "Offer to record when a call starts",
+                                    detail: "When an app uses the microphone and plays sound, the reminder appears. Nothing records until you start it.")
+                    }
+                    .uiProbe("general.offerMeetings")
+                    .settingsItem(.offerMeetings)
+                } header: {
+                    Text("Meetings")
+                }
+            }
         }
         .onAppear {
             launchAtLogin = LaunchAtLogin.isEnabled

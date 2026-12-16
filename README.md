@@ -155,7 +155,7 @@ dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) 
 dictionary is used as it is. Settings → General → "Sync settings through this folder" syncs your settings through it
 too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your
 corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud
-voices and speed, how long dictations are kept and the app language (after a restart).
+voices and speed, how long dictations are kept, offering to record a call and the app language (after a restart).
 Shortcuts and the microphone stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
@@ -356,7 +356,12 @@ Applications folder; if the Quick Action is missing, turn it on in System Settin
 
 Choose Record meeting… in the menu bar menu. Before every meeting a reminder asks you to tell the others that you
 are recording (in some places everyone has to agree first) and lets you pick the call's app, or only your
-microphone. Nothing records until you click Start recording. A small bar then floats above your windows with the
+microphone. Nothing records until you click Start recording. On macOS 14.2 or later the reminder also appears by
+itself when a call starts: when an app has used the microphone and played sound for a few seconds, with that app
+chosen. It leaves the keyboard to the call, goes away when the call ends unless you clicked it, and comes once per
+call; it never appears while Murmeli dictates, reads aloud or records, nor for a call in Safari, whose sound Murmeli
+can't record on its own. Murmeli only asks macOS which apps use the microphone and play sound, every two seconds, and
+keeps nothing of it. Turn it off with "Offer to record when a call starts" in Settings → General. A small bar then floats above your windows with the
 time, a waveform, Pause and Stop; it never takes the focus from the call.
 
 Your microphone is transcribed as "Me" and, on macOS 14.2 or later, the chosen app's sound as "Others" (macOS asks

@@ -1539,7 +1539,7 @@ through a main menu.
 - Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
   recording (part 2).
 
-## D-82: Recording a meeting with two sources (#112, part 2)
+## D-82: Recording a meeting with two sources (#112, part 2) → D-119: the reminder also appears when a call starts
 - Record meeting… in the menu shows a reminder before every meeting (the triage's recommendation A on the
   consent question, the owner's design in the design system's MeetingBar): nothing records until Start recording.
   The reminder only reminds; whether others must agree is the user's to know, and a question for a professional
@@ -2257,3 +2257,26 @@ can't stay readable.
   records, the pack's sheet isn't shown (it would take its window onto a display): the check reads which pack would ask.
 - Rejected: a menu item with a view of its own, which could draw red text only at rest but loses macOS's own highlight, keys and
   VoiceOver.
+
+## D-119: The meeting reminder appears by itself when a call starts (#226)
+Adds a second way to D-82's reminder; D-82's rule stays: a reminder before every start, nothing records before Start recording.
+The owner's decisions on #226: on by default with a switch in Settings → General, and the card itself appears, with the call's
+app chosen.
+
+- A call is an app whose processes have run Core Audio's microphone input and sound output together for four seconds
+  (`CallDetector`, MurmeliKit): a short sound or a voice message is shorter, an app that only listens never counts, nor does
+  Murmeli's own microphone. Helper processes count for their app as for the tap (`MeetingApps`), so a call in Safari, played by
+  WebKit's shared processes, is never offered.
+- `CallWatcher` asks Core Audio every two seconds, off the main thread (D-31), only from macOS 14.2 on and only while the switch
+  is on: the process list and two flags and the bundle ID per process, never sound, no permission. Nothing is kept past the
+  next read, logged or sent. A timer, not a listener per process: one listener for each process object, added and removed as
+  processes come and go, is more code for the same answer, and about 30 objects read every two seconds cost nothing noticeable.
+- The offered reminder leaves the keys to the call (Return and Esc stay there), goes away when the app lets go of the
+  microphone for two reads in a row (a device change stops input for a moment) unless it was clicked or typed into, and comes
+  once per call: Cancel or Start recording holds every call going on until its app lets go of the microphone. Nothing is
+  offered while a meeting card or bar is shown, while Murmeli dictates, records a voice note or reads aloud.
+- The switch syncs like the other settings (D-80). Core Audio's output flag means an open stream, not audible sound: an app
+  that keeps both streams open without a call (another dictation app, for example) would be offered; a hand check.
+- Rejected: watching the camera (no API tells which app uses it, and many calls run without it), and a notification instead of
+  the card (the owner's decision A).
+

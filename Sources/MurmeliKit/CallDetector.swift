@@ -1,0 +1,101 @@
+import Foundation
+
+/// When to offer recording a call (#226, D-119): an app that has had the microphone and sound running together for a few
+/// seconds is probably in a call, so the meeting reminder is offered for it, once. Pure: the app reads Core Audio every two
+/// seconds and hands over which apps run input and output, the time, and whether Murmeli is busy.
+public struct CallDetector {
+    public struct Activity: Equatable, Sendable {
+        public var input: Bool
+        public var output: Bool
+        public init(input: Bool, output: Bool) {
+            self.input = input
+            self.output = output
+        }
+    }
+
+    public enum Action: Equatable {
+        /// Show the reminder with this app chosen.
+        case offer(String)
+        /// The offered app let go of the microphone: hide the reminder unless it was touched.
+        case withdraw
+    }
+
+    /// How long input and output run together before the offer: a sound or a voice message is shorter.
+    public static let settle: TimeInterval = 4
+    /// Reads in a row without input before an app counts as having let go: a device change stops input for a moment.
+    public static let quietReads = 2
+
+    /// Murmeli itself, whose own microphone never counts.
+    private let own: String?
+    /// Since when each app has had input and output running together.
+    private var since: [String: Date] = [:]
+    /// Reads in a row without input, by app.
+    private var quiet: [String: Int] = [:]
+    /// Declined or recorded: not offered again until the app lets go of the microphone.
+    private var held: Set<String> = []
+    public private(set) var offered: String?
+
+    public init(own: String?) {
+        self.own = own
+    }
+
+    /// One read. `busy`: a meeting records, saves or shows its card, or a dictation, voice note or reading runs.
+    public mutating func update(_ apps: [String: Activity], at now: Date, busy: Bool) -> Action? {
+        var action: Action?
+        // An app is followed from its first read with input; one that only plays sound isn't.
+        for app in Set(apps.filter(\.value.input).keys).union(since.keys).union(quiet.keys).union(held).union(offered.map { [$0] } ?? []) {
+            let activity = apps[app] ?? Activity(input: false, output: false)
+            if activity.input {
+                quiet[app] = nil
+            } else {
+                let reads = (quiet[app] ?? 0) + 1
+                quiet[app] = reads
+                if reads >= Self.quietReads {
+                    quiet[app] = nil
+                    since[app] = nil
+                    held.remove(app)
+                    if offered == app {
+                        offered = nil
+                        action = .withdraw
+                    }
+                    continue
+                }
+            }
+            if activity.input && activity.output, app != own {
+                if since[app] == nil { since[app] = now }
+            } else {
+                since[app] = nil
+            }
+        }
+        if action != nil || busy || offered != nil { return action }
+        let ready = since.filter { !held.contains($0.key) && now.timeIntervalSince($0.value) >= Self.settle }
+        guard let app = ready.min(by: { ($0.value, $0.key) < ($1.value, $1.key) })?.key else { return nil }
+        offered = app
+        return .offer(app)
+    }
+
+    /// The reminder was answered, Cancel or Start recording: the calls going on now aren't offered again, each until its
+    /// app lets go of the microphone.
+    public mutating func answered() {
+        held.formUnion(since.keys)
+        if let offered { held.insert(offered) }
+        offered = nil
+    }
+
+    /// Which running apps run input and output, from Core Audio's processes: a helper process counts for the app whose
+    /// bundle ID it starts with, the longest match (`MeetingApps.belongs`); a process of no running app counts for none,
+    /// so a call in Safari, played by WebKit's shared processes, is never noticed.
+    public static func activity(of processes: [(bundleID: String, input: Bool, output: Bool)],
+                                apps: [String]) -> [String: Activity] {
+        var result: [String: Activity] = [:]
+        for process in processes where process.input || process.output {
+            guard let app = apps.filter({ MeetingApps.belongs(processBundleID: process.bundleID, to: $0) })
+                .max(by: { $0.count < $1.count }) else { continue }
+            var activity = result[app] ?? Activity(input: false, output: false)
+            activity.input = activity.input || process.input
+            activity.output = activity.output || process.output
+            result[app] = activity
+        }
+        return result
+    }
+}

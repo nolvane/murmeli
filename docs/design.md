@@ -242,7 +242,9 @@ its help), then Cancel (Esc) and Start recording (Return, the prominent accent b
 red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards.
 After Stop the capsule says it is saving, then "Transcript saved in your notes." with Open and Close, and hides
-after 20 s; a failure says why, with Copy transcript and Close.
+after 20 s; a failure says why, with Copy transcript and Close. When a call starts in another app the same reminder card
+appears by itself, with that app chosen (#226, D-119): it doesn't take the keys, so typing, Return and Esc stay with the call
+until you click the card, and it goes away when the call ends unless you clicked it.
 4.6.1. Departures, kept: the reminder card has the app pop-up the design's card doesn't show, because the app has to be
 chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.

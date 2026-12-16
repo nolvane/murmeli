@@ -4,8 +4,9 @@ import Combine
 import MurmeliKit
 import SwiftUI
 
-/// Recording a meeting (#112, part 2, D-82): the reminder before every start, then a small floating bar while it
-/// records (the design system's MeetingBar, `docs/design.md` 4.6). The bar never takes focus from the meeting app.
+/// Recording a meeting (#112, part 2, D-82): the reminder before every start, opened from the menu or, when a call starts
+/// in another app, by itself (#226, D-119), then a small floating bar while it records (the design system's MeetingBar,
+/// `docs/design.md` 4.6). The bar never takes focus from the meeting app.
 @MainActor
 final class MeetingController: ObservableObject {
     enum Stage {
@@ -24,6 +25,19 @@ final class MeetingController: ObservableObject {
 
     /// Recording another app's sound needs macOS 14.2 (Core Audio process taps).
     let canTapApps: Bool
+    /// Noticing a call in another app needs the same (#226, D-119): Core Audio tells the apps' processes apart from 14.2 on.
+    nonisolated static var canNoticeCalls: Bool {
+        if #available(macOS 14.2, *) { return true }
+        return false
+    }
+    /// The app a call was noticed in, while its reminder is shown and nobody answered it (#226, D-119).
+    @Published private(set) var offered: String?
+    /// The offered reminder was clicked or typed into: it no longer goes away when the call ends.
+    private(set) var touched = false
+    /// The running apps the reminder offers; stand-ins on `demo check`.
+    var runningApps: () -> [MeetingAppChoice] = { MeetingAppChoice.running() }
+    /// The reminder was answered, Cancel or Start recording: the calls going on now aren't offered again.
+    var onAnswer: () -> Void = {}
     /// Tells the others apart at Stop (#112, part 3, D-83).
     let speakers = SpeakerSeparator()
     var settingsForViews: AppSettings { settings }
@@ -65,6 +79,12 @@ final class MeetingController: ObservableObject {
         return false
     }
 
+    /// The reminder, the bar or the naming card is shown: no call is offered meanwhile (#226).
+    var isShown: Bool {
+        if case .hidden = stage { return false }
+        return true
+    }
+
     /// Whether the meeting under way writes this file.
     func isWriting(_ url: URL) -> Bool {
         guard case .session(let session) = stage, session.isBusy, let file = session.fileURL else { return false }
@@ -94,20 +114,48 @@ final class MeetingController: ObservableObject {
     }
 
     func showReminder() {
+        showReminder(choosing: nil, takesKeys: true)
+    }
+
+    /// A call started in this app (#226, D-119): the reminder with the app chosen, without taking the keys, so typing,
+    /// Return and Esc stay with the call. Only while nothing else is shown; nothing records until Start recording (D-82).
+    func offer(_ app: String) {
+        guard !isShown, canTapApps, runningApps().contains(where: { $0.bundleID == app }) else { return }
+        showReminder(choosing: app, takesKeys: false)
+        offered = app
+    }
+
+    /// The call's app let go of the microphone: an offered reminder nobody touched goes away by itself.
+    func withdrawOffer() {
+        guard offered != nil, case .reminder = stage else { return }
+        offered = nil
+        if !touched {
+            stage = .hidden
+            panel?.orderOut(nil)
+        }
+    }
+
+    private func showReminder(choosing app: String?, takesKeys: Bool) {
         hideTask?.cancel()
-        choices = canTapApps ? MeetingAppChoice.running() : []
+        choices = canTapApps ? runningApps() : []
+        if let app, choices.contains(where: { $0.bundleID == app }) { selection = app }
         if selection == nil || !choices.contains(where: { $0.bundleID == selection }) {
             selection = choices.first(where: \.playsSound)?.bundleID
         }
         startError = nil
+        offered = nil
+        touched = false
         stage = .reminder
         show()
         // The reminder takes the keys (Return starts, Esc cancels) without activating Murmeli; never on `demo check`'s
         // stage, which must not take the keyboard from the app you use (#190, D-98).
-        if WindowStage.area == nil { panel?.makeKey() }
+        UIProbe.saw("meeting.reminder.keys", item: takesKeys ? "takes" : "leaves")
+        if takesKeys, WindowStage.area == nil { panel?.makeKey() }
     }
 
     func cancel() {
+        if case .reminder = stage { onAnswer() }
+        offered = nil
         stage = .hidden
         panel?.orderOut(nil)
     }
@@ -159,6 +207,8 @@ final class MeetingController: ObservableObject {
             startError = error.localizedDescription
             return
         }
+        onAnswer()
+        offered = nil
         present(session)
         if settings.playSounds { Sounds.playStart() }
     }
@@ -318,6 +368,7 @@ final class MeetingController: ObservableObject {
         panel.isMovableByWindowBackground = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.onTouch = { [weak self] in self?.touched = true }
         let host = NSHostingView(rootView: MeetingBarView(controller: self))
         host.sizingOptions = [.minSize, .intrinsicContentSize, .maxSize]
         panel.contentView = host
@@ -359,7 +410,15 @@ final class MeetingController: ObservableObject {
 
 /// A borderless panel that can take the keys for the reminder's Return and Esc, without activating Murmeli.
 private final class MeetingPanel: NSPanel {
+    /// A click or a key in the panel: an offered reminder stays when the call ends (#226).
+    var onTouch: () -> Void = {}
+
     override var canBecomeKey: Bool { true }
+
+    override func sendEvent(_ event: NSEvent) {
+        if [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown].contains(event.type) { onTouch() }
+        super.sendEvent(event)
+    }
 }
 
 // MARK: - Views

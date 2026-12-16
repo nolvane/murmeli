@@ -3971,10 +3971,11 @@ enum DemoCheck {
         await pause(0.4)
         checkMeetingPanel(controller, "naming card")
         controller.cancel()
+        await checkCallOffer(controller, settings: settings)
     }
 
     /// #225: the meeting panel holds its whole content and stays inside the visible area.
-    private static func checkMeetingPanel(_ controller: MeetingController, _ part: String) {
+    static func checkMeetingPanel(_ controller: MeetingController, _ part: String) {
         guard let panel = controller.panelForChecks, panel.isVisible else { return fail("meeting", part, "no panel shown") }
         // Measured on its own: the panel's own view may report the panel's size, not its content's.
         let needed = NSHostingView(rootView: MeetingBarView(controller: controller)).fittingSize
