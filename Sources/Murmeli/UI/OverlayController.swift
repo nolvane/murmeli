@@ -2,15 +2,22 @@ import AppKit
 import SwiftUI
 import MurmeliKit
 
-/// A borderless panel that floats above everything, never takes focus and lets clicks through,
-/// so the text still lands in the app you were typing in.
+/// A borderless panel that floats above everything and never takes focus, so the text still lands in the app you were
+/// typing in. Clicks go through it, except on the pill itself (#230, D-124): there a click stops a recording, and any other
+/// click is taken and dropped until the pill is gone, so none reaches the app below.
 @MainActor
 final class OverlayController {
     let model = OverlayModel()
 
-    private(set) var panel: NSPanel?
+    private(set) var panel: PillPanel?
     private var hideTask: Task<Void, Never>?
     private let panelSize = NSSize(width: 640, height: 180)
+    /// Reads the pointer while the panel is on screen; the pill's shape takes the mouse only while the pointer is on it.
+    private var tracking: Timer?
+    /// Where the pointer is; `demo check` puts in its own.
+    var pointer: () -> NSPoint = { NSEvent.mouseLocation }
+    /// After a click stopped the recording, its pill keeps taking clicks for a double click's time, also once it is gone.
+    private var clickedPill: (frame: NSRect, until: Date)?
 
     func showListening(note: Bool = false) {
         model.meter.reset()
@@ -66,10 +73,13 @@ final class OverlayController {
         hideTask?.cancel()
         model.phase = .hidden
         model.previewText = ""
-        // Let the collapse animation come to rest before the panel goes away (#56).
-        hideTask = after(OverlayMotion.collapseDuration) { [weak self] in
+        // Let the collapse animation come to rest before the panel goes away (#56), and a double click's second click
+        // land on the panel (#230).
+        let clickRoom = clickedPill.map { $0.until.timeIntervalSinceNow } ?? 0
+        hideTask = after(max(OverlayMotion.collapseDuration, clickRoom)) { [weak self] in
             guard let self, self.model.phase == .hidden else { return }
             self.panel?.orderOut(nil)
+            self.stopTracking()
         }
     }
 
@@ -81,23 +91,79 @@ final class OverlayController {
         }
     }
 
+    // MARK: - Clicks on the pill (#230)
+
+    /// The pill's shape on the screen, or nil while none shows.
+    var pillOnScreen: NSRect? {
+        guard let panel, panel.isVisible, model.phase != .hidden, model.pillFrame.width > 0 else { return nil }
+        // SwiftUI's frame counts from the top of the panel.
+        let frame = model.pillFrame
+        return NSRect(x: panel.frame.minX + frame.minX, y: panel.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
+    }
+
+    /// Whether a point on the screen is on the pill: its capsule, not the corners beside the round ends.
+    func pillContains(_ point: NSPoint) -> Bool {
+        if let clickedPill, clickedPill.until > Date(), clickedPill.frame.contains(point) { return true }
+        guard let pill = pillOnScreen else { return false }
+        let radius = pill.height / 2
+        return NSBezierPath(roundedRect: pill, xRadius: radius, yRadius: radius).contains(point)
+    }
+
+    /// The pointer moved: the panel takes the mouse only on the pill, and the listening pill shows its stop square.
+    func pointerMoved(to point: NSPoint) {
+        guard let panel else { return }
+        let onPill = panel.isVisible && pillContains(point)
+        if panel.ignoresMouseEvents == onPill { panel.ignoresMouseEvents = !onPill }
+        let hover = onPill && model.phase == .listening
+        if model.pointerOver != hover { model.pointerOver = hover }
+    }
+
+    /// A click on the pill: stops a recording while listening, and does nothing else.
+    private func clicked(at point: NSPoint) {
+        guard model.phase == .listening, let pill = pillOnScreen, pillContains(point) else { return }
+        clickedPill = (pill, Date().addingTimeInterval(NSEvent.doubleClickInterval))
+        model.pointerOver = false
+        model.onStop?()
+    }
+
+    private func startTracking() {
+        guard tracking == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.pointerMoved(to: self.pointer())
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        tracking = timer
+    }
+
+    private func stopTracking() {
+        tracking?.invalidate()
+        tracking = nil
+        panel?.ignoresMouseEvents = true
+        model.pointerOver = false
+    }
+
     // MARK: - Panel
 
     private func show(_ phase: OverlayModel.Phase, hideAfter delay: TimeInterval? = nil) {
         hideTask?.cancel()
         let panel = self.panel ?? makePanel()
         self.panel = panel
-        position(panel)
+        if !panel.isVisible { position(panel) }
         if !panel.isVisible { panel.orderFrontRegardless() }
+        if phase == .listening { clickedPill = nil }
         model.phase = phase
+        startTracking()
 
         if let delay {
             hideTask = after(delay) { [weak self] in self?.hide() }
         }
     }
 
-    private func makePanel() -> NSPanel {
-        let panel = NSPanel(
+    private func makePanel() -> PillPanel {
+        let panel = PillPanel(
             contentRect: NSRect(origin: .zero, size: panelSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: false)
@@ -110,18 +176,41 @@ final class OverlayController {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.onClick = { [weak self] point in self?.clicked(at: point) }
         let host = NSHostingView(rootView: OverlayView(model: model))
         host.frame = NSRect(origin: .zero, size: panelSize)
         panel.contentView = host
         return panel
     }
 
-    /// Bottom centre of the screen the pointer is on, just above the Dock.
+    /// Bottom centre of the screen the pointer is on, just above the Dock; on the check's stage while one is set.
     private func position(_ panel: NSPanel) {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
-        guard let frame = screen?.visibleFrame else { return }
+        guard let frame = WindowStage.area ?? screen?.visibleFrame else { return }
         let origin = NSPoint(x: frame.midX - panelSize.width / 2, y: frame.minY + 8)
         panel.setFrame(NSRect(origin: origin, size: panelSize), display: false)
+    }
+}
+
+/// The pill's panel (#230): never key, never main, so Murmeli never comes to the front. It takes the mouse only while the
+/// pointer is on the pill; every mouse event it gets is handled here and goes no further.
+final class PillPanel: NSPanel {
+    /// A left click, in screen coordinates.
+    var onClick: (NSPoint) -> Void = { _ in }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown:
+            onClick(convertPoint(toScreen: event.locationInWindow))
+        case .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp, .rightMouseDragged,
+             .otherMouseDown, .otherMouseUp, .otherMouseDragged, .scrollWheel:
+            break
+        default:
+            super.sendEvent(event)
+        }
     }
 }

@@ -115,7 +115,7 @@ On first launch Murmeli:
 | Action | Default |
 | --- | --- |
 | Push to talk | Hold **right ⌥**, speak, release |
-| Hands-free | Press **⌥⇧Space** to start, press again to stop |
+| Hands-free | Press **⌥⇧Space** to start, press again or click the pill to stop |
 | Cancel | **Esc** while dictating, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 | Paste the last dictation again | Press ⌥⇧V where the text should go (**Paste last dictation** in Settings → Dictation; an older installation sets it there first) |
@@ -124,7 +124,8 @@ On first launch Murmeli:
 | Read selected text aloud | ⌥⇧S (**Read aloud** in Settings → Dictation; an older installation sets it there first): select text in any app and press it; press it again or Esc to stop. The most natural installed voice of the text's language reads it, or the one you pick per language in Settings → Languages → Read aloud, at the speed set there; Get voices… opens System Settings, where macOS's free Enhanced and Premium voices are downloaded. Password fields and password apps are never read, and the selection never leaves your Mac |
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
-appears above it. When you stop, the text is pasted into the app you were typing in. Murmeli puts
+appears above it. A click on the pill stops the recording too, also a voice note or a translation; the app you are
+typing in keeps the focus, and clicks next to the pill go to it as before. When you stop, the text is pasted into the app you were typing in. Murmeli puts
 your previous clipboard contents back once the app has taken the text, except a password copied from a
 password manager, which it leaves cleared. If no text field has the focus, the text stays on the
 clipboard so you can paste it with ⌘V (some apps, such as Chrome, don't always say which field has the

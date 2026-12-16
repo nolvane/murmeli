@@ -25,8 +25,9 @@ Contents
 fields are macOS's controls underneath, so the keyboard, VoiceOver, menus and undo work as everywhere, drawn with one
 flat surface of Murmeli's own (4.1.1). Menus, popovers, alerts, share sheets, sliders, steppers and scroll bars are the
 system's own in their default look.
-1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, `ignoresMouseEvents`), the
-menu bar icon changes as little as possible, and nothing animates without a reason.
+1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, never key) and lets every click
+through except on its own shape (3.6), the menu bar icon changes as little as possible, and nothing animates without a
+reason.
 1.3. One look per state: every state of the pill and the icon has one look, defined once in code
 (`OverlayPalette`, `StatusIcon`), never repeated as a literal elsewhere.
 
@@ -68,6 +69,13 @@ for labels.
 waveform, turning glow or growing halo (`model.reduceMotion`).
 3.5. Reading aloud (#132, D-72) uses the message state with a speaker symbol and "Reading aloud · Esc to stop", shown
 until the reading ends; no new color.
+3.6. A click on the pill (#230, D-124): while it listens, a click on the pill's capsule stops the recording as its shortcut
+does, for a dictation, a voice note, a translation and dictating into a note. With the pointer on it, the microphone (or
+the note symbol) turns into a stop square (`stop.fill`) in the same pink, at once with Reduce Motion. The capsule
+takes clicks only while a pill shows, from listening until it is gone, and drops every click that isn't a stop, so none
+reaches the app below, also the second click of a double click; around it and above it, where the live text is, every
+click goes to the app below. It never stops reading aloud. VoiceOver reads the listening pill as a button, "Stop
+dictation".
 3.6. Sounds: Murmeli's own sounds, made in code (`MarmotSounds`, #150, D-77): a short, soft click (1.2 kHz, 0.04 s) when a
 dictation starts, a lower click (800 Hz, 0.04 s) when it stops, and two low clicks (500 Hz, 0.17 s in all) on an error,
 so start and error are never confused (#13). Clicks, chosen by the owner by ear, because they go unnoticed in everyday
@@ -287,7 +295,8 @@ HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelin
 6.2. Contrast at least 4.5:1 for text, in light and dark mode, at rest and under the pointer, also with an accent color of
 your own: a unit test computes it for the colors of `DesignColor`. Menus and the pill use system colors, and so does text
 on the meeting cards' glass, since these adapt to what is behind them.
-6.3. Never color alone: every state of the pill also has a symbol or words (a microphone, a checkmark, a message).
+6.3. Never color alone: every state of the pill also has a symbol or words (a microphone, a stop square under the
+pointer, a checkmark, a message).
 6.4. Reduce Motion is followed in the pill (3.4). The UI checks (`Murmeli demo check`) read every pane's controls
 and labels in five languages.
 

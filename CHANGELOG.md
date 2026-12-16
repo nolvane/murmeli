@@ -7,6 +7,8 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- A click on the pill stops the recording, as the shortcut does: a dictation, a voice note, a translation or dictating
+  into a note. Under the pointer its microphone turns into a stop square; the app you type in keeps the focus (#230).
 - Settings → Rewriting: a website's row shows its site's icon, loaded from that website while rewriting is on and kept
   on your Mac until you remove the rule; local names and IP addresses keep the globe (#237).
 - The meeting reminder appears by itself when a call starts in another app (microphone and sound for a few seconds),

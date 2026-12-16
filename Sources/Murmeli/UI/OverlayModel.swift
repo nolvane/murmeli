@@ -30,6 +30,13 @@ final class OverlayModel: ObservableObject {
     private(set) var phaseChanged: TimeInterval = 0
     @Published var previewText = ""
 
+    /// The pointer is on the listening pill (#230): its microphone turns into a stop square.
+    @Published var pointerOver = false
+    /// Where the pill's capsule is in the panel, from its top left; a click there stops a recording (#230).
+    var pillFrame: CGRect = .zero
+    /// A click on the listening pill, or VoiceOver's press on it (#230).
+    var onStop: (() -> Void)?
+
     /// Updated ~45 times a second from the microphone. Not published: the overlay
     /// redraws every frame anyway and reads it from there.
     let meter = LevelMeter()
