@@ -209,11 +209,14 @@ enum WebsiteIconLoader {
         let first = FirstAnswer()
         let png: Data? = await withCheckedContinuation { continuation in
             first.set(continuation)
-            Task.detached { first.answer(await work.value) }
-            Task.detached {
+            let timer = Task.detached {
                 try? await Task.sleep(nanoseconds: UInt64(timeLimit * 1_000_000_000))
                 work.cancel()
                 first.answer(nil)
+            }
+            Task.detached {
+                first.answer(await work.value)
+                timer.cancel()
             }
         }
         Log.app.info("Website icon: \(png == nil ? "none" : "loaded", privacy: .public)")
