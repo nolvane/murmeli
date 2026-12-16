@@ -360,8 +360,8 @@ microphone. Nothing records until you click Start recording. On macOS 14.2 or la
 itself when a call starts: when an app has used the microphone and played sound for a few seconds, with that app
 chosen. It leaves the keyboard to the call, goes away when the call ends unless you clicked it, and comes once per
 call; it never appears while Murmeli dictates, reads aloud or records, nor for a call in Safari, whose sound Murmeli
-can't record on its own. Murmeli only asks macOS which apps use the microphone and play sound, every two seconds, and
-keeps nothing of it. Turn it off with "Offer to record when a call starts" in Settings → General. A small bar then floats above your windows with the
+can't record on its own. Murmeli only asks macOS which apps use the microphone and play sound, every two seconds, keeps
+which app is in a call in memory only while it uses the microphone, and never writes, logs or sends any of it. Turn it off with "Offer to record when a call starts" in Settings → General. A small bar then floats above your windows with the
 time, a waveform, Pause and Stop; it never takes the focus from the call.
 
 Your microphone is transcribed as "Me" and, on macOS 14.2 or later, the chosen app's sound as "Others" (macOS asks

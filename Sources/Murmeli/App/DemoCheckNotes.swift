@@ -3,8 +3,14 @@ import MurmeliKit
 
 extension DemoCheck {
     /// #229 (D-120): a note's lines as wide as the note, and the list's edge dragged, limited, kept, reset and changed with
-    /// VoiceOver's actions.
+    /// VoiceOver's actions. Ends on History, as the checks before it do, so the next one shows Notes afresh.
     static func checkNotesWidth(_ main: DemoMode.SampleMain, settings: AppSettings) async {
+        await checkNotesWidthSteps(main, settings: settings)
+        main.model.section = .history
+        await pause(0.3)
+    }
+
+    private static func checkNotesWidthSteps(_ main: DemoMode.SampleMain, settings: AppSettings) async {
         // 260 pt on a new installation, kept across a restart, and this Mac's own: never synced.
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.notes-width")
         let fresh = AppSettings(defaults: defaults)

@@ -5,7 +5,7 @@ extension DemoCheck {
     /// #226 (D-119): a call noticed in another app shows the meeting reminder by itself, with that app chosen and without
     /// taking the keys; it goes away when the call ends unless touched, comes once per call, and never while Murmeli is busy,
     /// for its own microphone, for an app that only listens, or with the switch off. Stand-in reads, no Core Audio.
-    static func checkCallOffer(_ controller: MeetingController, settings: AppSettings) async {
+    static func checkCallOffer(_ controller: MeetingController, settings: AppSettings, recorded: MeetingSession) async {
         // The switch is on by default, in General, and syncs between Macs.
         if !settings.offerMeetings { fail("meeting", "call", "offering is off on a new installation") }
         if settings.syncedValues()["offerMeetings"] != "true" { fail("meeting", "call", "the switch isn't synced") }
@@ -106,8 +106,22 @@ extension DemoCheck {
         read(ended, 4)
         if shown("not a call") { fail("meeting", "call", "a reminder appeared for something that isn't a call") }
 
-        // With the switch off, nothing.
+        // A recording started before the call: nothing offered while its bar is shown, and the call going on isn't offered
+        // once the bar has closed.
+        read(ended, 2)
+        controller.present(recorded)
+        read(inCall, 6)
+        if case .reminder = controller.stage { fail("meeting", "call", "a call was offered while a meeting's bar is shown") }
+        controller.cancel()
+        read(inCall, 6)
+        if shown("after a recording") { fail("meeting", "call", "the call was offered again after its recording") }
+
+        // Turning the switch off takes an offered reminder away; then nothing.
+        read(ended, 2)
+        read(inCall, 4)
+        if !shown("before switching off") { fail("meeting", "call", "a call wasn't offered before the switch was turned off") }
         calls.isOn = false
+        if shown("switched off with a reminder") { fail("meeting", "call", "the offered reminder stays after the switch is turned off") }
         read(inCall, 6)
         if shown("switched off") { fail("meeting", "call", "a call was offered with the switch off") }
     }

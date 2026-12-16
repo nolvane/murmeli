@@ -3972,7 +3972,7 @@ enum DemoCheck {
         await pause(0.4)
         checkMeetingPanel(controller, "naming card")
         controller.cancel()
-        await checkCallOffer(controller, settings: settings)
+        await checkCallOffer(controller, settings: settings, recorded: told)
     }
 
     /// #225: the meeting panel holds its whole content and stays inside the visible area.

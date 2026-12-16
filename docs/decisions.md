@@ -2268,13 +2268,15 @@ app chosen.
   Murmeli's own microphone. Helper processes count for their app as for the tap (`MeetingApps`), so a call in Safari, played by
   WebKit's shared processes, is never offered.
 - `CallWatcher` asks Core Audio every two seconds, off the main thread (D-31), only from macOS 14.2 on and only while the switch
-  is on: the process list and two flags and the bundle ID per process, never sound, no permission. Nothing is kept past the
-  next read, logged or sent. A timer, not a listener per process: one listener for each process object, added and removed as
+  is on: the running apps, the process list and two flags and the bundle ID per process, never sound, no permission. Which
+  app is in a call stays in memory only while it uses the microphone; nothing is written, logged or sent. A timer, not a listener per process: one listener for each process object, added and removed as
   processes come and go, is more code for the same answer, and about 30 objects read every two seconds cost nothing noticeable.
 - The offered reminder leaves the keys to the call (Return and Esc stay there), goes away when the app lets go of the
   microphone for two reads in a row (a device change stops input for a moment) unless it was clicked or typed into, and comes
-  once per call: Cancel or Start recording holds every call going on until its app lets go of the microphone. Nothing is
-  offered while a meeting card or bar is shown, while Murmeli dictates, records a voice note or reads aloud.
+  once per call: Cancel or Start recording, and closing a meeting's bar after a recording (which may have started before the
+  call's app took the microphone), hold every call going on until its app lets go of the microphone. Nothing is offered
+  while a meeting card or bar is shown, while Murmeli dictates, records a voice note or reads aloud. Turning the switch off
+  takes an offered reminder away.
 - The switch syncs like the other settings (D-80). Core Audio's output flag means an open stream, not audible sound: an app
   that keeps both streams open without a call (another dictation app, for example) would be offered; a hand check.
 - Rejected: watching the camera (no API tells which app uses it, and many calls run without it), and a notification instead of
@@ -2304,5 +2306,6 @@ band on both sides and its rows didn't line up with the page's title, unlike the
   wider than 260 pt and help wraps at 420 pt, so a wider row only moves the control to the right.
 - The page still measures its own height (D-111). At the smallest window the rows get 16 pt wider than before.
 - macOS 14's grouped form is left as it is (D-111: not looked at).
+- About's block (icon, name, version) is centered over the rows, not the page: it heads them, as a section's title does.
 - Rejected: the whole width with no cap (a switch 1,300 pt from its name in a very wide window).
 

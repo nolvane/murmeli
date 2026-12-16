@@ -268,8 +268,8 @@ extension DemoCheck {
         }
     }
 
-    /// Every settings page has its name where the app's pages have it and its settings in a column in the page's middle, at
-    /// most 680 pt wide, and after the window got narrower or wider it still scrolls to its last line (#215, AC5, AC6).
+    /// Every settings page has its name where the app's pages have it and its settings starting under it, as wide as the page
+    /// up to 900 pt (#232, D-121), and after the window got narrower or wider it still scrolls to its last line (#215, AC5, AC6).
     static func checkSettingsColumn(_ main: DemoMode.SampleMain) async {
         guard let window = main.controller.window else { return fail("main", "settings column", "no window") }
         let usual = window.frame

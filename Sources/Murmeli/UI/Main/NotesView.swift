@@ -244,6 +244,8 @@ struct NotesView: View {
     @State private var listFocus = 0
     /// Notes are beneath the list's header.
     @State private var scrolled = false
+    /// The list's width while its edge is dragged; stored when the drag ends (#229).
+    @State private var draggedWidth: CGFloat?
     @ObservedObject private var detail: NoteDetailModel
     @ObservedObject private var noteStore: NoteStore
     @ObservedObject private var settings: AppSettings
@@ -332,7 +334,7 @@ struct NotesView: View {
             // The list as wide as you dragged its edge, within its limits and leaving the note its room (#229, D-120).
             GeometryReader { proxy in
                 let page = proxy.size.width
-                let listWidth = NotesListWidth.shown(stored: CGFloat(settings.notesListWidth), page: page)
+                let listWidth = NotesListWidth.shown(stored: draggedWidth ?? CGFloat(settings.notesListWidth), page: page)
                 HStack(spacing: 0) {
                     list
                         .frame(width: listWidth)
@@ -340,7 +342,10 @@ struct NotesView: View {
                     Rectangle().fill(.look(.separator)).frame(width: NotesListWidth.separator).accessibilityHidden(true)
                         .overlay {
                             NotesSplitHandle(width: listWidth) { width in
-                                settings.notesListWidth = Double(NotesListWidth.shown(stored: width, page: page))
+                                draggedWidth = NotesListWidth.shown(stored: width, page: page)
+                            } commit: {
+                                if let draggedWidth { settings.notesListWidth = Double(draggedWidth) }
+                                draggedWidth = nil
                             }
                             .frame(width: 8)
                         }

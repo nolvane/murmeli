@@ -9,7 +9,8 @@ enum SettingsRowWidth {
 }
 
 /// A settings pane: its sections as rows (macOS 15 and later, D-95) or a grouped form (macOS 14, which has no way to take a
-/// form's sections apart), as wide as its column and as tall as its content, shown in its page (`SettingsPage`).
+/// form's sections apart), as wide as its page allows (at most 900 pt, D-121) and as tall as its content, shown in its page
+/// (`SettingsPage`).
 /// The page's own coordinates, from the top of the page's document, which a scroll doesn't change.
 enum SettingsPageSpace {
     static let name = "settingsPage"

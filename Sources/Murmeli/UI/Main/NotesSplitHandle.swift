@@ -7,23 +7,26 @@ import SwiftUI
 struct NotesSplitHandle: NSViewRepresentable {
     /// The list's width as shown.
     let width: CGFloat
-    /// Stores a new width; the caller applies the limits.
+    /// Shows a new width while you drag; the caller applies the limits.
     let setWidth: (CGFloat) -> Void
+    /// Stores the width shown: once a drag ends, not with every move.
+    let commit: () -> Void
 
     func makeNSView(context: Context) -> NotesSplitHandleView {
         let view = NotesSplitHandleView()
-        view.update(width: width, setWidth: setWidth)
+        view.update(width: width, setWidth: setWidth, commit: commit)
         return view
     }
 
     func updateNSView(_ view: NotesSplitHandleView, context: Context) {
-        view.update(width: width, setWidth: setWidth)
+        view.update(width: width, setWidth: setWidth, commit: commit)
     }
 }
 
 final class NotesSplitHandleView: NSView {
     private(set) var width = NotesListWidth.standard
     private var setWidth: (CGFloat) -> Void = { _ in }
+    private var commit: () -> Void = {}
     /// Where a drag started, in the window, and the list's width then: the edge moves under the pointer.
     private var dragStart: (x: CGFloat, width: CGFloat)?
 
@@ -34,9 +37,10 @@ final class NotesSplitHandleView: NSView {
 
     required init?(coder: NSCoder) { nil }
 
-    func update(width: CGFloat, setWidth: @escaping (CGFloat) -> Void) {
+    func update(width: CGFloat, setWidth: @escaping (CGFloat) -> Void, commit: @escaping () -> Void) {
         self.width = width
         self.setWidth = setWidth
+        self.commit = commit
     }
 
     override var mouseDownCanMoveWindow: Bool { false }
@@ -48,6 +52,7 @@ final class NotesSplitHandleView: NSView {
         guard event.clickCount < 2 else {
             dragStart = nil
             setWidth(NotesListWidth.standard)
+            commit()
             return
         }
         dragStart = (event.locationInWindow.x, width)
@@ -59,6 +64,7 @@ final class NotesSplitHandleView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if dragStart != nil { commit() }
         dragStart = nil
     }
 
@@ -69,11 +75,13 @@ final class NotesSplitHandleView: NSView {
 
     override func accessibilityPerformIncrement() -> Bool {
         setWidth(width + NotesListWidth.step)
+        commit()
         return true
     }
 
     override func accessibilityPerformDecrement() -> Bool {
         setWidth(width - NotesListWidth.step)
+        commit()
         return true
     }
 }

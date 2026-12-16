@@ -120,8 +120,11 @@ final class MeetingController: ObservableObject {
     /// A call started in this app (#226, D-119): the reminder with the app chosen, without taking the keys, so typing,
     /// Return and Esc stay with the call. Only while nothing else is shown; nothing records until Start recording (D-82).
     func offer(_ app: String) {
-        guard !isShown, canTapApps, runningApps().contains(where: { $0.bundleID == app }) else { return }
-        showReminder(choosing: app, takesKeys: false)
+        guard !isShown, canTapApps else { return }
+        // Read once: each app's audio processes are asked on the main thread.
+        let running = runningApps()
+        guard running.contains(where: { $0.bundleID == app }) else { return }
+        showReminder(choosing: app, takesKeys: false, running: running)
         offered = app
     }
 
@@ -135,9 +138,9 @@ final class MeetingController: ObservableObject {
         }
     }
 
-    private func showReminder(choosing app: String?, takesKeys: Bool) {
+    private func showReminder(choosing app: String?, takesKeys: Bool, running: [MeetingAppChoice]? = nil) {
         hideTask?.cancel()
-        choices = canTapApps ? runningApps() : []
+        choices = canTapApps ? running ?? runningApps() : []
         if let app, choices.contains(where: { $0.bundleID == app }) { selection = app }
         if selection == nil || !choices.contains(where: { $0.bundleID == selection }) {
             selection = choices.first(where: \.playsSound)?.bundleID
@@ -153,8 +156,10 @@ final class MeetingController: ObservableObject {
         if takesKeys, WindowStage.area == nil { panel?.makeKey() }
     }
 
+    /// Closes the reminder, the bar or the naming card. Either answers the calls going on (#226): Cancel on the reminder, or
+    /// a recording's end, which may have started before the call's app took the microphone.
     func cancel() {
-        if case .reminder = stage { onAnswer() }
+        if isShown { onAnswer() }
         offered = nil
         stage = .hidden
         panel?.orderOut(nil)

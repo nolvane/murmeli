@@ -21,10 +21,11 @@ Do not open a public issue for security problems.
   and save the meeting. Dictation is paused while a meeting records. Logs hold only the length, never what was
   said. Recording other people may require their consent where you are; Murmeli reminds you, the decision is yours.
 - Noticing a call (#226, macOS 14.2 or later, on until you turn off "Offer to record when a call starts" in Settings →
-  General): every two seconds Murmeli asks Core Audio which apps' processes have their microphone input and their sound
-  output running, two yes-or-no flags per process and its bundle ID, never any sound. When one app has had both for
-  four seconds, the meeting reminder appears with that app chosen; nothing records until you click Start recording.
-  What it reads is kept only until the next read, never written, logged or sent, and asks for no permission.
+  General): every two seconds Murmeli asks macOS which apps are running and Core Audio which processes have their
+  microphone input and their sound output running, two yes-or-no flags per process and its bundle ID, never any sound.
+  When one app has had both for four seconds, the meeting reminder appears with that app chosen; nothing records until
+  you click Start recording. Which app is in a call stays in memory only while that app uses the microphone; none of it
+  is written, logged or sent, and it asks for no permission.
 - Telling the others in a meeting apart (Tell the other speakers apart on the reminder, macOS 15 or later, off until you
   turn it on):
   turning it on downloads a speaker model (about 35 MB) from Hugging Face once, into Murmeli's Models folder. While

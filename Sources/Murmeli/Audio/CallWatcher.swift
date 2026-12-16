@@ -3,7 +3,8 @@ import MurmeliKit
 
 /// Notices a call (#226, D-119): every two seconds, while "Offer to record when a call starts" is on, it reads which apps'
 /// processes run the microphone and sound (Core Audio's two flags per process, never the sound itself) and tells the
-/// meeting reminder when to appear and when to go away. Nothing it reads is kept past the next read, logged or sent.
+/// meeting reminder when to appear and when to go away. Which app is in a call stays in memory only while it uses the
+/// microphone; nothing it reads is written, logged or sent.
 @MainActor
 final class CallWatcher {
     static let interval: TimeInterval = 2
@@ -31,6 +32,8 @@ final class CallWatcher {
     var isOn = false {
         didSet {
             guard isOn != oldValue else { return }
+            // Turned off: an offered reminder nobody touched goes away too.
+            if !isOn, detector.offered != nil { withdraw() }
             timer?.invalidate()
             timer = nil
             detector = CallDetector(own: own)
