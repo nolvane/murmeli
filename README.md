@@ -400,7 +400,7 @@ send it.
 ## Rewriting
 
 Settings → Rewriting (beta, off by default) rewrites what you dictate in the apps and websites you list, in the style
-you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (only
+you pick: **formal** (the polite form of address), **informal** (the familiar one), **short** (the greeting and
 the facts), **precise** (complete, unambiguous full sentences in your form of address; no legal review) or **developer** (your wording, with terms, commands, paths and spoken symbols as developers
 type them: "dash dash force" becomes `--force`, "Swift sechs" becomes "Swift 6", "main ts" becomes `main.ts`). In AI editors whose chat attaches files by name (Cursor, Windsurf, Zed, and VS Code with
 `#`), file names and paths outside a command get the sign: "check main ts" becomes `check @main.ts`. It runs Qwen3.5 4B (Apache 2.0) with llama.cpp on your Mac; nothing is sent anywhere.

@@ -270,9 +270,11 @@ struct SyncSection: View {
     static func question(root: URL, notes: Int, existingDictionary: Bool = false) -> String {
         let place = DictionaryPane.displayPath(of: root)
         let dictionary = existingDictionary
-            ? String(localized: "\(place) already has a dictionary: Murmeli uses it, and your current one stays in the old folder.")
-            : String(localized: "Your dictionary is copied to \(place).")
-        return dictionary + " " + String(localized: "Your voice notes (\(notes)) and this Mac's synced settings are moved there. Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.")
+            ? String(localized: "That folder already has a dictionary: Murmeli uses it, and yours stays where it is.")
+            : String(localized: "Your dictionary is copied there.")
+        return [String(localized: "Your voice notes (\(notes)) and this Mac's synced settings are moved to \(place)."), dictionary,
+                String(localized: "Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.")]
+            .joined(separator: " ")
     }
 
     static func describe(_ report: MurmeliFolderModel.Report) -> String {

@@ -52,8 +52,9 @@ extension DemoCheck {
         // The default folder has a dictionary: the question says it is used and yours stays (AC5); Cancel changes nothing (AC3).
         let place = DictionaryPane.displayPath(of: defaultRoot)
         guard let kept = await askAndAnswer(move: false) else { return fail("folder", "default", "the button asked nothing") }
-        let keptSentence = String(localized: "\(place) already has a dictionary: Murmeli uses it, and your current one stays in the old folder.")
-        if !kept.contains(keptSentence) || kept.contains(String(localized: "Your dictionary is copied to \(place).")) {
+        let keptSentence = String(localized: "That folder already has a dictionary: Murmeli uses it, and yours stays where it is.")
+        if !kept.contains(keptSentence) || kept.contains(String(localized: "Your dictionary is copied there."))
+            || !kept.contains(place) {
             fail("folder", "default", "with a dictionary there, the question is: \(kept)")
         }
         await pause(0.3)

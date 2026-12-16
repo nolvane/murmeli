@@ -20,10 +20,11 @@ enum DemoCheck {
         // process exits in finish().
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical],
                                                          reason: "Murmeli UI checks")
-        // A check that hangs (a window that never appears) fails instead of holding Local CI up. The whole run takes
-        // about 205 s since the checks of the shared controls (#213), so the guard is 300 s; it names the step it stopped in.
-        DemoMode.onMenuRunLoop(after: 300) {
-            fail("check", "-", "did not finish within 300 s (at \(Unseen.step))")
+        // A check that hangs (a window that never appears) fails instead of holding Local CI up. The whole run took about
+        // 205 s with the checks of the shared controls (#213) and about 305 s with the Meetings page (#240; the main window
+        // 137 s, the meetings 31 s, measured 2026-12-16), so the guard is 420 s; it names the step it stopped in.
+        DemoMode.onMenuRunLoop(after: 420) {
+            fail("check", "-", "did not finish within 420 s (at \(Unseen.step))")
             finish()
         }
         Task { @MainActor in

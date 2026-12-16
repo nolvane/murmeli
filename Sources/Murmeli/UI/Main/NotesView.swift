@@ -639,9 +639,10 @@ struct NotesView: View {
         return back
     }
 
-    /// The meeting the bar's Open asked for, shown selected once its page is shown (#240, AC10).
+    /// The meeting the bar's Open asked for, shown selected once its page is shown (#240, AC10). Only Meetings takes it: Notes,
+    /// still shown while the window switches, leaves it.
     private func takeRequest() {
-        guard let url = notes.requested, notes.kind == kind else { return }
+        guard kind == .meetings, let url = notes.requested, notes.kind == kind else { return }
         notes.requested = nil
         guard url != detail.shownURL, detail.mayLeave() else { return }
         query = ""

@@ -77,10 +77,19 @@ extension DemoCheck {
         if main.notes.matches != [renamed.lastPathComponent] { fail("main", "meetings", "the search found \(main.notes.matches?.sorted() ?? [])") }
         main.notes.search("")
 
-        // AC10: the bar's Open asks for a meeting; the page shows it selected.
+        // AC10: the bar's Open asks for a meeting and shows Meetings, as the app does, also from Notes, which leaves it to
+        // Meetings; and while Meetings is shown.
+        await show(.notes)
         main.notes.requested = renamed
-        _ = await waitUntil { main.notes.detail.shownURL == renamed }
-        if main.notes.detail.shownURL != renamed || main.notes.requested != nil {
+        main.model.section = .meetings
+        _ = await waitUntil { main.notes.detail.shownURL == renamed && main.notes.kind == .meetings }
+        await pause(0.4)
+        if main.notes.kind != .meetings || main.notes.detail.shownURL != renamed || main.notes.requested != nil {
+            fail("main", "meetings", "Open from Notes showed \(main.notes.detail.shownURL?.lastPathComponent ?? "nothing") on \(main.notes.kind)")
+        }
+        main.notes.requested = first
+        _ = await waitUntil { main.notes.detail.shownURL == first }
+        if main.notes.detail.shownURL != first || main.notes.requested != nil {
             fail("main", "meetings", "Open showed \(main.notes.detail.shownURL?.lastPathComponent ?? "nothing")")
         }
         // AC9: a meeting's file appears at the top once it is made, and grows in the note shown while you don't type.
