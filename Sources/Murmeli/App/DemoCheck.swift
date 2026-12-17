@@ -1753,6 +1753,8 @@ enum DemoCheck {
             }
             DemoMode.keepAlive.append(contentsOf: [store, controller] as [AnyObject])
             UIProbe.reset()
+            RowMenuHooks.header["history"] = nil
+            RowMenuHooks.anchor["history"] = nil
             controller.show(activating: false)
             await pause(0.8)
             if let rows = item.rows {
@@ -1793,6 +1795,11 @@ enum DemoCheck {
                 fail("history", item.name, "the … menu offers \(titles(more))")
             }
             checkDestructive(more, "history")
+            if item.name == "search", let window = controller.window {
+                let opened = await clickMenuButton("history", in: window, titled: false, "history")
+                if titles(opened) != titles(more) { fail("history", item.name, "a click on … opened \(titles(opened))") }
+                opened?.close()
+            }
             if item.name == "search" {
                 HistoryViewHooks.export?()
                 await pause(0.1)

@@ -118,7 +118,10 @@ final class LookMenu {
     }
 
     /// A click in another app, or another app in front: the menu closes and runs nothing.
-    func anotherAppCameForward() { close() }
+    private func anotherAppCameForward() { close() }
+
+    /// Set by `demo check` around the one step that tries another app coming in front, so the real observer is what it tries.
+    static var watchesOtherAppsOnStage = false
 
     func close() {
         guard isOpen else { return }
@@ -158,7 +161,7 @@ final class LookMenu {
         // isn't in front must not stay over the app you went to. A global monitor of the mouse needs no permission. On
         // `demo check`'s stage (D-98) these are the clicks and apps of the person using the Mac meanwhile, not the check's:
         // there the check calls `anotherAppCameForward()` itself.
-        if WindowStage.area == nil {
+        if WindowStage.area == nil || Self.watchesOtherAppsOnStage {
             if let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: {
                 [weak self] _ in MainActor.assumeIsolated { self?.anotherAppCameForward() }
             }) { monitors.append(elsewhere) }

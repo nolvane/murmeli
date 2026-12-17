@@ -26,12 +26,12 @@ struct RowAction {
     static func header(_ title: String) -> RowAction { RowAction(title: title, isHeader: true) {} }
 }
 
-/// The headers' and settings' menus, for `demo check` (#236, #248): it reads their groups, and `open` opens the real menu from
-/// its button on the unseen stage.
+/// The headers' and settings' menus, for `demo check` (#236, #248): it reads their groups, and clicks the button `anchor` gives
+/// to open the real menu on the unseen stage.
 @MainActor
 enum RowMenuHooks {
     static var header: [String: () -> [[RowAction]]] = [:]
-    static var open: [String: () -> LookMenu?] = [:]
+    static var anchor: [String: () -> NSView?] = [:]
 }
 
 extension RowAction.Key {
@@ -83,7 +83,6 @@ final class RowMenu {
         return LookMenu(entries: entries, actions: actions)
     }
 
-    /// Opens the menu under a … button, its right edge on the button's.
     @discardableResult
     /// Opens the menu under a button: its right edge on a … button's, its left edge on a button with words (#248).
     func open(below view: NSView, alignRight: Bool = true) -> LookMenu? {
@@ -121,20 +120,27 @@ struct RowMoreButton: View {
         }
         .buttonStyle(.look(title == nil ? .symbol : .normal))
         .fixedSize()
-        .help(title == nil ? Text("More") : Text(verbatim: ""))
+        .modifier(MoreHelp(shown: title == nil))
         .accessibilityLabel(label)
         .background(AnchorView(anchor: anchor) {
             // Each time the button is drawn anew, so the checks read the menu as it is now; a closed window kept in memory doesn't.
             guard UIProbe.isRecording, let hook, anchor.view?.window?.isVisible != false else { return }
             RowMenuHooks.header[hook] = groups
-            RowMenuHooks.open[hook] = { open() }
+            RowMenuHooks.anchor[hook] = { [anchor] in anchor.view }
         })
     }
 
-    @discardableResult
-    private func open() -> LookMenu? {
-        guard let view = anchor.view else { return nil }
-        return RowMenu(groups).open(below: view, alignRight: title == nil)
+    private func open() {
+        guard let view = anchor.view else { return }
+        RowMenu(groups).open(below: view, alignRight: title == nil)
+    }
+
+    /// "More" as the … button's help; a button with words says what it does itself.
+    private struct MoreHelp: ViewModifier {
+        let shown: Bool
+        func body(content: Content) -> some View {
+            if shown { content.help(Text("More")) } else { content }
+        }
     }
 
     private final class Anchor { weak var view: NSView? }

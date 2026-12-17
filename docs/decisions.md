@@ -2499,10 +2499,10 @@ settings … menus (#248) and the pop-up menus (#249) follow.
   once; the check calls the same step itself.
 - Checked: `MenuModelTests`; `DesignColorTests` for the menu's text on the marker in every look and accent; `demo check` opens
   real menus by posted events on the unseen stage (placement, keys, clicks, press, drag and release, edges, a long menu,
-  VoiceOver's elements, another app coming in front, no key window). A sabotage of Esc, the click outside, the release, VoiceOver's role and the placement each failed it.
+  VoiceOver's elements, another app coming in front through the real observer, no key window). A sabotage of Esc, the click outside, the release, VoiceOver's role and the placement each failed it.
 - Rejected: an `NSMenu` with custom item views (its highlight and tracking stay macOS's, the point of D-118), and a key panel
   (it would activate Murmeli and take the keyboard from the window).
 - Part 2 (#248): the History's …, Add language, Add app and the two models' … open this menu too. `RowMoreButton` takes a
   title for a button with words, whose menu opens with left edges together, and a `hook` name under which `demo check`
-  reads the menu as it is drawn now and opens it; `lookMenu()`, which styled SwiftUI's `Menu` over macOS's menu, is gone.
+  reads the menu as it is drawn now and finds the button to click; `lookMenu()`, which styled SwiftUI's `Menu` over macOS's menu, is gone.
   The speech model's … reads the disk once when it opens (#59), so files deleted meanwhile turn Show in Finder off (#83).

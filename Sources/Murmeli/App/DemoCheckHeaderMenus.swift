@@ -6,6 +6,31 @@ import SwiftUI
 /// rewriting model's … with their items, order, dividers and items that are off; Add language and Add app opened for real under
 /// their button, left edges together, and typing moving to a language. The History's … is checked with the History.
 extension DemoCheck {
+    /// Clicks a menu's button as the app gets a click: its menu opens under it, the left edges together for a button with words
+    /// and the right edges for a … button, or above it where the stage has no room below. Returns the open menu.
+    static func clickMenuButton(_ hook: String, in window: NSWindow, titled: Bool, _ part: String) async -> LookMenu? {
+        LookMenu.shown?.close()
+        guard let view = RowMenuHooks.anchor[hook]?() else {
+            fail(part, "menus", "no \(hook) button")
+            return nil
+        }
+        // A button below the page's fold is scrolled into view first, as a person would.
+        view.scrollToVisible(view.bounds)
+        await pause(0.3)
+        let frame = view.convert(view.bounds, to: nil)
+        await clickInFront(window, at: NSPoint(x: frame.midX, y: frame.midY))
+        guard let menu = LookMenu.shown else { return nil }
+        DemoMode.keepAlive.append(menu)
+        let button = window.convertToScreen(frame), card = menu.cardFrame
+        let edge = titled ? abs(card.minX - button.minX) : abs(card.maxX - button.maxX)
+        // A menu as tall as the stage scrolls and may cover its button.
+        let full = WindowStage.visibleFrame(for: window).map { card.height >= $0.height - 1 } ?? false
+        if edge > 1 || (!full && card.maxY > button.minY + 0.5 && card.minY < button.maxY - 0.5) {
+            fail(part, "menus", "\(hook)'s menu is at \(card), its button at \(button)")
+        }
+        return menu
+    }
+
     static func checkSettingsMenus(settings: AppSettings, defaults: UserDefaults) async {
         let before = settings.spokenLanguages, byApp = settings.rewriteByApp
         defer {
@@ -19,13 +44,15 @@ extension DemoCheck {
             let controller = SettingsWindowController { _ in AnyView(LanguagesPane(settings: settings, engine: engine, languageUsage: usage)) }
             DemoMode.keepAlive.append(contentsOf: [engine, controller] as [AnyObject])
             RowMenuHooks.header = [:]
-            RowMenuHooks.open = [:]
+            RowMenuHooks.anchor = [:]
             controller.show(.languages, activating: false)
             await pause(0.7)
             defer { controller.window?.close() }
             // The speech model's …: Show in Finder, off once its files are gone (AC5).
             let finder = String(localized: "Show in Finder")
-            let model = RowMenuHooks.header["speechModel"].map { RowMenu($0).make() }
+            guard let window = controller.window else { continue }
+            let model = await clickMenuButton("speechModel", in: window, titled: false, "settings")
+            model?.close()
             if titles(model) != [filesDeleted ? "\(finder) (off)" : finder] { fail("settings", "menus", "the speech model's … offers \(titles(model))") }
             guard !filesDeleted else { continue }
             // Add language (AC3): the languages not chosen, All languages last behind a divider while some are chosen; none chosen
@@ -44,8 +71,8 @@ extension DemoCheck {
             // Opened for real: under the button, inside the stage; typing moves to a language (AC7).
             settings.spokenLanguages = ["en"]
             await pause(0.3)
-            guard let menu = RowMenuHooks.open["addLanguage"]?(), let window = controller.window else {
-                fail("settings", "menus", "Add language opened no menu")
+            guard let menu = await clickMenuButton("addLanguage", in: window, titled: true, "settings") else {
+                fail("settings", "menus", "a click on Add language opened no menu")
                 continue
             }
             if let visible = WindowStage.visibleFrame(for: window), !visible.contains(menu.cardFrame) {
@@ -73,11 +100,13 @@ extension DemoCheck {
         let controller = SettingsWindowController { _ in AnyView(RewritingPane(settings: settings, model: model, unloadModel: {})) }
         DemoMode.keepAlive.append(contentsOf: [model, controller] as [AnyObject])
         RowMenuHooks.header = [:]
-        RowMenuHooks.open = [:]
+        RowMenuHooks.anchor = [:]
         controller.show(.rewriting, activating: false)
         await pause(1.0)
         defer { controller.window?.close() }
-        let rewriting = RowMenuHooks.header["rewritingModel"].map { RowMenu($0).make() }
+        guard let window = controller.window else { return fail("settings", "menus", "no rewriting window") }
+        let rewriting = await clickMenuButton("rewritingModel", in: window, titled: false, "settings")
+        rewriting?.close()
         if titles(rewriting) != [String(localized: "Show in Finder"), String(localized: "Remove model…")] {
             fail("settings", "menus", "the rewriting model's … offers \(titles(rewriting))")
         }
@@ -87,11 +116,19 @@ extension DemoCheck {
         let shown = titles(apps)
         if shown.last != other || shown.filter({ $0 == other }).count != 1 { fail("settings", "menus", "Add app offers \(shown.suffix(3))") }
         if shown.count > 1, apps?.entries.dropLast().last != .divider { fail("settings", "menus", "Other app… is not behind a divider") }
-        guard let open = RowMenuHooks.open["addApp"]?(), let window = controller.window else { return fail("settings", "menus", "Add app opened no menu") }
+        guard let open = await clickMenuButton("addApp", in: window, titled: true, "settings") else {
+            return fail("settings", "menus", "a click on Add app opened no menu")
+        }
         if let visible = WindowStage.visibleFrame(for: window), !visible.contains(open.cardFrame) {
             fail("settings", "menus", "Add app's menu \(open.cardFrame) leaves \(visible)")
         }
-        if open.window.isKeyWindow { fail("settings", "menus", "Add app's menu took the keyboard") }
         open.close()
+        // While Rewrite by app is off, Add app is off and a click opens nothing (AC4).
+        settings.rewriteByApp = false
+        await pause(0.4)
+        if let shown = await clickMenuButton("addApp", in: window, titled: true, "settings") {
+            shown.close()
+            fail("settings", "menus", "Add app opened its menu while Rewrite by app is off")
+        }
     }
 }

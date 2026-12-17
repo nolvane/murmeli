@@ -26,7 +26,7 @@ text fields are macOS's controls underneath or for VoiceOver, so the keyboard, V
 everywhere, drawn with one flat surface of Murmeli's own (4.1.1; the slider and the field in a table row #231, D-125).
 Popovers, alerts, share sheets, steppers and scroll bars are the system's own in their default look. Menus are too, except
 the rows' menus, their … buttons' and the shortcut fields' right-click (4.3.3, #228, D-128) and the header and settings menus
-(the History's and the Dictionary's …, Add language, Add app and the models' …, #248), which are Murmeli's own; the pop-up
+(the History's …, Add language, Add app and the models' …, #248; the Dictionary's … since #228), which are Murmeli's own; the pop-up
 menus follow (#249). The menu bar icon's menu and text fields' menus stay macOS's.
 1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, never key) and lets every click
 through except on its own shape (3.7), the menu bar icon changes as little as possible, and nothing animates without a
