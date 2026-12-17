@@ -26,8 +26,8 @@ text fields are macOS's controls underneath or for VoiceOver, so the keyboard, V
 everywhere, drawn with one flat surface of Murmeli's own (4.1.1; the slider and the field in a table row #231, D-125).
 Popovers, alerts, share sheets, steppers and scroll bars are the system's own in their default look. Menus are too, except
 the rows' menus, their … buttons' and the shortcut fields' right-click (4.3.3, #228, D-128) and the header and settings menus
-(the History's …, Add language, Add app and the models' …, #248; the Dictionary's … since #228), which are Murmeli's own; the pop-up
-menus follow (#249). The menu bar icon's menu and text fields' menus stay macOS's.
+(the History's …, Add language, Add app and the models' …, #248; the Dictionary's … since #228) and the pop-up menus' menus (#249),
+which are Murmeli's own. The menu bar icon's menu and text fields' menus stay macOS's.
 1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, never key) and lets every click
 through except on its own shape (3.7), the menu bar icon changes as little as possible, and nothing animates without a
 reason.
@@ -126,8 +126,10 @@ MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; ho
 - Button (`.buttonStyle(.look)`): normal on a light neutral fill; the main button (`.look(.main)`) on the accent fill, at
   most one per page; a symbol alone, 30 by 30 pt, its ground only under the pointer; the info button; a link. "Allow…" is
   the main button for the first permission missing in Settings, a normal one in the setup assistant.
-- Pop-up menu (`LookPopUp`): the choice and a chevron, at least 120 pt, as wide as its widest choice; the menu is
-  macOS's. Segments (`LookSegments`), switch (`LookSwitch`, 38 by 22 pt, no checkboxes), text and search field
+- Pop-up menu (`LookPopUp`): the choice and a chevron, at least 120 pt, as wide as its widest choice. Its menu is Murmeli's
+  (4.3.3, #249): under the pop-up, left edges together, at least as wide, the chosen one checked and marked, the surface
+  pressed while it is open. A click, Space and the up and down arrows open it; a letter opens it on the first choice with
+  that letter; Esc or a second click closes it and leaves the choice. VoiceOver reads a pop-up button with its value. Segments (`LookSegments`), switch (`LookSwitch`, 38 by 22 pt, no checkboxes), text and search field
   (`lookField()`, `LookSearchField`), a shortcut as key caps (`KeyCaps`) in one field (`ShortcutRecorder`): click it and press the
   new one, Esc cancels, ⌫ turns it off; Change, Use the standard shortcut and Remove are in its right-click menu and VoiceOver's
   actions, so nothing stands beside it and all fields end at the same edge. What is wrong with it stands under the row's name
@@ -263,7 +265,8 @@ history…, Reset statistics… and Remove model….
 dictation's text, opens one menu: Edit, Copy and Delete for a dictionary entry, Copy and Delete for a dictation, Show in Finder, Share…
 and Delete for a note, Remove for a language, an app or a website. The last one is behind a divider, in the danger color, and the keys that do the same are shown at the right (#236, #228, D-128).
 The menu is Murmeli's own (`LookMenu`, the design system's Menu): a card on the raised surface with 12 pt corners and the Undo
-message's shadow, 6 pt inside, as wide as its longest item and at least 160 pt; items 30 pt high in body text, section titles in
+message's shadow, 6 pt inside, as wide as its longest item and at least 160 pt (a pop-up's at least as wide as the pop-up, the
+marker across the whole width, #249); items 30 pt high in body text, section titles in
 caption semibold secondary, a checkmark in the accent. The item under the pointer or chosen with the keys has the light accent behind
 it and keeps its text color, made only as much lighter or darker as 4.5:1 needs (a bright personal accent in dark mode); an item that
 is off is at 45 % and does nothing. It opens at the pointer for a right-click and under the … button with right edges together, above

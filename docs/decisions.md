@@ -2040,7 +2040,7 @@ D-42, D-80, D-86 and D-92 for their folders.
 - The Voice notes folder rows in Settings → Dictation and the old sync section's folder rows are gone; the settings
   search finds "Folder" in "Murmeli folder". The test session clears `murmeliFolder`, and the owner-data check covers it.
 
-## D-108: One look for every control (#213) → D-128: rows' menus
+## D-108: One look for every control (#213) → D-128: rows', settings' and pop-ups' menus
 The owner found the app inconsistent and the settings dated, and approved a revised design system with new screens. macOS's
 default controls next to each other were the cause: gray bezels, checkboxes next to switches, several text sizes, and a
 focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's controls in their default look) and D-96
@@ -2064,8 +2064,8 @@ focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's
 - A unit test reads the views' source and refuses macOS's control looks, bare pickers, text styles and system colors
   outside the shared styles, with a short list of exceptions: menus, the pill and text on the meeting cards' glass.
 - Tab through buttons and switches needs "Keyboard navigation" in System Settings, which SwiftUI reads past the process's
-  own defaults, so `demo check` tries it only on a Mac that has it on; else it is tried by hand, as are opening a pop-up
-  menu (an open menu holds the check and shows on a display, D-98) and VoiceOver.
+  own defaults, so `demo check` tries it only on a Mac that has it on; else it is tried by hand, as is VoiceOver. The pop-up's
+  menu is Murmeli's since #249 (D-128) and is opened on the stage.
 - Looked at on macOS 26 and later only; macOS 14 and 15 get the same styles, not looked at.
 
 ## D-109: Two flat columns and one header for every page (#214, part 1) → D-126: the tiles' symbol
@@ -2506,3 +2506,13 @@ settings … menus (#248) and the pop-up menus (#249) follow.
   title for a button with words, whose menu opens with left edges together, and a `hook` name under which `demo check`
   reads the menu as it is drawn now and finds the button to click; `lookMenu()`, which styled SwiftUI's `Menu` over macOS's menu, is gone.
   The speech model's … reads the disk once when it opens (#59), so files deleted meanwhile turn Show in Finder off (#83).
+- Part 3 (#249): a pop-up menu (`LookPopUp`) opens this menu too. The transparent `NSPopUpButton` stays, for the keyboard
+  focus and for VoiceOver's pop-up button with its value; what would open macOS's menu (a click, Space, the up and down
+  arrows, VoiceOver's press and show-menu) opens Murmeli's under it instead, left edges together, at least as wide, with
+  the chosen one checked and marked. A letter on the closed pop-up opens it on the first choice with that letter, where
+  macOS's selected it without showing the choices; Return stays the window's. A menu whose anchor lies outside the visible
+  area (VoiceOver pressing a pop-up scrolled out of view) stays whole on the screen, and a menu wider than its lines marks
+  the whole width. Checked: `demo check` on the controls page (click, Space, Up and Return, Down, a letter, Esc, a second
+  click, VoiceOver's press, off), every pop-up of every settings page (choices, check, placement, off), and the meeting
+  reminder's Record over its panel. Rejected: an `NSMenu` with custom views (D-118's reasons) and a SwiftUI picker (no
+  menu of our own).

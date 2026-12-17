@@ -317,6 +317,34 @@ enum DemoCheck {
             }
             // At most one main button per page (#213, AC3).
             if UIProbe.count("look.main") > 1 { fail("settings", pane.rawValue, "\(UIProbe.count("look.main")) main buttons") }
+            // Every pop-up opens Murmeli's menu (#249, AC1, AC8, AC10): its choices in their order, the chosen one checked, or none
+            // when the stored choice isn't there, inside the visible area, at least as wide as the pop-up; off, it opens none.
+            for popup in descendants(of: shown).compactMap({ $0 as? NSPopUpButton }) where !popup.isHiddenOrHasHiddenAncestor {
+                LookMenu.shown?.close()
+                popup.performClick(nil)
+                await pause(0.1)
+                let menu = LookMenu.shown
+                defer { menu?.close() }
+                let name = popup.accessibilityLabel() ?? popup.titleOfSelectedItem ?? "?"
+                guard popup.isEnabled else {
+                    if menu != nil { fail("settings", pane.rawValue, "the pop-up \(name) is off and opened its menu") }
+                    continue
+                }
+                guard let menu else {
+                    fail("settings", pane.rawValue, "the pop-up \(name) opened no menu")
+                    continue
+                }
+                let checked = menu.entries.compactMap { $0.item?.isChecked == true ? $0.item?.title : nil }
+                let chosen = popup.titleOfSelectedItem.map { [$0] } ?? []
+                let choices = popup.itemArray.filter { !$0.isSeparatorItem }.map(\.title)
+                if titles(menu) != choices || checked != chosen {
+                    fail("settings", pane.rawValue, "the pop-up \(name) offers \(titles(menu)), checked \(checked); expected \(choices), \(chosen)")
+                }
+                let card = menu.cardFrame
+                if !visible.insetBy(dx: -0.5, dy: -0.5).contains(card) || card.width < popup.bounds.width - 0.5 {
+                    fail("settings", pane.rawValue, "the pop-up \(name)'s menu \(card) leaves \(visible) or is narrower than \(popup.bounds.width)")
+                }
+            }
             // Only the settings still being tried out show the Beta tag; words from corrections no longer does (D-49).
             let betas = UIProbe.seen["beta.tag"] ?? []
             let expectedBetas = Set(Self.betaTopics(of: pane).map(\.rawValue))
@@ -4082,6 +4110,28 @@ enum DemoCheck {
         checkMeetingPanel(controller, "reminder with an app")
         if let top, let now = controller.panelForChecks?.frame.maxY, abs(now - top) > 1 {
             fail("meeting", "reminder", "the top edge moved from \(top) to \(now) when the switch appeared")
+        }
+        // The Record pop-up opens Murmeli's menu over the panel and a click on an app chooses it, without activating Murmeli
+        // (#249, AC9).
+        if let panel = controller.panelForChecks,
+           let popup = descendants(of: panel.contentView ?? NSView()).compactMap({ $0 as? NSPopUpButton }).first {
+            LookMenu.shown?.close()
+            let frame = popup.convert(popup.bounds, to: nil)
+            click(panel, at: NSPoint(x: frame.midX, y: frame.midY))
+            await pause(0.3)
+            if let menu = LookMenu.shown, let line = menu.entries.firstIndex(where: { $0.item?.title == "Calls" }) {
+                let card = menu.cardFrame
+                let point = NSPoint(x: card.midX, y: card.maxY - MenuModel.tops(menu.entries).tops[line] - MenuModel.height(of: menu.entries[line]) / 2)
+                menu.point(atScreen: point)
+                menu.release(atScreen: point, moved: true)
+                await pause(0.3)
+                if popup.titleOfSelectedItem != "Calls" { fail("meeting", "reminder", "a click on Calls chose \(popup.titleOfSelectedItem ?? "none")") }
+            } else {
+                fail("meeting", "reminder", "the Record pop-up opened \(titles(LookMenu.shown)), without Calls")
+                LookMenu.shown?.close()
+            }
+        } else {
+            fail("meeting", "reminder", "no Record pop-up")
         }
         if controller.canTapApps, SpeakerSeparator.isSupported {
             if UIProbe.values["meeting.speakers.caption"]?.contains("35") != true {

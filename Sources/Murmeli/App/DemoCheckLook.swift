@@ -3,8 +3,8 @@ import MurmeliKit
 import SwiftUI
 
 /// The shared controls in `demo check` (#213, D-108): each works by click, the ring shows only for the keyboard, and what
-/// VoiceOver reads of a pop-up menu. Opening a pop-up menu is tried by hand: an open menu holds the check and shows on a
-/// display (D-98); so is Tab through the controls where the Mac has "Keyboard navigation" off.
+/// VoiceOver reads of a pop-up menu, and its menu, Murmeli's own (#249, D-128), opened by a click, the keys and VoiceOver on the
+/// unseen stage. Tab through the controls is tried by hand where the Mac has "Keyboard navigation" off.
 extension DemoCheck {
     @MainActor
     private final class Values: ObservableObject {
@@ -14,6 +14,7 @@ extension DemoCheck {
         @Published var kind = DictionaryKind.words
         @Published var pressed = 0
         @Published var speed = 0.5
+        @Published var popUpOff = false
     }
 
     private struct Controls: View {
@@ -24,6 +25,7 @@ extension DemoCheck {
                 TextField(text: $values.text) { Text(verbatim: "Address") }.lookField().uiProbeFrame("control", item: "field")
                 Button { values.pressed += 1 } label: { Text(verbatim: "Add") }.uiProbeFrame("control", item: "button")
                 LookPopUp("Style", selection: $values.style, choices: ["Formal", "Informal", "Short"].map { .init($0, $0) })
+                    .disabled(values.popUpOff)
                     .uiProbeFrame("control", item: "popup")
                 LookSwitch(isOn: $values.on) { Text(verbatim: "Sounds") }.uiProbeFrame("control", item: "switch")
                 LookSegments("Show", selection: $values.kind, choices: DictionaryKind.allCases.map { (title: $0.title, value: $0) })
@@ -102,8 +104,7 @@ extension DemoCheck {
             print("SKIP controls keyboard: \"Keyboard navigation\" is off in System Settings, so Tab reaches text fields only")
         }
 
-        // The pop-up menu is macOS's: its choices with the current one checked, its role, name and value for VoiceOver,
-        // and a choice reaches the setting.
+        // The pop-up's choices with the current one chosen, its role, name and value for VoiceOver.
         if popup.itemTitles != ["Formal", "Informal", "Short"] || popup.titleOfSelectedItem != "Formal" {
             fail("controls", "pop-up menu", "choices \(popup.itemTitles), chosen \(popup.titleOfSelectedItem ?? "none")")
         }
@@ -112,11 +113,94 @@ extension DemoCheck {
             fail("controls", "pop-up menu", "VoiceOver reads \(popup.cell?.accessibilityRole()?.rawValue ?? "no role"), "
                  + "\(popup.accessibilityLabel() ?? "no name"), \(popup.cell?.accessibilityValue() ?? "no value")")
         }
-        popup.selectItem(at: 2)
-        popup.sendAction(popup.action, to: popup.target)
-        await pause(0.2)
-        if values.style != "Short" { fail("controls", "pop-up menu", "the choice left the setting on \(values.style)") }
+        await checkPopUpMenu(window: window, popup: popup, values: values)
         controller.window?.close()
+    }
+
+    /// The pop-up's menu (#249, D-128): Murmeli's own, under the pop-up with left edges together and at least as wide, the
+    /// chosen one checked and marked, the surface pressed while it is open; a click on a choice, the keys and VoiceOver's press
+    /// choose; Esc and a second click close it leaving the choice; off, nothing opens it.
+    private static func checkPopUpMenu(window: NSWindow, popup: NSPopUpButton, values: Values) async {
+        @MainActor func key(_ code: UInt16, _ characters: String) async {
+            guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: window.windowNumber, context: nil, characters: characters,
+                                               charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code) else { return }
+            NSApp.sendEvent(event)
+            await pause(0.2)
+        }
+        let inWindow = popup.convert(popup.bounds, to: nil)
+        let surface = window.convertToScreen(inWindow)
+        let center = NSPoint(x: inWindow.midX, y: inWindow.midY)
+        func checked(_ menu: LookMenu) -> [String] { menu.entries.compactMap { $0.item?.isChecked == true ? $0.item?.title : nil } }
+        func marked(_ menu: LookMenu) -> String? { menu.highlighted.flatMap { menu.entries[$0].item?.title } }
+
+        LookMenu.shown?.close()
+        click(window, at: center)
+        await pause(0.3)
+        guard let menu = LookMenu.shown, menu.isOpen else { return fail("controls", "pop-up menu", "a click opened no menu") }
+        DemoMode.keepAlive.append(menu)
+        let card = menu.cardFrame
+        if titles(menu) != ["Formal", "Informal", "Short"] || checked(menu) != ["Formal"] || marked(menu) != "Formal" {
+            fail("controls", "pop-up menu", "opened with \(titles(menu)), checked \(checked(menu)), marked \(marked(menu) ?? "none")")
+        }
+        if abs(card.minX - surface.minX) > 1 || card.maxY > surface.minY + 0.5 || card.width < surface.width - 0.5 {
+            fail("controls", "pop-up menu", "its menu is at \(card), the pop-up at \(surface)")
+        }
+        if UIProbe.values["popup.open"] != "yes" { fail("controls", "pop-up menu", "the surface isn't pressed while its menu is open") }
+        if menu.window.isKeyWindow { fail("controls", "pop-up menu", "its menu took the keyboard") }
+        // A click on Short chooses it and closes the menu.
+        let line = menu.entries.firstIndex { $0.item?.title == "Short" } ?? 0
+        let point = NSPoint(x: card.midX, y: card.maxY - MenuModel.tops(menu.entries).tops[line] - MenuModel.height(of: menu.entries[line]) / 2)
+        menu.point(atScreen: point)
+        menu.release(atScreen: point, moved: true)
+        await pause(0.3)
+        if menu.isOpen || values.style != "Short" { fail("controls", "pop-up menu", "a click on Short left \(values.style), open \(menu.isOpen)") }
+        if UIProbe.values["popup.open"] == "yes" { fail("controls", "pop-up menu", "the surface stays pressed after its menu closed") }
+
+        // The keys on the closed pop-up: Space opens it on the chosen one, Up moves, Return chooses; Down opens it; a letter
+        // opens it on the first choice with that letter; Esc closes it and leaves the choice; a second click closes it.
+        window.makeFirstResponder(popup)
+        await key(49, " ")
+        guard let spaced = LookMenu.shown, spaced.isOpen else { return fail("controls", "pop-up menu", "Space opened no menu") }
+        if marked(spaced) != "Short" { fail("controls", "pop-up menu", "Space marked \(marked(spaced) ?? "none"), not the chosen one") }
+        await key(126, String(UnicodeScalar(NSUpArrowFunctionKey)!))
+        await key(36, "\r")
+        if spaced.isOpen || values.style != "Informal" { fail("controls", "pop-up menu", "Up and Return chose \(values.style)") }
+        await key(125, String(UnicodeScalar(NSDownArrowFunctionKey)!))
+        if LookMenu.shown?.isOpen != true { fail("controls", "pop-up menu", "Down opened no menu") }
+        LookMenu.shown?.close()
+        await key(3, "f")
+        guard let typed = LookMenu.shown, typed.isOpen else { return fail("controls", "pop-up menu", "typing F opened no menu") }
+        if marked(typed) != "Formal" { fail("controls", "pop-up menu", "typing F marked \(marked(typed) ?? "none")") }
+        await key(53, "\u{1b}")
+        if typed.isOpen || values.style != "Informal" { fail("controls", "pop-up menu", "Esc left it open or chose \(values.style)") }
+        click(window, at: center)
+        await pause(0.3)
+        let again = LookMenu.shown
+        click(window, at: center)
+        await pause(0.3)
+        if again?.isOpen != false || LookMenu.shown?.isOpen == true { fail("controls", "pop-up menu", "a second click left its menu open") }
+
+        // VoiceOver's press opens it too.
+        if popup.cell?.accessibilityPerformPress() != true || LookMenu.shown?.isOpen != true {
+            fail("controls", "pop-up menu", "VoiceOver's press opened no menu")
+        }
+        LookMenu.shown?.close()
+
+        // Off: neither a click, nor Space, nor VoiceOver opens it.
+        values.popUpOff = true
+        await pause(0.3)
+        if popup.isEnabled { fail("controls", "pop-up menu", "still on after .disabled") }
+        click(window, at: center)
+        await key(49, " ")
+        _ = popup.cell?.accessibilityPerformPress()
+        await pause(0.2)
+        if LookMenu.shown?.isOpen == true {
+            LookMenu.shown?.close()
+            fail("controls", "pop-up menu", "a pop-up that is off opened its menu")
+        }
+        values.popUpOff = false
+        await pause(0.2)
     }
 
     /// The design system's slider (#231, D-125): a click on its track takes the nearest step and shows no ring, a drag moves

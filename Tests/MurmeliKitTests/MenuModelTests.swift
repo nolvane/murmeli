@@ -86,5 +86,10 @@ struct MenuModelTests {
         let second = CGRect(x: -1_200, y: 200, width: 1_200, height: 700)
         placed = MenuModel.place(size: size, anchor: CGRect(x: -100, y: 220, width: 0, height: 0), alignRight: false, visible: second)
         #expect(second.contains(placed.frame))
+        // An anchor below or above the visible area (a pop-up scrolled out of view, #249): the menu stays whole on the screen.
+        for anchor in [CGRect(x: 300, y: -200, width: 150, height: 30), CGRect(x: 300, y: 1_000, width: 150, height: 30)] {
+            placed = MenuModel.place(size: size, anchor: anchor, alignRight: false, visible: screen)
+            #expect(screen.contains(placed.frame))
+        }
     }
 }

@@ -40,6 +40,16 @@ struct LookSheet: View {
                     LookPopUp("Style", selection: $style, choices: [.init("Formal", "Formal")], width: 80)
                 }
             }
+            row("Pop-up menu, open") {
+                // A pop-up with its menu open under it (#249, D-128): left edges together, the chosen one checked and marked.
+                // The menu's view has room for its shadow around the card: taken back, so the card's edge meets the pop-up's.
+                VStack(alignment: .leading, spacing: 0) {
+                    LookPopUpFace(title: "Informal", open: true).frame(width: 160)
+                    LookMenuView(state: Self.popUpMenuState)
+                        .padding(.leading, -LookMenu.shadowRoom)
+                        .padding(.top, 4 - LookMenu.shadowRoom)
+                }
+            }
             row("Menu") {
                 // Murmeli's own menu (#228, D-128): a marked item, a key, a checkmark, one that is off, and Delete behind a divider.
                 LookMenuView(state: Self.menuState)
@@ -117,6 +127,14 @@ struct LookSheet: View {
             [.item(.init(title: "Delete", key: "⌫", isDestructive: true))],
         ]))
         state.highlighted = 0
+        return state
+    }()
+
+    private static let popUpMenuState: LookMenuState = {
+        let entries = MenuModel.entries([["Formal", "Informal", "Short"].map { .item(.init(title: $0, isChecked: $0 == "Informal")) }])
+        let state = LookMenuState(entries: entries)
+        state.highlighted = 1
+        state.width = 160
         return state
     }()
 
