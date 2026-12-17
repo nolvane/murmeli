@@ -47,6 +47,8 @@ enum DemoCheck {
             await checkStyleHelp()
             Unseen.step = "checkWebsiteIcons"
             await checkWebsiteIcons(settings: settings, makePane: panes)
+            Unseen.step = "checkPillClick"
+            await checkPillClick()
             Unseen.step = "checkSwitching"
             await checkSwitching(settings: settings, defaults: defaults, makePane: panes)
             Unseen.step = "checkSmallScreen"
@@ -2303,12 +2305,58 @@ enum DemoCheck {
             editor.doCommand(by: selector)
             await pause(0.4)
         }
+        // The design system's field in a row (#231, D-125): shown exactly while a field is typed in.
+        func cell(_ row: Int, _ column: Int) -> DictionaryCell? {
+            table.view(atColumn: column, row: row, makeIfNecessary: false) as? DictionaryCell
+        }
+        func grounds() -> [String] {
+            var shown: [String] = []
+            for row in 0..<min(table.numberOfRows, 40) {
+                for column in 0..<2 where cell(row, column).map({ !$0.ground.isHidden }) ?? false { shown.append("\(row),\(column)") }
+            }
+            return shown
+        }
+        // The new row's placeholders in full at the main window's default size, in every language (#231, AC11).
+        func promptsCut(in columns: Range<Int>) async -> [String] {
+            let before = window.contentLayoutRect.size
+            window.setContentSize(NSSize(width: MainWindowView.size.width - DesignScale.sidebarWidth - 1, height: before.height))
+            await pause(0.4)
+            var cut: [String] = []
+            for column in columns {
+                guard let field = cell(0, column)?.field, let prompt = field.placeholderAttributedString else { continue }
+                if prompt.size().width + 4 > field.bounds.width { cut.append("\(prompt.string) (\(Int(field.bounds.width)) pt)") }
+            }
+            window.setContentSize(before)
+            await pause(0.4)
+            return cut
+        }
+        let restingText = cell(0, 0).map { $0.field.convert($0.field.bounds, to: table) }
+        if !grounds().isEmpty { fail("dictionary", "field", "a field's ground shows with nothing typed in: \(grounds())") }
         // Add word opens a row at the top with its field focused, in view also from far down; Return saves it and opens the
         // next one, Return in an empty one ends it (#214, AC19).
         coordinator.addRow()
         await pause(0.4)
         if coordinator.editingRow != 0 || !table.visibleRect.intersects(table.rect(ofRow: 0)) {
             fail("dictionary", "add", "the new row is not edited at the top (row \(coordinator.editingRow))")
+        }
+        // #231 AC1: its ground and ring around the text, macOS's ring off, the placeholder in the secondary color, the ring
+        // inside the table and the text where a row's text is.
+        if grounds() != ["0,0"] { fail("dictionary", "field", "grounds \(grounds()) in the new row, expected its field's") }
+        let wordCut = await promptsCut(in: 0..<1)
+        if !wordCut.isEmpty { fail("dictionary", "field", "placeholder cut: \(wordCut)") }
+        if let new = cell(0, 0) {
+            if new.field.focusRingType != .none { fail("dictionary", "field", "the new row's field draws macOS's ring") }
+            let prompt = new.field.placeholderAttributedString
+            if prompt?.string != String(localized: "New word") || prompt?.attribute(.foregroundColor, at: 0, effectiveRange: nil) == nil {
+                fail("dictionary", "field", "the placeholder is \(prompt?.string ?? "none"), not \"New word\" in the secondary color")
+            }
+            let ring = new.ground.convert(new.ground.bounds, to: table)
+            if ring.minX < table.bounds.minX - 0.5 || ring.height > table.rowHeight {
+                fail("dictionary", "field", "the field's ring runs past the table's edge or its row: \(ring.integral)")
+            }
+            if let restingText, abs(new.field.convert(new.field.bounds, to: table).minX - restingText.minX) > 0.5 {
+                fail("dictionary", "field", "the new row's text is not where a row's text is")
+            }
         }
         await type("Neuwort")
         await pause(0.3)
@@ -2319,6 +2367,7 @@ enum DemoCheck {
         await type("Nochwort")
         await pause(0.3)
         await type("")
+        if !grounds().isEmpty { fail("dictionary", "field", "a ground stays after Return in an empty new row: \(grounds())") }
         if !store.dictionary.terms.contains("Nochwort") { fail("dictionary", "add", "the second new word was not saved") }
         if table.numberOfRows != 2_002 || coordinator.draft != nil { fail("dictionary", "add", "\(table.numberOfRows) rows after adding two, expected 2002") }
         // A duplicate is refused at the row and what was typed stays (AC8); Esc drops the new row.
@@ -2334,6 +2383,7 @@ enum DemoCheck {
         }
         await type("begriff 1", end: #selector(NSResponder.cancelOperation(_:)))
         if table.numberOfRows != 2_002 || coordinator.editingRow >= 0 { fail("dictionary", "add", "Esc did not drop the new row") }
+        if !grounds().isEmpty { fail("dictionary", "field", "a ground stays after Esc: \(grounds())") }
         // A click into a row below an empty new one chooses that row, though all rows move up when the new one goes.
         func word(_ row: Int) -> String {
             guard row >= 0 else { return "no row" }
@@ -2397,11 +2447,17 @@ enum DemoCheck {
         }
         NotificationCenter.default.removeObserver(watch)
         if told == 0 || table.selectedRow != 4 { fail("dictionary", "edit", "after Esc a click on row 4 chose \(table.selectedRow), told \(told) times") }
-        // Return edits the selected row in place (AC7).
+        // Return edits the selected row in place (AC7), in the design system's field, its text where it was (#231, AC3).
         table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        let before0 = cell(0, 0).map { $0.field.convert($0.field.bounds, to: table) }
         coordinator.editSelected()
         await pause(0.3)
+        if grounds() != ["0,0"] { fail("dictionary", "field", "grounds \(grounds()) while a word is edited in place") }
+        if let before0, let now = cell(0, 0).map({ $0.field.convert($0.field.bounds, to: table) }), now != before0 {
+            fail("dictionary", "field", "editing in place moved the text from \(before0.integral) to \(now.integral)")
+        }
         await type("Begriff Eins")
+        if !grounds().isEmpty { fail("dictionary", "field", "a ground stays after an edit in place: \(grounds())") }
         if !store.dictionary.terms.contains("Begriff Eins") || store.dictionary.terms.contains("Begriff 1") {
             fail("dictionary", "edit", "editing in place did not change the word")
         }
@@ -2436,15 +2492,28 @@ enum DemoCheck {
         let rules = store.dictionary.replacements.count
         coordinator.addRow()
         await pause(0.4)
+        let ruleCut = await promptsCut(in: 0..<2)
+        if !ruleCut.isEmpty { fail("dictionary", "field", "placeholder cut: \(ruleCut)") }
         await type("hallo welt")
         await pause(0.3)
         if store.dictionary.replacements.count != rules || coordinator.editingRow < 0 || coordinator.editingColumn != 1 {
             fail("dictionary", "replacement", "Return in the first field saved the rule or didn't go on to Write instead")
         }
+        // #231 AC2: the field's look goes with it to Write instead.
+        if grounds() != ["\(coordinator.editingRow),1"] { fail("dictionary", "field", "grounds \(grounds()) in Write instead") }
         await type("Hallo Welt")
         if store.dictionary.replacements.last != DictionaryReplacement(pattern: "hallo welt", replacement: "Hallo Welt") {
             fail("dictionary", "replacement", "the new replacement was not saved with both sides")
         }
+        // Tab goes on to Write instead with the field's look, Esc drops the row and its look (#231, AC2, AC4).
+        coordinator.addRow()
+        await pause(0.4)
+        await type("tab wort", end: #selector(NSResponder.insertTab(_:)))
+        if coordinator.editingColumn != 1 || grounds() != ["\(coordinator.editingRow),1"] {
+            fail("dictionary", "field", "after Tab: column \(coordinator.editingColumn), grounds \(grounds())")
+        }
+        await type("", end: #selector(NSResponder.cancelOperation(_:)))
+        if !grounds().isEmpty || coordinator.draft != nil { fail("dictionary", "field", "Esc after Tab left \(grounds()) or the new row") }
         // A new row left by switching the list goes, and none opens in the list switched to.
         coordinator.addRow()
         await pause(0.4)

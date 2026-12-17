@@ -2375,3 +2375,55 @@ privacy statements. This is the first request that goes to a site other than Hug
 - Rejected: an icon service (it would see the whole list of rules); following an icon to another website (the same, for
   each site that keeps its icon elsewhere); a switch to turn icons on (the owner chose no switch); a letter badge with no
   network at all (option C on #237); `/favicon.ico` first (one request fewer, but often only 16 or 32 px, soft at 48 px).
+
+## D-124: A click on the pill stops a recording (#230)
+Changes the pill's rule of 1.2 in `docs/design.md` and CLAUDE.md, which let every click through (`ignoresMouseEvents`). The
+owner's decisions on #230: under the pointer the microphone turns into a stop square in the same pink (A), and a click stops
+recordings only, never reading aloud (B).
+
+- The panel stays borderless and `.nonactivatingPanel` and can never be key or main (`PillPanel`), so a click never activates
+  Murmeli and the app you type in keeps its focus and its cursor. It takes the mouse only while the pointer is on the pill's
+  capsule: `OverlayController` reads the pointer 30 times a second while the panel is on screen (in `.common` mode, setting
+  `ignoresMouseEvents` only when it changes) and stops when the panel is put away. A global event monitor and a tracking area
+  would do the same with more code: the panel ignores the mouse until the pointer is on it, so a tracking area alone never fires.
+- The click is taken in the panel's `sendEvent`, as the meeting bar's panel does, not in SwiftUI: a borderless panel that is
+  not key would otherwise spend the first click on becoming active. Every mouse event that reaches the panel ends there, so
+  no click on the pill reaches the app below. A left click while listening calls `DictationController.stopFromPill()`, which
+  ends whatever records through `finish()`, the shortcut's own path: a dictation, a push-to-talk hold (its later release finds
+  no recording), a voice note, a translation, dictating into a note.
+- After a stop the clicked pill keeps taking clicks for the double-click interval, and its panel isn't put away before then:
+  a recording too short to transcribe hides the pill at once, and a double click's second click would land in the app below.
+- While listening the pill is one VoiceOver button, "Stop dictation", the menu's existing words, whose press stops it.
+- Rejected: stopping reading aloud by a click (the owner's B); a pointing hand cursor (a panel that isn't key gets no cursor
+  rectangles, and the stop square says it); the stop square on every pill (only a listening pill can be stopped).
+- Checked: `demo check` (`checkPillClick`) with the pointer put in by the check and real mouse events sent through the panel;
+  `scripts/test-dictation.sh` clicks the pill where Accessibility shows it, from another app, and checks that the text field's
+  app stays in front.
+
+## D-125: A slider and a field in a table row of Murmeli's own (#231)
+Changes D-108, which left sliders the system's own. The owner found the read aloud speed's slider and the Dictionary's new
+row, a bare field in macOS's rectangular ring, ugly and old next to the new look, and chose option A on #231: a thin flat
+track with the part up to the knob in the accent, a round white knob and a dot for each step.
+
+- The slider is drawn in SwiftUI (`LookSlider`): SwiftUI on macOS has no slider style, and an `NSSlider` with a cell of our own
+  would draw over AppKit's private layers. The pointer goes through an AppKit view (`acceptsFirstMouse`), so the first click in
+  a window that isn't in front moves it too, as on macOS's slider; the arrow keys come from `onMoveCommand` after Tab, and
+  VoiceOver gets macOS's `Slider` through `accessibilityRepresentation`. Which step a value, a click or a key gives is pure
+  (`SliderSteps`, MurmeliKit, unit-tested), and a step's value is written on the step, so the speed reads back as 0.5.
+- The knob is the switch's (`LookKnob`), with a 1 pt edge in the switch's off fill: white on white needs it to reach 3:1.
+  The filled part takes the accent's text value, which reaches 3:1 on the page for every macOS accent and in every look.
+- The field in a row stays the table's `NSTextField` with AppKit's field editor (Tab, Return, Esc and undo as before); an
+  `NSView` behind it (`RowFieldGround`) draws the in-row field's ground and ring exactly while the field is editable, and the
+  editor's own ground is turned off, which macOS turns on when editing starts.
+- The Dictionary's columns: the first takes the room the others leave, each of them at its least, also after switching
+  lists. `sizeToFit` widened every column in a wide window, and a narrower one then pushed the last ones out of view and pressed
+  the first to its least, cutting "New replacement". "Write instead" is 140 pt at least and its placeholder is now "Empty
+  removes it", so it is not cut at the main window's default size in any language.
+- Checked: `demo check` clicks the slider's track (the nearest step, no ring), steps it with the arrow keys to both ends after
+  Tab, and reads the field's ground in a new row, an edit in place and after Tab, gone after Return and Esc, the text where
+  it was, and the placeholders whole at the main window's default size; `SharedControlsTests` refuses `Slider(` and
+  `NSSlider(` outside the shared styles; `DesignColorTests` holds the knob's edge and the filled part to 3:1.
+- Not checked by a test: VoiceOver on the slider (SwiftUI shows no accessibility elements inside its own process, and no
+  release check shows the settings), and macOS 14's grouped form. Tried by hand.
+- Rejected: a slider without step dots (option B on #231) and five named speeds as segments (option C); the typing speed's
+  stepper, which keeps macOS's look (its own issue if wanted).

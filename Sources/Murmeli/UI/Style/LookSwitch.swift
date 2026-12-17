@@ -40,13 +40,10 @@ struct LookSwitch<Label: View>: View {
 struct LookSwitchFace: View {
     let isOn: Bool
     static let size = CGSize(width: 38, height: 22)
-    static let knob: CGFloat = 18
+    static var knob: CGFloat { LookKnob.size }
 
     var body: some View {
-        Circle()
-            .fill(.white)
-            .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
-            .frame(width: Self.knob, height: Self.knob)
+        LookKnob()
             .padding((Self.size.height - Self.knob) / 2)
             .frame(width: Self.size.width, height: Self.size.height, alignment: isOn ? .trailing : .leading)
             .modifier(ControlGround(fill: isOn ? .accentFill : .fillSwitch, radius: Self.size.height / 2))

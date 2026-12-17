@@ -20,6 +20,9 @@ struct OverlayView: View {
                 if model.phase != .hidden {
                     Pill(model: model)
                         .glassSurface(Capsule(), id: "pill", in: glass)
+                        // Where a click stops the recording (#230).
+                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { model.pillFrame = $0 }
+                        .modifier(StopButton(listening: model.phase == .listening) { model.onStop?() })
                         // While rewriting, a soft glow in the waveform colours turns around the pill (#161).
                         .background {
                             if model.phase.isRewriting {
@@ -101,6 +104,22 @@ private extension View {
     }
 }
 
+/// While listening, the pill is one button for VoiceOver, "Stop dictation", which stops the recording as a click does (#230).
+private struct StopButton: ViewModifier {
+    let listening: Bool
+    let stop: () -> Void
+
+    // One structure for every state, only the values change: an `if listening` here would give the pill a new identity at
+    // each change of state, and its symbols and glass would no longer animate from one state to the next.
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: listening ? .ignore : .contain)
+            .accessibilityLabel(listening ? Text("Stop dictation") : Text(verbatim: ""))
+            .accessibilityAddTraits(listening ? .isButton : [])
+            .accessibilityAction { if listening { stop() } }
+    }
+}
+
 // MARK: - Pill
 
 private struct Pill: View {
@@ -115,7 +134,8 @@ private struct Pill: View {
             let level = model.phase == .listening && !model.reduceMotion ? model.meter.smoothed : 0
 
             HStack(spacing: 10) {
-                StatusLight(phase: model.phase, level: level, isNote: model.isNote)
+                StatusLight(phase: model.phase, level: level, isNote: model.isNote, pointerOver: model.pointerOver,
+                            reduceMotion: model.reduceMotion)
                 trailing(time: time)
             }
             .padding(.leading, 7)
@@ -175,6 +195,9 @@ private struct StatusLight: View {
     let phase: OverlayModel.Phase
     let level: CGFloat
     var isNote = false
+    /// The pointer is on the listening pill: a click stops it, so the microphone becomes a stop square (#230).
+    var pointerOver = false
+    var reduceMotion = false
     /// The microphone's pink depends on the background: on light glass the waveform pink reads at only 2.4:1 against
     /// its own soft circle, so light mode uses a deeper pink (3.8:1), and Increase Contrast a deeper one still
     /// (4.9:1). The circle stays soft; the symbol and the halo get stronger (#161).
@@ -213,6 +236,8 @@ private struct StatusLight: View {
         .scaleEffect(phase == .listening ? 1 + level * 0.08 : 1)
         .animation(.easeOut(duration: 0.08), value: level)
         .animation(.smooth(duration: 0.3), value: fill)
+        // With Reduce Motion the stop square is there at once (#230).
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: pointerOver)
     }
 
     private var fill: Color {
@@ -249,9 +274,12 @@ private struct StatusLight: View {
         case .message(_, let name):
             Image(systemName: name)
                 .transition(.blurReplace)
+        case .listening where pointerOver:
+            Image(systemName: "stop.fill")
+                .transition(reduceMotion ? AnyTransition.identity : AnyTransition(.blurReplace))
         default:
             Image(systemName: phase == .listening && isNote ? "note.text" : "mic.fill")
-                .transition(.blurReplace)
+                .transition(reduceMotion ? AnyTransition.identity : AnyTransition(.blurReplace))
         }
     }
 }

@@ -47,12 +47,14 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   memory for one dictation: never logged (counts and milliseconds only), written or sent, never from
   secure fields or password apps. FluidAudio's own logs stay below error level for that reason.
   Transcripts are stored as before.
-- The overlay panel must never take focus (`.nonactivatingPanel`, `ignoresMouseEvents`).
+- The overlay panel must never take focus (`.nonactivatingPanel`, never key) and lets every click through, except on the
+  pill's own shape while it shows: there a click stops a recording and nothing reaches the app below (#230, D-124).
 - The look follows Apple's Human Interface Guidelines and `docs/design.md` (the shared controls, the menu bar icon,
   the pill's colors and motion, departures); a change to the look updates that page in the same pull request. It
   starts from the owner's design system, whose version in the code `docs/design.md` is (D-74).
 - Views take the shared styles of `Sources/Murmeli/UI/Style` (#213, D-108: `.buttonStyle(.look)`, `LookPopUp`, `LookSwitch`,
-  `LookSegments`, `lookField()`, `.font(.look(…))`, `.look(…)` colors), with `murmeliLook()` inside the body of every
+  `LookSegments`, `LookSlider` (#231, D-125), `lookField()`, `.font(.look(…))`, `.look(…)` colors; a field in an AppKit table row is
+  a `RowField` over a `RowFieldGround`), with `murmeliLook()` inside the body of every
   hosted view; a unit test refuses macOS's default looks. `controls.png` of `render-previews` shows all states.
 - `Murmeli transcribe <file>` runs the app's pipeline on a file; use it to test model changes.
 - `Murmeli rewrite --input <file.jsonl>` runs rewriting with the real model (`scripts/test-rewriting.sh`).

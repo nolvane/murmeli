@@ -7,6 +7,8 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- A click on the pill stops the recording, as the shortcut does: a dictation, a voice note, a translation or dictating
+  into a note. Under the pointer its microphone turns into a stop square; the app you type in keeps the focus (#230).
 - Settings → Rewriting: a website's row shows its site's icon, loaded from that website while rewriting is on and kept
   on your Mac until you remove the rule; local names and IP addresses keep the globe (#237).
 - The meeting reminder appears by itself when a call starts in another app (microphone and sound for a few seconds),
@@ -113,6 +115,10 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- The read aloud speed in Settings → Languages is a slider in Murmeli's look, with a dot for each of its seven steps, and
+  a new or edited entry in the Dictionary is typed in Murmeli's text field instead of a bare field in a rectangular frame.
+  A replacement's "Write instead" column shows its hint in full, and switching lists in a wide window no longer pushes the
+  last columns out of view once the window gets smaller (#231).
 - Settings pages start under their title, as the app's other pages do, and grow with the window up to 900 pt (#232).
 - A note's text uses the note's whole width, 40 pt from its sides, instead of stopping at about 66 characters (#229).
 - German's spelling choices in Settings → Languages are named by country: "Germany, Austria: ß, 30.000" and

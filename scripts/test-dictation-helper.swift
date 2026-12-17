@@ -11,6 +11,9 @@
 //   note                       presses Control-Option-Shift-F18 (voice note, #85) once
 //   translate                  presses Control-Option-Shift-F17 (translate, #65) once
 //   escape                     presses Esc once (a key command, run in the key app)
+//   pill-click <pid>           clicks the "Stop dictation" pill of that app where Accessibility shows it (#230), after
+//                              moving the pointer there; a key command, run in the key app
+//   pill-press <pid>           presses that pill as VoiceOver does (#230); a key command, run in the key app
 //   frontmost <bundle id>      fails unless that app is in front
 //   clipboard-save <folder>    saves every item of the clipboard
 //   clipboard-restore <folder> puts the saved items back
@@ -125,6 +128,49 @@ case "escape":
     for down in [true, false] {
         post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down))
         Thread.sleep(forTimeInterval: 0.05)
+    }
+
+case "pill-click", "pill-press":
+    // The pill as an assistive app sees it, found by its name, not by where Murmeli says it is: a click there proves
+    // that the pill takes a real click where it is drawn (#230).
+    guard arguments.count > 1, let pid = pid_t(arguments[1]) else { fail("usage: \(arguments[0]) <pid>") }
+    let app = AXUIElementCreateApplication(pid)
+    func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+    }
+    func find(_ element: AXUIElement, depth: Int) -> AXUIElement? {
+        for name in [kAXDescriptionAttribute, kAXTitleAttribute] where attribute(element, name) as? String == "Stop dictation" {
+            return element
+        }
+        guard depth < 12, let children = attribute(element, kAXChildrenAttribute) as? [AXUIElement] else { return nil }
+        for child in children { if let found = find(child, depth: depth + 1) { return found } }
+        return nil
+    }
+    var pill: AXUIElement?
+    let deadline = Date().addingTimeInterval(3)
+    while pill == nil, Date() < deadline {
+        pill = find(app, depth: 0)
+        if pill == nil { Thread.sleep(forTimeInterval: 0.1) }
+    }
+    guard let pill else { fail("no \"Stop dictation\" pill in the app's Accessibility within 3 s") }
+    if arguments[0] == "pill-press" {
+        let result = AXUIElementPerformAction(pill, kAXPressAction as CFString)
+        if result != .success { fail("pressing the pill failed: \(result.rawValue)") }
+    } else {
+        var origin = CGPoint.zero, size = CGSize.zero
+        guard let position = attribute(pill, kAXPositionAttribute), let extent = attribute(pill, kAXSizeAttribute),
+              AXValueGetValue(position as! AXValue, .cgPoint, &origin), AXValueGetValue(extent as! AXValue, .cgSize, &size),
+              size.width > 0 else { fail("the pill has no frame in Accessibility") }
+        // Accessibility counts from the top left of the main display, as mouse events do.
+        let center = CGPoint(x: origin.x + size.width / 2, y: origin.y + size.height / 2)
+        post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: center, mouseButton: .left))
+        // Murmeli looks for the pointer 30 times a second; let it see it on the pill first.
+        Thread.sleep(forTimeInterval: 0.15)
+        for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+            post(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: center, mouseButton: .left))
+            Thread.sleep(forTimeInterval: 0.05)
+        }
     }
 
 case "frontmost":

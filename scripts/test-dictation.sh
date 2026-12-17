@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test of the dictation flow (#45, D-28): starts the test build (TEST_HOOKS=1
 # scripts/build-app.sh), dictates a spoken English clip through the push-to-talk and the hands-free
-# shortcut, and checks that the words land in a text field of another app and the clipboard comes back.
+# shortcut, and checks that the words land in a text field of another app and the clipboard comes back. A click on the
+# pill ends a hands-free dictation, a push-to-talk hold and a voice note, and VoiceOver's press ends one too (#230).
 # No microphone, no key pressed by a person; throwaway settings, history and dictionary. The owner's
 # settings and history are checked to be unchanged afterwards, and the clipboard is put back. The harness
 # (failure line, keys, owner state, cleanup) is shared with the other checks in scripts/test-session.sh (D-43).
@@ -31,9 +32,11 @@ start_target
 # Longest time a step may hold the main thread (three frames at 60 Hz).
 main_thread_limit_ms=50
 
-# Runs one dictation with $1 (hold or toggle) and checks the text field, the clipboard and the main thread.
+# Runs one dictation with $1 and checks the text field, the clipboard and the main thread: hold (push-to-talk), toggle
+# (hands-free), click (hands-free, ended by a click on the pill, #230), hold-click (a hold ended by a click on the pill;
+# letting go afterwards starts and ends nothing) or press (hands-free, ended by VoiceOver's press on the pill).
 dictate() {
-  local how=$1 recordings transcriptions pastes bookkeepings
+  local how=$1 recordings transcriptions pastes bookkeepings stops
   local speak
   # Let go 0.2 s before the clip ends, while "Friday" is still being spoken: the microphone's tail after the
   # release must catch the end of the last word (#74, D-37). The clip ends with that word.
@@ -42,24 +45,31 @@ dictate() {
   transcriptions="$(steps "transcribed")"
   pastes="$(steps "pasted\|copied only")"
   bookkeepings="$(steps "main thread bookkeeping")"
+  stops="$(steps "stopped by the pill")"
   "$helper" clipboard-mark "murmeli-test-marker"
   step="$how: text field in front"
   "$helper" frontmost "$TARGET_ID" || fail "see above"
   step="$how: shortcut"
-  if [ "$how" = hold ]; then
-    keys hold "$speak" &
-    hold_pid=$!
-  else
-    keys toggle || fail "the key helper failed"
-  fi
+  case "$how" in
+    hold) keys hold "$speak" & hold_pid=$! ;;
+    # Held on for 3 s after the click: the release must start and end nothing (AC4).
+    hold-click) keys hold "$(echo "$speak + 3" | bc)" & hold_pid=$! ;;
+    *) keys toggle || fail "the key helper failed" ;;
+  esac
   wait_step "recording started" 5 "$recordings" || fail "the shortcut did not start a recording within 5 s"
-  if [ "$how" = hold ]; then
-    wait "$hold_pid" || fail "the key helper failed"
-    hold_pid=""
-  else
-    sleep "$speak"
-    keys toggle || fail "the key helper failed"
-  fi
+  case "$how" in
+    hold)
+      wait "$hold_pid" || fail "the key helper failed"
+      hold_pid="" ;;
+    toggle)
+      sleep "$speak"
+      keys toggle || fail "the key helper failed" ;;
+    click | hold-click | press)
+      sleep "$speak"
+      step="$how: the pill"
+      keys "pill-$([ "$how" = press ] && echo press || echo click)" "$app_pid" || fail "see above"
+      wait_step "stopped by the pill" 3 "$stops" || fail "the pill did not stop the recording within 3 s" ;;
+  esac
   step="$how: transcription"
   wait_step "transcribed" 15 "$transcriptions" || fail "no transcription within 15 s after the release"
   step="$how: paste"
@@ -85,6 +95,17 @@ dictate() {
   done
   step="$how: clipboard"
   "$helper" clipboard-wait "murmeli-test-marker" 3 || fail "see above"
+  # A click on the pill takes neither the focus nor the click from the app in front (#230, AC1, AC2).
+  step="$how: text field still in front"
+  "$helper" frontmost "$TARGET_ID" || fail "see above"
+  if [ "$how" = hold-click ]; then
+    step="$how: release after the click"
+    wait "$hold_pid" || fail "the key helper failed"
+    hold_pid=""
+    sleep 1
+    [ "$(steps "recording started")" = "$((recordings + 1))" ] || fail "letting go after the click started another recording"
+    [ "$(steps "stopped by the pill")" = "$((stops + 1))" ] || fail "the pill stopped more than once"
+  fi
   # The overlay keeps moving: no step of the app holds the main thread for longer than three 60 Hz frames
   # (#56, D-31). Milliseconds only.
   step="$how: main thread"
@@ -108,6 +129,9 @@ dictate() {
 
 dictate hold
 dictate toggle
+dictate click
+dictate hold-click
+dictate press
 
 # The same correction twice: the word is in the session's dictionary now.
 step="word from corrections"
@@ -171,6 +195,16 @@ chmod u+w "$notes_dir"
 [ "$(note_files)" = 1 ] || fail "a file appeared in the read-only folder"
 "$helper" clipboard-has quarterly || fail "the note that could not be saved is not on the clipboard"
 echo "ok   note: read-only folder, text kept on the clipboard"
+
+# A click on the pill ends a voice note as its shortcut does: the note is saved (#230, AC3).
+step="note: click"
+saved="$(steps "note saved")"
+record_note
+keys pill-click "$app_pid" || fail "see above"
+wait_step "note saved" 20 "$saved" || fail "a click on the pill did not save the note within 20 s"
+[ "$(note_files)" = 2 ] || fail "expected two note files, found $(note_files)"
+"$helper" frontmost "$TARGET_ID" || fail "see above"
+echo "ok   note: ended by a click on the pill"
 
 # Every main-thread step of the run, notes included, stays within the limit (D-31).
 step="main thread"

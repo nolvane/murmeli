@@ -10,6 +10,8 @@ struct LookSheet: View {
     @State private var empty = ""
     @State private var kind = DictionaryKind.words
     @State private var style = "Formal"
+    @State private var speed = 0.5
+    @State private var slowest = 0.35
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignScale.l) {
@@ -45,6 +47,14 @@ struct LookSheet: View {
                     LookSwitchFace(isOn: true).focusRing(true, always: true, radius: LookSwitchFace.size.height / 2)
                     LookSwitch(isOn: $on) { Text(verbatim: "On") }.disabled(true)
                     LookSwitch(isOn: $off) { Text(verbatim: "Off") }.disabled(true)
+                }
+            }
+            row("Slider") {
+                HStack(spacing: DesignScale.l) {
+                    LookSlider("Speed", value: $speed, in: 0.35...0.65, step: 0.05).frame(width: 160)
+                    LookSlider("Speed", value: $slowest, in: 0.35...0.65, step: 0.05).frame(width: 160)
+                    LookSlider("Speed", value: $speed, in: 0.35...0.65, step: 0.05, ringShown: true).frame(width: 160)
+                    LookSlider("Speed", value: $speed, in: 0.35...0.65, step: 0.05).frame(width: 160).disabled(true)
                 }
             }
             row("Segments") {

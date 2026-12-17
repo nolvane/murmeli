@@ -172,6 +172,7 @@ final class DictationController: ObservableObject {
             MainActor.assumeIsolated { self?.finish(tail: false) }
         }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
+        overlay.model.onStop = { [weak self] in self?.stopFromPill() }
         speaker.onEnd = { [weak self] in self?.readingEnded() }
         VoicePreview.shared.willPlay = { [weak self] in self?.speaker.stop() }
         history.onRemove = { [weak self] removed in
@@ -295,6 +296,15 @@ final class DictationController: ObservableObject {
         default:
             break
         }
+    }
+
+    /// A click on the listening pill (#230, D-124): ends whatever records, as its shortcut would, through the same path, so
+    /// a note is saved, a translation pasted and a dictation into a note put at its cursor. A push-to-talk key let go
+    /// afterwards finds no recording and ends nothing. Never stops reading aloud.
+    func stopFromPill() {
+        guard case .recording = phase else { return }
+        onStep?("stopped by the pill")
+        finish()
     }
 
     func toggle() {
