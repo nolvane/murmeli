@@ -687,7 +687,8 @@ enum DemoCheck {
     }
 
     /// The Statistics page as the design system draws it (#203, D-102): the period in the header, four tiles in one row
-    /// at the window's size and two by two at its smallest, each with its context line, and nothing wider than the page.
+    /// at the window's size and two by two at its smallest, each with its symbol and context line, the activity grid as
+    /// wide as its card (#227, D-126), and nothing wider than the page.
     private static func checkStatisticsLayout(controller: HostingWindowController<MainWindowView>) async {
         guard let window = controller.window else { return }
         func check(_ size: String, tiles expected: String) {
@@ -717,6 +718,21 @@ enum DemoCheck {
             if page.maxX > window.contentLayoutRect.width + 0.5 {
                 fail("main", "statistics", String(format: "%@: the page reaches %.0f, past the window's %.0f", size, page.maxX,
                                                   window.contentLayoutRect.width))
+            }
+            // Each tile with its accent symbol (#227, D-126).
+            for id in ["words", "saved", "speed", "days"] where (UIProbe.values["stats.tile.symbol.\(id)"] ?? "").isEmpty {
+                fail("main", "statistics", "\(size): the \(id) tile has no symbol")
+            }
+            // The activity grid fills its card's inner width, or stands centered in it at its largest squares (#227, D-126).
+            if let grid = parts["heatmap"] {
+                let inner = page.insetBy(dx: DesignScale.pageMargin + DesignScale.l, dy: 0)
+                let filled = abs(grid.width - inner.width) <= 1
+                let centered = grid.width < inner.width && abs(grid.midX - inner.midX) <= 1
+                    && grid.width >= 53 * HeatmapView.largestCell
+                if !(filled || centered) {
+                    fail("main", "statistics", String(format: "%@: the activity grid is %.0f to %.0f in a card of %.0f to %.0f",
+                                                      size, grid.minX, grid.maxX, inner.minX, inner.maxX))
+                }
             }
             for (name, frame) in parts where frame.maxX > page.maxX + 0.5 || frame.minX < page.minX - 0.5 {
                 fail("main", "statistics", String(format: "%@: the %@ reach %.0f to %.0f, past the page's %.0f to %.0f",
@@ -764,10 +780,11 @@ enum DemoCheck {
             hosting.display()
             guard step >= warmUp else { continue }
             times.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
-            if UIProbe.values["stats.bars.hovered"] == WordBarsView.description(of: bar, weekly: false) { followed += 1 }
+            if UIProbe.values["stats.bars.hovered"] == WordBarsView.description(of: bar, weekly: false),
+               UIProbe.values["stats.bars.marked"] == String((step * 37) % bars.count) { followed += 1 }
         }
         if followed < measured {
-            fail("main", "statistics", "the line under the bars showed the day pointed at \(followed) of \(measured) times")
+            fail("main", "statistics", "the line under the bars and the marked bar showed the day pointed at \(followed) of \(measured) times")
         }
         for (x, expected) in [(0.0, 0), (1.5, 0), (560.0 / 365 * 100 + 0.1, 100), (559.9, 364)] {
             if WordBarsView.index(at: x, width: 560, count: 365) != expected {
@@ -838,16 +855,35 @@ enum DemoCheck {
         if followed < measured {
             fail("main", "statistics", "the line under the heatmap showed the day pointed at \(followed) of \(measured) times")
         }
-        // The pointer's square: every point inside a square maps to that square, every gap to the square before it.
-        for column in [0, 1, 26, heatmap.columns.count - 1] {
-            for row in 0..<7 where heatmap.columns[column][row] != nil {
-                for offset in [0.0, 3.5, 6.9, 8.9] {
-                    let point = CGPoint(x: CGFloat(column) * 9 + offset, y: CGFloat(row) * 9 + offset)
-                    if HeatmapView.cell(at: point, in: heatmap) != HeatmapView.Cell(column: column, row: row) {
-                        fail("main", "statistics", "the point \(point) was not taken for column \(column), row \(row)")
+        // The pointer's square at the widths of the smallest window, the default and a wide one, and past the largest
+        // squares (#227, D-126): every point inside a square maps to that square, every gap to the square before it.
+        for width in [500.0, 547, 709, 1_400] {
+            let size = HeatmapView.size(for: width, columns: heatmap.columns.count)
+            let grid = CGFloat(heatmap.columns.count) * size.step - size.gap
+            // Filling the width, within 1 pt, until the squares reach 16 pt; then 16 pt.
+            if size.cell > HeatmapView.largestCell + 0.01 || (size.cell < HeatmapView.largestCell && abs(grid - width) > 1) {
+                fail("main", "statistics", String(format: "at %.0f pt the grid is %.1f pt wide with %.1f pt squares", width, grid, size.cell))
+            }
+            for column in [0, 1, 26, heatmap.columns.count - 1] {
+                for row in 0..<7 where heatmap.columns[column][row] != nil {
+                    for part in [0.0, 0.5, 0.99] {
+                        let offset = size.cell * part
+                        let point = CGPoint(x: CGFloat(column) * size.step + offset, y: CGFloat(row) * size.step + offset)
+                        if HeatmapView.cell(at: point, in: heatmap, step: size.step) != HeatmapView.Cell(column: column, row: row) {
+                            fail("main", "statistics", "at \(width) pt the point \(point) was not taken for column \(column), row \(row)")
+                        }
+                    }
+                    // In the gap after the square.
+                    let gap = CGPoint(x: CGFloat(column) * size.step + size.cell + size.gap * 0.9, y: CGFloat(row) * size.step + 1)
+                    if HeatmapView.cell(at: gap, in: heatmap, step: size.step) != HeatmapView.Cell(column: column, row: row) {
+                        fail("main", "statistics", "at \(width) pt the gap \(gap) was not taken for column \(column), row \(row)")
                     }
                 }
             }
+        }
+        // At the default window the squares are larger than the 7 pt before (#227).
+        if HeatmapView.size(for: 547, columns: heatmap.columns.count).cell <= 7 {
+            fail("main", "statistics", "the squares at the default size are not larger than 7 pt")
         }
         let p99 = times.sorted()[min(times.count - 1, Int(Double(times.count) * 0.99))]
         if p99 > 16 { fail("main", "statistics", String(format: "pointing at another day took %.1f ms (P99), expected at most 16", p99)) }

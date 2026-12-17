@@ -1885,7 +1885,7 @@ own view of the one window.
   search. `demo check` checks the title per section and its place right of the sidebar at the window's smallest size,
   the two sidebars, the way back by button, Esc and ⌘[, Esc clearing a search first, and that no second window opens.
 
-## D-102: Statistics as the design system's component; four periods; the typing speed in General (#203) → D-109: its header and ground
+## D-102: Statistics as the design system's component; four periods; the typing speed in General (#203) → D-109: its header and ground → D-126: the bar's mark
 The owner found the Statistics page old-fashioned (test build 113) and approved the design system's Statistics
 component (2026-12-13). Its "Day N with Murmeli" line sits quietly above the tiles (owner's decision on #203).
 - Four periods instead of D-23's six: 7 days, 30 days, Year and All (All still only after more than a year). Never
@@ -2427,3 +2427,23 @@ track with the part up to the knob in the accent, a round white knob and a dot f
   release check shows the settings), and macOS 14's grouped form. Tried by hand.
 - Rejected: a slider without step dots (option B on #231) and five named speeds as segments (option C); the typing speed's
   stepper, which keeps macOS's look (its own issue if wanted).
+
+## D-126: Statistics: a marked bar without a box, a grid as wide as its card, tiles with a symbol (#227)
+Changes D-102's outline on the bar pointed at and D-109's bare tiles. The owner found the box around a day's whole column
+ugly, the activity grid odd in two thirds of its card, and the tiles unfinished; on #227 the owner chose the bar in a stronger
+accent, a grid that fills its card up to 16 pt squares, and, from four looks drawn in the design system on 2026-12-17, the
+tiles with an accent symbol (look B).
+
+- The bars stay one drawing that never draws again while the pointer moves (#184): while a bar is marked the drawing is shown
+  at 55 % (a property of its layer) and the marked bar is drawn once more over it in the full accent, from the same shape
+  (`WordBarsDrawing.bar`), so the two can't drift apart.
+- The grid's squares come from the card's inner width (`HeatmapView.size(for:columns:)`): the gap a quarter of a square and at
+  least 2 pt, so the smallest window keeps today's 7.5 pt squares and all 53 weeks; past 16 pt squares the grid keeps that size,
+  centered. One size feeds the squares, the outline, the pointer's square, the month names and the legend.
+- The tiles: a 13 pt SF Symbol in the accent on a 26 pt light accent circle, hidden from VoiceOver, so each tile is still read
+  as one element; the figure is 30 pt (`DesignScale.figure`), the hairline stays.
+- Checked: `demo check` maps points inside every square and its gap at four widths, checks the grid's width against its card,
+  each tile's symbol and the marked bar on every one of 300 moves within 16 ms P99. Looked at by hand: resizing the window with
+  a year of statistics, and the tiles' labels in five languages at the smallest size.
+- Rejected: drawing the bars again with the marked one (a redraw on every pointer move), and fixed larger squares (they don't
+  fit the smallest window).

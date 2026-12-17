@@ -18,6 +18,8 @@ struct StatisticsPane: View {
     @State private var period: StatsPeriod = .week
     @State private var confirmingStatsReset = false
     @State private var width: CGFloat = 0
+    /// The activity card's inner width, which the grid fills (D-126).
+    @State private var activityWidth: CGFloat = 0
     /// Tiles or charts are beneath the header.
     @State private var scrolled = false
 
@@ -86,8 +88,18 @@ struct StatisticsPane: View {
                              previewHoveredBar: previewHoveredBar)
             }
             card(title: "Activity") {
-                HeatmapView(heatmap: StatsHeatmap(stats: stats.stats), previewHoveredDay: previewHoveredDay)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // The grid fills the card's inner width (#227, D-126), measured where it stands: a frame that never asks for
+                // more than it is given, so a narrower window narrows the grid instead of the grid holding the page open.
+                HeatmapView(heatmap: StatsHeatmap(stats: stats.stats), previewHoveredDay: previewHoveredDay,
+                            width: activityWidth)
+                    .frame(minWidth: 0, maxWidth: .infinity)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { activityWidth = proxy.size.width }
+                                .onChange(of: proxy.size.width) { _, new in activityWidth = new }
+                        }
+                    }
             }
             closing
         }
@@ -168,6 +180,8 @@ struct StatisticsPane: View {
         let label: LocalizedStringKey
         let context: String?
         let id: String
+        /// The symbol in the tile's accent circle (#227, D-126).
+        let symbol: String
     }
 
     private var tileContents: [TileContent] {
@@ -177,16 +191,17 @@ struct StatisticsPane: View {
         let speed = data.wordsPerMinute(in: period)
         return [
             TileContent(value: data.words(in: period).formatted(), label: "Words dictated",
-                        context: Self.wordsContext(data, period: period), id: "words"),
+                        context: Self.wordsContext(data, period: period), id: "words", symbol: "text.alignleft"),
             TileContent(value: StatsMenuView.duration(data.timeSavedSeconds(in: period, typingWordsPerMinute: typing)),
-                        label: "Time saved", context: String(localized: "Typing at \(typing) words a minute"), id: "saved"),
+                        label: "Time saved", context: String(localized: "Typing at \(typing) words a minute"), id: "saved",
+                        symbol: "clock"),
             TileContent(value: speed.map { $0.formatted() } ?? "…", label: "Words per minute",
                         context: data.timesFasterThanTyping(in: period, typingWordsPerMinute: typing).map {
                             String(localized: "\($0.formatted(.number.precision(.fractionLength(1))))× as fast as typing")
-                        }, id: "speed"),
+                        }, id: "speed", symbol: "gauge.with.needle"),
             TileContent(value: data.activeDays(in: period).formatted(), label: "Days with dictation",
                         context: String(localized: "\(data.streakDays()) in a row · longest \(data.longestStreakDays())"),
-                        id: "days"),
+                        id: "days", symbol: "calendar"),
         ]
     }
 
@@ -203,8 +218,18 @@ struct StatisticsPane: View {
         return String(localized: "\(data.dictations(in: period, now: now)) dictations")
     }
 
+    /// A tile: an accent symbol in a light accent circle, the figure, its name and a context line, on the page with a
+    /// hairline (#227, D-126; the hairline of D-109).
     private func tile(_ content: TileContent) -> some View {
         VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: content.symbol)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.look(.accent))
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(.look(.accentSoft)))
+                .padding(.bottom, DesignScale.s)
+                .accessibilityHidden(true)
+                .uiProbeValue("stats.tile.symbol.\(content.id)", value: content.symbol)
             Text(verbatim: content.value)
                 .font(.look(.figure))
                 .monospacedDigit()
@@ -251,8 +276,9 @@ struct StatisticsPane: View {
 }
 
 /// The words per day (or per week, D-102) as bars in the accent color, days without a dictation as a stub. The bars
-/// are one drawing that does not change while the pointer moves; an outline and the line under the bars show the bar
-/// pointed at or chosen with the arrow keys (#203, as the heatmap, #184).
+/// are one drawing that does not change while the pointer moves. The bar pointed at or chosen with the arrow keys is drawn
+/// again in the full accent over the others, which are lighter while one is marked, and the line under the bars names it
+/// (#203, #184; no box around the day since #227, D-126).
 struct WordBarsView: View {
     let bars: [DictationStats.DayWords]
     var weekly = false
@@ -273,16 +299,17 @@ struct WordBarsView: View {
         let index = shown
         VStack(alignment: .leading, spacing: DesignScale.xs) {
             GeometryReader { proxy in
+                let marked = index.flatMap { bars.indices.contains($0) ? $0 : nil }
                 WordBarsDrawing(bars: bars)
                     .equatable()
+                    // Lighter while one is marked: a property of the drawn layer, so the bars aren't drawn again.
+                    .opacity(marked == nil ? 1 : 0.55)
                     .overlay(alignment: .topLeading) {
-                        if let index, bars.indices.contains(index) {
-                            let step = proxy.size.width / CGFloat(max(bars.count, 1))
-                            RoundedRectangle(cornerRadius: 2)
-                                .stroke(.look(.textPrimary), lineWidth: 1)
-                                .frame(width: max(step, 3), height: proxy.size.height)
-                                .offset(x: CGFloat(index) * step - (step < 3 ? (3 - step) / 2 : 0))
+                        if let marked {
+                            let bar = WordBarsDrawing.bar(marked, of: bars, in: proxy.size)
+                            bar.path.fill(.look(bars[marked].words == 0 ? .fillControl : .accent))
                                 .allowsHitTesting(false)
+                                .uiProbeValue("stats.bars.marked", value: String(marked))
                         }
                     }
                     .contentShape(Rectangle())
@@ -349,28 +376,39 @@ private struct WordBarsDrawing: View, Equatable {
 
     var body: some View {
         Canvas { context, size in
-            guard !bars.isEmpty else { return }
-            let most = CGFloat(max(bars.map(\.words).max() ?? 0, 1))
-            let step = size.width / CGFloat(bars.count)
-            // A bar is at most 24 pt wide, centered in its place; thin bars touch.
-            let gap = step >= 4 ? max(min(step * 0.25, 4), step - 24) : 0
-            for (index, bar) in bars.enumerated() {
-                let x = CGFloat(index) * step + gap / 2
-                let height = bar.words == 0 ? 2 : max(3, size.height * CGFloat(bar.words) / most)
-                let rect = CGRect(x: x, y: size.height - height, width: max(step - gap, 0.5), height: height)
-                let path = Path(roundedRect: rect, cornerRadius: min(2, (step - gap) / 2))
-                context.fill(path, with: .style(.look(bar.words == 0 ? .fillControl : .accent)))
+            let most = Self.most(of: bars)
+            for index in bars.indices {
+                context.fill(Self.bar(index, of: bars, most: most, in: size).path,
+                             with: .style(.look(bars[index].words == 0 ? .fillControl : .accent)))
             }
         }
         .accessibilityHidden(true)
     }
+
+    /// One bar's shape, for the drawing and the marked bar over it, so both are always the same.
+    static func most(of bars: [DictationStats.DayWords]) -> CGFloat { CGFloat(max(bars.map(\.words).max() ?? 0, 1)) }
+
+    static func bar(_ index: Int, of bars: [DictationStats.DayWords], most: CGFloat? = nil,
+                    in size: CGSize) -> (rect: CGRect, path: Path) {
+        let most = most ?? Self.most(of: bars)
+        let step = size.width / CGFloat(max(bars.count, 1))
+        // A bar is at most 24 pt wide, centered in its place; thin bars touch.
+        let gap = step >= 4 ? max(min(step * 0.25, 4), step - 24) : 0
+        let words = bars[index].words
+        let height = words == 0 ? 2 : max(3, size.height * CGFloat(words) / most)
+        let rect = CGRect(x: CGFloat(index) * step + gap / 2, y: size.height - height, width: max(step - gap, 0.5), height: height)
+        return (rect, Path(roundedRect: rect, cornerRadius: min(2, (step - gap) / 2)))
+    }
 }
 
 /// One square per day, a column per week, with month names above, and below the legend and the day the
-/// pointer is on, shown at once (#35).
+/// pointer is on, shown at once (#35). The grid fills the width it is given, with squares up to 16 pt, and keeps that size
+/// past it (#227, D-126).
 struct HeatmapView: View {
     let heatmap: StatsHeatmap
     var previewHoveredDay: Date?
+    /// The width the grid may fill; 0 while it is not known yet, which draws today's smallest squares.
+    var width: CGFloat = 0
 
     /// The square under the pointer; the day itself is read from the current heatmap, so a dictation while
     /// pointing updates the line. A square, not a date: finding the day is one lookup (#184, D-91).
@@ -381,10 +419,37 @@ struct HeatmapView: View {
         let row: Int
     }
 
-    static let cell: CGFloat = 7
-    static let gap: CGFloat = 2
-    private static var step: CGFloat { cell + gap }
-    private var gridWidth: CGFloat { CGFloat(heatmap.columns.count) * Self.step - Self.gap }
+    /// A square's size and the gap after it.
+    struct Size: Equatable {
+        let cell: CGFloat
+        let gap: CGFloat
+        var step: CGFloat { cell + gap }
+    }
+
+    static let smallest = Size(cell: 7, gap: 2)
+    static let largestCell: CGFloat = 16
+
+    /// The squares that make `columns` weeks exactly `width` wide: the gap a quarter of a square, at least 2 pt, the square
+    /// at most 16 pt (D-126).
+    static func size(for width: CGFloat, columns: Int) -> Size {
+        guard width > 0, columns > 0 else { return smallest }
+        let n = CGFloat(columns)
+        // With the gap a quarter of the square: n × cell + (n − 1) × cell / 4 = width.
+        var cell = width / (n + (n - 1) / 4)
+        var gap = cell / 4
+        if gap < 2 {
+            gap = 2
+            cell = (width - (n - 1) * gap) / n
+        }
+        if cell > largestCell {
+            cell = largestCell
+            gap = cell / 4
+        }
+        return Size(cell: max(cell, 1), gap: gap)
+    }
+
+    private var size: Size { Self.size(for: width, columns: heatmap.columns.count) }
+    private var gridWidth: CGFloat { CGFloat(heatmap.columns.count) * size.step - size.gap }
 
     /// The square shown: the one under the pointer, else the one a preview points at.
     private var shownCell: Cell? {
@@ -416,13 +481,14 @@ struct HeatmapView: View {
     /// The squares, which don't change while the pointer moves, and one outline over the square pointed at, so a
     /// move redraws the outline and the line only, not 371 squares (#184).
     private func grid(outlining cell: Cell?) -> some View {
-        HeatmapSquares(heatmap: heatmap)
+        let size = size
+        return HeatmapSquares(heatmap: heatmap, size: size)
             .equatable()
             .overlay(alignment: .topLeading) {
                 if let cell {
                     RoundedRectangle(cornerRadius: 2).stroke(.look(.textPrimary), lineWidth: 1)
-                        .frame(width: Self.cell + 2, height: Self.cell + 2)
-                        .offset(x: CGFloat(cell.column) * Self.step - 1, y: CGFloat(cell.row) * Self.step - 1)
+                        .frame(width: size.cell + 2, height: size.cell + 2)
+                        .offset(x: CGFloat(cell.column) * size.step - 1, y: CGFloat(cell.row) * size.step - 1)
                         .allowsHitTesting(false)
                 }
             }
@@ -433,7 +499,7 @@ struct HeatmapView: View {
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let location):
-                    let next = Self.cell(at: location, in: heatmap)
+                    let next = Self.cell(at: location, in: heatmap, step: size.step)
                     if next != hoveredCell { hoveredCell = next }
                 case .ended:
                     if hoveredCell != nil { hoveredCell = nil }
@@ -441,8 +507,8 @@ struct HeatmapView: View {
             }
     }
 
-    static func cell(at location: CGPoint, in heatmap: StatsHeatmap) -> Cell? {
-        guard !heatmap.columns.isEmpty else { return nil }
+    static func cell(at location: CGPoint, in heatmap: StatsHeatmap, step: CGFloat) -> Cell? {
+        guard !heatmap.columns.isEmpty, step > 0 else { return nil }
         let column = min(max(Int(location.x / step), 0), heatmap.columns.count - 1)
         let row = min(max(Int(location.y / step), 0), 6)
         return heatmap.columns[column][row] == nil ? nil : Cell(column: column, row: row)
@@ -463,7 +529,7 @@ struct HeatmapView: View {
                     .font(.look(.caption))
                     .foregroundStyle(.look(.textSecondary))
                     .fixedSize()
-                    .offset(x: CGFloat(month.column) * Self.step)
+                    .offset(x: CGFloat(month.column) * size.step)
             }
         }
         .accessibilityHidden(true)
@@ -487,9 +553,9 @@ struct HeatmapView: View {
     }
 
     private var legend: some View {
-        HStack(spacing: Self.gap) {
+        HStack(spacing: size.gap) {
             Text("Less").padding(.trailing, 2)
-            ForEach(0...StatsHeatmap.levels, id: \.self) { HeatmapSquares.square(level: $0) }
+            ForEach(0...StatsHeatmap.levels, id: \.self) { HeatmapSquares.square(level: $0, size: size.cell) }
             Text("More").padding(.leading, 2)
         }
         .foregroundStyle(.look(.textSecondary))
@@ -513,18 +579,19 @@ struct HeatmapView: View {
 /// and builds it again when the statistics change (#184).
 private struct HeatmapSquares: View, Equatable {
     let heatmap: StatsHeatmap
+    let size: HeatmapView.Size
 
     var body: some View {
-        HStack(alignment: .top, spacing: HeatmapView.gap) {
+        HStack(alignment: .top, spacing: size.gap) {
             ForEach(heatmap.columns.indices, id: \.self) { index in
-                VStack(spacing: HeatmapView.gap) {
+                VStack(spacing: size.gap) {
                     ForEach(0..<7, id: \.self) { row in
                         if let day = heatmap.columns[index][row] {
-                            Self.square(level: day.level)
+                            Self.square(level: day.level, size: size.cell)
                                 .accessibilityElement()
                                 .accessibilityLabel(HeatmapView.description(of: day))
                         } else {
-                            Color.clear.frame(width: HeatmapView.cell, height: HeatmapView.cell)
+                            Color.clear.frame(width: size.cell, height: size.cell)
                         }
                     }
                 }
@@ -532,10 +599,10 @@ private struct HeatmapSquares: View, Equatable {
         }
     }
 
-    static func square(level: Int) -> some View {
-        RoundedRectangle(cornerRadius: 1.5)
+    static func square(level: Int, size: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: max(1.5, size * 0.2))
             .fill(.look(level == 0 ? .fillControl : .accent)
                 .opacity(level == 0 ? 1 : 0.25 + 0.75 * Double(level - 1) / Double(StatsHeatmap.levels - 1)))
-            .frame(width: HeatmapView.cell, height: HeatmapView.cell)
+            .frame(width: size, height: size)
     }
 }

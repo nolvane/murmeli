@@ -14,7 +14,7 @@ struct DesignScaleTests {
         #expect(DesignScale.controlHeight == 30)
         #expect([DesignScale.pageTitle, DesignScale.section, DesignScale.body, DesignScale.help, DesignScale.caption]
                 == [24, 16, 14, 13, 12])
-        #expect(DesignScale.figure == 26 && DesignScale.setupTitle == 30)
+        #expect(DesignScale.figure == 30 && DesignScale.setupTitle == 30)  // figure 30 pt since #227 (D-126)
         #expect(DesignScale.headerTop == 28 && DesignScale.pageMargin == 32)
         #expect(DesignScale.sidebarWidth == 216 && DesignScale.sidebarTop == 52 && DesignScale.sidebarRow == 32)
     }
