@@ -27,6 +27,8 @@ final class LookMenu {
     private(set) var isOpen = false
     /// Called once it closed, whether an item ran or not.
     var didClose: () -> Void = {}
+    /// At least as wide as this: a pop-up menu's menu is as wide as the pop-up (#249).
+    var minimumWidth: CGFloat = 0
 
     /// Room around the card for its shadow.
     static let shadowRoom: CGFloat = 16
@@ -48,7 +50,7 @@ final class LookMenu {
     /// The card's size: as wide as its widest line on one line, at least 160 pt, and as tall as its lines.
     var cardSize: CGSize {
         let drawn = (container.host?.fittingSize.width ?? 0) - 2 * Self.shadowRoom
-        let width = max(MenuModel.minimumWidth, drawn.rounded(.up))
+        let width = max(MenuModel.minimumWidth, minimumWidth.rounded(.up), drawn.rounded(.up))
         return CGSize(width: width, height: MenuModel.tops(entries).height)
     }
 
@@ -95,6 +97,9 @@ final class LookMenu {
     /// How far a long menu is scrolled; the panel it lives in. For `demo check`.
     var scrollOffset: CGFloat { state.offset }
     var window: NSWindow { panel }
+
+    /// Marks a line, as the keys do: a pop-up menu's chosen one when it opens (#249).
+    func mark(_ index: Int?) { move(index.flatMap { MenuModel.isChoosable(entries, $0) ? $0 : nil }) }
 
     /// Marks the line under the pointer, or none.
     func point(atScreen point: CGPoint) {
@@ -245,9 +250,11 @@ final class LookMenu {
         while isOpen, let event = window.nextEvent(matching: mask, until: Date().addingTimeInterval(60), inMode: .eventTracking,
                                                    dequeue: true) {
             let location = window.convertPoint(toScreen: event.locationInWindow)
-            point(atScreen: location)
+            let moved = hypot(location.x - start.x, location.y - start.y) > 3
+            // A release where it was pressed keeps the marked line: a pop-up's chosen one (#249).
+            if moved { point(atScreen: location) }
             if event.type == .rightMouseUp || event.type == .leftMouseUp {
-                release(atScreen: location, moved: hypot(location.x - start.x, location.y - start.y) > 3)
+                release(atScreen: location, moved: moved)
                 return
             }
         }
@@ -415,8 +422,9 @@ struct LookMenuView: View {
             }
         }
         .padding(MenuModel.inset)
+        // As wide as the card, so the marker spans it also where the card is wider than its lines (a pop-up's, #249).
+        .frame(minWidth: max(MenuModel.minimumWidth, state.width), alignment: .leading)
         .fixedSize(horizontal: true, vertical: true)
-        .frame(minWidth: MenuModel.minimumWidth, alignment: .leading)
         .offset(y: -state.offset)
         .frame(width: state.width > 0 ? state.width : nil, height: state.visibleHeight > 0 ? state.visibleHeight : nil,
                alignment: .topLeading)

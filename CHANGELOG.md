@@ -119,6 +119,7 @@ All notable changes to Murmeli are listed here. The format follows
   the item under the pointer on the light accent, Delete in red, the keys at the right, and the arrows, typing, Return and Esc
   as before (#228).
 - The … menus of the History and the settings, Add language and Add app open the same menu in Murmeli's look (#248).
+- Pop-up menus open the same menu, under the pop-up with the chosen one checked (#249).
 - The read aloud speed in Settings → Languages is a slider in Murmeli's look, with a dot for each of its seven steps, and
   a new or edited entry in the Dictionary is typed in Murmeli's text field instead of a bare field in a rectangular frame.
   A replacement's "Write instead" column shows its hint in full, and switching lists in a wide window no longer pushes the

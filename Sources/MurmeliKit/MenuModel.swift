@@ -137,6 +137,9 @@ public enum MenuModel {
         }
         var x = alignRight ? anchor.maxX - size.width : anchor.minX
         x = min(max(x, visible.minX), visible.maxX - size.width)
-        return (CGRect(x: x, y: y, width: size.width, height: height), height < size.height)
+        // An anchor outside the visible area (a pop-up scrolled out of view that VoiceOver presses, #249) still gets its menu whole
+        // on the screen.
+        let inside = min(max(y, visible.minY), visible.maxY - height)
+        return (CGRect(x: x, y: inside, width: size.width, height: height), height < size.height)
     }
 }
