@@ -44,6 +44,14 @@ extension DemoCheck {
         await pause(0.3)
         if settings.pushToTalk != .defaultPushToTalk { fail("settings", "shortcuts", "the standard shortcut was not set") }
 
+        // #228: a field's right-click opens Murmeli's menu: Change, Use the standard shortcut, and Remove behind a divider.
+        let menu = await rowMenu(at: 0, in: window)
+        let offered = titles(menu).map { $0.replacingOccurrences(of: " (off)", with: "") }
+        if offered != [String(localized: "Change"), String(localized: "Use the standard shortcut"), String(localized: "Remove")] {
+            fail("settings", "shortcuts", "a field's right-click offers \(offered)")
+        }
+        checkDestructive(menu, "settings")
+
         // #224: one field records at a time, and the shortcuts stay paused until none does.
         let hands = HotkeyManager.Role.toggle.title
         guard let changePush = ShortcutHooks.change[name], let changeHands = ShortcutHooks.change[hands],

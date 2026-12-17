@@ -2040,7 +2040,7 @@ D-42, D-80, D-86 and D-92 for their folders.
 - The Voice notes folder rows in Settings → Dictation and the old sync section's folder rows are gone; the settings
   search finds "Folder" in "Murmeli folder". The test session clears `murmeliFolder`, and the owner-data check covers it.
 
-## D-108: One look for every control (#213)
+## D-108: One look for every control (#213) → D-128: rows' menus
 The owner found the app inconsistent and the settings dated, and approved a revised design system with new screens. macOS's
 default controls next to each other were the cause: gray bezels, checkboxes next to switches, several text sizes, and a
 focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's controls in their default look) and D-96
@@ -2193,7 +2193,7 @@ Trash).
 - `demo check` asks whether ⌘Z brings something back, not whether the undo manager has an action: it runs as one long event, in
   which the window's first undo group stays open.
 
-## D-115: One menu, one … button and the same keys in every list (#216, part 2)
+## D-115: One menu, one … button and the same keys in every list (#216, part 2) → D-128: Murmeli's own menu
 Right-clicks did something in some lists only, and the ways to delete differed from page to page. Changes D-105 (the x beside a word from
 corrections is gone: Delete does the same) and D-106 (the notes' menu).
 
@@ -2243,7 +2243,7 @@ said in four places what the title already says.
   switch on the confirmation of D-83), the download, or a failure.
 - Rejected: a fixed larger panel; any longer translation or a start error would cut it again.
 
-## D-118: Delete and Remove in the menu's own colors (#236)
+## D-118: Delete and Remove in the menu's own colors (#236) → D-128: replaced
 Changes D-115 (the last item red). On macOS 27 a menu item whose title changes while the pointer is on it is not drawn again,
 so the red Remove stayed red on the accent color and couldn't be read; the owner's decision on #236 was to drop the red if it
 can't stay readable.
@@ -2469,3 +2469,34 @@ opaque title bar. A draft in the design system (Setup step), approved by the own
 - Checked: `demo check` fails a step when the window has an opaque title bar or a toolbar, when the step starts under the title
   bar, or without the page's ground; the fit, the buttons and the one main button as before. Contrast on `surfaceContent` is
   `DesignColorTests`'.
+
+## D-128: Murmeli's own menu for rows and the shortcut field (#228, part 1)
+Changes D-108 for these menus, D-115's "macOS's own context menu" and replaces D-118's colors. The owner found macOS's menus
+out of place next to the design system's controls; a draft in the design system (Menu), approved on 2026-12-17, is built. The
+work is split in three (2026-12-17): this part is the rows' menus, their … buttons and the shortcut field; the header and
+settings … menus (#248) and the pop-up menus (#249) follow.
+
+- What a menu shows, how the keys move, and where it opens are pure (`MenuModel`, MurmeliKit, unit-tested); `RowMenu` keeps
+  building its groups from `RowAction`s and shows them in `LookMenu`.
+- `LookMenu` is a borderless, non-activating panel that never becomes key, a child of the window it opens over, as the pill and
+  the meeting bar are: Murmeli is never activated (D-98's stage, and the meeting bar over another app) and the window keeps its
+  keyboard focus. Keys reach the menu through a local monitor while it is open; a click anywhere else closes it and goes no
+  further, as on macOS's menus. The panel takes every mouse event and maps it with `MenuModel`, so what is drawn and what is
+  clicked agree. It is placed in `WindowStage.visibleFrame(for:)`.
+- A right-click follows the pointer until the button is up (one `nextEvent` loop), so press, drag and release runs an item, and
+  a quick click leaves the menu open. The tables override `rightMouseDown` and get Control-clicks from `menu(for:)`, opening
+  the menu once the click is over: a table that overrides `mouseDown` stops choosing its row on a click on newer macOS. The …
+  buttons keep opening on a click.
+- Delete and Remove are in the danger color again. D-118 had them plain because macOS 27 kept a red title on its accent color;
+  here the marker is the light accent, and a text that would fall under 4.5:1 there (red or secondary on a bright personal
+  accent in dark mode) is made only as much lighter or darker as it needs (`DesignColor.onMarkedMenuItem`), as `accentText` does.
+- VoiceOver reads the panel as a menu with a menu item per item, each with its key, checkmark and whether it is off; as the
+  keyboard stays in the window, opening the menu and each item the keys reach are also announced. VoiceOver's "show menu" on a
+  table row asks `menu(for:)`, which opens this menu. Tried with VoiceOver by hand: not yet (see the pull request).
+- A click in another app (a global mouse monitor, which needs no permission) or another app coming in front closes the menu, so
+  one opened over a window of Murmeli that isn't in front never stays over the app you went to.
+- Checked: `MenuModelTests`; `DesignColorTests` for the menu's text on the marker in every look and accent; `demo check` opens
+  real menus by posted events on the unseen stage (placement, keys, clicks, press, drag and release, edges, a long menu,
+  VoiceOver's elements, another app coming in front, no key window). A sabotage of Esc, the click outside, the release, VoiceOver's role and the placement each failed it.
+- Rejected: an `NSMenu` with custom item views (its highlight and tracking stay macOS's, the point of D-118), and a key panel
+  (it would activate Murmeli and take the keyboard from the window).

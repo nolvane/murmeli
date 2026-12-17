@@ -26,73 +26,79 @@ struct RowAction {
     static func header(_ title: String) -> RowAction { RowAction(title: title, isHeader: true) {} }
 }
 
-/// The headers' menus, for `demo check` (#236): an open menu tracks the mouse until it closes, so the check reads the groups.
+/// The headers' menus, for `demo check` (#236): it reads their groups and opens them on the unseen stage.
 @MainActor
 enum RowMenuHooks {
     static var header: [String: () -> [[RowAction]]] = [:]
 }
 
-/// A row's menu: the groups of its actions with dividers between them, built anew each time it opens.
+extension RowAction.Key {
+    /// The key as the menu shows it at the item's right.
+    var symbol: String {
+        switch self {
+        case .edit: return "↩"
+        case .copy: return "⌘C"
+        case .delete: return "⌫"
+        }
+    }
+}
+
+/// A row's menu: the groups of its actions with dividers between them, built anew each time it opens, shown as Murmeli's own
+/// menu (#228, D-128; macOS's `NSMenu` before). Delete or Remove is the last item behind a divider, in the danger color: the light
+/// accent under the pointer keeps it readable (D-118's plain title is no longer needed).
 @MainActor
-final class RowMenu: NSMenu, NSMenuDelegate {
+final class RowMenu {
     private let groups: () -> [[RowAction]]
 
     init(_ groups: @escaping () -> [[RowAction]]) {
         self.groups = groups
-        super.init(title: "")
-        autoenablesItems = false
-        delegate = self
     }
 
-    @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        removeAllItems()
-        for (index, group) in groups().filter({ !$0.isEmpty }).enumerated() {
-            if index > 0 { addItem(.separator()) }
-            for action in group { addItem(action.isHeader ? .sectionHeader(title: action.title) : Item(action)) }
+    /// The lines and what each item runs, as the menu shows them now.
+    func content() -> (entries: [MenuModel.Entry], actions: [Int: () -> Void]) {
+        var lines: [[(MenuModel.Entry, (() -> Void)?)]] = []
+        for group in groups() {
+            lines.append(group.map { action in
+                if action.isHeader { return (.title(action.title), nil) }
+                let item = MenuModel.Item(title: action.title, key: action.key?.symbol, isOff: action.isOff,
+                                          isDestructive: action.isDestructive, isChecked: action.isChecked)
+                return (.item(item), action.run)
+            })
         }
-    }
-
-    /// Opens the menu under a … button.
-    func open(below view: NSView) {
-        popUp(positioning: nil, at: NSPoint(x: 0, y: view.isFlipped ? view.bounds.maxY + 4 : -4), in: view)
-    }
-
-    /// Runs its action. Its key is shown, not listened to: the list that has the keyboard does that.
-    final class Item: NSMenuItem {
-        private let action_: RowAction
-
-        init(_ action: RowAction) {
-            action_ = action
-            super.init(title: action.title, action: #selector(runAction), keyEquivalent: "")
-            target = self
-            isEnabled = !action.isOff
-            switch action.key {
-            case .edit:
-                keyEquivalent = "\r"
-                keyEquivalentModifierMask = []
-            case .copy:
-                keyEquivalent = "c"
-                keyEquivalentModifierMask = .command
-            case .delete:
-                keyEquivalent = "\u{8}"
-                keyEquivalentModifierMask = []
-            case nil: break
-            }
-            if let checked = action.isChecked { state = checked ? .on : .off }
-            // No red: macOS 27 doesn't redraw an item whose title changes while the pointer is on it, so a red title stayed red on
-            // the accent color and couldn't be read (#236, D-118).
+        // The lines as `MenuModel.entries` lays them out; every line but a divider is one of the groups' lines, in order.
+        let entries = MenuModel.entries(lines.map { $0.map(\.0) })
+        var runs = lines.joined().map(\.1).makeIterator()
+        var actions: [Int: () -> Void] = [:]
+        for (index, entry) in entries.enumerated() where entry != .divider {
+            if let run = runs.next() ?? nil { actions[index] = run }
         }
+        return (entries, actions)
+    }
 
-        @available(*, unavailable)
-        required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+    /// The menu, made but not shown.
+    func make() -> LookMenu {
+        let (entries, actions) = content()
+        return LookMenu(entries: entries, actions: actions)
+    }
 
-        /// For `demo check` (#236).
-        var isDestructive: Bool { action_.isDestructive }
+    /// Opens the menu under a … button, its right edge on the button's.
+    @discardableResult
+    func open(below view: NSView) -> LookMenu? {
+        guard let window = view.window else { return nil }
+        let menu = make()
+        let anchor = window.convertToScreen(view.convert(view.bounds, to: nil))
+        menu.show(anchor: anchor, alignRight: true, over: window)
+        return menu
+    }
 
-        @objc private func runAction() { action_.run() }
+    /// Opens the menu at a point of a window, as a right-click does, and follows the pointer while the button is held (AC8).
+    @discardableResult
+    func open(at event: NSEvent, in window: NSWindow, tracking: Bool = true) -> LookMenu? {
+        let menu = make()
+        let point = window.convertPoint(toScreen: event.locationInWindow)
+        menu.show(anchor: CGRect(origin: point, size: .zero), alignRight: false, over: window)
+        if tracking, menu.isOpen, [.rightMouseDown, .leftMouseDown].contains(event.type) { menu.track(from: event, in: window) }
+        return menu
     }
 }
 
@@ -212,9 +218,63 @@ struct RowClicks: NSViewRepresentable {
             if window == nil { stopWatching() }
         }
 
-        override func menu(for event: NSEvent) -> NSMenu? {
+        /// A right-click or Control-click opens Murmeli's menu at the pointer (#228, D-128); nothing goes on to the responder
+        /// chain, so macOS's text menu never shows on a row.
+        override func rightMouseDown(with event: NSEvent) { openMenu(event) }
+
+        override func mouseDown(with event: NSEvent) {
+            if event.modifierFlags.contains(.control) { openMenu(event) } else { super.mouseDown(with: event) }
+        }
+
+        private func openMenu(_ event: NSEvent) {
+            guard let window else { return }
             clicked(.menu)
-            return RowMenu(groups)
+            RowMenu(groups).open(at: event, in: window)
+        }
+
+        /// VoiceOver's "show menu": under the row.
+        override func accessibilityPerformShowMenu() -> Bool {
+            RowMenu(groups).open(below: self)
+            return true
         }
     }
+}
+
+/// A table whose rows open Murmeli's menu on a right-click or Control-click (#228, D-128): the row is worked out from the click
+/// and chosen by `rowActions` as it likes. A right-click follows the pointer while the button is held; a Control-click opens the
+/// menu once the click is over. `mouseDown` stays AppKit's: a table that overrides it chooses rows differently on newer macOS.
+class RowMenuTableView: NSTableView {
+    /// The groups for the row clicked; -1 when the click was below the last row.
+    var rowActions: (Int) -> [[RowAction]] = { _ in [] }
+
+    override func rightMouseDown(with event: NSEvent) { openRowMenu(event, tracking: true) }
+
+    /// AppKit asks for a Control-click's menu before the click goes on, and for VoiceOver's "show menu" with an event of its own:
+    /// both open Murmeli's menu once the event is over.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        // A right-click is `rightMouseDown`'s, which follows the pointer; AppKit may ask here for it too.
+        if event.type != .rightMouseDown {
+            DispatchQueue.main.async { [weak self] in self?.openRowMenu(event, tracking: false) }
+        }
+        return nil
+    }
+
+    private func openRowMenu(_ event: NSEvent, tracking: Bool) {
+        guard let window else { return }
+        let row = self.row(at: convert(event.locationInWindow, from: nil))
+        // VoiceOver's event may point at no row: then the menu is the chosen row's, under it.
+        if row < 0, !event.type.isMouseClick, selectedRow >= 0 {
+            let groups = rowActions(selectedRow)
+            guard !groups.joined().isEmpty, let view = rowView(atRow: selectedRow, makeIfNecessary: false) else { return }
+            RowMenu { groups }.open(below: view)
+            return
+        }
+        let groups = rowActions(row)
+        guard !groups.joined().isEmpty else { return }
+        RowMenu { groups }.open(at: event, in: window, tracking: tracking)
+    }
+}
+
+private extension NSEvent.EventType {
+    var isMouseClick: Bool { [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(self) }
 }

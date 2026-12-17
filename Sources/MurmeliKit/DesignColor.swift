@@ -146,6 +146,18 @@ public enum DesignColor: String, CaseIterable, Sendable {
     /// The least contrast of text against its ground (WCAG 2.2, AA).
     public static let minimumContrast = 4.5
 
+    /// This text color on a marked item of Murmeli's menu (#228, D-128): the light accent over the raised card. The text keeps
+    /// its own color where that reads at 4.5:1 and is made only as much lighter (dark) or darker (light) as it needs, as
+    /// `accentText` does for a personal accent: a bright accent such as yellow makes the ground light in dark mode.
+    public func onMarkedMenuItem(dark: Bool, increasedContrast: Bool, personal: SRGB?) -> SRGB {
+        let raised = Self.surfaceRaised.value(dark: dark, increasedContrast: increasedContrast).color
+        let ground = Self.accentSoft.value(dark: dark, increasedContrast: increasedContrast, personal: personal).over(raised)
+        var text = value(dark: dark, increasedContrast: increasedContrast, personal: personal).over(ground)
+        let toward = ground.luminance < 0.18 ? SRGB.white : .black
+        for _ in 0..<50 where text.contrast(with: ground) < Self.minimumContrast { text = toward.mixed(into: text, amount: 0.04) }
+        return text
+    }
+
     /// The main button's ground: lighter under the pointer, darker where a lighter one would make its text hard to read
     /// (white text in dark mode, 4.2:1), and darker while pressed.
     public static func mainButtonFill(_ fill: SRGB, text: SRGB, hovered: Bool, pressed: Bool) -> SRGB {

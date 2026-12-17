@@ -24,7 +24,9 @@ Contents
 1.1. Native behavior, Murmeli's look (#213, D-108): the windows' buttons, pop-up menus, switches, segments, sliders and
 text fields are macOS's controls underneath or for VoiceOver, so the keyboard, VoiceOver, menus and undo work as
 everywhere, drawn with one flat surface of Murmeli's own (4.1.1; the slider and the field in a table row #231, D-125).
-Menus, popovers, alerts, share sheets, steppers and scroll bars are the system's own in their default look.
+Popovers, alerts, share sheets, steppers and scroll bars are the system's own in their default look. Menus are too, except
+the rows' menus, their … buttons' and the shortcut fields' right-click, which are Murmeli's own (4.3.3, #228, D-128); the
+header and settings … menus and the pop-up menus follow (#248, #249). The menu bar icon's menu and text fields' menus stay macOS's.
 1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, never key) and lets every click
 through except on its own shape (3.7), the menu bar icon changes as little as possible, and nothing animates without a
 reason.
@@ -257,8 +259,16 @@ the same, also later, until you leave the page or close the window. A question c
 history…, Reset statistics… and Remove model….
 4.3.3. The row menu (#216, D-115, the design system's Row menu; `RowMenu`): in every list a right-click anywhere on a row, also on a
 dictation's text, opens one menu: Edit, Copy and Delete for a dictionary entry, Copy and Delete for a dictation, Show in Finder, Share…
-and Delete for a note, Remove for a language, an app or a website. The last one is behind a divider, in the menu's own colors like
-macOS's menus (#236, D-118: a red title stayed red on the accent color under the pointer), the keys that do the same are shown. The … button (secondary color, at the row's right end; 26 pt in a table's rows, the symbol button's size elsewhere) opens the
+and Delete for a note, Remove for a language, an app or a website. The last one is behind a divider, in the danger color, and the keys that do the same are shown at the right (#236, #228, D-128).
+The menu is Murmeli's own (`LookMenu`, the design system's Menu): a card on the raised surface with 12 pt corners and the Undo
+message's shadow, 6 pt inside, as wide as its longest item and at least 160 pt; items 30 pt high in body text, section titles in
+caption semibold secondary, a checkmark in the accent. The item under the pointer or chosen with the keys has the light accent behind
+it and keeps its text color, made only as much lighter or darker as 4.5:1 needs (a bright personal accent in dark mode); an item that
+is off is at 45 % and does nothing. It opens at the pointer for a right-click and under the … button with right edges together, above
+or moved sideways at a screen's edge, and scrolls when taller than the screen. The arrows, Home, End, typing, Return, Space and Esc
+work as in macOS's menus; a click outside (also in another app), the wheel outside, another app coming in front or a moved window
+closes it; press, drag and release runs an item. It never takes the keyboard or activates Murmeli; VoiceOver reads a menu of menu
+items, says when it opens and each item the keys reach, and VoiceOver's "show menu" on a row opens it. The … button (secondary color, at the row's right end; 26 pt in a table's rows, the symbol button's size elsewhere) opens the
 same menu; it shows under the pointer and on the chosen row, always in the settings, and its place stays free, so no text moves. A
 right-click chooses the row and leaves the keyboard where it was; on one of several chosen rows the menu acts on all and says how many.
 In the History a click or the arrow keys choose a dictation, Delete deletes it and ⌘C copies it, unless you marked a part of a text by
@@ -313,8 +323,9 @@ HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelin
 16 pt semibold, a page's title 24 pt semibold, a figure 30 pt semibold (#227) and the setup assistant's step title 30 pt bold
 (the step symbol is 30 pt too). macOS's minimum is 10 pt.
 6.2. Contrast at least 4.5:1 for text, in light and dark mode, at rest and under the pointer, also with an accent color of
-your own: a unit test computes it for the colors of `DesignColor`. Menus and the pill use system colors, and so does text
-on the meeting cards' glass, since these adapt to what is behind them.
+your own: a unit test computes it for the colors of `DesignColor`, also for Murmeli's own menu, whose text on the marked item
+is made only as much lighter or darker as it needs (`DesignColor.onMarkedMenuItem`, #228). macOS's menus and the pill use
+system colors, and so does text on the meeting cards' glass, since these adapt to what is behind them.
 6.3. Never color alone: every state of the pill also has a symbol or words (a microphone, a stop square under the
 pointer, a checkmark, a message).
 6.4. Reduce Motion is followed in the pill (3.4). The UI checks (`Murmeli demo check`) read every pane's controls
