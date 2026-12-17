@@ -2520,3 +2520,18 @@ settings … menus (#248) and the pop-up menus (#249) follow.
   Space, Down and Return, Up, Esc, letters, VoiceOver's press on the cell and the button, off), every pop-up of every settings
   page (choices, check, placement, off), and the meeting reminder's Record over its panel chosen with C and Return. Rejected: an `NSMenu` with custom views (D-118's reasons) and a SwiftUI picker (no
   menu of our own).
+
+## D-129: The presence check waits for the Dock's animations and names its sub-steps (#245)
+Local CI merge once failed with "Murmeli became the active app" in `checkPresence` (Italian, about 228 s into the run), the
+one check that minimizes a real window and shows it again through `show(activating: false)`.
+- Tried to reproduce on 2026-12-18 on the stage under `.prohibited`: the minimize and show-again sequence 200 times, the
+  whole presence check 160 times, and the sequence with the minimize's pause cut from 0.6 s to 0.2 s and 0.05 s, 100 times
+  each: 0 activations in 560 rounds. The cause stays unproven; a click on the minimized window's tile in the Dock during
+  the run, or a minimize still running under Local CI's load when the restore started, are the candidates left.
+- Changed: the minimize and the restore are waited for to their end (`didMiniaturize`, `didDeminiaturize`, at most 5 s
+  each) instead of fixed pauses, so the restore never starts during the minimize and the window lies in the Dock only as
+  long as needed; and each move names its sub-step in `Unseen.step` ("checkPresence: minimize", "show minimized",
+  "close", "reopen", "menus"), so a recurrence names the call that made Murmeli active. A posted activation during
+  "show minimized" failed the run naming that sub-step.
+- Kept: the guard as strict as before (every activation fails the run), the real minimize and restore (no stand-in), and
+  D-98's choices.
