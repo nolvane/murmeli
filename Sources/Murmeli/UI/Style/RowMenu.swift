@@ -83,8 +83,8 @@ final class RowMenu {
         return LookMenu(entries: entries, actions: actions)
     }
 
-    @discardableResult
     /// Opens the menu under a button: its right edge on a … button's, its left edge on a button with words (#248).
+    @discardableResult
     func open(below view: NSView, alignRight: Bool = true) -> LookMenu? {
         guard let window = view.window else { return nil }
         let menu = make()

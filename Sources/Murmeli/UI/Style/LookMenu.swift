@@ -160,7 +160,7 @@ final class LookMenu {
         // A click in another app or another app coming in front closes it too: a menu opened over a window of Murmeli that
         // isn't in front must not stay over the app you went to. A global monitor of the mouse needs no permission. On
         // `demo check`'s stage (D-98) these are the clicks and apps of the person using the Mac meanwhile, not the check's:
-        // there the check calls `anotherAppCameForward()` itself.
+        // there the check turns the watch on only for its one step (`watchesOtherAppsOnStage`).
         if WindowStage.area == nil || Self.watchesOtherAppsOnStage {
             if let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: {
                 [weak self] _ in MainActor.assumeIsolated { self?.anotherAppCameForward() }
