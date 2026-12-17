@@ -41,6 +41,17 @@ struct DesignColorTests {
             for text in [DesignColor.textPrimary, .textSecondary, .accent, .danger] {
                 #expect(color(text, look, on: raised).contrast(with: raised) >= 4.5, "\(text) raised \(look)")
             }
+            // Murmeli's own menu (#228, D-128): its text on the light accent under the pointer, with its own accent and every
+            // personal one; where the text's own color reads, it is kept.
+            for (name, accent) in [("own", nil)] + Self.macOSAccents.map({ ($0.key, Optional($0.value)) }) {
+                let ground = DesignColor.accentSoft.value(dark: look.dark, increasedContrast: look.contrast, personal: accent).over(raised)
+                for text in [DesignColor.textPrimary, .textSecondary, .danger] {
+                    let shown = text.onMarkedMenuItem(dark: look.dark, increasedContrast: look.contrast, personal: accent)
+                    #expect(shown.contrast(with: ground) >= 4.5, "\(text) on a marked menu item, \(name) \(look)")
+                    let own = color(text, look, on: ground)
+                    if own.contrast(with: ground) >= 4.5 { #expect(shown == own, "\(text) changed on a marked item, \(name) \(look)") }
+                }
+            }
             let cap = color(.surfaceSegment, look)
             #expect(color(.textPrimary, look, on: cap).contrast(with: cap) >= 4.5)
             // A switch that is off, the ring and a selected row's symbol: 3:1 is enough for what isn't text.

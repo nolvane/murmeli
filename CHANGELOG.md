@@ -115,6 +115,9 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- A right-click on a row, a row's … button and a shortcut field's right-click open Murmeli's own menu, in the app's look:
+  the item under the pointer on the light accent, Delete in red, the keys at the right, and the arrows, typing, Return and Esc
+  as before (#228).
 - The read aloud speed in Settings → Languages is a slider in Murmeli's look, with a dot for each of its seven steps, and
   a new or edited entry in the Dictionary is typed in Murmeli's text field instead of a bare field in a rectangular frame.
   A replacement's "Write instead" column shows its hint in full, and switching lists in a wide window no longer pushes the

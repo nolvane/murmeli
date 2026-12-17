@@ -56,7 +56,8 @@ struct ShortcutRecorder: View {
         // The ring while it waits for the new shortcut, also after the click that started it.
         .focusRing(isRecording, always: true)
         .fixedSize()
-        .contextMenu { actions }
+        // A field that waits for a new shortcut stops waiting when its menu opens, so only one key monitor runs.
+        .rowMenu(clicked: { if $0 == .menu, isRecording { stop() } }) { actions }
         .accessibilityLabel(Text(verbatim: title))
         // While it waits, VoiceOver says so, as the field shows it.
         .accessibilityValue(isRecording ? Text("Press the new shortcut")
@@ -81,13 +82,11 @@ struct ShortcutRecorder: View {
         }
     }
 
-    @ViewBuilder private var actions: some View {
-        Button("Change", action: start)
-        Button("Use the standard shortcut") { accept(defaultShortcut) }
-            .disabled(shortcut == defaultShortcut)
-        Divider()
-        Button("Remove", role: .destructive, action: remove)
-            .disabled(shortcut == nil)
+    /// The right-click menu, Murmeli's own (#228, D-128): Change, Use the standard shortcut, and Remove behind a divider.
+    private var actions: [[RowAction]] {
+        [[RowAction(title: String(localized: "Change"), run: start),
+          RowAction(title: String(localized: "Use the standard shortcut"), isOff: shortcut == defaultShortcut) { accept(defaultShortcut) }],
+         [RowAction(title: String(localized: "Remove"), isOff: shortcut == nil, isDestructive: true, run: remove)]]
     }
 
     private func start() {

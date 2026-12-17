@@ -1818,6 +1818,7 @@ enum DemoCheck {
         await checkHistoryUndo(settings: settings)
         // The row menus' Delete and Remove apart from any list, also one that is off (#236).
         checkRowMenuDestructive()
+        await checkLookMenu()
         await checkExportFile()
     }
 
@@ -2646,10 +2647,7 @@ enum DemoCheck {
         defer { controller.window?.close() }
         if store.isReachable { return fail("dictionary", "unreachable", "a folder that is gone reads as reachable") }
         guard let groups = RowMenuHooks.header["dictionary"] else { return fail("dictionary", "unreachable", "no … menu") }
-        let menu = RowMenu(groups)
-        menu.menuNeedsUpdate(menu)
-        DemoMode.keepAlive.append(menu)
-        let on = menu.items.filter { !$0.isSeparatorItem && !$0.isSectionHeader && $0.isEnabled }.map(\.title)
+        let on = RowMenu(groups).content().entries.compactMap(\.item).filter { !$0.isOff }.map(\.title)
         if !on.isEmpty { fail("dictionary", "unreachable", "\(on) can be clicked while the folder can't be reached") }
     }
 

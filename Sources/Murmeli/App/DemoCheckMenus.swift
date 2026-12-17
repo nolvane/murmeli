@@ -2,80 +2,91 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// The rows' menus in `demo check` (#216, D-115): what a right-click offers and does, the … buttons' places and, in the Dictionary,
-/// VoiceOver's actions. The … button's menu itself isn't opened: a menu that opens tracks the mouse until it closes.
+/// The rows' menus in `demo check` (#216, D-115; Murmeli's own menu since #228, D-128): what a right-click offers and does, the
+/// … buttons' places and menus, and, in the Dictionary, VoiceOver's actions. A right-click is posted to the app as a real one, so
+/// the menu opens on the unseen stage as it does on a screen.
 extension DemoCheck {
-    /// A right-click into a table's row, as macOS asks the table for its menu.
-    static func rowMenu(of table: NSTableView, row: Int) -> [NSMenuItem] {
-        guard let window = table.window, row < table.numberOfRows else { return [] }
-        let rect = table.rect(ofRow: row)
-        let point = table.convert(NSPoint(x: rect.minX + 60, y: rect.midY), to: nil)
-        guard let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
-                                             context: nil, eventNumber: 0, clickCount: 1, pressure: 1),
-              let menu = table.menu(for: event) as? RowMenu else { return [] }
-        menu.menuNeedsUpdate(menu)
-        // Kept: an item doesn't keep its menu.
+    /// A right-click at a point of a window, from the app's event queue: the button comes up where it went down, so the menu
+    /// opens at the pointer and stays open. Returns that menu, still open.
+    static func rightClick(_ window: NSWindow, at point: NSPoint, control: Bool = false) async -> LookMenu? {
+        LookMenu.shown?.close()
+        clicks += 1
+        let types: [NSEvent.EventType] = control ? [.leftMouseDown, .leftMouseUp] : [.rightMouseDown, .rightMouseUp]
+        for type in types {
+            guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: control ? [.control] : [],
+                                                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                 context: nil, eventNumber: clicks, clickCount: 1,
+                                                 pressure: type == .rightMouseDown || type == .leftMouseDown ? 1 : 0) else { return nil }
+            NSApp.postEvent(event, atStart: false)
+        }
+        await pause(0.4)
+        guard let menu = LookMenu.shown else { return nil }
         DemoMode.keepAlive.append(menu)
-        return menu.items
+        return menu
     }
 
-    /// The titles without the dividers; one that is off ends in "(off)".
-    static func titles(_ items: [NSMenuItem]) -> [String] {
-        items.filter { !$0.isSeparatorItem }.map { $0.isEnabled ? $0.title : "\($0.title) (off)" }
+    /// A right-click into a table's row, closed again once read.
+    static func rowMenu(of table: NSTableView, row: Int) async -> LookMenu? {
+        guard let window = table.window, row < table.numberOfRows else { return nil }
+        let rect = table.rect(ofRow: row)
+        let menu = await rightClick(window, at: table.convert(NSPoint(x: rect.minX + 60, y: rect.midY), to: nil))
+        menu?.close()
+        return menu
     }
 
-    /// #236, D-118: Delete or Remove is the last item, behind a divider, with its whole title in the menu's own colors: macOS 27 kept a
-    /// red title red on the accent color under the pointer, where it couldn't be read.
-    static func checkDestructive(_ items: [NSMenuItem], _ part: String) {
-        let red = items.compactMap { $0 as? RowMenu.Item }.filter(\.isDestructive)
+    /// The titles without the dividers; an item that is off ends in "(off)".
+    static func titles(_ menu: LookMenu?) -> [String] {
+        (menu?.entries ?? []).compactMap { entry in
+            switch entry {
+            case .divider: return nil
+            case .title(let title): return title
+            case .item(let item): return item.isOff ? "\(item.title) (off)" : item.title
+            }
+        }
+    }
+
+    /// #236, D-118, D-128: Delete or Remove is the last item, behind a divider, and drawn in the danger color.
+    static func checkDestructive(_ menu: LookMenu?, _ part: String) {
+        let entries = menu?.entries ?? []
+        let red = entries.indices.filter { entries[$0].item?.isDestructive == true }
         if red.count != 1 { return fail(part, "menu", "\(red.count) Delete or Remove items, expected one") }
-        let item = red[0], title = item.title
+        let title = entries[red[0]].item?.title ?? ""
         if title.isEmpty { fail(part, "menu", "Delete or Remove has no title") }
-        if item !== items.last || (items.count > 1 && items[items.count - 2].isSeparatorItem == false) {
+        if red[0] != entries.count - 1 || (entries.count > 1 && entries[entries.count - 2] != .divider) {
             fail(part, "menu", "\"\(title)\" is not last behind a divider")
-        }
-        if let text = item.attributedTitle, text.length > 0, text.attribute(.foregroundColor, at: 0, effectiveRange: nil) != nil {
-            fail(part, "menu", "\"\(title)\" has a color of its own")
-        }
-        // Nothing in the menu changes while it tracks the pointer: macOS 27 doesn't draw such a change (D-118). How the pointer's
-        // highlight looks is macOS's own and is looked at by hand.
-        guard let menu = item.menu else { return fail(part, "menu", "\"\(title)\" has no menu") }
-        if menu.delegate?.responds(to: #selector(NSMenuDelegate.menu(_:willHighlight:))) == true {
-            fail(part, "menu", "the menu changes items under the pointer")
         }
     }
 
     /// #236: the Dictionary's … menu as its button builds it: Import… and Export…, the packs under their title with a checkmark,
     /// Open dictionary file and Show in Finder, and no empty row.
-    static func checkDictionaryMore(packOn: Bool, editable: Bool, _ step: String) -> [NSMenuItem] {
+    static func checkDictionaryMore(packOn: Bool, editable: Bool, _ step: String) -> LookMenu? {
         guard let groups = RowMenuHooks.header["dictionary"] else {
             fail("dictionary", "more menu", "no … menu (\(step))")
-            return []
+            return nil
         }
-        let menu = RowMenu(groups)
-        menu.menuNeedsUpdate(menu)
+        let menu = RowMenu(groups).make()
         DemoMode.keepAlive.append(menu)
-        let items = menu.items
+        let items = menu.entries
         let pack = DictionaryPane.menuTitle(of: .developer)
         let expected = [String(localized: "Import…"), String(localized: "Export…"), String(localized: "Vocabulary packs"), pack,
                         String(localized: "Open dictionary file"), String(localized: "Show in Finder")]
-        let shown = items.filter { !$0.isSeparatorItem }.map(\.title)
+        let shown = titles(menu).map { $0.replacingOccurrences(of: " (off)", with: "") }
         if shown != expected { fail("dictionary", "more menu", "\(step): \(shown)") }
-        if items.contains(where: { !$0.isSeparatorItem && $0.title.isEmpty }) { fail("dictionary", "more menu", "\(step): an empty row") }
-        for (index, item) in items.enumerated() where item.isSeparatorItem {
-            if index == 0 || index == items.count - 1 || items[index - 1].isSeparatorItem {
+        if shown.contains(where: \.isEmpty) { fail("dictionary", "more menu", "\(step): an empty row") }
+        for (index, item) in items.enumerated() where item == .divider {
+            if index == 0 || index == items.count - 1 || items[index - 1] == .divider {
                 fail("dictionary", "more menu", "\(step): a divider at the edge or two in a row")
             }
         }
-        if items.first(where: { $0.title == String(localized: "Vocabulary packs") })?.isSectionHeader != true {
+        if !items.contains(.title(String(localized: "Vocabulary packs"))) {
             fail("dictionary", "more menu", "\(step): the packs have no section title")
         }
-        if let item = items.first(where: { $0.title == pack }) {
-            if item.state != (packOn ? .on : .off) { fail("dictionary", "more menu", "\(step): the pack's checkmark is \(item.state == .on)") }
-            if item.isEnabled != editable { fail("dictionary", "more menu", "\(step): the pack is \(item.isEnabled ? "on" : "off") to click") }
+        if let item = items.compactMap(\.item).first(where: { $0.title == pack }) {
+            if item.isChecked != packOn { fail("dictionary", "more menu", "\(step): the pack's checkmark is \(String(describing: item.isChecked))") }
+            if item.isOff == editable { fail("dictionary", "more menu", "\(step): the pack is \(item.isOff ? "off" : "on") to click") }
         }
-        if items.first?.isEnabled != editable { fail("dictionary", "more menu", "\(step): Import… is \(editable ? "off" : "on")") }
-        return items
+        if items.first?.item?.isOff == editable { fail("dictionary", "more menu", "\(step): Import… is \(editable ? "off" : "on")") }
+        return menu
     }
 
     /// The same apart from any list, also for an item that is off.
@@ -84,27 +95,28 @@ extension DemoCheck {
             let menu = RowMenu {
                 [[RowAction(title: String(localized: "Copy"), key: .copy) {}],
                  [RowAction(title: String(localized: "Remove"), key: .delete, isOff: off, isDestructive: true) {}]]
-            }
-            menu.menuNeedsUpdate(menu)
-            checkDestructive(menu.items, "menus")
+            }.make()
+            checkDestructive(menu, "menus")
         }
     }
 
-    static func press(_ title: String, in items: [NSMenuItem]) -> Bool {
-        guard let item = items.first(where: { $0.title == title && $0.isEnabled }), let action = item.action else { return false }
-        return NSApp.sendAction(action, to: item.target, from: item)
+    /// Chooses an item as a click on it does: the menu closes and the item runs.
+    static func press(_ title: String, in menu: LookMenu?) -> Bool {
+        guard let menu, let index = menu.entries.firstIndex(where: { $0.item?.title == title && $0.item?.isOff == false }) else { return false }
+        menu.choose(index)
+        return true
     }
 
     /// The Dictionary (AC11 to AC13, AC19): `table` shows words, at least four.
     static func checkDictionaryMenu(_ table: DictionaryTableView, store: DictionaryStore) async {
         let edit = String(localized: "Edit"), copy = String(localized: "Copy"), delete = String(localized: "Delete")
         table.deselectAll(nil)
-        var items = rowMenu(of: table, row: 1)
+        var items = await rowMenu(of: table, row: 1)
         if titles(items) != [edit, copy, delete] { fail("dictionary", "menu", "a word offers \(titles(items))") }
         if table.selectedRowIndexes != IndexSet(integer: 1) { fail("dictionary", "menu", "a right-click did not choose the row") }
         // Three chosen: the menu acts on all of them, and one Undo brings them back.
         table.selectRowIndexes(IndexSet(0..<3), byExtendingSelection: false)
-        items = rowMenu(of: table, row: 1)
+        items = await rowMenu(of: table, row: 1)
         let deleteThree = String(localized: "Delete \(3) words")
         if titles(items) != ["\(edit) (off)", copy, deleteThree] { fail("dictionary", "menu", "three words offer \(titles(items))") }
         checkDestructive(items, "dictionary")
@@ -119,6 +131,9 @@ extension DemoCheck {
         table.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
         await pause(0.2)
         checkMoreButtons(table, "dictionary")
+        if let button = table.rowView(atRow: 1, makeIfNecessary: false)?.subviews.first(where: { $0 is NSButton && !$0.isHidden }) as? NSButton {
+            await checkMoreButtonMenu(button, "dictionary")
+        } else { fail("dictionary", "menu", "no … button on the chosen row") }
         // VoiceOver has the same.
         let spoken = (table.rowView(atRow: 1, makeIfNecessary: true) as? LookRowView)?.accessibilityCustomActions()?.map(\.name) ?? []
         if spoken != [edit, copy, delete] { fail("dictionary", "menu", "VoiceOver's actions are \(spoken)") }
@@ -129,7 +144,7 @@ extension DemoCheck {
         coordinator.addRow()
         await pause(0.4)
         let clicked = word(in: table, row: 2)
-        items = rowMenu(of: table, row: 2)
+        items = await rowMenu(of: table, row: 2)
         await pause(0.4)
         let chosen = table.selectedRowIndexes.first.map { word(in: table, row: $0) }
         if clicked == nil || chosen != clicked || table.selectedRowIndexes.count != 1 {
@@ -162,39 +177,35 @@ extension DemoCheck {
     static func checkNotesMenu(_ table: NSTableView) async {
         let show = String(localized: "Show in Finder"), share = String(localized: "Share…"), delete = String(localized: "Delete")
         table.deselectAll(nil)
-        var items = rowMenu(of: table, row: 1)
+        var items = await rowMenu(of: table, row: 1)
         if titles(items) != [show, share, delete] { fail("notes", "menu", "a note offers \(titles(items))") }
         checkDestructive(items, "notes")
         if table.selectedRowIndexes != IndexSet(integer: 1) { fail("notes", "menu", "a right-click did not choose the note") }
         await pause(0.3)
         checkMoreButtons(table, "notes")
         table.selectRowIndexes(IndexSet(0..<2), byExtendingSelection: false)
-        items = rowMenu(of: table, row: 0)
+        items = await rowMenu(of: table, row: 0)
         let two = String(localized: "Delete \(2) notes")
         if titles(items) != ["\(show) (off)", "\(share) (off)", two] { fail("notes", "menu", "two notes offer \(titles(items))") }
         table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
         await pause(0.3)
     }
 
-    /// A right-click on a SwiftUI row, as macOS asks the view that takes its right-clicks for its menu.
-    static func rowMenu(at index: Int, in window: NSWindow) -> [NSMenuItem] {
+    /// A right-click on a SwiftUI row, on the view that takes its right-clicks; closed again once read.
+    static func rowMenu(at index: Int, in window: NSWindow) async -> LookMenu? {
         let catchers = views(of: RowClicks.Catcher.self, in: window.contentView)
             .sorted { $0.convert($0.bounds, to: nil).maxY > $1.convert($1.bounds, to: nil).maxY }
-        guard catchers.indices.contains(index) else { return [] }
+        guard catchers.indices.contains(index) else { return nil }
         let catcher = catchers[index]
-        let point = catcher.convert(NSPoint(x: catcher.bounds.midX, y: catcher.bounds.midY), to: nil)
-        guard let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0,
-                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1),
-              let menu = catcher.menu(for: event) as? RowMenu else { return [] }
-        menu.menuNeedsUpdate(menu)
-        DemoMode.keepAlive.append(menu)
-        return menu.items
+        let menu = await rightClick(window, at: catcher.convert(NSPoint(x: catcher.bounds.midX, y: catcher.bounds.midY), to: nil))
+        menu?.close()
+        return menu
     }
 
     /// History (AC11, AC14): its rows are no table of macOS's, so the arrow keys, Delete and ⌘C are its own.
     static func checkHistoryMenu(_ window: NSWindow, store: HistoryStore, undo: UndoMessages) async {
         let copy = String(localized: "Copy"), delete = String(localized: "Delete")
-        let items = rowMenu(at: 0, in: window)
+        let items = await rowMenu(at: 0, in: window)
         if titles(items) != [copy, delete] { fail("history", "menu", "a dictation offers \(titles(items))") }
         checkDestructive(items, "history")
         let before = store.history

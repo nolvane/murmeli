@@ -44,7 +44,7 @@ struct NotesTable: NSViewRepresentable {
         table.doubleAction = #selector(Coordinator.openClicked)
         table.onReturn = { [weak coordinator = context.coordinator] in coordinator?.openSelected() }
         table.onDelete = { [weak coordinator = context.coordinator] in coordinator?.deleteSelected() }
-        table.menu = RowMenu { [weak coordinator = context.coordinator] in coordinator?.clickedActions() ?? [] }
+        table.rowActions = { [weak coordinator = context.coordinator] row in coordinator?.clickedActions(row: row) ?? [] }
         table.setAccessibilityLabel(String(localized: "Notes"))
 
         let scroll = NSScrollView()
@@ -162,8 +162,7 @@ struct NotesTable: NSViewRepresentable {
         }
 
         /// What the menu on the clicked row offers (#216, D-115).
-        func clickedActions() -> [[RowAction]] {
-            let row = table?.clickedRow ?? -1
+        func clickedActions(row: Int) -> [[RowAction]] {
             choose(row)
             return actions(forRow: row)
         }
@@ -203,7 +202,7 @@ struct NotesTable: NSViewRepresentable {
 }
 
 /// Return opens the selected notes, as it did in the list; Delete moves them to the Trash (#199).
-final class NotesTableView: NSTableView {
+final class NotesTableView: RowMenuTableView {
     var onReturn: () -> Void = {}
     var onDelete: () -> Void = {}
 

@@ -40,6 +40,10 @@ struct LookSheet: View {
                     LookPopUp("Style", selection: $style, choices: [.init("Formal", "Formal")], width: 80)
                 }
             }
+            row("Menu") {
+                // Murmeli's own menu (#228, D-128): a marked item, a key, a checkmark, one that is off, and Delete behind a divider.
+                LookMenuView(state: Self.menuState)
+            }
             row("Switch") {
                 HStack(spacing: DesignScale.l) {
                     LookSwitchFace(isOn: true)
@@ -105,6 +109,16 @@ struct LookSheet: View {
         .background(.look(.surfaceContent))
         .murmeliLook()
     }
+
+    private static let menuState: LookMenuState = {
+        let state = LookMenuState(entries: MenuModel.entries([
+            [.item(.init(title: "Edit", key: "↩")), .item(.init(title: "Copy", key: "⌘C")), .item(.init(title: "Compare", isOff: true))],
+            [.title("Vocabulary packs"), .item(.init(title: "Developer", isChecked: true)), .item(.init(title: "Medicine", isChecked: false))],
+            [.item(.init(title: "Delete", key: "⌫", isDestructive: true))],
+        ]))
+        state.highlighted = 0
+        return state
+    }()
 
     private func row(_ name: String, @ViewBuilder content: () -> some View) -> some View {
         HStack(alignment: .center, spacing: DesignScale.l) {

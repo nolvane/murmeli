@@ -95,7 +95,7 @@ struct DictionaryTable: NSViewRepresentable {
         table.onReturn = { [weak coordinator = context.coordinator] in coordinator?.editSelected() }
         table.onDelete = { [weak coordinator = context.coordinator] in coordinator?.deleteSelected() }
         table.onCopy = { [weak coordinator = context.coordinator] in coordinator?.copySelected() }
-        table.menu = RowMenu { [weak coordinator = context.coordinator] in coordinator?.clickedActions() ?? [] }
+        table.rowActions = { [weak coordinator = context.coordinator] row in coordinator?.clickedActions(row: row) ?? [] }
         table.setAccessibilityLabel(String(localized: "Dictionary"))
 
         let scroll = NSScrollView()
@@ -393,8 +393,8 @@ struct DictionaryTable: NSViewRepresentable {
         static let moreColumn = "more"
 
         /// What the menu on the clicked row offers; a click on a row that isn't chosen chooses it first.
-        func clickedActions() -> [[RowAction]] {
-            guard let target = entry(at: table?.clickedRow ?? -1)?.entry else { return [] }
+        func clickedActions(row: Int) -> [[RowAction]] {
+            guard let target = entry(at: row)?.entry else { return [] }
             choose(target)
             return actions(for: target)
         }
@@ -765,7 +765,7 @@ struct DictionaryTable: NSViewRepresentable {
 }
 
 /// Return edits the selected row; Delete removes the selected rows, ⌘C copies them.
-final class DictionaryTableView: NSTableView {
+final class DictionaryTableView: RowMenuTableView {
     var onReturn: () -> Void = {}
     var onDelete: () -> Void = {}
     var onCopy: () -> Void = {}
