@@ -830,9 +830,10 @@ enum DemoCheck {
             fail("main", "statistics", "the sample heatmap has only \(days.count) days")
             return
         }
-        let window = StagedWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 200), styleMask: [.borderless],
+        // As wide as the activity card of a wide window, so the timing covers the larger squares (#227).
+        let window = StagedWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 200), styleMask: [.borderless],
                               backing: .buffered, defer: false)
-        let hosting = NSHostingView(rootView: HeatmapView(heatmap: heatmap, previewHoveredDay: nil))
+        let hosting = NSHostingView(rootView: HeatmapView(heatmap: heatmap, previewHoveredDay: nil, width: 709))
         window.isReleasedWhenClosed = false
         window.contentView = hosting
         DemoMode.keepAlive.append(window)
@@ -846,7 +847,7 @@ enum DemoCheck {
         for step in 0..<(warmUp + measured) {
             let day = days[(step * 37) % days.count]
             let start = ProcessInfo.processInfo.systemUptime
-            hosting.rootView = HeatmapView(heatmap: heatmap, previewHoveredDay: day.date)
+            hosting.rootView = HeatmapView(heatmap: heatmap, previewHoveredDay: day.date, width: 709)
             hosting.layoutSubtreeIfNeeded()
             hosting.display()
             guard step >= warmUp else { continue }

@@ -310,7 +310,8 @@ struct WordBarsView: View {
                     .overlay(alignment: .topLeading) {
                         if let marked {
                             let bar = WordBarsDrawing.bar(marked, of: bars, in: proxy.size)
-                            bar.path.fill(.look(bars[marked].words == 0 ? .fillControl : .accent))
+                            // In the accent, also a day without words, so the stub shows it is the one marked.
+                            bar.path.fill(.look(.accent))
                                 .allowsHitTesting(false)
                                 .uiProbeValue("stats.bars.marked", value: String(marked))
                         }
