@@ -40,7 +40,8 @@ public enum DesignScale {
     public static let body: CGFloat = 14
     public static let help: CGFloat = 13
     public static let caption: CGFloat = 12
-    public static let figure: CGFloat = 26
+    /// 30 pt since #227 (D-126), under the tile's accent symbol.
+    public static let figure: CGFloat = 30
     public static let setupTitle: CGFloat = 30
     /// The app's name in Settings → About.
     public static let appName: CGFloat = 20

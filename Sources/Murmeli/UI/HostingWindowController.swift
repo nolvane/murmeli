@@ -15,6 +15,9 @@ final class HostingWindowController<Content: View> {
     private let followsActiveSpace: Bool
     /// The content reaches the window's top edge under a clear title bar (the main window, #118, D-54; #214, D-109).
     private let fullSizeContent: Bool
+    /// The content reaches the window's top edge under a clear title bar without a toolbar, the window's buttons on the
+    /// page's ground (the setup assistant, #239, D-127).
+    private let clearTitleBar: Bool
     /// The settings page the window shows, for the mouse wheel (#181, D-90); nil while it shows something else.
     var shownPage: () -> PaneScrollView? = { nil } {
         didSet { (window as? PagedWindow)?.shownPage = shownPage }
@@ -28,13 +31,14 @@ final class HostingWindowController<Content: View> {
     var didShow: (NSWindow) -> Void = { _ in }
 
     init(title: String, size: NSSize, minimumSize: NSSize, resizable: Bool = true, followsActiveSpace: Bool = false,
-         fullSizeContent: Bool = false, makeView: @escaping () -> Content) {
+         fullSizeContent: Bool = false, clearTitleBar: Bool = false, makeView: @escaping () -> Content) {
         self.title = title
         self.size = size
         self.minimumSize = minimumSize
         self.resizable = resizable
         self.followsActiveSpace = followsActiveSpace
         self.fullSizeContent = fullSizeContent
+        self.clearTitleBar = clearTitleBar
         self.makeView = makeView
     }
 
@@ -73,6 +77,12 @@ final class HostingWindowController<Content: View> {
                 // One empty toolbar, set once: it puts the window's buttons in the middle of the sidebar's top, and they
                 // never move from section to section (D-109). The title stays set, for VoiceOver and the Window menu.
                 window.toolbar = NSToolbar(identifier: "\(title).toolbar")
+                window.titleVisibility = .hidden
+                window.titlebarAppearsTransparent = true
+                window.titlebarSeparatorStyle = .none
+            }
+            if clearTitleBar {
+                window.styleMask.insert(.fullSizeContentView)
                 window.titleVisibility = .hidden
                 window.titlebarAppearsTransparent = true
                 window.titlebarSeparatorStyle = .none

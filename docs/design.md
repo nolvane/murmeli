@@ -103,10 +103,13 @@ that may be longer. A state is a word with its symbol: Ready and Allowed with a 
 one button that helps; what you rarely need (Show in Finder, Remove model…) is in the row's … menu. General has the
 sections Murmeli folder, Permissions, Writing, While you dictate and App; About the app's icon (88 pt), name (20 pt) and version
 in the middle, then Updates, Help and Licenses as rows. Statistics (#203, D-102; #214, D-109) is the
-design system's Statistics component: the period as segments in the page's header, four tiles (26 pt semibold tabular
-figure, label, a context line; a hairline and 12 pt corners, no fill) in one row, two by two below 560 pt of content,
-then "Words per day" (accent bars at most 24 pt wide, a stub for a day without dictation, weeks past a year of days) and
-"Activity" in cards with the same line, and at the page's end a quiet line "Day N with Murmeli · Since <date> · Counts
+design system's Statistics component: the period as segments in the page's header, four tiles (a 13 pt symbol in the
+accent on a 26 pt circle of the light accent, a 30 pt semibold tabular figure, label, a context line; a hairline and 12 pt
+corners, no fill; #227, D-126) in one row, two by two below 560 pt of content, then "Words per day" (accent bars at most
+24 pt wide, a stub for a day without dictation, weeks past a year of days; the bar pointed at or chosen with the arrow keys
+in the full accent and the others at 55 % while one is marked, no box around it, D-126) and "Activity" (the grid as wide as
+its card, the gap a quarter of a square and at least 2 pt, squares up to 16 pt and centered past that, D-126) in cards with
+the same line, and at the page's end a quiet line "Day N with Murmeli · Since <date> · Counts
 only, never what you said" with Reset statistics…. Departure, kept: "Since <date>" (#67), which the design system leaves
 out. Departure, kept: the day
 pointed at in the bars and the grid shows in a line under them instead of a tooltip, as the heatmap has since #184,
@@ -180,8 +183,14 @@ button, in the right-click menu and on the Delete key of the row clicked or reac
 removed. Empty, the box has one line that says what an entry does. While rewriting is off its two lists and the voice notes
 style can't be changed: their styles and buttons are dimmed as every control that is off, the names and icons stay at full strength.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
-otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
-is its only decoration. The main window (#118; #214, D-109) is two flat columns up to the window's top, a hairline between them:
+otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup
+assistant (#239, D-127) is one page on `surfaceContent` up to the window's top, under a clear title bar without a toolbar, the
+window's buttons on that ground; 540 × 568 pt in all. A step starts 56 pt from the top and 32 pt from the sides: a 30 pt
+symbol in the accent (the filled marmot on the last step), the title, one or two lines in secondary text, then its content.
+Permission, model and folder rows are Settings rows between hairlines, with no box; Allow… stays a normal button there, so
+Continue is the screen's one main button. A 62 pt bar over a hairline holds Back, the step dots and Continue. "How to
+dictate" shows the pill on the stand-in desktop (`StageBackdrop`, the design system's setup backdrop), a card with 12 pt
+corners and the assistant's only gradient. The main window (#118; #214, D-109) is two flat columns up to the window's top, a hairline between them:
 the sidebar (216 pt, `surfaceWindow`) and the page (`surfaceContent`). No window title, no toolbar, no bottom bar; the
 window's buttons sit in the sidebar's first 52 pt, and the sidebar always shows. Its rows are 32 pt high with a 14 pt SF
 Symbol, 10 pt, and the name: History, Notes, Meetings (`person.2`, #240, D-122), Dictionary and Statistics, and Settings at the bottom. The settings' own
@@ -301,7 +310,7 @@ then try again"). No possessive brand names ("Apple's"), no emoji in the interfa
 HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), read on
 2026-12-09.
 6.1. Text sizes (`LookText`, #213): body 14 pt, a row's title 14 pt medium, help 13 pt, captions 12 pt medium, a section
-16 pt semibold, a page's title 24 pt semibold, a figure 26 pt semibold and the setup assistant's step title 30 pt bold
+16 pt semibold, a page's title 24 pt semibold, a figure 30 pt semibold (#227) and the setup assistant's step title 30 pt bold
 (the step symbol is 30 pt too). macOS's minimum is 10 pt.
 6.2. Contrast at least 4.5:1 for text, in light and dark mode, at rest and under the pointer, also with an accent color of
 your own: a unit test computes it for the colors of `DesignColor`. Menus and the pill use system colors, and so does text

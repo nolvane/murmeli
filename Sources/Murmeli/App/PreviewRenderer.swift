@@ -72,9 +72,7 @@ enum PreviewRenderer {
             model.phase = phase
             model.previewText = text
             let view = OverlayView(model: model)
-                .background(LinearGradient(colors: [Color(red: 0.55, green: 0.62, blue: 0.75),
-                                                    Color(red: 0.82, green: 0.78, blue: 0.86)],
-                                           startPoint: .top, endPoint: .bottom))
+                .background(StageBackdrop.gradient)
             render(view, size: NSSize(width: 640, height: 180), to: folder.appendingPathComponent("\(name).png"))
         }
 
@@ -262,16 +260,6 @@ enum PreviewRenderer {
         let undoMessages = UndoMessages()
         undoMessages.deleted(String(localized: "Dictation deleted"), undo: { true }, redo: {})
         panes.append(("undo-message", AnyView(UndoMessageView(messages: undoMessages).frame(width: 480, height: 110, alignment: .bottom))))
-        // The setup assistant (#125, D-51): each step, with nothing allowed yet and the model downloading.
-        let setupPermissions = Permissions(preview: .notDetermined, accessibility: false)
-        let setupEngine = TranscriptionEngine()
-        setupEngine.showStateForPreview(.downloading(0.42))
-        for step in SetupSteps.Step.allCases {
-            let assistant = SetupAssistant()
-            assistant.show(step)
-            panes.append(("setup-\(step.rawValue)", AnyView(SetupAssistantView(
-                assistant: assistant, settings: appSettings, permissions: setupPermissions, engine: setupEngine))))
-        }
         for (name, pane) in panes {
             // A settings page as wide as in the smallest window; the others bring their own width.
             let settings = name.hasPrefix("settings-")
@@ -280,6 +268,36 @@ enum PreviewRenderer {
                 .padding(.vertical, settings ? DesignScale.l : 0)
                 .background(Color.look(.surfaceContent))
             render(view, size: NSHostingView(rootView: view).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
+
+        // The setup assistant (#125, D-51) at each step, with nothing allowed yet and the model downloading, pictured as a
+        // real window with its clear title bar and buttons, as the app shows it (#239, D-127). "How to dictate" is the
+        // README's picture (`docs/setup-how-to-dictate.png`).
+        let setupPermissions = Permissions(preview: .notDetermined, accessibility: false)
+        let setupEngine = TranscriptionEngine()
+        setupEngine.showStateForPreview(.downloading(0.42))
+        for step in SetupSteps.Step.allCases {
+            let assistant = SetupAssistant()
+            assistant.show(step)
+            let controller = HostingWindowController(title: String(localized: "Welcome to \(AppInfo.name)"),
+                                                     size: SetupAssistantView.size, minimumSize: SetupAssistantView.size,
+                                                     resizable: false, clearTitleBar: true) {
+                SetupAssistantView(assistant: assistant, settings: appSettings, permissions: setupPermissions, engine: setupEngine)
+            }
+            controller.show(activating: false)
+            controller.window?.alphaValue = 0
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            if let frame = controller.window?.contentView?.superview,
+               let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.bounds.width * 2),
+                                          pixelsHigh: Int(frame.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                          hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                          bytesPerRow: 0, bitsPerPixel: 0) {
+                rep.size = frame.bounds.size
+                frame.cacheDisplay(in: frame.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?
+                    .write(to: folder.appendingPathComponent("setup-\(step.rawValue).png"))
+            }
+            controller.close()
         }
 
         // The main window (#118, D-54) at each section, pictured as a real window, with its
@@ -406,7 +424,7 @@ enum PreviewRenderer {
         }
         meetings.showReminder()
         meetings.cancel()
-        let backdrop = LinearGradient(colors: [Color(hex: 0x8C9EBF), Color(hex: 0xD1C7DB)], startPoint: .top, endPoint: .bottom)
+        let backdrop = StageBackdrop.gradient
         let reminder = MeetingReminderCard(controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
         render(reminder, size: NSHostingView(rootView: reminder).fittingSize, to: folder.appendingPathComponent("meeting-reminder.png"))
         let session = MeetingSession(

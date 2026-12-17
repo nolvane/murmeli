@@ -926,7 +926,7 @@ The crossfade and the one-movement resize of the switch stay as they were. `demo
 → D-70 (#157): the sidebar window keeps one size while you switch; the window still fits the screen and every page
 scrolls from its top, and dragging it shorter or taller is its normal resizing.
 
-## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125)
+## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125) → D-127: its look
 On the first launch Murmeli opens a small assistant (540 × 470 points, 500 since #157; not resizable, so it fits any screen) in
 place of the settings window: Microphone, Accessibility, the speech model, how to dictate, done. Each step has
 Continue and none blocks: a permission not given or a model still downloading is named on "How to dictate" and
@@ -1885,7 +1885,7 @@ own view of the one window.
   search. `demo check` checks the title per section and its place right of the sidebar at the window's smallest size,
   the two sidebars, the way back by button, Esc and ⌘[, Esc clearing a search first, and that no second window opens.
 
-## D-102: Statistics as the design system's component; four periods; the typing speed in General (#203) → D-109: its header and ground
+## D-102: Statistics as the design system's component; four periods; the typing speed in General (#203) → D-109: its header and ground → D-126: the bar's mark
 The owner found the Statistics page old-fashioned (test build 113) and approved the design system's Statistics
 component (2026-12-13). Its "Day N with Murmeli" line sits quietly above the tiles (owner's decision on #203).
 - Four periods instead of D-23's six: 7 days, 30 days, Year and All (All still only after more than a year). Never
@@ -2068,7 +2068,7 @@ focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's
   menu (an open menu holds the check and shows on a display, D-98) and VoiceOver.
 - Looked at on macOS 26 and later only; macOS 14 and 15 get the same styles, not looked at.
 
-## D-109: Two flat columns and one header for every page (#214, part 1)
+## D-109: Two flat columns and one header for every page (#214, part 1) → D-126: the tiles' symbol
 The owner found the window inconsistent: a gray title bar over a white page, buttons in a toolbar on one page and in a bottom
 bar on the next, and a violet border on the sidebar's row after a click. Changes D-91 (the toolbar put back), D-96 (the
 ring), D-101 (the section's name as the window's title), D-102 (the period in the toolbar, filled tiles), and where D-90,
@@ -2427,3 +2427,45 @@ track with the part up to the knob in the accent, a round white knob and a dot f
   release check shows the settings), and macOS 14's grouped form. Tried by hand.
 - Rejected: a slider without step dots (option B on #231) and five named speeds as segments (option C); the typing speed's
   stepper, which keeps macOS's look (its own issue if wanted).
+
+## D-126: Statistics: a marked bar without a box, a grid as wide as its card, tiles with a symbol (#227)
+Changes D-102's outline on the bar pointed at and D-109's bare tiles. The owner found the box around a day's whole column
+ugly, the activity grid odd in two thirds of its card, and the tiles unfinished; on #227 the owner chose the bar in a stronger
+accent, a grid that fills its card up to 16 pt squares, and, from four looks drawn in the design system on 2026-12-17, the
+tiles with an accent symbol (look B).
+
+- The bars stay one drawing that never draws again while the pointer moves (#184): while a bar is marked the drawing is shown
+  at 55 % (a property of its layer) and the marked bar is drawn once more over it in the full accent, from the same shape
+  (`WordBarsDrawing.bar`), so the two can't drift apart.
+- The grid's squares come from the card's inner width (`HeatmapView.size(for:columns:)`): the gap a quarter of a square and at
+  least 2 pt, so the smallest window keeps today's 7.5 pt squares and all 53 weeks; past 16 pt squares the grid keeps that size,
+  centered. One size feeds the squares, the outline, the pointer's square, the month names and the legend. The squares are
+  one drawing with a VoiceOver element per day: as 371 views, every new width took 20.7 ms to lay out (P99), more than a
+  frame while the window is resized; as one drawing 0.4 ms.
+- The tiles: a 13 pt SF Symbol in the accent on a 26 pt light accent circle, hidden from VoiceOver, so each tile is still read
+  as one element; the figure is 30 pt (`DesignScale.figure`), the hairline stays.
+- Checked: `demo check` maps points inside every square and its gap at four widths, checks the grid's width against its card,
+  each tile's symbol, the marked bar on every one of 300 moves within 16 ms P99, and 180 widths of the grid each laid out and
+  drawn within 16 ms P99. Looked at in the previews: the tiles' labels in English and German at the smallest size.
+- Rejected: drawing the bars again with the marked one (a redraw on every pointer move), and fixed larger squares (they don't
+  fit the smallest window).
+
+## D-127: The setup assistant on the page's ground (#239)
+Changes D-51's look. The owner found the assistant still in the look from before the design system: a gray window under an
+opaque title bar. A draft in the design system (Setup step), approved by the owner on 2026-12-17, is built.
+
+- The window keeps its outer size and gets a clear title bar without a toolbar (`HostingWindowController(clearTitleBar:)`): the
+  page's `surfaceContent` reaches the window's top and the window's buttons stand on it. The main window's option adds a toolbar
+  to place its buttons in the sidebar, which the assistant has none of. 540 × 568 pt in all: the 540 pt below the title bar
+  of #213 plus the bar's 28 pt the page now reaches under, so the longest step still fits in every language.
+- A step starts 56 pt from the top, clear of the window's buttons; the button bar is 62 pt over a hairline. Both are named
+  values of `SetupAssistantView`, off the spacing scale as `headerTop` is.
+- The permission, model and folder rows are Settings rows between hairlines (`RowDivider`, `SettingsRowLabeledContent`). Allow…
+  stays a normal button, unlike the draft: Continue is the screen's one main button (D-108), which `demo check` holds.
+- The pill's stand-in desktop is one named value, `StageBackdrop`, the design system's setup backdrop, shared with the rendered
+  previews instead of three copies of the same colors.
+- `render-previews` draws each step from a real hidden window, so the pictures show the ground, the title bar and the buttons
+  as the app does; "How to dictate" in English is the README's picture (D-36).
+- Checked: `demo check` fails a step when the window has an opaque title bar or a toolbar, when the step starts under the title
+  bar, or without the page's ground; the fit, the buttons and the one main button as before. Contrast on `surfaceContent` is
+  `DesignColorTests`'.
