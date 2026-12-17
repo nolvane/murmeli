@@ -52,16 +52,11 @@ struct LanguagesPane: View {
                 }
             } header: {
                 ListHeading("Languages you speak", .languages) {
-                    Menu("Add language") {
-                        ForEach(addable, id: \.code) { language in
-                            Button(language.name) { add(language.code) }
-                        }
-                        if !settings.spokenLanguages.isEmpty {
-                            if !addable.isEmpty { Divider() }
-                            Button("All languages", action: useAllLanguages)
-                        }
+                    // Murmeli's own menu (#248, D-128): the languages not chosen yet, All languages last when some are chosen.
+                    RowMoreButton(label: Text("Add language"), title: "Add language", hook: "addLanguage") {
+                        [addable.map { language in RowAction(title: language.name) { add(language.code) } },
+                         settings.spokenLanguages.isEmpty ? [] : [RowAction(title: String(localized: "All languages"), run: useAllLanguages)]]
                     }
-                    .lookMenu()
                     .settingsItem(.addLanguage)
                 }
                 .settingsItem(.spokenLanguages)
@@ -97,20 +92,16 @@ struct LanguagesPane: View {
                 LabeledContent {
                     HStack(spacing: DesignScale.s) {
                         ModelStatusView(engine: engine)
-                        Menu {
-                            Button("Show in Finder") {
-                                // The folder may be gone since the pane appeared (#83): then the item turns off.
+                        // The groups are built when the menu opens, so the disk is read once per opening (#59), and a folder gone
+                        // since the pane appeared turns the item off (#83).
+                        RowMoreButton(label: Text("More for the speech model"), hook: "speechModel") {
+                            engine.refreshModelOnDisk()
+                            return [[RowAction(title: String(localized: "Show in Finder"), isOff: !engine.modelOnDisk) {
                                 engine.refreshModelOnDisk()
                                 guard engine.modelOnDisk else { return }
                                 NSWorkspace.shared.activateFileViewerSelecting([TranscriptionEngine.modelDirectory])
-                            }
-                            // Not the static check: it walks the model's files on disk, on every evaluation (#59).
-                            .disabled(!engine.modelOnDisk)
-                        } label: {
-                            Image(systemName: "ellipsis")
+                            }]]
                         }
-                        .lookMenu(.symbol)
-                        .accessibilityLabel(Text("More for the speech model"))
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {

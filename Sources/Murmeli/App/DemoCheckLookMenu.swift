@@ -102,13 +102,16 @@ extension DemoCheck {
             if menu.isOpen || !ran.isEmpty { fail("menus", "look menu", "a click outside left it open (\(menu.isOpen)) or ran \(ran)") }
         }
 
-        // Another app coming in front closes it and runs nothing (AC7). Finder stands in for the app you went to.
+        // Another app coming in front closes it and runs nothing (AC7). On the stage the menu leaves the Mac's own clicks and apps
+        // alone, as they are those of the person using it meanwhile: for this one step it watches them, and Finder stands in.
+        LookMenu.watchesOtherAppsOnStage = true
         if let menu = await rightClick(window, at: point), let other = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first {
             NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didActivateApplicationNotification, object: NSWorkspace.shared,
                                                        userInfo: [NSWorkspace.applicationUserInfoKey: other])
             await pause(0.2)
             if menu.isOpen || !ran.isEmpty { fail("menus", "look menu", "another app in front left it open (\(menu.isOpen)) or ran \(ran)") }
         }
+        LookMenu.watchesOtherAppsOnStage = false
         // Space after typing, once the typing is over, runs the marked item; Left does nothing.
         if let menu = await rightClick(window, at: point) {
             await key(15, "r")

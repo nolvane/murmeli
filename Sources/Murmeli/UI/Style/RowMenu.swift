@@ -26,10 +26,12 @@ struct RowAction {
     static func header(_ title: String) -> RowAction { RowAction(title: title, isHeader: true) {} }
 }
 
-/// The headers' menus, for `demo check` (#236): it reads their groups and opens them on the unseen stage.
+/// The headers' and settings' menus, for `demo check` (#236, #248): it reads their groups, and clicks the button `anchor` gives
+/// to open the real menu on the unseen stage.
 @MainActor
 enum RowMenuHooks {
     static var header: [String: () -> [[RowAction]]] = [:]
+    static var anchor: [String: () -> NSView?] = [:]
 }
 
 extension RowAction.Key {
@@ -81,13 +83,13 @@ final class RowMenu {
         return LookMenu(entries: entries, actions: actions)
     }
 
-    /// Opens the menu under a … button, its right edge on the button's.
+    /// Opens the menu under a button: its right edge on a … button's, its left edge on a button with words (#248).
     @discardableResult
-    func open(below view: NSView) -> LookMenu? {
+    func open(below view: NSView, alignRight: Bool = true) -> LookMenu? {
         guard let window = view.window else { return nil }
         let menu = make()
         let anchor = window.convertToScreen(view.convert(view.bounds, to: nil))
-        menu.show(anchor: anchor, alignRight: true, over: window)
+        menu.show(anchor: anchor, alignRight: alignRight, over: window)
         return menu
     }
 
@@ -102,33 +104,60 @@ final class RowMenu {
     }
 }
 
-/// The … button of a SwiftUI row.
+/// A button that opens Murmeli's menu under itself: a row's or a header's … button, or, with a `title`, a button with words such
+/// as Add language and Add app (#248, D-128). `hook` names it for `demo check`.
 struct RowMoreButton: View {
     /// What VoiceOver calls it.
     let label: Text
+    var title: LocalizedStringKey?
+    var hook: String?
     let groups: () -> [[RowAction]]
     @State private var anchor = Anchor()
 
     var body: some View {
-        Button {
-            if let view = anchor.view { RowMenu(groups).open(below: view) }
-        } label: { Image(systemName: "ellipsis") }
-            .buttonStyle(.look(.symbol))
-            .help(Text("More"))
-            .accessibilityLabel(label)
-            .background(AnchorView(anchor: anchor))
+        Button { open() } label: {
+            if let title { Text(title) } else { Image(systemName: "ellipsis") }
+        }
+        .buttonStyle(.look(title == nil ? .symbol : .normal))
+        .fixedSize()
+        .modifier(MoreHelp(shown: title == nil))
+        .accessibilityLabel(label)
+        .background(AnchorView(anchor: anchor) {
+            // Each time the button is drawn anew, so the checks read the menu as it is now; a closed window kept in memory doesn't.
+            guard UIProbe.isRecording, let hook, anchor.view?.window?.isVisible != false else { return }
+            RowMenuHooks.header[hook] = groups
+            RowMenuHooks.anchor[hook] = { [anchor] in anchor.view }
+        })
+    }
+
+    private func open() {
+        guard let view = anchor.view else { return }
+        RowMenu(groups).open(below: view, alignRight: title == nil)
+    }
+
+    /// "More" as the … button's help; a button with words says what it does itself.
+    private struct MoreHelp: ViewModifier {
+        let shown: Bool
+        func body(content: Content) -> some View {
+            if shown { content.help(Text("More")) } else { content }
+        }
     }
 
     private final class Anchor { weak var view: NSView? }
 
     private struct AnchorView: NSViewRepresentable {
         let anchor: Anchor
+        var updated: () -> Void = {}
         func makeNSView(context: Context) -> NSView {
             let view = NSView()
             anchor.view = view
+            updated()
             return view
         }
-        func updateNSView(_ view: NSView, context: Context) { anchor.view = view }
+        func updateNSView(_ view: NSView, context: Context) {
+            anchor.view = view
+            updated()
+        }
     }
 }
 

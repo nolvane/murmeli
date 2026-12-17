@@ -117,6 +117,12 @@ final class LookMenu {
         if moved, let index = index(atScreen: point) { choose(index) }
     }
 
+    /// A click in another app, or another app in front: the menu closes and runs nothing.
+    private func anotherAppCameForward() { close() }
+
+    /// Set by `demo check` around the one step that tries another app coming in front, so the real observer is what it tries.
+    static var watchesOtherAppsOnStage = false
+
     func close() {
         guard isOpen else { return }
         isOpen = false
@@ -151,20 +157,24 @@ final class LookMenu {
             }
             return swallowed ? nil : event
         }) { monitors.append(clicks) }
-        // A click in another app closes it too: a menu opened over a window of Murmeli that isn't in front must not stay over
-        // the app you went to. A global monitor of the mouse needs no permission.
-        if let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: {
-            [weak self] _ in MainActor.assumeIsolated { self?.close() }
-        }) { monitors.append(elsewhere) }
+        // A click in another app or another app coming in front closes it too: a menu opened over a window of Murmeli that
+        // isn't in front must not stay over the app you went to. A global monitor of the mouse needs no permission. On
+        // `demo check`'s stage (D-98) these are the clicks and apps of the person using the Mac meanwhile, not the check's:
+        // there the check turns the watch on only for its one step (`watchesOtherAppsOnStage`).
+        if WindowStage.area == nil || Self.watchesOtherAppsOnStage {
+            if let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: {
+                [weak self] _ in MainActor.assumeIsolated { self?.anotherAppCameForward() }
+            }) { monitors.append(elsewhere) }
+            let pid = ProcessInfo.processInfo.processIdentifier
+            observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
+                                                                               object: nil, queue: .main) { [weak self] note in
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                if app?.processIdentifier != pid { MainActor.assumeIsolated { self?.anotherAppCameForward() } }
+            })
+        }
         let center = NotificationCenter.default
         let close: @Sendable (Notification) -> Void = { [weak self] _ in MainActor.assumeIsolated { self?.close() } }
         observers.append(center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main, using: close))
-        let pid = ProcessInfo.processInfo.processIdentifier
-        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil,
-                                                                           queue: .main) { [weak self] note in
-            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            if app?.processIdentifier != pid { MainActor.assumeIsolated { self?.close() } }
-        })
         if let parent {
             for name in [NSWindow.willCloseNotification, NSWindow.didMoveNotification, NSWindow.didResizeNotification,
                          NSWindow.didMiniaturizeNotification] {

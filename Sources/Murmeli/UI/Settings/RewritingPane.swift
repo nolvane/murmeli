@@ -63,14 +63,11 @@ struct RewritingPane: View {
                 .uiProbe("rewriting.apps")
             } header: {
                 ListHeading("Apps", .appStyles) {
-                    Menu("Add app") {
-                        ForEach(addable, id: \.bundleID) { app in
-                            Button(app.name) { add(bundleID: app.bundleID, name: app.name) }
-                        }
-                        if !addable.isEmpty { Divider() }
-                        Button("Other app…", action: chooseApp)
+                    // Murmeli's own menu (#248, D-128): the apps not added yet, Other app… last.
+                    RowMoreButton(label: Text("Add app"), title: "Add app", hook: "addApp") {
+                        [addable.map { app in RowAction(title: app.name) { add(bundleID: app.bundleID, name: app.name) } },
+                         [RowAction(title: String(localized: "Other app…"), run: chooseApp)]]
                     }
-                    .lookMenu()
                     .disabled(!settings.rewriteByApp)
                 }
                 .settingsItem(.appRules)
@@ -262,15 +259,10 @@ struct RewritingPane: View {
         case .ready:
             HStack(spacing: DesignScale.s) {
                 DoneLabel("Ready").uiProbe("rewriting.modelReady")
-                Menu {
-                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.url]) }
-                    Divider()
-                    Button("Remove model…", role: .destructive) { confirmingRemoval = true }
-                } label: {
-                    Image(systemName: "ellipsis")
+                RowMoreButton(label: Text("More for the language model"), hook: "rewritingModel") {
+                    [[RowAction(title: String(localized: "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([model.url]) }],
+                     [RowAction(title: String(localized: "Remove model…"), isDestructive: true) { confirmingRemoval = true }]]
                 }
-                .lookMenu(.symbol)
-                .accessibilityLabel(Text("More for the language model"))
             }
         case .failed:
             HStack(spacing: DesignScale.s) {
