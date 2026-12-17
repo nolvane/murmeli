@@ -725,6 +725,7 @@ enum DemoCheck {
             }
             // The activity grid fills its card's inner width, or stands centered in it at its largest squares (#227, D-126).
             if let grid = parts["heatmap"] {
+                // The card's inner part: the page's margins and the card's padding (`StatisticsPane.card`, `DesignScale.l`).
                 let inner = page.insetBy(dx: DesignScale.pageMargin + DesignScale.l, dy: 0)
                 let filled = abs(grid.width - inner.width) <= 1
                 let centered = grid.width < inner.width && abs(grid.midX - inner.midX) <= 1

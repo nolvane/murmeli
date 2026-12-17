@@ -91,7 +91,10 @@ struct StatisticsPane: View {
                 // The grid fills the card's inner width (#227, D-126), measured where it stands: a frame that never asks for
                 // more than it is given, so a narrower window narrows the grid instead of the grid holding the page open.
                 HeatmapView(heatmap: StatsHeatmap(stats: stats.stats), previewHoveredDay: previewHoveredDay,
-                            width: activityWidth)
+                            // Until the card is measured, the page's width less its margins and the card's padding, so
+                            // the first frame already has the right squares.
+                            width: activityWidth > 0 ? activityWidth
+                                : max(width - 2 * DesignScale.pageMargin - 2 * DesignScale.l, 0))
                     .frame(minWidth: 0, maxWidth: .infinity)
                     .background {
                         GeometryReader { proxy in

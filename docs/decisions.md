@@ -2068,7 +2068,7 @@ focus ring on the sidebar after every click. Changes D-70 and D-95 (the system's
   menu (an open menu holds the check and shows on a display, D-98) and VoiceOver.
 - Looked at on macOS 26 and later only; macOS 14 and 15 get the same styles, not looked at.
 
-## D-109: Two flat columns and one header for every page (#214, part 1)
+## D-109: Two flat columns and one header for every page (#214, part 1) → D-126: the tiles' symbol
 The owner found the window inconsistent: a gray title bar over a white page, buttons in a toolbar on one page and in a bottom
 bar on the next, and a violet border on the sidebar's row after a click. Changes D-91 (the toolbar put back), D-96 (the
 ring), D-101 (the section's name as the window's title), D-102 (the period in the toolbar, filled tiles), and where D-90,
