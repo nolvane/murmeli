@@ -2490,9 +2490,13 @@ settings … menus (#248) and the pop-up menus (#249) follow.
 - Delete and Remove are in the danger color again. D-118 had them plain because macOS 27 kept a red title on its accent color;
   here the marker is the light accent, and a text that would fall under 4.5:1 there (red or secondary on a bright personal
   accent in dark mode) is made only as much lighter or darker as it needs (`DesignColor.onMarkedMenuItem`), as `accentText` does.
-- VoiceOver reads the panel as a menu with a menu item per item, each with its key, checkmark and whether it is off.
+- VoiceOver reads the panel as a menu with a menu item per item, each with its key, checkmark and whether it is off; as the
+  keyboard stays in the window, opening the menu and each item the keys reach are also announced. VoiceOver's "show menu" on a
+  table row asks `menu(for:)`, which opens this menu. Tried with VoiceOver by hand: not yet (see the pull request).
+- A click in another app (a global mouse monitor, which needs no permission) or another app coming in front closes the menu, so
+  one opened over a window of Murmeli that isn't in front never stays over the app you went to.
 - Checked: `MenuModelTests`; `DesignColorTests` for the menu's text on the marker in every look and accent; `demo check` opens
   real menus by posted events on the unseen stage (placement, keys, clicks, press, drag and release, edges, a long menu,
-  VoiceOver, no key window). A sabotage of Esc, the click outside, the release, VoiceOver's role and the placement each failed it.
+  VoiceOver's elements, another app coming in front, no key window). A sabotage of Esc, the click outside, the release, VoiceOver's role and the placement each failed it.
 - Rejected: an `NSMenu` with custom item views (its highlight and tracking stay macOS's, the point of D-118), and a key panel
   (it would activate Murmeli and take the keyboard from the window).

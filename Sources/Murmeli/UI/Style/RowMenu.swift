@@ -253,11 +253,10 @@ class RowMenuTableView: NSTableView {
 
     override func rightMouseDown(with event: NSEvent) { openRowMenu(event, tracking: true) }
 
-    /// AppKit asks for a Control-click's menu before the click goes on.
+    /// AppKit asks for a Control-click's menu before the click goes on, and for VoiceOver's "show menu" with an event of its own:
+    /// both open Murmeli's menu once the event is over.
     override func menu(for event: NSEvent) -> NSMenu? {
-        if event.type == .leftMouseDown {
-            DispatchQueue.main.async { [weak self] in self?.openRowMenu(event, tracking: false) }
-        }
+        DispatchQueue.main.async { [weak self] in self?.openRowMenu(event, tracking: false) }
         return nil
     }
 

@@ -73,6 +73,10 @@ final class LookMenu {
         LookMenu.shown = self
         watch()
         NSAccessibility.post(element: container, notification: .created)
+        // VoiceOver says that a menu opened and how many items it has; then each item as the keys reach it.
+        let count = entries.compactMap(\.item).count
+        NSAccessibility.post(element: container, notification: .announcementRequested,
+                             userInfo: [.announcement: String(localized: "Menu, \(count) items"), .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
     /// The card's frame in screen points.
@@ -105,10 +109,10 @@ final class LookMenu {
         DispatchQueue.main.async { action() }
     }
 
-    /// A release at a screen point after a press opened it: runs the item when the pointer moved there or the press was held.
+    /// A release at a screen point after a press opened it: runs the item only when the pointer moved there, so a press held
+    /// where a long menu covers the pointer runs nothing.
     func release(atScreen point: CGPoint, moved: Bool) {
-        let held = Date().timeIntervalSince(openedAt) > 0.3
-        if let index = index(atScreen: point), moved || held { choose(index) }
+        if moved, let index = index(atScreen: point) { choose(index) }
     }
 
     func close() {
@@ -116,7 +120,10 @@ final class LookMenu {
         isOpen = false
         for monitor in monitors { NSEvent.removeMonitor(monitor) }
         monitors = []
-        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
         observers = []
         parent?.removeChildWindow(panel)
         panel.orderOut(nil)
@@ -131,19 +138,31 @@ final class LookMenu {
             let taken = MainActor.assumeIsolated { self?.key(event) == true }
             return taken ? nil : event
         }) { monitors.append(keys) }
-        // A click anywhere else closes the menu and does nothing else, as on macOS's menus (AC7).
-        if let clicks = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: {
+        // A click anywhere else in Murmeli closes the menu and does nothing else, as on macOS's menus (AC7); one outside a window
+        // (the menu bar icon) closes it and goes on. The wheel outside closes it too, so the row never scrolls away from it.
+        if let clicks = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel], handler: {
             [weak self] event in
-            let outside = MainActor.assumeIsolated { () -> Bool in
+            let swallowed = MainActor.assumeIsolated { () -> Bool in
                 guard let self, self.isOpen, event.window !== self.panel else { return false }
                 self.close()
-                return true
+                return event.window != nil && event.type != .scrollWheel
             }
-            return outside ? nil : event
+            return swallowed ? nil : event
         }) { monitors.append(clicks) }
+        // A click in another app closes it too: a menu opened over a window of Murmeli that isn't in front must not stay over
+        // the app you went to. A global monitor of the mouse needs no permission.
+        if let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: {
+            [weak self] _ in MainActor.assumeIsolated { self?.close() }
+        }) { monitors.append(elsewhere) }
         let center = NotificationCenter.default
         let close: @Sendable (Notification) -> Void = { [weak self] _ in MainActor.assumeIsolated { self?.close() } }
         observers.append(center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main, using: close))
+        let pid = ProcessInfo.processInfo.processIdentifier
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil,
+                                                                           queue: .main) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            if app?.processIdentifier != pid { MainActor.assumeIsolated { self?.close() } }
+        })
         if let parent {
             for name in [NSWindow.willCloseNotification, NSWindow.didMoveNotification, NSWindow.didResizeNotification,
                          NSWindow.didMiniaturizeNotification] {
@@ -166,13 +185,16 @@ final class LookMenu {
         case 119: move(MenuModel.end(first: false, in: entries))
         case 36, 76: choose(state.highlighted)
         case 53: close()
-        case 49 where typed.isEmpty: choose(state.highlighted)
+        case 49 where typed.isEmpty || Date().timeIntervalSince(typedAt) > 1: choose(state.highlighted)
         default:
             // Any other key with ⌘ or ⌃ closes the menu and goes on to the window, as macOS's menus pass it on.
-            guard modifiers.isDisjoint(with: [.command, .control]), let characters = event.characters, !characters.isEmpty,
-                  characters.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) else {
+            guard modifiers.isDisjoint(with: [.command, .control]), let characters = event.characters, !characters.isEmpty else {
                 close()
                 return false
+            }
+            // Left, Right, the function keys and other keys without a letter do nothing in the menu.
+            if characters.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || (0xF700...0xF8FF).contains($0.value) }) {
+                return true
             }
             if Date().timeIntervalSince(typedAt) > 1 { typed = "" }
             typed += characters
@@ -316,7 +338,14 @@ private final class LookMenuContainer: NSView {
 
     func focusAccessibility(on index: Int) {
         _ = accessibilityChildren()
-        if let element = elements[index] { NSAccessibility.post(element: element, notification: .focusedUIElementChanged) }
+        for (number, element) in elements { element.setAccessibilityFocused(number == index) }
+        guard let element = elements[index] else { return }
+        NSAccessibility.post(element: element, notification: .focusedUIElementChanged)
+        // Keyboard focus stays in the window under the menu, so the item is also said out loud.
+        var words = [element.accessibilityLabel() ?? ""]
+        if !element.isAccessibilityEnabled() { words.append(String(localized: "dimmed")) }
+        NSAccessibility.post(element: self, notification: .announcementRequested,
+                             userInfo: [.announcement: words.joined(separator: ", "), .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 }
 

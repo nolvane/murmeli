@@ -6896,6 +6896,34 @@
         }
       }
     },
+    "dimmed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abgeblendet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "atenuado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "estompé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "disattivato"
+          }
+        }
+      }
+    },
     "removes the words": {
       "localizations": {
         "de": {
@@ -15862,6 +15890,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los cambios de otro Mac se guardaron en un segundo archivo, %@. Combinar añade sus palabras, sustituciones y fragmentos de texto que faltan aquí y después lo mueve a la Papelera."
+          }
+        }
+      }
+    },
+    "Menu, %lld items": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menü, %lld Objekte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menú, %lld elementos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu, %lld éléments"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu, %lld elementi"
           }
         }
       }
