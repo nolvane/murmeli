@@ -586,27 +586,49 @@ private struct HeatmapSquares: View, Equatable {
     let size: HeatmapView.Size
 
     var body: some View {
-        HStack(alignment: .top, spacing: size.gap) {
-            ForEach(heatmap.columns.indices, id: \.self) { index in
-                VStack(spacing: size.gap) {
-                    ForEach(0..<7, id: \.self) { row in
-                        if let day = heatmap.columns[index][row] {
-                            Self.square(level: day.level, size: size.cell)
-                                .accessibilityElement()
-                                .accessibilityLabel(HeatmapView.description(of: day))
-                        } else {
-                            Color.clear.frame(width: size.cell, height: size.cell)
-                        }
+        // One drawing, not a view per square: a new width lays out one view instead of 371, so resizing the window keeps up
+        // (#227, D-126). VoiceOver still gets one element per day, with its date and words.
+        Canvas { context, _ in
+            for (column, days) in heatmap.columns.enumerated() {
+                for (row, day) in days.enumerated() {
+                    guard let day else { continue }
+                    var square = context
+                    square.opacity = Self.opacity(level: day.level)
+                    square.fill(Path(roundedRect: rect(column: column, row: row), cornerRadius: Self.radius(size.cell)),
+                                with: .style(.look(day.level == 0 ? .fillControl : .accent)))
+                }
+            }
+        }
+        .frame(width: CGFloat(heatmap.columns.count) * size.step - size.gap, height: 7 * size.step - size.gap)
+        .accessibilityElement(children: .contain)
+        .accessibilityChildren {
+            ForEach(heatmap.columns.indices, id: \.self) { column in
+                ForEach(0..<7, id: \.self) { row in
+                    if let day = heatmap.columns[column][row] {
+                        Rectangle()
+                            .frame(width: size.cell, height: size.cell)
+                            .position(x: rect(column: column, row: row).midX, y: rect(column: column, row: row).midY)
+                            .accessibilityLabel(HeatmapView.description(of: day))
                     }
                 }
             }
         }
     }
 
+    private func rect(column: Int, row: Int) -> CGRect {
+        CGRect(x: CGFloat(column) * size.step, y: CGFloat(row) * size.step, width: size.cell, height: size.cell)
+    }
+
+    static func radius(_ cell: CGFloat) -> CGFloat { max(1.5, cell * 0.2) }
+
+    static func opacity(level: Int) -> Double {
+        level == 0 ? 1 : 0.25 + 0.75 * Double(level - 1) / Double(StatsHeatmap.levels - 1)
+    }
+
+    /// A square of the legend.
     static func square(level: Int, size: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: max(1.5, size * 0.2))
-            .fill(.look(level == 0 ? .fillControl : .accent)
-                .opacity(level == 0 ? 1 : 0.25 + 0.75 * Double(level - 1) / Double(StatsHeatmap.levels - 1)))
+        RoundedRectangle(cornerRadius: radius(size))
+            .fill(.look(level == 0 ? .fillControl : .accent).opacity(opacity(level: level)))
             .frame(width: size, height: size)
     }
 }

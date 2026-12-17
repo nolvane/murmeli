@@ -2439,12 +2439,14 @@ tiles with an accent symbol (look B).
   (`WordBarsDrawing.bar`), so the two can't drift apart.
 - The grid's squares come from the card's inner width (`HeatmapView.size(for:columns:)`): the gap a quarter of a square and at
   least 2 pt, so the smallest window keeps today's 7.5 pt squares and all 53 weeks; past 16 pt squares the grid keeps that size,
-  centered. One size feeds the squares, the outline, the pointer's square, the month names and the legend.
+  centered. One size feeds the squares, the outline, the pointer's square, the month names and the legend. The squares are
+  one drawing with a VoiceOver element per day: as 371 views, every new width took 20.7 ms to lay out (P99), more than a
+  frame while the window is resized; as one drawing 0.4 ms.
 - The tiles: a 13 pt SF Symbol in the accent on a 26 pt light accent circle, hidden from VoiceOver, so each tile is still read
   as one element; the figure is 30 pt (`DesignScale.figure`), the hairline stays.
 - Checked: `demo check` maps points inside every square and its gap at four widths, checks the grid's width against its card,
-  each tile's symbol and the marked bar on every one of 300 moves within 16 ms P99. Looked at by hand: resizing the window with
-  a year of statistics, and the tiles' labels in five languages at the smallest size.
+  each tile's symbol, the marked bar on every one of 300 moves within 16 ms P99, and 180 widths of the grid each laid out and
+  drawn within 16 ms P99. Looked at in the previews: the tiles' labels in English and German at the smallest size.
 - Rejected: drawing the bars again with the marked one (a redraw on every pointer move), and fixed larger squares (they don't
   fit the smallest window).
 

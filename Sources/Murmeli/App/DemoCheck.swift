@@ -831,7 +831,7 @@ enum DemoCheck {
             return
         }
         // As wide as the activity card of a wide window, so the timing covers the larger squares (#227).
-        let window = StagedWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 200), styleMask: [.borderless],
+        let window = StagedWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 260), styleMask: [.borderless],
                               backing: .buffered, defer: false)
         let hosting = NSHostingView(rootView: HeatmapView(heatmap: heatmap, previewHoveredDay: nil, width: 709))
         window.isReleasedWhenClosed = false
@@ -889,6 +889,21 @@ enum DemoCheck {
         }
         let p99 = times.sorted()[min(times.count - 1, Int(Double(times.count) * 0.99))]
         if p99 > 16 { fail("main", "statistics", String(format: "pointing at another day took %.1f ms (P99), expected at most 16", p99)) }
+        // Resizing the window resizes the grid at once: every width step from the smallest card to past the largest squares
+        // is laid out and drawn within one frame (P99, #227, D-126).
+        var resizes: [Double] = []
+        for step in 0..<200 {
+            let width = 500 + CGFloat(step % 100) * 4.5
+            let start = ProcessInfo.processInfo.systemUptime
+            hosting.rootView = HeatmapView(heatmap: heatmap, previewHoveredDay: nil, width: width)
+            hosting.layoutSubtreeIfNeeded()
+            hosting.display()
+            if step >= 20 { resizes.append((ProcessInfo.processInfo.systemUptime - start) * 1000) }
+        }
+        let resizeP99 = resizes.sorted()[min(resizes.count - 1, Int(Double(resizes.count) * 0.99))]
+        if resizeP99 > 16 {
+            fail("main", "statistics", String(format: "resizing the activity grid took %.1f ms (P99), expected at most 16", resizeP99))
+        }
         window.close()
     }
 
