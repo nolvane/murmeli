@@ -183,8 +183,14 @@ button, in the right-click menu and on the Delete key of the row clicked or reac
 removed. Empty, the box has one line that says what an entry does. While rewriting is off its two lists and the voice notes
 style can't be changed: their styles and buttons are dimmed as every control that is off, the names and icons stay at full strength.
 4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
-otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup assistant's background gradient
-is its only decoration. The main window (#118; #214, D-109) is two flat columns up to the window's top, a hairline between them:
+otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup
+assistant (#239, D-127) is one page on `surfaceContent` up to the window's top, under a clear title bar without a toolbar, the
+window's buttons on that ground; 540 × 568 pt in all. A step starts 56 pt from the top and 32 pt from the sides: a 30 pt
+symbol in the accent (the filled marmot on the last step), the title, one or two lines in secondary text, then its content.
+Permission, model and folder rows are Settings rows between hairlines, with no box; Allow… stays a normal button there, so
+Continue is the screen's one main button. A 62 pt bar over a hairline holds Back, the step dots and Continue. "How to
+dictate" shows the pill on the stand-in desktop (`StageBackdrop`, the design system's setup backdrop), a card with 12 pt
+corners and the assistant's only gradient. The main window (#118; #214, D-109) is two flat columns up to the window's top, a hairline between them:
 the sidebar (216 pt, `surfaceWindow`) and the page (`surfaceContent`). No window title, no toolbar, no bottom bar; the
 window's buttons sit in the sidebar's first 52 pt, and the sidebar always shows. Its rows are 32 pt high with a 14 pt SF
 Symbol, 10 pt, and the name: History, Notes, Meetings (`person.2`, #240, D-122), Dictionary and Statistics, and Settings at the bottom. The settings' own

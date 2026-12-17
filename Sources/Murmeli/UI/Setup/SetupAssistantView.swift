@@ -33,8 +33,12 @@ struct SetupAssistantView: View {
     /// The Murmeli folder made on the folder step (#200); nil in pictures and checks, which never touch Documents.
     var folders: MurmeliFolderModel? = nil
 
-    /// 540 pt tall since the 14 pt text (#213), so the longest step still fits in every language.
+    /// The window's content below its title bar: 540 pt tall since the 14 pt text (#213), so the longest step still fits
+    /// in every language. The page also reaches under the clear title bar (#239, D-127), 568 pt in all.
     static let size = NSSize(width: 540, height: 540)
+    /// The step's distance from the window's top, clear of the window's buttons, and the button bar's height (D-127).
+    static let top: CGFloat = 56
+    static let footer: CGFloat = 62
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,16 +48,21 @@ struct SetupAssistantView: View {
                 .uiProbeFrame("setup.content", item: assistant.flow.current.rawValue)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .padding(.horizontal, DesignScale.xxl)
-                .padding(.top, DesignScale.xl)
+                .padding(.top, Self.top)
                 .id(assistant.flow.current)
                 .transition(.opacity)
             RowDivider()
             buttons
                 .uiProbeFrame("setup.buttons", item: "")
                 .padding(.horizontal, DesignScale.xl)
-                .padding(.vertical, DesignScale.m)
+                .frame(height: Self.footer)
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        // The page up to the window's top, under the clear title bar (#239, D-127): the window's own size, title bar included.
+        .frame(width: Self.size.width)
+        .frame(maxHeight: .infinity)
+        // Marked again on every step, as the buttons, so `demo check` sees it per step.
+        .background(Color.look(.surfaceContent).background(Color.clear.uiProbe("setup.ground").id(assistant.flow.current)))
+        .ignoresSafeArea()
         .animation(.easeInOut(duration: 0.2), value: assistant.flow.current)
         .murmeliLook()
         .onAppear { permissions.refresh() }
@@ -196,19 +205,20 @@ private struct StepPage<Content: View>: View {
     }
 }
 
-/// A row on a rounded background, like a settings group, sized to its content.
+/// A row as in Settings: between two hairlines on the page, no box (#239, D-127).
 private struct Card<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        content
-            .padding(.horizontal, DesignScale.l)
-            .padding(.vertical, DesignScale.m)
-            .labeledContentStyle(SettingsRowLabeledContent())
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.look(.surfaceContent), in: RoundedRectangle(cornerRadius: DesignScale.groupRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: DesignScale.groupRadius, style: .continuous).strokeBorder(.look(.separator)))
-            .padding(.top, DesignScale.xs)
+        VStack(spacing: 0) {
+            RowDivider()
+            content
+                .padding(.vertical, DesignScale.m)
+                .labeledContentStyle(SettingsRowLabeledContent())
+                .frame(maxWidth: .infinity, alignment: .leading)
+            RowDivider()
+        }
+        .padding(.top, DesignScale.xs)
     }
 }
 
@@ -225,10 +235,7 @@ private struct PillPicture: View {
     var body: some View {
         OverlayView(model: model)
             .frame(width: 460, height: 120)
-            .background(LinearGradient(colors: [Color(red: 0.55, green: 0.62, blue: 0.75),
-                                                Color(red: 0.82, green: 0.78, blue: 0.86)],
-                                       startPoint: .top, endPoint: .bottom),
-                        in: RoundedRectangle(cornerRadius: DesignScale.groupRadius))
+            .background(StageBackdrop.gradient, in: RoundedRectangle(cornerRadius: DesignScale.groupRadius, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityLabel(Text("The Murmeli pill while you dictate"))
             .uiProbe("setup.pill")

@@ -130,7 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         setupWindow = HostingWindowController(
             title: String(localized: "Welcome to \(AppInfo.name)"),
             size: SetupAssistantView.size, minimumSize: SetupAssistantView.size,
-            resizable: false, followsActiveSpace: true
+            resizable: false, followsActiveSpace: true, clearTitleBar: true
         ) { [unowned self] in
             SetupAssistantView(assistant: setupAssistant, settings: settings, permissions: permissions, engine: engine,
                                folders: settingsSync?.folders)

@@ -926,7 +926,7 @@ The crossfade and the one-movement resize of the switch stay as they were. `demo
 → D-70 (#157): the sidebar window keeps one size while you switch; the window still fits the screen and every page
 scrolls from its top, and dragging it shorter or taller is its normal resizing.
 
-## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125)
+## D-51: A setup assistant on the first launch; the tutorial again from Settings → About (#125) → D-127: its look
 On the first launch Murmeli opens a small assistant (540 × 470 points, 500 since #157; not resizable, so it fits any screen) in
 place of the settings window: Microphone, Accessibility, the speech model, how to dictate, done. Each step has
 Continue and none blocks: a permission not given or a model still downloading is named on "How to dictate" and
@@ -2447,3 +2447,23 @@ tiles with an accent symbol (look B).
   a year of statistics, and the tiles' labels in five languages at the smallest size.
 - Rejected: drawing the bars again with the marked one (a redraw on every pointer move), and fixed larger squares (they don't
   fit the smallest window).
+
+## D-127: The setup assistant on the page's ground (#239)
+Changes D-51's look. The owner found the assistant still in the look from before the design system: a gray window under an
+opaque title bar. A draft in the design system (Setup step), approved by the owner on 2026-12-17, is built.
+
+- The window keeps its outer size and gets a clear title bar without a toolbar (`HostingWindowController(clearTitleBar:)`): the
+  page's `surfaceContent` reaches the window's top and the window's buttons stand on it. The main window's option adds a toolbar
+  to place its buttons in the sidebar, which the assistant has none of. 540 × 568 pt in all: the 540 pt below the title bar
+  of #213 plus the bar's 28 pt the page now reaches under, so the longest step still fits in every language.
+- A step starts 56 pt from the top, clear of the window's buttons; the button bar is 62 pt over a hairline. Both are named
+  values of `SetupAssistantView`, off the spacing scale as `headerTop` is.
+- The permission, model and folder rows are Settings rows between hairlines (`RowDivider`, `SettingsRowLabeledContent`). Allow…
+  stays a normal button, unlike the draft: Continue is the screen's one main button (D-108), which `demo check` holds.
+- The pill's stand-in desktop is one named value, `StageBackdrop`, the design system's setup backdrop, shared with the rendered
+  previews instead of three copies of the same colors.
+- `render-previews` draws each step from a real hidden window, so the pictures show the ground, the title bar and the buttons
+  as the app does; "How to dictate" in English is the README's picture (D-36).
+- Checked: `demo check` fails a step when the window has an opaque title bar or a toolbar, when the step starts under the title
+  bar, or without the page's ground; the fit, the buttons and the one main button as before. Contrast on `surfaceContent` is
+  `DesignColorTests`'.

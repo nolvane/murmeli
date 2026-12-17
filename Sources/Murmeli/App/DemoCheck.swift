@@ -1343,7 +1343,7 @@ enum DemoCheck {
             let assistant = assistant
             let controller = HostingWindowController(title: "Setup", size: SetupAssistantView.size,
                                                      minimumSize: SetupAssistantView.size,
-                                                     resizable: false, followsActiveSpace: true) {
+                                                     resizable: false, followsActiveSpace: true, clearTitleBar: true) {
                 SetupAssistantView(assistant: assistant, settings: settings, permissions: permissions, engine: engine)
             }
             DemoMode.keepAlive.append(contentsOf: [permissions, engine, assistant, controller] as [AnyObject])
@@ -1391,6 +1391,18 @@ enum DemoCheck {
                 } else {
                     fail("setup", part, "step or buttons not measured")
                 }
+                // The page's ground up to the window's top under a clear title bar, and the step clear of the window's
+                // buttons (#239, D-127).
+                if let window = controller.window {
+                    if !window.styleMask.contains(.fullSizeContentView) || !window.titlebarAppearsTransparent || window.toolbar != nil {
+                        fail("setup", part, "the window has an opaque title bar or a toolbar")
+                    }
+                    let titleBar = window.frame.height - window.contentLayoutRect.height
+                    if let content = UIProbe.frames["setup.content"]?[step.rawValue], content.minY < titleBar + DesignScale.xl {
+                        fail("setup", part, String(format: "the step starts at %.0f pt, under the title bar's %.0f pt", content.minY, titleBar))
+                    }
+                }
+                if UIProbe.count("setup.ground") != 1 { fail("setup", part, "the page's ground is missing") }
                 // Continue stays the same button from step to step, so a step of its own main button would add one.
                 mainButtons.formUnion(UIProbe.seen["look.main"] ?? [])
                 if mainButtons.count != 1 { fail("setup", part, "\(mainButtons.count) main buttons, expected one") }

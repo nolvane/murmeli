@@ -108,7 +108,11 @@ On first launch Murmeli:
    right ⌥) as a shortcut. Every step can be skipped and finished later in Settings.
 2. Downloads the speech model once (about 600 MB) and optimizes it for your Mac, starting right away
    while you go through the assistant. The menu bar icon shows a download arrow, then three dots while the model is prepared.
-3. Shows how to dictate. You can see this again with **Show tutorial** in Settings → About.
+3. Makes your Murmeli folder in Documents for the dictionary, voice notes and synced settings; macOS asks once for
+   access to Documents.
+4. Shows how to dictate. You can see this again with **Show tutorial** in Settings → About.
+
+<p align="center"><img src="docs/setup-how-to-dictate.png" width="540" alt="The setup assistant's step How to dictate: the pill with its live text on a soft blue backdrop, how to hold the shortcut and speak, how to dictate hands-free, Back, the step dots and Continue"></p>
 
 ## Use
 
