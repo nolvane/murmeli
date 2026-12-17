@@ -130,9 +130,13 @@ private struct PopUpControl: NSViewRepresentable {
     func makeNSView(context: Context) -> InvisiblePopUpButton {
         let button = InvisiblePopUpButton(frame: .zero, pullsDown: false)
         button.cell = InvisiblePopUpCell(textCell: "", pullsDown: false)
-        button.opener = { [weak coordinator = context.coordinator, weak button] typed in
+        button.opener = { [weak coordinator = context.coordinator, weak button] in
+            guard let coordinator, let button else { return nil }
+            return coordinator.open(under: button)
+        }
+        button.typed = { [weak coordinator = context.coordinator, weak button] event in
             guard let coordinator, let button else { return }
-            coordinator.open(under: button, typed: typed)
+            coordinator.typeSelect(event, in: button)
         }
         button.isBordered = false
         button.focusRingType = .none
@@ -194,32 +198,64 @@ private struct PopUpControl: NSViewRepresentable {
         var choose: (Int, Int) -> Void = { _, _ in }
         var opened: (Bool) -> Void = { _ in }
         private weak var menu: LookMenu?
+        private var typed = ""
+        private var typedAt = Date.distantPast
 
-        /// Murmeli's menu under the pop-up, left edges together and at least as wide, the chosen one checked and marked; a key
-        /// typed on the closed pop-up goes on to it, so typing a choice's first letters moves to it. A second open closes it.
-        func open(under button: NSPopUpButton, typed: NSEvent?) {
-            if let menu, menu.isOpen {
-                menu.close()
-                return
-            }
-            guard button.isEnabled, let window = button.window else { return }
-            let chosen = (button.selectedItem?.representedObject as? Position).map { ($0.group, $0.index) }
-            let rows = groups.enumerated().map { group, titles in
+        /// The choices as menu lines, the chosen one checked.
+        private func rows(chosen: (Int, Int)?) -> [[RowAction]] {
+            groups.enumerated().map { group, titles in
                 titles.enumerated().map { index, title in
                     RowAction(title: title, isChecked: chosen.map { $0 == (group, index) } ?? false) { [weak self] in
                         self?.choose(group, index)
                     }
                 }
             }
-            let menu = RowMenu { rows }.make()
+        }
+
+        private func chosen(in button: NSPopUpButton) -> (Int, Int)? {
+            (button.selectedItem?.representedObject as? Position).map { ($0.group, $0.index) }
+        }
+
+        /// Letters typed on the closed pop-up choose the next choice that starts with them, without opening the menu, as macOS's
+        /// pop-up does; letters within a second add up.
+        func typeSelect(_ event: NSEvent, in button: NSPopUpButton) {
+            guard button.isEnabled, let characters = event.characters else { return }
+            if Date().timeIntervalSince(typedAt) > 1 { typed = "" }
+            typed += characters
+            typedAt = Date()
+            let (entries, actions) = RowMenu { [rows] in rows(self.chosen(in: button)) }.content()
+            let from = entries.firstIndex { $0.item?.isChecked == true }
+            // Typing one letter again moves on to the next choice with it, from the chosen one.
+            guard let index = MenuModel.match(typed, from: from, in: entries), index != from || typed.count > 1 else { return }
+            actions[index]?()
+        }
+
+        /// Murmeli's menu under the pop-up, left edges together and at least as wide, the chosen one checked and marked. A second
+        /// open closes it. An offered meeting reminder, which leaves the keys with the app in front, takes them while its menu is
+        /// open, without activating Murmeli, so the arrows, Return and Esc reach the menu and not that app.
+        @discardableResult
+        func open(under button: NSPopUpButton) -> LookMenu? {
+            if let menu, menu.isOpen {
+                menu.close()
+                return nil
+            }
+            guard button.isEnabled, let window = button.window else { return nil }
+            let lines = rows(chosen: chosen(in: button))
+            let menu = RowMenu { lines }.make()
             menu.minimumWidth = button.bounds.width
             menu.didClose = { [weak self] in self?.opened(false) }
             menu.show(anchor: window.convertToScreen(button.convert(button.bounds, to: nil)), alignRight: false, over: window)
-            guard menu.isOpen else { return }
+            guard menu.isOpen else { return nil }
             self.menu = menu
             opened(true)
             menu.mark(menu.entries.firstIndex { $0.item?.isChecked == true })
-            if let typed { _ = menu.key(typed) }
+            if window is NSPanel, window.canBecomeKey, !window.isKeyWindow {
+                // Never on `demo check`'s stage, which must not take the keyboard from the app you use (#190, D-98): there the
+                // check reads that it would.
+                UIProbe.saw("popup.takesKeys", item: "panel")
+                if WindowStage.area == nil { window.makeKey() }
+            }
+            return menu
         }
 
         @objc func chose(_ sender: NSPopUpButton) {
@@ -236,23 +272,35 @@ private struct PopUpControl: NSViewRepresentable {
 /// would open (#249).
 final class InvisiblePopUpButton: NSPopUpButton {
     var focusChanged: (Bool) -> Void = { _ in }
-    /// Opens Murmeli's menu; the key typed on the closed pop-up, if a key opened it.
-    var opener: (NSEvent?) -> Void = { _ in }
+    /// Opens Murmeli's menu, or closes it when it is open.
+    var opener: () -> LookMenu? = { nil }
+    /// A letter typed on the closed pop-up.
+    var typed: (NSEvent) -> Void = { _ in }
 
     override func draw(_ dirtyRect: NSRect) {}
 
+    /// A click leaves the menu open; a press, a drag to a choice and a release choose it, as macOS's pop-up does.
     override func mouseDown(with event: NSEvent) {
-        guard isEnabled else { return }
-        opener(nil)
+        guard isEnabled, let window, let menu = opener() else { return }
+        menu.track(from: event, in: window)
     }
 
     override func performClick(_ sender: Any?) {
         guard isEnabled else { return }
-        opener(nil)
+        _ = opener()
     }
 
-    /// As macOS's pop-up: Space and the up and down arrows open the menu; a letter opens it and moves to the
-    /// first choice starting with it. Every other key (Tab, Return, Esc, ⌘ shortcuts) goes on as before.
+    /// VoiceOver may act on the button as well as on its cell.
+    override func accessibilityPerformShowMenu() -> Bool {
+        guard isEnabled else { return false }
+        _ = opener()
+        return true
+    }
+
+    override func accessibilityPerformPress() -> Bool { accessibilityPerformShowMenu() }
+
+    /// As macOS's pop-up: Space and the up and down arrows open the menu; a letter chooses the first choice starting with it,
+    /// without opening it. Every other key (Tab, Return, Esc, ⌘ shortcuts) goes on as before.
     override func keyDown(with event: NSEvent) {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function, .capsLock, .shift])
         let characters = event.charactersIgnoringModifiers ?? ""
@@ -260,7 +308,7 @@ final class InvisiblePopUpButton: NSPopUpButton {
         guard isEnabled, modifiers.isEmpty, [49, 125, 126].contains(event.keyCode) || isLetter else {
             return super.keyDown(with: event)
         }
-        opener(isLetter ? event : nil)
+        if isLetter { typed(event) } else { _ = opener() }
     }
 
     override func becomeFirstResponder() -> Bool {
@@ -292,7 +340,7 @@ final class InvisiblePopUpCell: NSPopUpButtonCell {
 
     private func open() -> Bool {
         guard let button = controlView as? InvisiblePopUpButton, button.isEnabled else { return false }
-        button.opener(nil)
+        _ = button.opener()
         return true
     }
 }

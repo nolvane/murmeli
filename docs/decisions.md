@@ -2509,10 +2509,14 @@ settings … menus (#248) and the pop-up menus (#249) follow.
 - Part 3 (#249): a pop-up menu (`LookPopUp`) opens this menu too. The transparent `NSPopUpButton` stays, for the keyboard
   focus and for VoiceOver's pop-up button with its value; what would open macOS's menu (a click, Space, the up and down
   arrows, VoiceOver's press and show-menu) opens Murmeli's under it instead, left edges together, at least as wide, with
-  the chosen one checked and marked. A letter on the closed pop-up opens it on the first choice with that letter, where
-  macOS's selected it without showing the choices; Return stays the window's. A menu whose anchor lies outside the visible
-  area (VoiceOver pressing a pop-up scrolled out of view) stays whole on the screen, and a menu wider than its lines marks
-  the whole width. Checked: `demo check` on the controls page (click, Space, Up and Return, Down, a letter, Esc, a second
-  click, VoiceOver's press, off), every pop-up of every settings page (choices, check, placement, off), and the meeting
-  reminder's Record over its panel. Rejected: an `NSMenu` with custom views (D-118's reasons) and a SwiftUI picker (no
+  the chosen one checked and marked; a press, drag and release chooses, as the row menus' right-click does, and a release
+  where it was pressed keeps the chosen one marked. A letter on the closed pop-up chooses the next choice with it without
+  opening the menu, as macOS's did; Return stays the window's. The menu takes the keys through the app's local monitor, so a
+  panel that isn't key (the meeting reminder offered for a call, which leaves the keys with the call's app) is made key
+  while its menu opens, without activating Murmeli; never on `demo check`'s stage (D-98), where the check reads that it would.
+  A menu whose anchor lies outside the visible area (VoiceOver pressing a pop-up scrolled out of view) stays whole on the
+  screen, and a menu wider than its lines marks the whole width. Checked: `demo check` on the controls page by posted events
+  (click, press, drag and release, a click on a choice in the menu's panel, a second click through the menu's own monitor,
+  Space, Down and Return, Up, Esc, letters, VoiceOver's press on the cell and the button, off), every pop-up of every settings
+  page (choices, check, placement, off), and the meeting reminder's Record over its panel chosen with C and Return. Rejected: an `NSMenu` with custom views (D-118's reasons) and a SwiftUI picker (no
   menu of our own).

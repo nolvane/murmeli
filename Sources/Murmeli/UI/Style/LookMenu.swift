@@ -250,9 +250,11 @@ final class LookMenu {
         while isOpen, let event = window.nextEvent(matching: mask, until: Date().addingTimeInterval(60), inMode: .eventTracking,
                                                    dequeue: true) {
             let location = window.convertPoint(toScreen: event.locationInWindow)
-            point(atScreen: location)
+            let moved = hypot(location.x - start.x, location.y - start.y) > 3
+            // A release where it was pressed keeps the marked line: a pop-up's chosen one (#249).
+            if moved { point(atScreen: location) }
             if event.type == .rightMouseUp || event.type == .leftMouseUp {
-                release(atScreen: location, moved: hypot(location.x - start.x, location.y - start.y) > 3)
+                release(atScreen: location, moved: moved)
                 return
             }
         }

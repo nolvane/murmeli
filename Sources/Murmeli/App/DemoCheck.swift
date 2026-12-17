@@ -4111,21 +4111,28 @@ enum DemoCheck {
         if let top, let now = controller.panelForChecks?.frame.maxY, abs(now - top) > 1 {
             fail("meeting", "reminder", "the top edge moved from \(top) to \(now) when the switch appeared")
         }
-        // The Record pop-up opens Murmeli's menu over the panel and a click on an app chooses it, without activating Murmeli
-        // (#249, AC9).
+        // The Record pop-up opens Murmeli's menu over the panel, which takes the keys for it without activating Murmeli (the
+        // reminder offered for a call leaves them with the app in front until then), and the keys choose an app (#249, AC9).
         if let panel = controller.panelForChecks,
            let popup = descendants(of: panel.contentView ?? NSView()).compactMap({ $0 as? NSPopUpButton }).first {
             LookMenu.shown?.close()
+            UIProbe.clearSeen()
             let frame = popup.convert(popup.bounds, to: nil)
-            click(panel, at: NSPoint(x: frame.midX, y: frame.midY))
-            await pause(0.3)
-            if let menu = LookMenu.shown, let line = menu.entries.firstIndex(where: { $0.item?.title == "Calls" }) {
-                let card = menu.cardFrame
-                let point = NSPoint(x: card.midX, y: card.maxY - MenuModel.tops(menu.entries).tops[line] - MenuModel.height(of: menu.entries[line]) / 2)
-                menu.point(atScreen: point)
-                menu.release(atScreen: point, moved: true)
-                await pause(0.3)
-                if popup.titleOfSelectedItem != "Calls" { fail("meeting", "reminder", "a click on Calls chose \(popup.titleOfSelectedItem ?? "none")") }
+            await postMouse(panel, down: NSPoint(x: frame.midX, y: frame.midY))
+            if let menu = LookMenu.shown, menu.isOpen, titles(menu).contains("Calls") {
+                if UIProbe.count("popup.takesKeys") != 1 { fail("meeting", "reminder", "the panel wouldn't take the keys for its open menu") }
+                for (code, characters) in [(UInt16(8), "c"), (UInt16(36), "\r")] {
+                    if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: panel.windowNumber, context: nil, characters: characters,
+                                                    charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code) {
+                        NSApp.sendEvent(event)
+                    }
+                    await pause(0.2)
+                }
+                await pause(0.2)
+                if menu.isOpen || popup.titleOfSelectedItem != "Calls" {
+                    fail("meeting", "reminder", "C and Return chose \(popup.titleOfSelectedItem ?? "none"), menu open \(menu.isOpen)")
+                }
             } else {
                 fail("meeting", "reminder", "the Record pop-up opened \(titles(LookMenu.shown)), without Calls")
                 LookMenu.shown?.close()
