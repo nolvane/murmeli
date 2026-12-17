@@ -2494,9 +2494,15 @@ settings … menus (#248) and the pop-up menus (#249) follow.
   keyboard stays in the window, opening the menu and each item the keys reach are also announced. VoiceOver's "show menu" on a
   table row asks `menu(for:)`, which opens this menu. Tried with VoiceOver by hand: not yet (see the pull request).
 - A click in another app (a global mouse monitor, which needs no permission) or another app coming in front closes the menu, so
-  one opened over a window of Murmeli that isn't in front never stays over the app you went to.
+  one opened over a window of Murmeli that isn't in front never stays over the app you went to. On `demo check`'s stage the
+  menu doesn't watch them: they would be the clicks of the person using the Mac during the run, which closed a check's menu
+  once; the check calls the same step itself.
 - Checked: `MenuModelTests`; `DesignColorTests` for the menu's text on the marker in every look and accent; `demo check` opens
   real menus by posted events on the unseen stage (placement, keys, clicks, press, drag and release, edges, a long menu,
   VoiceOver's elements, another app coming in front, no key window). A sabotage of Esc, the click outside, the release, VoiceOver's role and the placement each failed it.
 - Rejected: an `NSMenu` with custom item views (its highlight and tracking stay macOS's, the point of D-118), and a key panel
   (it would activate Murmeli and take the keyboard from the window).
+- Part 2 (#248): the History's …, Add language, Add app and the two models' … open this menu too. `RowMoreButton` takes a
+  title for a button with words, whose menu opens with left edges together, and a `hook` name under which `demo check`
+  reads the menu as it is drawn now and opens it; `lookMenu()`, which styled SwiftUI's `Menu` over macOS's menu, is gone.
+  The speech model's … reads the disk once when it opens (#59), so files deleted meanwhile turn Show in Finder off (#83).

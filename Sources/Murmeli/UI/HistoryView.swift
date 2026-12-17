@@ -75,17 +75,12 @@ struct HistoryView: View {
     /// What concerns the whole history.
     private var moreMenu: some View {
         let isEmpty = history.history.entries.isEmpty
-        return Menu {
-            // Every kept dictation, also while a search is typed.
-            Button("Export history…") { export(history.history.entries) }.disabled(isEmpty)
-            Divider()
-            Button("Clear history…", role: .destructive) { confirmingClear = true }.disabled(isEmpty)
-        } label: {
-            Label("More", systemImage: "ellipsis")
+        // Murmeli's own menu (#248, D-128). Export takes every kept dictation, also while a search is typed.
+        return RowMoreButton(label: Text("More"), hook: "history") {
+            let isEmpty = history.history.entries.isEmpty
+            return [[RowAction(title: String(localized: "Export history…"), isOff: isEmpty) { export(history.history.entries) }],
+                    [RowAction(title: String(localized: "Clear history…"), isOff: isEmpty, isDestructive: true) { confirmingClear = true }]]
         }
-        .lookMenu(.symbol)
-        .help(Text("More"))
-        .accessibilityLabel(Text("More"))
         .uiProbe(Self.exportIdentifier, item: isEmpty ? "disabled" : "enabled")
         .uiProbeFrame("page.more", item: "menu")
     }

@@ -48,13 +48,6 @@ extension ButtonStyle where Self == LookButtonStyle {
     static func look(_ kind: LookButtonKind) -> LookButtonStyle { LookButtonStyle(kind: kind) }
 }
 
-extension View {
-    /// A menu button ("Add language", a … button) in the shared look; the menu itself is macOS's.
-    func lookMenu(_ kind: LookButtonKind = .normal) -> some View {
-        menuStyle(.button).buttonStyle(.look(kind)).menuIndicator(.hidden).fixedSize()
-    }
-}
-
 /// A button as it looks in a state, for the style and for the pictures of all states.
 struct LookButtonFace<Label: View>: View {
     let kind: LookButtonKind

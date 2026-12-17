@@ -73,6 +73,8 @@ enum DemoCheck {
             await checkMenu(settings: settings, defaults: defaults)
             Unseen.step = "checkDeletedModel"
             await checkDeletedModel(settings: settings, defaults: defaults)
+            Unseen.step = "checkSettingsMenus"
+            await checkSettingsMenus(settings: settings, defaults: defaults)
             Unseen.step = "checkScreenText"
             await checkScreenText()
             Unseen.step = "checkNoteDetail"
@@ -1784,6 +1786,13 @@ enum DemoCheck {
             if UIProbe.seen[HistoryView.exportIdentifier] != [state] {
                 fail("history", item.name, "export button \(UIProbe.seen[HistoryView.exportIdentifier]?.sorted() ?? []), expected \(state)")
             }
+            // #248: the header's … is Murmeli's menu: Export history…, a divider, Clear history…, both off without dictations.
+            let off = item.history.entries.isEmpty ? " (off)" : ""
+            let more = RowMenuHooks.header["history"].map { RowMenu($0).make() }
+            if titles(more) != [String(localized: "Export history…") + off, String(localized: "Clear history…") + off] {
+                fail("history", item.name, "the … menu offers \(titles(more))")
+            }
+            checkDestructive(more, "history")
             if item.name == "search" {
                 HistoryViewHooks.export?()
                 await pause(0.1)

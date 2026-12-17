@@ -25,8 +25,9 @@ Contents
 text fields are macOS's controls underneath or for VoiceOver, so the keyboard, VoiceOver, menus and undo work as
 everywhere, drawn with one flat surface of Murmeli's own (4.1.1; the slider and the field in a table row #231, D-125).
 Popovers, alerts, share sheets, steppers and scroll bars are the system's own in their default look. Menus are too, except
-the rows' menus, their … buttons' and the shortcut fields' right-click, which are Murmeli's own (4.3.3, #228, D-128); the
-header and settings … menus and the pop-up menus follow (#248, #249). The menu bar icon's menu and text fields' menus stay macOS's.
+the rows' menus, their … buttons' and the shortcut fields' right-click (4.3.3, #228, D-128) and the header and settings menus
+(the History's and the Dictionary's …, Add language, Add app and the models' …, #248), which are Murmeli's own; the pop-up
+menus follow (#249). The menu bar icon's menu and text fields' menus stay macOS's.
 1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, never key) and lets every click
 through except on its own shape (3.7), the menu bar icon changes as little as possible, and nothing animates without a
 reason.
@@ -178,7 +179,8 @@ rows of 46 pt: the icon (24 pt; a website's own icon once loaded, the `globe` un
 dark mark on clear room sits on a light rounded plate on a dark ground, a light mark on a dark plate on a light ground, so it
 never vanishes: a departure from showing an icon as it is),
 the name in medium weight, its menu and a … button. As long as its entries: the page
-scrolls, never the box. Add language and Add app open a menu (All languages and Other app… last), Add website adds a last row
+scrolls, never the box. Add language and Add app open Murmeli's menu under the button, left edges together (All languages and Other app… last
+behind a divider; typing a name's first letters moves to it), Add website adds a last row
 with its field focused: Return saves it, an invalid address or one that already has a rule says why in red under the field and
 keeps the text, Esc, Return in the empty field or leaving the page drops the row. A new row comes into view. Remove is in the …
 button, in the right-click menu and on the Delete key of the row clicked or reached with Tab; the last language can't be
