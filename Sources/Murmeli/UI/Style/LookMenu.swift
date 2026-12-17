@@ -57,7 +57,9 @@ final class LookMenu {
         LookMenu.shown?.close()
         guard !entries.isEmpty else { return }
         let size = cardSize
-        let visible = WindowStage.visibleFrame(for: window) ?? window.frame
+        // The screen the anchor is on, so a window across two displays gets its menu beside the pointer; the stage in `demo check`.
+        let screen = NSScreen.screens.first { $0.frame.contains(CGPoint(x: anchor.midX, y: anchor.midY)) }
+        let visible = WindowStage.area ?? screen?.visibleFrame ?? WindowStage.visibleFrame(for: window) ?? window.frame
         let placed = MenuModel.place(size: size, anchor: anchor, alignRight: alignRight, visible: visible)
         state.visibleHeight = placed.frame.height
         state.width = placed.frame.width

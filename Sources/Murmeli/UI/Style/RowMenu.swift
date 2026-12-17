@@ -65,17 +65,13 @@ final class RowMenu {
                 return (.item(item), action.run)
             })
         }
-        var entries: [MenuModel.Entry] = []
+        // The lines as `MenuModel.entries` lays them out; every line but a divider is one of the groups' lines, in order.
+        let entries = MenuModel.entries(lines.map { $0.map(\.0) })
+        var runs = lines.joined().map(\.1).makeIterator()
         var actions: [Int: () -> Void] = [:]
-        for group in lines where !group.isEmpty {
-            if !entries.isEmpty { entries.append(.divider) }
-            for (entry, run) in group {
-                if let run { actions[entries.count] = run }
-                entries.append(entry)
-            }
+        for (index, entry) in entries.enumerated() where entry != .divider {
+            if let run = runs.next() ?? nil { actions[index] = run }
         }
-        // The same lines as `MenuModel.entries`, which the unit tests hold to.
-        assert(entries == MenuModel.entries(lines.map { $0.map(\.0) }))
         return (entries, actions)
     }
 
@@ -256,15 +252,29 @@ class RowMenuTableView: NSTableView {
     /// AppKit asks for a Control-click's menu before the click goes on, and for VoiceOver's "show menu" with an event of its own:
     /// both open Murmeli's menu once the event is over.
     override func menu(for event: NSEvent) -> NSMenu? {
-        DispatchQueue.main.async { [weak self] in self?.openRowMenu(event, tracking: false) }
+        // A right-click is `rightMouseDown`'s, which follows the pointer; AppKit may ask here for it too.
+        if event.type != .rightMouseDown {
+            DispatchQueue.main.async { [weak self] in self?.openRowMenu(event, tracking: false) }
+        }
         return nil
     }
 
     private func openRowMenu(_ event: NSEvent, tracking: Bool) {
         guard let window else { return }
         let row = self.row(at: convert(event.locationInWindow, from: nil))
+        // VoiceOver's event may point at no row: then the menu is the chosen row's, under it.
+        if row < 0, !event.type.isMouseClick, selectedRow >= 0 {
+            let groups = rowActions(selectedRow)
+            guard !groups.joined().isEmpty, let view = rowView(atRow: selectedRow, makeIfNecessary: false) else { return }
+            RowMenu { groups }.open(below: view)
+            return
+        }
         let groups = rowActions(row)
         guard !groups.joined().isEmpty else { return }
         RowMenu { groups }.open(at: event, in: window, tracking: tracking)
     }
+}
+
+private extension NSEvent.EventType {
+    var isMouseClick: Bool { [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(self) }
 }
