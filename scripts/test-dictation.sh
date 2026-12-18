@@ -119,7 +119,7 @@ dictate() {
     && fail "the main thread was busy for longer than $main_thread_limit_ms ms, the overlay would stop"
   echo "ok   $how: $(cat "$session/field.txt")"
   # Words from corrections (#77, D-41): "quarterly" corrected by hand to "Kwarterly", then the field is left;
-  # the watch reads the field once more and counts the correction.
+  # the watch reads the field once more and counts or ignores the correction.
   # Counted for the first two dictations; then "Kwarterly" is in the dictionary and the same correction is ignored
   # (#255).
   step="$how: correction"
