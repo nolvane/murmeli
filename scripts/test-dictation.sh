@@ -25,7 +25,9 @@ say -v "$DANIEL" -o "$session/clip.aiff" "Please send the quarterly report to th
 clip_seconds="$(afinfo "$session/clip.aiff" | awk '/estimated duration/ { print $3 }')"
 expected=(quarterly report team friday)
 
-start_test_build
+# The test build runs in English whatever the Mac's language: the key helper finds the pill by its English name
+# "Stop dictation" (#255). On this first start the session's spoken languages follow, English only, like the clip.
+start_test_build -AppleLanguages "(en)"
 wait_model 240
 start_target
 
@@ -118,28 +120,43 @@ dictate() {
   echo "ok   $how: $(cat "$session/field.txt")"
   # Words from corrections (#77, D-41): "quarterly" corrected by hand to "Kwarterly", then the field is left;
   # the watch reads the field once more and counts the correction.
+  # Counted for the first two dictations; then "Kwarterly" is in the dictionary and the same correction is ignored
+  # (#255).
   step="$how: correction"
-  local corrections
-  corrections="$(steps "correction counted")"
+  local expected_outcome=counted other_outcome=ignored before_both before_other
+  case "$how" in hold | toggle) ;; *) expected_outcome=ignored other_outcome=counted ;; esac
+  before_both="$(steps "correction counted\|correction ignored")"
+  before_other="$(steps "correction $other_outcome")"
   echo "quarterly Kwarterly" >"$session/field.txt.correct"
-  wait_step "correction counted" 5 "$corrections" || fail "the hand correction was not counted within 5 s: $(cat "$session/field.txt" 2>/dev/null)"
+  wait_step "correction counted\|correction ignored" 5 "$before_both" \
+    || fail "the hand correction was neither counted nor ignored within 5 s: $(cat "$session/field.txt" 2>/dev/null)"
+  [ "$(steps "correction $other_outcome")" = "$before_other" ] \
+    || fail "the hand correction was $other_outcome instead of $expected_outcome"
   rm -f "$session/field.txt"
   sleep 0.6
 }
 
 dictate hold
 dictate toggle
+
+# The same correction twice: the word is in the session's dictionary now, before the dictations that expect it to be
+# ignored (#255).
+step="word from corrections"
+deadline=$((SECONDS + 3))
+until grep -qx "Kwarterly" "$session/Dictionary.txt" 2>/dev/null; do
+  [ "$SECONDS" -lt "$deadline" ] || fail "\"Kwarterly\" is not in the dictionary after two corrections"
+  sleep 0.2
+done
+echo "ok   word from corrections: Kwarterly added"
+# Writing the word (main thread "corrections") stays within the limit too (D-31).
+wait_step "main thread corrections" 3 || fail "no main thread timing for writing the word from corrections"
+grep "^main thread corrections" "$session/steps.log" | sed "s/^/     /"
+
 dictate click
 dictate hold-click
 dictate press
 
-# The same correction twice: the word is in the session's dictionary now.
-step="word from corrections"
-grep -qx "Kwarterly" "$session/Dictionary.txt" || fail "\"Kwarterly\" is not in the dictionary after two corrections"
-echo "ok   word from corrections: Kwarterly added"
-# Writing the word (main thread "corrections") stays within the limit too (D-31).
-grep "^main thread corrections" "$session/steps.log" | sed "s/^/     /" \
-  || fail "no main thread timing for writing the word from corrections"
+# No main-thread step of the dictations stays over the limit (D-31).
 grep "^main thread" "$session/steps.log" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
   && fail "the main thread was busy for longer than $main_thread_limit_ms ms: $(grep "^main thread" "$session/steps.log" | sort -k4 -n | tail -1)"
 
