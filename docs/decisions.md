@@ -2535,3 +2535,21 @@ one check that minimizes a real window and shows it again through `show(activati
   "show minimized" failed the run naming that sub-step.
 - Kept: the guard as strict as before (every activation fails the run), the real minimize and restore (no stand-in), and
   D-98's choices.
+
+## D-130: A time limit on `say` in the test scripts (#254)
+On 2026-12-18 Local CI release stopped after "screen other window (EN)" of `scripts/test-transcription.sh`: the next
+step used no CPU for 10 minutes until the load gate's watchdog stopped the run, naming only the check.sh step. coreaudiod
+held five audio contexts from the step's start until the stop, which points at `say -v Anna -o swiss.aiff`; the same
+command by hand right after took 1 s and the rerun passed. Why the speech service hung stays unproven.
+- Decided: `scripts/voices.sh`, which every test script that speaks a clip sources, defines a shell function named `say`.
+  It runs the command in the background with a 30 s limit; on the limit it stops it (TERM, then KILL), removes the part of
+  its `-o` file, prints one note naming the script, line and voice, and tries once more. A second hang fails with 124 and
+  a line naming the call (or the voice list). A call that ends by itself keeps its output and exit status; a failure
+  that is not a hang is not retried. Every command in it is guarded against test-session.sh's `set -E` and ERR trap.
+- Why 30 s: measured on the owner's Mac while idle, one sentence took at most 1.12 s (median 0.54 s, 30 runs), the
+  two-minute clip of the transcription test 1.4 s and the voice list 0.34 s; 30 s is over 20 times the slowest, so a busy
+  Local CI does not trip it, and a hang costs about a minute instead of ten.
+- Why a function with the command's name: it covers the 23 calls in 11 scripts and any later one without editing them; a
+  `speak` helper would miss a plain `say` added later.
+- Checked: `scripts/test-voices.sh` in Local CI quick, with a stand-in `say` and a 2 s limit (a normal call, one hang, two
+  hangs, a failure, the ERR trap, the voice list).
