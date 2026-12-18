@@ -191,6 +191,8 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- The UI checks' presence check waits for the Dock's minimize and restore and names each step, after a failure no rerun
+  could show again (#245).
 - Delete and Remove in the lists' menus can be read under the pointer: they are no longer red. The Dictionary's … menu
   shows each vocabulary pack as one item with a checkmark, without an empty row (#236).
 - The meeting reminder is shown whole and says less: one line about agreement above the app choice, and the speaker

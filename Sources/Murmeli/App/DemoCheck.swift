@@ -174,27 +174,48 @@ enum DemoCheck {
                                            minimumSize: NSSize(width: 300, height: 200)) { Text(verbatim: "main") }
         let settings = SettingsWindowController(makePane: makePane)
         DemoMode.keepAlive.append(contentsOf: [main, settings] as [AnyObject])
+        // Each move names its sub-step, so an activation the guard counts names the call that made it (#245, AC4).
+        Unseen.step = "checkPresence: open"
         main.show(activating: false)
         settings.show(.general, activating: false)
         await pause(0.4)
         if switches != [true] { fail("presence", "open", "switches \(switches), expected [true] after two windows") }
+        // The minimize and the restore are the Dock's animations, on a display: each is waited for to its end, not for a fixed
+        // time, so the restore never starts while the minimize still runs and the window lies in the Dock only as long as
+        // needed (#245).
+        var minimized = false, restored = false
+        let center = NotificationCenter.default
+        let watches = [
+            center.addObserver(forName: NSWindow.didMiniaturizeNotification, object: main.window, queue: .main) { _ in minimized = true },
+            center.addObserver(forName: NSWindow.didDeminiaturizeNotification, object: main.window, queue: .main) { _ in restored = true },
+        ]
+        defer { watches.forEach(center.removeObserver) }
+        Unseen.step = "checkPresence: minimize"
         main.window?.miniaturize(nil)
-        await pause(0.6)
+        if !(await waitUntil(timeout: 5) { minimized && main.window?.isMiniaturized == true }) {
+            fail("presence", "minimized", "the window wasn't minimized within 5 s")
+        }
         if !presence.showsInDock { fail("presence", "minimized", "a minimized window took the Dock icon away") }
+        Unseen.step = "checkPresence: show minimized"
         main.show(activating: false)
-        await pause(0.6)
-        if main.window?.isMiniaturized == true { fail("presence", "minimized", "showing the window again left it minimized") }
+        if !(await waitUntil(timeout: 5) { restored && main.window?.isMiniaturized == false }) {
+            fail("presence", "minimized", "showing the window again left it minimized")
+        }
+        await pause(0.2)
+        Unseen.step = "checkPresence: close"
         main.close()
         await pause(0.2)
         if switches != [true] { fail("presence", "one closed", "switches \(switches), expected the Dock icon kept while Settings is open") }
         settings.window?.close()
         await pause(0.2)
         if switches != [true, false] { fail("presence", "all closed", "switches \(switches), expected [true, false]") }
+        Unseen.step = "checkPresence: reopen"
         main.show(activating: false)
         await pause(0.2)
         if switches != [true, false, true] { fail("presence", "reopened", "switches \(switches), expected the Dock icon back") }
         main.close()
         await pause(0.2)
+        Unseen.step = "checkPresence: menus"
 
         // The menus: app, Edit and Window, each item with its shortcut.
         final class Target: NSObject, AppMenuTarget {
