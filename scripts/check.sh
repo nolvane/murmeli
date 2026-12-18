@@ -4,7 +4,7 @@
 # check-weight: light
 #
 #   quick    secret scan, build with warnings as errors, translations, unit tests, the release script's
-#            notarization check (fake notarytool), app bundle
+#            notarization check (fake notarytool), the time limit on `say` (stand-in say), app bundle
 #   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
 #            UI checks of settings, history and menu in five languages, the test build compiles
 #   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test and
@@ -50,6 +50,9 @@ swift test
 
 step "Notarization check of the release script"
 ./scripts/test-notary.sh
+
+step "Time limit on say (stand-in say)"
+./scripts/test-voices.sh
 
 step "App bundle"
 ./scripts/build-app.sh
