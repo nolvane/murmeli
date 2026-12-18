@@ -5,7 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 work="$(mktemp -d)"
-trap 'pkill -f "sleep 59.254" 2>/dev/null || true; rm -rf "$work"' EXIT
+# The stand-in hangs as `sleep 59.<this run's process ID>`, so two runs at once never see or stop each other's.
+marker="sleep 59\\.$$\$"
+trap 'pkill -f "$marker" 2>/dev/null || true; rm -rf "$work"' EXIT
 # The stand-in: lists one voice for `-v ?`, hangs while its calls are at most STANDIN_HANGS (after writing part of
 # its file), otherwise writes its file and ends with STANDIN_EXIT. The voice list hangs when STANDIN_LIST_HANGS is set.
 cat > "$work/say" <<'STANDIN'
@@ -16,7 +18,7 @@ for argument in "$@"; do
   previous=$argument
 done
 if [ "${2-}" = "?" ]; then
-  [ -n "${STANDIN_LIST_HANGS-}" ] && exec /bin/sleep 59.254
+  [ -n "${STANDIN_LIST_HANGS-}" ] && exec /bin/sleep "$STANDIN_SLEEP"
   echo "Daniel              en_GB    # Hello! My name is Daniel."
   exit 0
 fi
@@ -24,13 +26,13 @@ calls=$(( $(cat "$STANDIN_CALLS" 2>/dev/null || echo 0) + 1 ))
 echo "$calls" > "$STANDIN_CALLS"
 if [ "$calls" -le "${STANDIN_HANGS:-0}" ]; then
   echo partial > "$file"
-  exec /bin/sleep 59.254
+  exec /bin/sleep "$STANDIN_SLEEP"
 fi
 echo clip > "$file"
 exit "${STANDIN_EXIT:-0}"
 STANDIN
 chmod +x "$work/say"
-export SAY_COMMAND="$work/say" SAY_TIME_LIMIT=2 STANDIN_CALLS="$work/calls"
+export SAY_COMMAND="$work/say" SAY_TIME_LIMIT=2 STANDIN_CALLS="$work/calls" STANDIN_SLEEP="59.$$"
 
 failures=0
 fail() { echo "FAIL: $1" >&2; failures=$((failures + 1)); }
@@ -82,7 +84,7 @@ run_case 2 0
 [ "$(lines "^FAIL say at test-voices.sh:[0-9]* (voice Daniel, file $work/clip.aiff) hung twice for 2 s$")" = 1 ] \
   || fail "two hangs: expected the failure line naming the call, got: $text"
 [ ! -e "$work/clip.aiff" ] || fail "two hangs: the part of the clip was left"
-pgrep -f "sleep 59.254" >/dev/null && fail "two hangs: the stand-in is still running"
+pgrep -f "$marker" >/dev/null && fail "two hangs: the stand-in is still running"
 [ "$seconds" -le 7 ] || fail "two hangs took $seconds s"
 
 # 4. A call that fails by itself: its exit status, at once, not retried.
@@ -112,7 +114,7 @@ seconds=$((SECONDS - start))
   || fail "voice list: expected its failure line, got: $text"
 [ "$(lines "not installed\|^sourced")" = 0 ] || fail "voice list: went on after the hang: $text"
 [ "$seconds" -le 7 ] || fail "voice list took $seconds s"
-pgrep -f "sleep 59.254" >/dev/null && fail "voice list: the stand-in is still running"
+pgrep -f "$marker" >/dev/null && fail "voice list: the stand-in is still running"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures say time limit check(s) failed" >&2
