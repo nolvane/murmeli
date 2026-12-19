@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Shared harness of the end-to-end checks of the release stage (#45, #93, D-28, D-43). Sourced by a check
 # script after it sets CHECK (its name, for the failure line). Provides:
-#   fail, steps, wait_step, keys, owner_state, start_test_build, start_target, send_command, model_clone,
+#   fail, steps, wait_step, keys, owner_state, check_owner_data, start_test_build, start_target, send_command, model_clone,
 #   extra_pids (stand-ins a check starts itself, quit by the cleanup),
 #   a cleanup trap that quits the test processes and the mirror, puts the clipboard back, compares the owner's
 #   data also when a check fails midway or is interrupted, removes the session folder and prints the duration.
 # One-time setup (docs/releasing.md): Accessibility for "Murmeli Test" (build/test/Murmeli.app) and for
-# "Murmeli Test Keys" (build/test/Murmeli Test Keys.app). Needs an unlocked screen.
+# "Murmeli Test Keys" (build/test/Murmeli Test Keys.app). Needs an unlocked screen and the installed Murmeli quit (#258).
+
+# shellcheck source=scripts/owner-app.sh
+source scripts/owner-app.sh
 
 TEST_APP="build/test/Murmeli.app"
 KEYS_APP="build/test/Murmeli Test Keys.app"
@@ -55,6 +58,16 @@ owner_state() {
   return 0
 }
 
+# A check's "owner's data" step: fails when the owner's data differs from the start, naming a Murmeli started
+# during the run (#258, D-131).
+check_owner_data() {
+  step="owner's data"
+  local problem
+  problem="$(owner_data_problem "$owner_before" "$(owner_state)")"
+  if [ -n "$problem" ]; then fail "$problem"; fi
+  return 0
+}
+
 session="$(mktemp -d)"
 helper="$session/helper"
 saved_clipboard=0
@@ -85,8 +98,10 @@ cleanup() {
   if declare -F check_cleanup >/dev/null; then check_cleanup; fi
   [ "$saved_clipboard" = 1 ] && "$helper" clipboard-restore "$session/clipboard" 2>/dev/null || true
   # Also after a failure or Ctrl-C: the owner's data must be unchanged (#93).
-  if [ -n "$owner_before" ] && [ "$(owner_state)" != "$owner_before" ]; then
-    echo "FAIL ${CHECK:-check}: the owner's settings, history, dictionary or model files changed" >&2
+  local problem=""
+  if [ -n "$owner_before" ]; then problem="$(owner_data_problem "$owner_before" "$(owner_state)")"; fi
+  if [ -n "$problem" ]; then
+    echo "FAIL ${CHECK:-check}: $problem" >&2
     status=1
   fi
   # A folder left read-only by a check must not keep dictated text behind.
@@ -100,6 +115,8 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
+# Before anything starts: the installed Murmeli changes the owner's data by itself while it runs (#258, D-131).
+if owner_app_running; then fail "the installed Murmeli is running: $OWNER_APP_QUIT"; fi
 for app in "$TEST_APP" "$KEYS_APP"; do
   [ -d "$app" ] || fail "missing $app: run TEST_HOOKS=1 scripts/build-app.sh first"
   if codesign -dv "$app" 2>&1 | grep -c "Signature=adhoc" >/dev/null; then

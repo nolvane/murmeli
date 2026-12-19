@@ -181,6 +181,5 @@ kill -0 "$new_pid" 2>/dev/null && fail "quit did not end 0.0.2"
 update_pids=""
 grep -v '^200 \|^304 ' "$session/feed.log" | grep -q . && fail "the feed answered with an error: $(grep -v '^200 \|^304 ' "$session/feed.log" | head -3 | tr '\n' ' ')"
 
-step="owner's data"
-[ "$(owner_state)" = "$owner_before" ] || fail "the owner's settings, history or model files changed during the test"
+check_owner_data
 echo "All update checks passed"

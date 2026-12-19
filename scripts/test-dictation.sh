@@ -228,6 +228,5 @@ step="main thread"
 grep "^main thread" "$session/steps.log" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
   && fail "the main thread was busy for longer than $main_thread_limit_ms ms: $(grep "^main thread" "$session/steps.log" | sort -k4 -n | tail -1)"
 
-step="owner's data"
-[ "$(owner_state)" = "$owner_before" ] || fail "the owner's settings, history or model files changed during the test"
+check_owner_data
 echo "All dictation checks passed"

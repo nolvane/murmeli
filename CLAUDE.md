@@ -107,7 +107,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   - quick: gitleaks, `swift build -Xswiftc -warnings-as-errors` (also emits the localizable strings),
     `scripts/check-translations.swift` (every string translated), `swift test`, `scripts/test-notary.sh` (the
     release script's notarization check against a fake `notarytool`), `scripts/test-voices.sh` (the time limit on
-    `say` against a stand-in, #254, D-130), app bundle.
+    `say` against a stand-in, #254, D-130), `scripts/test-owner-app.sh` (the installed Murmeli check against stand-in
+    apps, #258, D-131), app bundle.
   - merge: adds `scripts/test-transcription.sh`, an end-to-end test that speaks English, German,
     French, Italian and Spanish with macOS voices and checks the transcripts, the dictionary and the
     screen words. Needs the voices Daniel (English, UK), Anna (German), Flo (French, France), Alice
@@ -121,7 +122,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     is never activated (activations are only counted), and it fails when a window reaches a display or Murmeli becomes
     active (#190, D-98).
     Then compiles the test build of the end-to-end dictation test (`.build/test-hooks`, not run).
-  - release: adds signature, entitlement and bundle checks, that the app has no test hooks or test model options, and
+  - release: refuses to start while the installed Murmeli runs (#258, D-131), then adds signature, entitlement and bundle checks, that the app has no test hooks or test model options, and
     `scripts/test-dictation.sh` (#45, D-28): the test build "Murmeli Test" (`TEST_HOOKS=1
     scripts/build-app.sh`, `build/test/`) dictates a spoken clip through both test shortcuts into a text
     field of another app, and fails when a step holds the main thread over 50 ms (D-31). It takes the

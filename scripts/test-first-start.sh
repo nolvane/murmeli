@@ -144,6 +144,5 @@ for _ in $(seq 1 50); do kill -0 "$app_pid" 2>/dev/null || break; sleep 0.1; don
 kill -0 "$app_pid" 2>/dev/null && fail "quit did not end the second test build"
 app_pid=""
 
-step="owner's data"
-[ "$(owner_state)" = "$owner_before" ] || fail "the owner's settings, history or model files changed during the test"
+check_owner_data
 echo "All first start checks passed"

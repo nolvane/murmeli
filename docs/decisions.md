@@ -2553,3 +2553,26 @@ command by hand right after took 1 s and the rerun passed. Why the speech servic
   `speak` helper would miss a plain `say` added later.
 - Checked: `scripts/test-voices.sh` in Local CI quick, with a stand-in `say` and a 2 s limit (a normal call, one hang, two
   hangs, a failure, the ERR trap, the voice list).
+
+## D-131: The release checks run with the installed Murmeli quit (#258)
+On 2026-12-18 two release checks failed at "owner's data" although every other step passed: the owner's running
+Murmeli deleted two dictations that had just passed its one-week retention (its prune timer runs every 5 minutes), so
+the history's checksum changed during the run. Settings from another Mac, a voice note or a meeting, and a dictation
+of the owner's would trip the same comparison.
+- Decided (the owner, option B): `scripts/owner-app.sh` tells whether an app with the bundle identifier
+  `io.github.nolvane.murmeli` runs (`lsappinfo find`, an exact match). The shared harness `scripts/test-session.sh`
+  fails at "preconditions" while it runs, before it builds a helper, takes a key or reads the owner's data, and
+  `scripts/check.sh --stage release` stops before its quick stage. A development build (`build/Murmeli.app`) counts,
+  since it writes the same data; the test build, "Murmeli Test Keys" and "Murmeli Update Test" have identifiers of
+  their own and never count. The identifier is fixed in the file, never read from the environment, so a leftover
+  variable cannot turn the check off. This amends D-43: the owner's data is compared as before, with the installed
+  Murmeli quit.
+- When the owner's data differs and the installed Murmeli runs at that point, the failure says it was started during
+  the run (`owner_data_problem`), at the check's own step and in the cleanup.
+- Weighed: A, comparing only history entries younger than the retention, would parse the owner's dictated history and
+  still fail falsely on sync, notes and dictations; C, quitting and reopening Murmeli automatically, could cut off a
+  meeting or a dictation.
+- Checked: `scripts/test-owner-app.sh` in Local CI quick, with stand-in apps whose executable is a shell script that
+  sleeps (made-up identifiers per run: the owner's, `.test`, `.test.keys`, `.updatetest`), the owner's data verdict, and
+  the ERR trap. The stand-in test waits for each stand-in's process, since LaunchServices lists a launch before its
+  process runs.

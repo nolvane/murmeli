@@ -108,6 +108,5 @@ done
 [ -s "$session/field.txt" ] && fail "something was pasted without a microphone: $(cat "$session/field.txt")"
 echo "ok   no microphone: both holds say so with the pill on screen, nothing recorded or pasted"
 
-step="owner's data"
-[ "$(owner_state)" = "$owner_before" ] || fail "the owner's settings, history or model files changed during the test"
+check_owner_data
 echo "All lock, wake and microphone checks passed"

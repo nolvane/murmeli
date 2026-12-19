@@ -62,8 +62,10 @@ nothing; publishing is done by hand, as below.
    refuses ad hoc). Then in System Settings → Privacy & Security → Accessibility allow "Murmeli Test"
    (`build/test/Murmeli.app`, add it with +) and "Murmeli Test Keys" (`build/test/Murmeli Test Keys.app`),
    which sends the test's keystrokes. Both grants stay across rebuilds as long as the signing identity
-   stays, whether Terminal or an agent runs the checks. The test uses right Control and Control-Option-Shift-F19, so your
-   installed Murmeli must not use those; it takes the keyboard for about a minute. The first-start check
+   stays, whether Terminal or an agent runs the checks. The test uses right Control and Control-Option-Shift-F19 and
+   takes the keyboard for about a minute. Quit your installed Murmeli before the release stage: each end-to-end check
+   compares your Murmeli data before and after, a running Murmeli changes it by itself (dictations past their
+   retention, settings from another Mac, notes), so the checks refuse to start while it runs (#258, D-131). The first-start check
    (#93) adds about a minute and a few seconds of keys; it downloads nothing from the internet. The rewriting
    check (#95) needs the rewriting model in Murmeli's Models folder (`scripts/test-rewriting.sh` downloads it on its
    first run) and takes the keyboard for about two more minutes. The model files check (#94) works on a clone
@@ -130,6 +132,7 @@ to every user.
 | Unit tests | `swift test` | MurmeliKit's pure logic: the design system's colors (4.5:1 for every text and ground pair, also with each of macOS's accent colors) and that no view uses a control look, text style or color of macOS's outside the shared styles (#213), a slider included, whose knob edge and filled part reach 3:1 (#231); the slider's steps: a value's step, a click's nearest step and the arrow keys stopping at the ends (#231); Murmeli's own sounds (start and stop clicks of at most 0.1 s, no louder than the system sounds they replace, start above stop, the error two clicks below both, each fading in and out, #150); dictionary, clean-up, shortcuts, statistics, history (with the app's bundle identifier kept, an older file read, and the identifier never searched or exported, #162), rewriting prompts and checks; the clean-up's tuning and held-out sets against their baseline (#123, `scripts/test-disfluencies.sh`); every vocabulary pack word checked against the spell checker in five languages (#110); file references for AI editors: which apps get `@` or `#`, file names and paths with the sign, none inside a command or on library names (#140); read aloud: what is read, password fields and apps refused, a concealed copy never used, the voice language per text (#132); a meeting's transcript in time order, one turn per source, the clock and which helper processes belong to an app, when a call is offered (microphone and sound together for four seconds, once per call, withdrawn after two reads without the microphone, never while busy or for Murmeli itself, #226), and the speakers' turns: numbered by who spoke first, joined across short pauses, overlaps clipped, long turns cut at a pause and padded, too few words falling back, names cleaned (#112) |
 | Notarization check | `scripts/test-notary.sh` against a fake `notarytool` | the release script stops with the reason when notarization fails |
 | Time limit on say | `scripts/test-voices.sh` against a stand-in `say` with a 2 s limit (#254) | every test script's `say` (through `scripts/voices.sh`) keeps a normal call's file, output and exit status and a failure's status without a retry; a hang is stopped at the limit, its part file removed, tried once more with one note naming the script, line and voice; a second hang fails with 124 naming the call and leaves no process; also under `set -E` with an ERR trap; a hanging voice list fails with its own line |
+| Installed Murmeli check | `scripts/test-owner-app.sh` against stand-in apps with made-up bundle identifiers (#258) | an app with the installed Murmeli's identifier counts as running and the test build's, the key app's and the update test's never do; the owner's data check names a Murmeli started during the run and stays quiet when nothing changed; also under `set -E` with an ERR trap |
 | App bundle | `scripts/build-app.sh` | `build/Murmeli.app` assembles and signs |
 
 ### Merge
@@ -166,7 +169,8 @@ window's size and its smallest (#181), the window's content area the same in eve
 | Update | `scripts/test-update.sh`: "Murmeli Update Test" 0.0.1 and 0.0.2, a key made for the run, a feed on 127.0.0.1 | a feed signed with another key is refused and nothing downloaded; with the run's key 0.0.2 installs through Sparkle's window, relaunches by itself and its signature checks out |
 
 Every end-to-end check works on throwaway settings and fails when the owner's settings, history, dictionary or
-model files change.
+model files change. Each refuses to start while the installed Murmeli runs, and `check.sh --stage release` refuses
+before its quick stage (#258); a Murmeli started during a check is named in its "owner's data" failure.
 
 ### What stays for a person
 
