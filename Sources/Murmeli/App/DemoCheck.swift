@@ -162,7 +162,8 @@ enum DemoCheck {
 
     /// The Dock icon and menus while a window is open (#149, D-76), with a switch that only records, so the check
     /// never takes the keyboard: the main window and Settings, closed one after the other, a minimized one still
-    /// counting; and the menus with their titles and keyboard shortcuts.
+    /// counting; and the menus with their titles and keyboard shortcuts. Showing a minimized window again is
+    /// `demo restore-check` (#260, D-132).
     private static func checkPresence(defaults: UserDefaults,
                                       makePane: @escaping (SettingsWindowController.Pane) -> AnyView) async {
         var switches: [Bool] = []
@@ -180,31 +181,21 @@ enum DemoCheck {
         settings.show(.general, activating: false)
         await pause(0.4)
         if switches != [true] { fail("presence", "open", "switches \(switches), expected [true] after two windows") }
-        // The minimize and the restore are the Dock's animations, on a display: each is waited for to its end, not for a fixed
-        // time, so the restore never starts while the minimize still runs and the window lies in the Dock only as long as
-        // needed (#245).
-        var minimized = false, restored = false
-        let center = NotificationCenter.default
-        let watches = [
-            center.addObserver(forName: NSWindow.didMiniaturizeNotification, object: main.window, queue: .main) { _ in minimized = true },
-            center.addObserver(forName: NSWindow.didDeminiaturizeNotification, object: main.window, queue: .main) { _ in restored = true },
-        ]
-        defer { watches.forEach(center.removeObserver) }
+        // The minimize is the Dock's animation, waited for to its end, not for a fixed time (#245, D-129). The Dock's
+        // restore of a minimized window now and then makes the app active, which no code of Murmeli's reaches, so the
+        // minimized window is closed here, which plays no animation, and the restore is `demo restore-check` in the
+        // release stage (#260, D-132).
         Unseen.step = "checkPresence: minimize"
-        main.window?.miniaturize(nil)
-        if !(await waitUntil(timeout: 5) { minimized && main.window?.isMiniaturized == true }) {
+        if !(await minimizeAndWait(main.window)) {
             fail("presence", "minimized", "the window wasn't minimized within 5 s")
         }
         if !presence.showsInDock { fail("presence", "minimized", "a minimized window took the Dock icon away") }
-        Unseen.step = "checkPresence: show minimized"
-        main.show(activating: false)
-        if !(await waitUntil(timeout: 5) { restored && main.window?.isMiniaturized == false }) {
-            fail("presence", "minimized", "showing the window again left it minimized")
-        }
-        await pause(0.2)
-        Unseen.step = "checkPresence: close"
+        Unseen.step = "checkPresence: close minimized"
         main.close()
         await pause(0.2)
+        if main.window?.isMiniaturized == true || main.window?.isVisible == true {
+            fail("presence", "closed minimized", "the window is still \(main.window?.isMiniaturized == true ? "minimized" : "visible") after closing")
+        }
         if switches != [true] { fail("presence", "one closed", "switches \(switches), expected the Dock icon kept while Settings is open") }
         settings.window?.close()
         await pause(0.2)
@@ -213,6 +204,9 @@ enum DemoCheck {
         main.show(activating: false)
         await pause(0.2)
         if switches != [true, false, true] { fail("presence", "reopened", "switches \(switches), expected the Dock icon back") }
+        if main.window?.isVisible != true || main.window?.isMiniaturized == true {
+            fail("presence", "reopened", "the window isn't shown after reopening")
+        }
         main.close()
         await pause(0.2)
         Unseen.step = "checkPresence: menus"
@@ -4245,8 +4239,8 @@ enum DemoCheck {
         fflush(stdout)
     }
 
-    private static func finish() -> Never {
-        print(failures == 0 ? "UI checks passed (\(language))" : "\(failures) UI check(s) failed (\(language))")
+    static func finish(_ kind: String = "UI check") -> Never {
+        print(failures == 0 ? "\(kind)s passed (\(language))" : "\(failures) \(kind)(s) failed (\(language))")
         fflush(stdout)
         exit(failures == 0 ? 0 : 1)
     }

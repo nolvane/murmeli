@@ -8,8 +8,8 @@
 #            Murmeli check (stand-in apps), app bundle
 #   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
 #            UI checks of settings, history and menu in five languages, the test build compiles
-#   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test and
-#            the first start from a local model mirror
+#   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test, the
+#            restore of a minimized window from the Dock and the first start from a local model mirror
 #            (needs an unlocked screen, the installed Murmeli quit and the one-time setup in docs/releasing.md)
 set -euo pipefail
 
@@ -159,6 +159,11 @@ if at_least release; then
     fi
   done
   ./scripts/test-dictation.sh
+
+  # The Dock's restore of a minimized window may make Murmeli the active app, so it is checked here, where the
+  # keyboard may be taken, and not in the unseen UI checks (#260, D-132).
+  step "Window restore from the Dock (stage and display)"
+  build/Murmeli.app/Contents/MacOS/Murmeli demo restore-check
 
   step "End-to-end first start from a local model mirror"
   ./scripts/test-first-start.sh

@@ -128,7 +128,9 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     field of another app, and fails when a step holds the main thread over 50 ms (D-31). It takes the
     keyboard for about a minute (a few more on the first start of a new test build, while the model is
     prepared), needs an unlocked screen and the one-time Accessibility setup
-    in `docs/releasing.md`; without them it fails saying what to fix, before any key is sent. Then
+    in `docs/releasing.md`; without them it fails saying what to fix, before any key is sent. Then `Murmeli demo restore-check` (#260, D-132): a
+    minimized window shown again through the Dock's real restore, on the stage and on the display, kept out of the unseen UI
+    checks because that restore may make Murmeli active. Then
     `scripts/test-first-start.sh` (#93, D-43): the test build starts with an empty model folder and downloads
     the models from a local mirror of the owner's models (`scripts/model-mirror.py`, 127.0.0.1 only), then
     dictates once; with the mirror stopped it must fail. Then `scripts/test-rewriting-apps.sh` (#95, D-43):
