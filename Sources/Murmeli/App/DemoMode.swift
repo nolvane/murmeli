@@ -2,12 +2,13 @@ import AppKit
 import MurmeliKit
 import SwiftUI
 
-/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|history|main|menu|check> [seconds]`,
+/// `Murmeli demo <listening|transcribing|done|message|settings-<pane>|history|main|menu|check|restore-check> [seconds]`,
 /// `Murmeli demo file <audio file> [seconds]`
 ///
 /// Shows one overlay state or window on screen with sample data for a few seconds, for checking the
 /// design with real Liquid Glass (which offscreen previews cannot draw). Prints the window number for
-/// `screencapture -l`. `check` runs the UI checks instead (`DemoCheck`, #44). Uses throwaway settings,
+/// `screencapture -l`. `check` runs the UI checks instead (`DemoCheck`, #44), `restore-check` the restore of a minimized
+/// window from the Dock (#260, D-132). Uses throwaway settings,
 /// never yours.
 @MainActor
 enum DemoMode {
@@ -99,6 +100,10 @@ enum DemoMode {
         } else if target == "check" {
             // Exits by itself when every check has run (#44).
             DemoCheck.run(settings: settings, defaults: defaults, history: history)
+            app.run()
+        } else if target == "restore-check" {
+            // Exits by itself (#260, D-132).
+            DemoCheck.runRestore(settings: settings, history: history)
             app.run()
         } else {
             FileHandle.standardError.write(Data("Unknown demo target \(target)\n".utf8))

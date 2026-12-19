@@ -2535,6 +2535,7 @@ one check that minimizes a real window and shows it again through `show(activati
   "show minimized" failed the run naming that sub-step.
 - Kept: the guard as strict as before (every activation fails the run), the real minimize and restore (no stand-in), and
   D-98's choices.
+- Amended by D-132 (#260): the restore moved to a release check, since the Dock's restore itself was the trigger.
 
 ## D-130: A time limit on `say` in the test scripts (#254)
 On 2026-12-18 Local CI release stopped after "screen other window (EN)" of `scripts/test-transcription.sh`: the next
@@ -2576,3 +2577,27 @@ of the owner's would trip the same comparison.
   sleeps (made-up identifiers per run: the owner's, `.test`, `.test.keys`, `.updatetest`), the owner's data verdict, and
   the ERR trap. The stand-in test waits for each stand-in's process, since LaunchServices lists a launch before its
   process runs.
+
+## D-132: The restore of a minimized window from the Dock is a release check, not an unseen UI check (#260)
+After D-129, the unseen UI checks still failed now and then with "Murmeli became the active app", now named at
+"checkPresence: show minimized": once in Local CI release on 2026-12-19 (French), and in 2 of 88 runs of the full UI
+check run 4 to 6 at a time with a build of main (it, es, about 250 s in).
+- Measured on 2026-12-19 with temporary tracing (not committed): `deminiaturize(nil)` runs the Dock's whole restore
+  (about 0.56 s) inside the call, `orderFrontRegardless()` comes only after it, and the window never becomes key or
+  main. So neither a second restore path nor a key window activates the app; the Dock's restore is the trigger. Why it
+  activates only now and then, and only in the full run (640 rounds of the sequence on its own, with and without
+  Settings open, had none), stays unproven; something earlier in the run may be a precondition.
+- Decided (option B of the triage): `checkPresence` keeps the real minimize and the Dock icon kept while minimized, then
+  closes the minimized window, which plays no animation, and checks it is neither minimized nor visible.
+  `Murmeli demo restore-check` (`DemoCheckRestore.swift`) shows a minimized window again through the Dock's real
+  restore, twice on the stage with `show(activating: false)` and twice on the display with `show(activating: true)`, the
+  running app's path. It runs in Local CI release after the end-to-end dictation test, where the keyboard may be taken.
+  An activation there is printed as a note, not a failure. This amends D-129's "kept: the real minimize and restore":
+  the restore is now tested in release only, not in every merge.
+- Kept: the unseen guard (D-98) exactly as strict, every activation failing the run with its sub-step named; the app's
+  restore code (`HostingWindowController.show`, `SettingsWindowController.show`) unchanged.
+- Weighed: A, a stand-in restore while a stage is set, would no longer prove a real restore anywhere; C, keeping the
+  restore in the unseen checks, keeps a flaky check.
+- Checked: the changed unseen check ran 96 times, 6 at a time with the same script, with no activation. A posted activation in
+  "checkPresence: minimize" fails the run, naming that sub-step. The restore check fails when showing a minimized
+  window leaves it minimized.
