@@ -15,14 +15,18 @@ OWNER_APP_QUIT="quit Murmeli (its menu bar icon → Quit Murmeli) and run again:
 
 owner_app_running() {
   local found
-  # Without lsappinfo nothing can tell, so it counts as running and the check says so.
-  if ! command -v lsappinfo >/dev/null 2>&1; then return 0; fi
+  # Without lsappinfo nothing can tell, so it counts as running, and the reason goes to stderr.
+  if ! command -v lsappinfo >/dev/null 2>&1; then
+    echo "lsappinfo is missing, so the check cannot tell whether the installed Murmeli runs" >&2
+    return 0
+  fi
   found="$(lsappinfo find "bundleid=$OWNER_APP_ID" 2>/dev/null || true)"
   [ -n "$found" ]
 }
 
 owner_data_problem() {
   if [ "$1" = "$2" ]; then return 0; fi
+  # The checks refuse to start while it runs, so running now means it was started during the run.
   if owner_app_running; then
     echo "the owner's settings, history, dictionary, notes or model files changed during the test, and the installed Murmeli was started during it, so it may have changed them: $OWNER_APP_QUIT"
   else
