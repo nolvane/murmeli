@@ -91,6 +91,5 @@ for word in "$sentence" "Murmeli reads" sentence "aloud for" check.; do
 done
 echo "ok   step log: counts only"
 
-step="owner's data"
-[ "$(owner_state)" = "$owner_before" ] || fail "the owner's settings, history or model files changed during the test"
+check_owner_data
 echo "All read aloud checks passed"

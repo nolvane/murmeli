@@ -119,6 +119,5 @@ grep -qE "^rewriting model (downloading|verifying)" "$session/steps.log" && fail
 [ -e "$models/Qwen3.5-4B-Q4_K_M.gguf" ] && fail "the rewriting model came back without being asked for"
 echo "ok   after restart, app rule: pasted as dictated, rewriting model not downloaded; $line"
 
-step="owner's data"
-[ "$(owner_state)" = "$owner_before" ] || fail "the owner's settings, history or model files changed during the test"
+check_owner_data
 echo "All model file checks passed"

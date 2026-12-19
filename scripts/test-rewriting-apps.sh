@@ -184,6 +184,5 @@ for word in quarterly report team friday quartalsbericht freitag parse; do
 done
 echo "ok   step log: no dictated or rewritten text"
 
-step="owner's data"
-[ "$(owner_state)" = "$owner_before" ] || fail "the owner's settings, history or model files changed during the test"
+check_owner_data
 echo "All rewriting checks passed"

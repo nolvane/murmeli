@@ -4,12 +4,13 @@
 # check-weight: light
 #
 #   quick    secret scan, build with warnings as errors, translations, unit tests, the release script's
-#            notarization check (fake notarytool), the time limit on `say` (stand-in say), app bundle
+#            notarization check (fake notarytool), the time limit on `say` (stand-in say), the installed
+#            Murmeli check (stand-in apps), app bundle
 #   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
 #            UI checks of settings, history and menu in five languages, the test build compiles
 #   release  + signature and bundle checks, no test hooks in the app, the end-to-end dictation test and
 #            the first start from a local model mirror
-#            (needs an unlocked screen and the one-time setup in docs/releasing.md)
+#            (needs an unlocked screen, the installed Murmeli quit and the one-time setup in docs/releasing.md)
 set -euo pipefail
 
 stage=merge
@@ -26,6 +27,17 @@ cd "$(git rev-parse --show-toplevel)"
 step() { printf '\n==> %s\n' "$1"; }
 at_least() { case "$stage:$1" in *:quick | merge:merge | release:merge | release:release) return 0 ;; *) return 1 ;; esac; }
 need() { command -v "$1" >/dev/null || { echo "Missing tool: $1 ($2)" >&2; exit 1; }; }
+
+# The release stage's end-to-end checks refuse to start while the installed Murmeli runs; say so before the quick
+# and merge stages instead of after them (#258, D-131).
+if [ "$stage" = release ]; then
+  # shellcheck source=scripts/owner-app.sh
+  source scripts/owner-app.sh
+  if owner_app_running; then
+    echo "The release stage needs the installed Murmeli quit: $OWNER_APP_QUIT" >&2
+    exit 1
+  fi
+fi
 
 need gitleaks "brew install gitleaks"
 need swift "install Xcode"
@@ -53,6 +65,9 @@ step "Notarization check of the release script"
 
 step "Time limit on say (stand-in say)"
 ./scripts/test-voices.sh
+
+step "Installed Murmeli check (stand-in apps)"
+./scripts/test-owner-app.sh
 
 step "App bundle"
 ./scripts/build-app.sh
