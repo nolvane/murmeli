@@ -39,16 +39,14 @@ extension DemoCheck {
             WindowStage.area = WindowStage.offscreen()
             NSApp.setActivationPolicy(.prohibited)
             await restoreRounds("stage", activating: false, makePane: panes)
-            if activations > 0 {
-                print("note: the Dock's restore made Murmeli the active app \(activations) times on the stage (allowed here, #260)")
-            }
+            print("note: Murmeli became the active app \(activations) times on the stage (allowed here, #260)")
 
             // The running app's path: a regular app with a Dock icon while its windows are open (#149), on the display.
             WindowStage.area = nil
             NSApp.setActivationPolicy(.regular)
             let onStage = activations
             await restoreRounds("display", activating: true, makePane: panes)
-            print("note: Murmeli became the active app \(activations - onStage) times on the display (its own path activates)")
+            print("note: Murmeli became the active app \(activations - onStage) times on the display (allowed here, #260)")
             finish("Restore check")
         }
     }
