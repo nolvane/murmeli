@@ -2598,6 +2598,6 @@ check run 4 to 6 at a time with a build of main (it, es, about 250 s in).
   restore code (`HostingWindowController.show`, `SettingsWindowController.show`) unchanged.
 - Weighed: A, a stand-in restore while a stage is set, would no longer prove a real restore anywhere; C, keeping the
   restore in the unseen checks, keeps a flaky check.
-- Checked: the changed unseen check in RUNS_AFTER runs 6 at a time with the same script: ACTIVATIONS_AFTER activations. A posted activation in
+- Checked: the changed unseen check ran 96 times, 6 at a time with the same script, with no activation. A posted activation in
   "checkPresence: minimize" fails the run, naming that sub-step. The restore check fails when showing a minimized
   window leaves it minimized.

@@ -46,7 +46,9 @@ extension DemoCheck {
             // The running app's path: a regular app with a Dock icon while its windows are open (#149), on the display.
             WindowStage.area = nil
             NSApp.setActivationPolicy(.regular)
+            let onStage = activations
             await restoreRounds("display", activating: true, makePane: panes)
+            print("note: Murmeli became the active app \(activations - onStage) times on the display (its own path activates)")
             finish("Restore check")
         }
     }
