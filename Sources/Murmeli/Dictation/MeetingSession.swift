@@ -230,6 +230,11 @@ final class MeetingSession: ObservableObject {
         phase = .finished(file)
     }
 
+    /// For `render-previews` only: the bar after a transcript that couldn't be saved, its longest message (#265).
+    func showFailedForPreview() {
+        phase = .failed(String(localized: "The meeting's transcript could not be saved in the notes folder. Copy it before you close this."))
+    }
+
     /// For `render-previews` only: the bar while recording, asking "Stop recording?" (#264, D-135).
     func showQuestionForPreview(_ kind: MeetingEnd.Ask) {
         elapsed = 1_820

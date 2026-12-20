@@ -296,13 +296,16 @@ a failure as a warning symbol with the reason, and Try again where trying again 
 
 4.6. Meetings (#112, D-82), the design system's MeetingBar: a borderless, non-activating panel that floats at the top
 centre of the screen and can be dragged by its background, so the call keeps the focus. The panel takes its content's
-size and keeps its top edge when that size changes, inside the screen's visible part (#225, D-117). Before every meeting a
+size and keeps its top edge when that size changes, inside the screen's visible part (#225, D-117). The capsule's or card's
+top sits 8 pt below the menu bar (#265, the owner's "a little distance that looks natural"); the panel's padding is 8 pt
+above its content, for the glass's shadow before macOS 26, and 16 pt on the other sides. Before every meeting a
 reminder card in glass (20 pt corners): the marmot in a 12 pt rounded square, "Let everyone know you are recording"
 as the headline with the Beta tag at its end (#267), one line in secondary text, "In some places everyone has to agree first.", a Record pop-up with the
 running apps (those with sound first) and "Only my microphone" (before macOS 14.2 its only choice, with the reason as
-its help), then Cancel (Esc) and Start recording (Return, the prominent accent button). While recording, a 52 pt capsule in glass: the marmot on a neutral gray circle (never
+its help), then Cancel (Esc) and Start recording (Return, the prominent accent button). While recording, a 44 pt capsule in glass, as high as the dictation pill (#265), growing only for a longer message: 30 pt
+circles with 7 pt around them, the clock at 14 pt: the marmot on a neutral gray circle (never
 red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
-Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards.
+Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards, as wide as their text up to 340 pt, where they wrap; a failure's or an empty meeting's message wraps at 280 pt in the capsule, which grows for it (`WrapWidth`, #265).
 After Stop the capsule says it is saving, then "Transcript saved in Meetings." with Open, which shows the meeting in the main
 window's Meetings page (#240), and Close, and hides
 after 20 s; a failure says why, with Copy transcript and Close. A meeting without a transcript says why in the capsule

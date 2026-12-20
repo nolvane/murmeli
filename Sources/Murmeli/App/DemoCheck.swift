@@ -4325,6 +4325,37 @@ enum DemoCheck {
         // its title, pop-up, switch and buttons.
         await pause(0.4)
         checkMeetingPanel(controller, "reminder")
+        // #265: the card's top 8 pt below the menu bar, as the bar's.
+        if let panel = controller.panelForChecks, let area = WindowStage.visibleFrame(for: panel),
+           abs(panel.frame.maxY - (area.maxY - (MeetingBarLayout.gap - MeetingBarLayout.topPadding))) > 1 {
+            fail("meeting", "reminder", "its top is not \(MeetingBarLayout.gap) pt below the visible top: \(panel.frame) in \(area)")
+        }
+        // #265: a failure's message is whole in the capsule, which grows for it; a one-line notice stays as narrow as it is.
+        // Measured off screen without probes, so they don't overwrite the shown bar's capsule frame.
+        let probing = UIProbe.isRecording
+        UIProbe.isRecording = false
+        let failedSession = MeetingSession(
+            appName: nil, appBundleID: nil, microphone: Source(), app: nil,
+            transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: true),
+            names: names, heading: { _ in "" }, fileTitle: { _ in "" })
+        failedSession.showFailedForPreview()
+        if case .failed(let message) = failedSession.phase {
+            let text = NSHostingView(rootView: Text(message).font(.look(.help)).frame(width: 280).fixedSize(horizontal: false, vertical: true))
+                .fittingSize.height
+            let bar = NSHostingView(rootView: MeetingSessionBar(session: failedSession, controller: controller).murmeliLook(onGlass: true))
+                .fittingSize.height
+            if bar + 1 < text + MeetingBarLayout.capsule - MeetingBarLayout.circle {
+                fail("meeting", "failed", "the capsule is \(bar) pt high for a message of \(text) pt")
+            }
+        }
+        let shortNotice = NSHostingView(rootView: MeetingNoticeView(notice: .stopped(.limit), controller: controller)
+            .murmeliLook(onGlass: true)).fittingSize
+        let shortText = NSHostingView(rootView: Text(MeetingNoticeView.text(for: .stopped(.limit))).font(.look(.help))
+            .fixedSize()).fittingSize
+        if shortText.width + 24 < 340, shortNotice.width > shortText.width + 24 + 1 {
+            fail("meeting", "notice", "a one-line notice is \(shortNotice.width) pt wide for \(shortText.width) pt of text")
+        }
+        UIProbe.isRecording = probing
         if UIProbe.count("beta.reminder") != 1 { fail("meeting", "reminder", "no Beta tag on the reminder (#267)") }
         if UIProbe.count("meeting.reminder.line") != 1 {
             fail("meeting", "reminder", "\(UIProbe.count("meeting.reminder.line")) lines of text, expected one")
@@ -4409,10 +4440,25 @@ enum DemoCheck {
         _ = await waitUntil(timeout: 4) { shown.notices.count >= 2 }
         await pause(0.3)
         checkMeetingPanel(controller, "bar with \(shown.notices.count) notices")
-        if let panel = controller.panelForChecks, let area = WindowStage.visibleFrame(for: panel),
-           abs(panel.frame.maxY - (area.maxY - 12)) > 1 || abs(panel.frame.midX - area.midX) > 1 {
-            fail("meeting", "bar", "not at the top centre: \(panel.frame) in \(area)")
+        // #265: the capsule as high as the dictation pill, its top `gap` below the menu bar, recording and paused.
+        func checkCapsule(_ part: String) {
+            guard let panel = controller.panelForChecks, let area = WindowStage.visibleFrame(for: panel),
+                  let capsule = UIProbe.frames["meeting.capsule"]?[""] else {
+                return fail("meeting", part, "no capsule or panel")
+            }
+            let top = panel.frame.maxY - capsule.minY
+            if abs(top - (area.maxY - MeetingBarLayout.gap)) > 1 || abs(panel.frame.midX - area.midX) > 1 {
+                fail("meeting", part, "the capsule's top is \(area.maxY - top) pt below the visible top, not centred: \(panel.frame) in \(area)")
+            }
+            if abs(capsule.height - MeetingBarLayout.capsule) > 1 {
+                fail("meeting", part, "the capsule is \(capsule.height) pt high, expected \(MeetingBarLayout.capsule)")
+            }
         }
+        checkCapsule("bar")
+        shown.pause()
+        await pause(0.3)
+        checkCapsule("paused bar")
+        shown.resume()
         if !controller.isRecording { fail("meeting", "bar", "the controller doesn't report the meeting") }
         // The Meetings page's button says Stop meeting while one records or saves (#240, AC8).
         if !controller.busy { fail("meeting", "bar", "a recording meeting isn't busy for the Meetings page") }

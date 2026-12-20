@@ -445,7 +445,8 @@ final class MeetingController: ObservableObject {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         guard let frame = WindowStage.area ?? screen?.visibleFrame else { return }
-        anchor = NSPoint(x: frame.midX, y: frame.maxY - 12)
+        // The capsule's or card's top `gap` below the menu bar: the panel's top padding is part of it (#265).
+        anchor = NSPoint(x: frame.midX, y: frame.maxY - (MeetingBarLayout.gap - MeetingBarLayout.topPadding))
         keepAnchor()
     }
 }
@@ -465,6 +466,34 @@ private final class MeetingPanel: NSPanel {
 
 // MARK: - Views
 
+/// Wraps its content at `maxWidth`, but no wider than it needs, also under `fixedSize()` (#265): a `frame(maxWidth:)`
+/// there only clamps the width of the unwrapped text and keeps its one-line height, so a longer message was cut.
+struct WrapWidth: Layout {
+    let maxWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let width = min(content.sizeThatFits(.unspecified).width, proposal.width ?? maxWidth, maxWidth)
+        return content.sizeThatFits(ProposedViewSize(width: width, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+}
+
+/// The meeting bar's size and place (#265): as high as the dictation pill, `gap` below the menu bar.
+enum MeetingBarLayout {
+    static let capsule: CGFloat = 44
+    /// The marmot's circle and the round buttons, as large as the pill's status light.
+    static let circle: CGFloat = 30
+    /// From the menu bar's bottom to the capsule's or card's top (the owner's choice: a little, natural distance).
+    static let gap: CGFloat = 8
+    /// The panel's padding above its content, never more than `gap`, so `fit()` can keep it inside the visible area.
+    static let topPadding: CGFloat = 8
+    static let padding: CGFloat = 16
+}
+
 struct MeetingBarView: View {
     @ObservedObject var controller: MeetingController
 
@@ -476,7 +505,9 @@ struct MeetingBarView: View {
             case .session(let session): MeetingSessionBar(session: session, controller: controller)
             }
         }
-        .padding(16)
+        // Room for the glass's shadow before macOS 26 (12 pt radius, 4 pt down): less above, where it barely reaches.
+        .padding(.top, MeetingBarLayout.topPadding)
+        .padding([.horizontal, .bottom], MeetingBarLayout.padding)
         .fixedSize()
         .murmeliLook(onGlass: true)
     }
@@ -611,16 +642,20 @@ struct MeetingSessionBar: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            // As high as the dictation pill (#265): 30 pt circles with 7 pt around them, 44 pt in all; a longer message
+            // makes it taller rather than being cut.
             HStack(spacing: 10) {
                 MarmotFigure()
-                    .frame(width: 22, height: 24)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 20, height: 22)
+                    .frame(width: MeetingBarLayout.circle, height: MeetingBarLayout.circle)
                     .background(Color.secondary.opacity(0.16), in: Circle())
                 content
             }
-            .padding(.leading, 8)
+            .padding(.leading, 7)
             .padding(.trailing, 10)
-            .frame(height: 52)
+            .padding(.vertical, (MeetingBarLayout.capsule - MeetingBarLayout.circle) / 2)
+            .frame(minHeight: MeetingBarLayout.capsule)
+            .uiProbeFrame("meeting.capsule", item: "")
             .modifier(MeetingGlass(shape: Capsule()))
             if controller.naming {
                 MeetingNamesCard(session: session, controller: controller)
@@ -637,7 +672,7 @@ struct MeetingSessionBar: View {
         switch session.phase {
         case .recording, .paused:
             Text(MeetingTranscript.clock(session.elapsed))
-                .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                .font(.system(size: 14, weight: .semibold).monospacedDigit())
                 .accessibilityLabel(Text("Recording time"))
             MeetingLevels(levels: controller.levels, still: session.phase == .paused)
                 .frame(width: 110, height: 26)
@@ -655,8 +690,9 @@ struct MeetingSessionBar: View {
         case .finished(let url):
             if url == nil {
                 // Why nothing was saved (#262, D-133), wrapped like a failure so no translation widens the bar.
-                Text(emptyText).font(.look(.rowLabel)).fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 280, alignment: .leading)
+                WrapWidth(maxWidth: 280) {
+                    Text(emptyText).font(.look(.rowLabel)).fixedSize(horizontal: false, vertical: true)
+                }
                 if session.emptyReason == .noMicrophoneSound {
                     Button("Open System Settings") { controller.openSoundInput() }.fixedSize()
                 }
@@ -671,7 +707,9 @@ struct MeetingSessionBar: View {
             }
             roundButton("xmark", label: "Close") { controller.close() }
         case .failed(let message):
-            Text(message).font(.look(.help)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 280)
+            WrapWidth(maxWidth: 280) {
+                Text(message).font(.look(.help)).fixedSize(horizontal: false, vertical: true)
+            }
             Button("Copy transcript") { controller.copyTranscript() }
             roundButton("xmark", label: "Close") { controller.close() }
         }
@@ -689,9 +727,9 @@ struct MeetingSessionBar: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .bold))
+                .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(tint == nil ? Color.primary : Color.white)
-                .frame(width: 32, height: 32)
+                .frame(width: MeetingBarLayout.circle, height: MeetingBarLayout.circle)
                 .background(Circle().fill(tint ?? Color.secondary.opacity(0.18)))
                 .contentShape(Circle())
         }
@@ -739,6 +777,7 @@ struct MeetingNoticeView: View {
 
     var body: some View {
         // The button goes below the text, so neither is cut in a longer language (#262).
+        WrapWidth(maxWidth: 340) {
         VStack(alignment: .leading, spacing: 8) {
             Text(text).font(.look(.help)).fixedSize(horizontal: false, vertical: true)
             if case .noAppSound = notice {
@@ -755,7 +794,7 @@ struct MeetingNoticeView: View {
                 }
             }
         }
-        .frame(maxWidth: 340, alignment: .leading)
+        }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 14)))
