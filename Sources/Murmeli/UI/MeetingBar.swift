@@ -466,6 +466,22 @@ private final class MeetingPanel: NSPanel {
 
 // MARK: - Views
 
+/// Wraps its content at `maxWidth`, but no wider than it needs, also under `fixedSize()` (#265): a `frame(maxWidth:)`
+/// there only clamps the width of the unwrapped text and keeps its one-line height, so a longer message was cut.
+struct WrapWidth: Layout {
+    let maxWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let width = min(content.sizeThatFits(.unspecified).width, proposal.width ?? maxWidth, maxWidth)
+        return content.sizeThatFits(ProposedViewSize(width: width, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+}
+
 /// The meeting bar's size and place (#265): as high as the dictation pill, `gap` below the menu bar.
 enum MeetingBarLayout {
     static let capsule: CGFloat = 44
@@ -674,8 +690,9 @@ struct MeetingSessionBar: View {
         case .finished(let url):
             if url == nil {
                 // Why nothing was saved (#262, D-133), wrapped like a failure so no translation widens the bar.
-                Text(emptyText).font(.look(.rowLabel)).fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 280, alignment: .leading)
+                WrapWidth(maxWidth: 280) {
+                    Text(emptyText).font(.look(.rowLabel)).fixedSize(horizontal: false, vertical: true)
+                }
                 if session.emptyReason == .noMicrophoneSound {
                     Button("Open System Settings") { controller.openSoundInput() }.fixedSize()
                 }
@@ -690,7 +707,9 @@ struct MeetingSessionBar: View {
             }
             roundButton("xmark", label: "Close") { controller.close() }
         case .failed(let message):
-            Text(message).font(.look(.help)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 280)
+            WrapWidth(maxWidth: 280) {
+                Text(message).font(.look(.help)).fixedSize(horizontal: false, vertical: true)
+            }
             Button("Copy transcript") { controller.copyTranscript() }
             roundButton("xmark", label: "Close") { controller.close() }
         }
@@ -758,6 +777,7 @@ struct MeetingNoticeView: View {
 
     var body: some View {
         // The button goes below the text, so neither is cut in a longer language (#262).
+        WrapWidth(maxWidth: 340) {
         VStack(alignment: .leading, spacing: 8) {
             Text(text).font(.look(.help)).fixedSize(horizontal: false, vertical: true)
             if case .noAppSound = notice {
@@ -774,9 +794,7 @@ struct MeetingNoticeView: View {
                 }
             }
         }
-        // A width to wrap at, not only a limit: under the bar's `fixedSize()` a limit alone measured the text unwrapped,
-        // so a third line in German was cut (#265).
-        .frame(idealWidth: 340, maxWidth: 340, alignment: .leading)
+        }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 14)))
