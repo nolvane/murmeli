@@ -308,7 +308,6 @@ final class MeetingController: ObservableObject {
         hideLater()
     }
 
-    /// Puts the transcript on the clipboard when its file couldn't be written.
     /// The meeting's question "Stop recording?" (#264, D-135): Stop, or Keep recording.
     func stopFromQuestion() {
         if case .session(let session) = stage { session.stop() }
@@ -323,6 +322,7 @@ final class MeetingController: ObservableObject {
         if case .session(let session) = stage { session.callActivity(input: input, output: output) }
     }
 
+    /// Puts the transcript on the clipboard when its file couldn't be written.
     func copyTranscript() {
         guard case .session(let session) = stage else { return }
         NSPasteboard.general.clearContents()
@@ -761,7 +761,10 @@ struct MeetingNoticeView: View {
         .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 14)))
     }
 
-    private var text: String {
+    private var text: String { Self.text(for: notice) }
+
+    /// The notice's text, also for VoiceOver's announcement of the question (#264).
+    static func text(for notice: MeetingSession.Notice) -> String {
         switch notice {
         case .microphoneOnly(let reason): reason
         case .appQuit(let app):

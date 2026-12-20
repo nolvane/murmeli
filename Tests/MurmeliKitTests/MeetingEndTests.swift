@@ -10,12 +10,12 @@ struct MeetingEndTests {
     /// sound output follows its microphone unless given.
     @discardableResult
     func run(_ end: inout MeetingEnd, from: Double, to: Double, input: Bool?, output: Bool? = nil, others: Bool,
-             me: Bool = false, paused: Bool = false) -> [(Double, MeetingEnd.Action)] {
+             me: Bool = false, paused: Bool = false, audible: Bool = true) -> [(Double, MeetingEnd.Action)] {
         var actions: [(Double, MeetingEnd.Action)] = []
         var t = from
         while t <= to {
             let read = MeetingEnd.Read(appInput: input, appOutput: output ?? input, othersSound: others, meSpeech: me,
-                                       paused: paused)
+                                       paused: paused, othersAudible: audible)
             if let action = end.update(read, at: start.addingTimeInterval(t)) { actions.append((t, action)) }
             t += 0.5
         }
@@ -108,7 +108,7 @@ struct MeetingEndTests {
     func unanswered() {
         var end = MeetingEnd(recordsApp: true, at: start)
         run(&end, from: 0, to: 30, input: true, others: true)
-        let actions = run(&end, from: 30.5, to: 300, input: false, output: true, others: true)
+        let actions = run(&end, from: 30.5, to: 300, input: false, output: true, others: false)
         #expect(actions.map(\.1) == [.ask(.muted), .stop(.unanswered)])
         if actions.count == 2 {
             #expect(abs(actions[1].0 - actions[0].0 - MeetingEnd.answerTime) <= 0.5)
@@ -166,12 +166,37 @@ struct MeetingEndTests {
         #expect(actions.map(\.1) == [.stop(.callEnded)])
     }
 
-    @Test("Paused and muted, the app's sound open: it asks, never stops by itself")
+    @Test("Paused and muted, the app's sound open: nothing while paused, asked after Resume")
     func pausedMuted() {
         var end = MeetingEnd(recordsApp: true, at: start)
         run(&end, from: 0, to: 30, input: true, others: true)
-        let actions = run(&end, from: 30.5, to: 60, input: false, output: true, others: false, paused: true)
+        #expect(run(&end, from: 30.5, to: 600, input: false, output: true, others: false, paused: true).isEmpty)
+        #expect(run(&end, from: 600.5, to: 602, input: false, output: true, others: false).map(\.1) == [.ask(.muted)])
+    }
+
+    @Test("Asked while the others are heard: a muted listener in a running call is never stopped for not answering")
+    func mutedListener() {
+        var end = MeetingEnd(recordsApp: true, at: start)
+        run(&end, from: 0, to: 30, input: true, others: true)
+        let actions = run(&end, from: 30.5, to: 1_000, input: false, output: true, others: true)
         #expect(actions.map(\.1) == [.ask(.muted)])
+    }
+
+    @Test("An app whose sound was never heard (no permission): an unanswered question never stops it")
+    func neverAudible() {
+        var end = MeetingEnd(recordsApp: true, at: start)
+        run(&end, from: 0, to: 30, input: true, others: false, audible: false)
+        let actions = run(&end, from: 30.5, to: 1_000, input: false, output: true, others: false, audible: false)
+        #expect(actions.map(\.1) == [.ask(.muted)])
+    }
+
+    @Test("A read of microphone and sound closed, then failed reads: the countdown starts again, no stop")
+    func failedReadsAfterDrop() {
+        var end = MeetingEnd(recordsApp: true, at: start)
+        run(&end, from: 0, to: 30, input: true, others: true)
+        run(&end, from: 30.5, to: 30.5, input: false, others: false)
+        #expect(run(&end, from: 31, to: 60, input: nil, others: false).isEmpty)
+        #expect(run(&end, from: 60.5, to: 120, input: true, others: true).isEmpty)
     }
 
     @Test("A paused meeting never asks for silence, and the pause doesn't count as silence after Resume")

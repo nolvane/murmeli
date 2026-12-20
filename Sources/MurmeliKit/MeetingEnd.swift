@@ -37,13 +37,18 @@ public struct MeetingEnd {
         /// A piece of my microphone with speech came in since the last read.
         public var meSpeech: Bool
         public var paused: Bool
+        /// The app's sound was heard at least once in this meeting: without the system audio permission it is only
+        /// silence, which says nothing about the call.
+        public var othersAudible: Bool
 
-        public init(appInput: Bool?, appOutput: Bool?, othersSound: Bool, meSpeech: Bool, paused: Bool) {
+        public init(appInput: Bool?, appOutput: Bool?, othersSound: Bool, meSpeech: Bool, paused: Bool,
+                    othersAudible: Bool = true) {
             self.appInput = appInput
             self.appOutput = appOutput
             self.othersSound = othersSound
             self.meSpeech = meSpeech
             self.paused = paused
+            self.othersAudible = othersAudible
         }
     }
 
@@ -94,6 +99,10 @@ public struct MeetingEnd {
             } else {
                 leftSince = nil
             }
+        } else if recordsApp {
+            // A failed read: the countdowns start again with the next read that succeeds; a question shown stays.
+            leftSince = nil
+            if asking == nil { micGoneSince = nil }
         }
         if heldSilence, sound { heldSilence = false }
 
@@ -106,10 +115,16 @@ public struct MeetingEnd {
                 self.askedAt = nil
                 return .withdraw
             }
+            // The time to answer runs only while silence means something: not while paused, not while the others are heard
+            // (a muted listener in a running call), and in an app meeting only once the app's sound was ever heard.
+            if read.paused || read.othersSound || (recordsApp && !read.othersAudible) {
+                self.askedAt = now
+                return nil
+            }
             if now.timeIntervalSince(askedAt) >= Self.answerTime { return stop(.unanswered) }
             return nil
         }
-        if let micGoneSince, now.timeIntervalSince(micGoneSince) >= Self.grace, !heldMuted {
+        if let micGoneSince, now.timeIntervalSince(micGoneSince) >= Self.grace, !heldMuted, !read.paused {
             return ask(.muted, at: now)
         }
         if !heldSilence, !read.paused, armed || !recordsApp, now.timeIntervalSince(lastSound) >= Self.silence {

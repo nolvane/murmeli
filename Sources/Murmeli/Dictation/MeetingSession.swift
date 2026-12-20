@@ -354,8 +354,11 @@ final class MeetingSession: ObservableObject {
     /// Whether the meeting ends by itself or asks (#264, D-135); every tick.
     func checkEnd() {
         guard isActive, var end else { return }
-        let read = MeetingEnd.Read(appInput: recordedApp ? callInput : nil, appOutput: recordedApp ? callOutput : nil,
-                                   othersSound: othersHeard, meSpeech: meSpoke, paused: phase == .paused)
+        // The app's flags only while its sound is recorded: after its tap failed on Resume they would be stale.
+        let watched = recordedApp && app != nil
+        let read = MeetingEnd.Read(appInput: watched ? callInput : nil, appOutput: watched ? callOutput : nil,
+                                   othersSound: othersHeard, meSpeech: meSpoke, paused: phase == .paused,
+                                   othersAudible: app?.hasHeardSound ?? appHeard)
         othersHeard = false
         meSpoke = false
         let action = end.update(read, at: clock())
@@ -371,6 +374,10 @@ final class MeetingSession: ObservableObject {
             Log.app.info("Meeting asks whether to stop")
             removeQuestion()
             notices.append(.askStop(kind))
+            // Said by VoiceOver too, since an unanswered question stops the meeting.
+            NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                                 userInfo: [.announcement: MeetingNoticeView.text(for: .askStop(kind)),
+                                            .priority: NSAccessibilityPriorityLevel.high.rawValue])
         case .withdraw:
             removeQuestion()
         case nil:

@@ -2668,14 +2668,19 @@ with the switch on) and D-119 (the call watch also reads while a meeting records
 - It asks when the app let go of the microphone but keeps its sound open (muted, a lobby, an app that keeps it open after
   the call), and when nothing was said for 5 minutes (no speech in my pieces, no sound from the app). Keep recording
   holds a "call seems over" question until the app takes the microphone again, and a "quiet" one until sound returns.
-  An unanswered question stops after 2 minutes; the app then leaving the call stops at once.
-- A failed Core Audio read (an empty process list, as while Core Audio restarts) counts as not known, never as the end.
+  An unanswered question stops after 2 minutes; the app then leaving the call stops at once. The 2 minutes run only
+  while silence means something: not while paused, not while the others are heard (a muted listener in a running call
+  is never stopped for not answering), and in an app meeting only once the app's sound was ever heard (without the
+  system audio permission the tap gives only silence). While paused, only the app leaving the call stops it; the
+  "call seems over" question waits for Resume. VoiceOver announces the question.
+- A failed Core Audio read (an empty process list, as while Core Audio restarts) counts as not known, never as the end,
+  and the countdowns to a stop or a question start again.
 - The watch is set while the meeting records or is paused and cleared at Stop; clearing it keeps the offer's state, so
   the call still running after its meeting stopped is not offered again.
 - With the switch off nothing of this runs, and the app quitting keeps the microphone as before.
 - AC11 ("before macOS 14.2 nothing changes") and Decision B differ: there every meeting has only the microphone, so it
   asks after 5 quiet minutes and, unanswered, stops 2 minutes later. The owner's decision wins; the switch turns it off.
-- Checked: `MeetingEndTests` (19 cases), `demo check`'s meeting section with stand-in reads and clock (the call ends, a
+- Checked: `MeetingEndTests` (22 cases), `demo check`'s meeting section with stand-in reads and clock (the call ends, a
   short drop, never armed, a failed read, the question with Stop and Keep recording, unanswered, paused, the app
   quitting, the switch off, a quiet meeting without an app, the question's panel without the keys) and its call section
   (the watch's hand-over, the offer state after a meeting, the offer switch off). Real call apps' behaviour on mute and
