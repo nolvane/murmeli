@@ -15,7 +15,7 @@ All notable changes to Murmeli are listed here. The format follows
   with that app chosen, leaving the keyboard to the call; it goes away when the call ends and comes once per call.
   Nothing records until you click Start recording. On by default, "Offer to record when a call starts" in Settings →
   General turns it off (#226).
-- Meetings, a page of the main window: your recorded meetings, newest first, to read, edit, search, share and delete
+- Meetings (beta), a page of the main window: your recorded meetings, newest first, to read, edit, search, share and delete
   like notes, with Record meeting… and Stop meeting at the top; Notes no longer lists them. A meeting being recorded
   appears at once and grows, and Open in the bar shows it there (#240).
 - Settings → General: "Use the default folder…" goes back to `Documents/Murmeli` from another Murmeli folder, asking
@@ -40,7 +40,7 @@ All notable changes to Murmeli are listed here. The format follows
   Get voices… opens where macOS downloads its free natural voices (#202).
 - The history shows the icon of the app each dictation went to, so you find an entry at a glance; older entries
   and apps that are gone show a neutral app icon (#162).
-- Record meeting… in the menu: after a reminder to tell the others, Murmeli records your microphone as "Me" and,
+- Record meeting… in the menu (beta, marked so in the menu, the sidebar, the reminder and Settings → General): after a reminder to tell the others, Murmeli records your microphone as "Me" and,
   on macOS 14.2 or later, the call app's sound as "Others", transcribes both while the meeting runs and saves the
   transcript as Markdown in your notes folder. A small floating bar shows the time with Pause and Stop; two hours,
   a screen lock or quitting stop and save it. The sound is never saved or sent (#112).

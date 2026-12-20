@@ -296,7 +296,7 @@ struct MainWindowView: View {
             // The arrow keys go on from the row you clicked, as in a sidebar list; a note you can't leave keeps them.
             if model.section == section { focusedRows = shownRows }
         }) {
-            SidebarLabel(title: section.title, symbol: section.systemImage, chosen: chosen)
+            SidebarLabel(title: section.title, symbol: section.systemImage, chosen: chosen, beta: section == .meetings)
         }
         .uiProbe("main.section", item: section.rawValue)
         .uiProbeFrame("main.section.frame", item: section.rawValue)

@@ -71,6 +71,15 @@ struct LookSheet: View {
                     LookSlider("Speed", value: $speed, in: 0.35...0.65, step: 0.05).frame(width: 160).disabled(true)
                 }
             }
+            row("Beta tag") {
+                // On the page and on the meeting cards' glass (#267, D-134).
+                HStack(spacing: DesignScale.l) {
+                    BetaTag()
+                    BetaTag(onGlass: true)
+                        .padding(DesignScale.s)
+                        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
             row("Segments") {
                 HStack(spacing: DesignScale.l) {
                     LookSegments("Show", selection: $kind, choices: DictionaryKind.allCases.map { (title: $0.title, value: $0) })

@@ -199,13 +199,15 @@ struct DetailLabel: View {
     var beta = false
     /// An info button after the title (#66).
     var help: HelpTopic?
+    /// The tag's name for `demo check` where the row has no info button (#267).
+    var betaName: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: DesignScale.s) {
                 Text(title)
                 // Marked for `demo check` by its info button's topic, so it can tell which settings show the tag.
-                if beta { BetaTag().uiProbe("beta.tag", item: help?.rawValue ?? "") }
+                if beta { BetaTag().uiProbe("beta.tag", item: help?.rawValue ?? betaName ?? "") }
                 if let help { HelpButton(topic: help) }
             }
             if let detail { HelpLine(detail) }
@@ -213,17 +215,6 @@ struct DetailLabel: View {
     }
 }
 
-/// The small "Beta" tag next to a setting's title.
-struct BetaTag: View {
-    var body: some View {
-        Text("Beta")
-            .font(.look(.caption))
-            .foregroundStyle(.look(.textSecondary))
-            .padding(.horizontal, DesignScale.s)
-            .padding(.vertical, 1)
-            .background(.look(.fillControl), in: Capsule())
-    }
-}
 
 /// An info button next to a setting with a lot behind it: a click shows a few sentences on what it does
 /// and a link to its section of the guide on GitHub (#66, D-35).

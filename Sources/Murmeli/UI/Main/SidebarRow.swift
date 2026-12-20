@@ -51,6 +51,8 @@ struct SidebarLabel: View {
     let symbol: String
     var chosen = false
     var quiet = false
+    /// The Beta tag at the row's end, for meetings only (#267, D-134).
+    var beta = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -60,10 +62,18 @@ struct SidebarLabel: View {
                 // One width for every symbol, so the names line up.
                 .frame(width: 18)
                 .accessibilityHidden(true)
-            Text(verbatim: title)
-                .font(.look(chosen ? .rowLabel : .body))
-                .foregroundStyle(.look(quiet ? .textSecondary : .textPrimary))
-                .lineLimit(1)
+            // The name and its tag 4 pt apart at the least, so German "Besprechungen" stays whole (#267).
+            HStack(spacing: 0) {
+                Text(verbatim: title)
+                    .font(.look(chosen ? .rowLabel : .body))
+                    .foregroundStyle(.look(quiet ? .textSecondary : .textPrimary))
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                if beta {
+                    Spacer(minLength: DesignScale.xs)
+                    BetaTag(onChosen: chosen).uiProbe("beta.sidebar", item: title)
+                }
+            }
         }
     }
 }

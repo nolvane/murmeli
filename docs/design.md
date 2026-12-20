@@ -43,7 +43,7 @@ the menu bar is 24 pt high (D-22, #15).
 selected. The one exception is recording, see 2.4 and 7.1.
 2.3. A click opens a menu, not a popover, as the HIG asks. Its groups, between separator lines (#183, D-99): the
 statistics; the status line, the shortcut hints and "Update to version …" once one was found; Start dictation, Copy
-last dictation and History; Record meeting… (Stop meeting while one runs), Transcribe file… and Open last note (with a
+last dictation and History; Record meeting… (Stop meeting while one runs, with macOS's own "Beta" badge, #267), Transcribe file… and Open last note (with a
 notes shortcut set); the words added from your corrections (only with new ones), Open Murmeli… and Settings…; Quit.
 What the main window already has stays there (the notes folder, the dictionary, how Murmeli works, the update check).
 2.4. States show as a 9 pt badge in the bottom trailing corner with a clear gap around it, and the marmot itself
@@ -126,6 +126,11 @@ MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; ho
 - Button (`.buttonStyle(.look)`): normal on a light neutral fill; the main button (`.look(.main)`) on the accent fill, at
   most one per page; a symbol alone, 30 by 30 pt, its ground only under the pointer; the info button; a link. "Allow…" is
   the main button for the first permission missing in Settings, a normal one in the setup assistant.
+- Beta tag (`BetaTag`, D-49, #267, D-134): "Beta" in caption text, secondary (primary on the chosen sidebar row, for 4.5:1), on the light neutral fill in a capsule with
+  4 pt sides; on the meeting cards' glass in system colors (`onGlass`). It marks what is still being tried out: after the
+  titles of Words on screen, Rewrite by app and Offer to record when a call starts, at the end of the Meetings row of the
+  sidebar, and in the reminder card's headline row. Not on the Meetings page's header, the recording bar, its notices or
+  the settings search.
 - Pop-up menu (`LookPopUp`): the choice and a chevron, at least 120 pt, as wide as its widest choice. Its menu is Murmeli's
   (4.3.3, #249): under the pop-up, left edges together, at least as wide, the chosen one checked and marked, the surface
   pressed while it is open. A click, Space and the up and down arrows open it, a press, drag and release chooses; a letter on
@@ -190,7 +195,8 @@ keeps the text, Esc, Return in the empty field or leaving the page drops the row
 button, in the right-click menu and on the Delete key of the row clicked or reached with Tab; the last language can't be
 removed. Empty, the box has one line that says what an entry does. While rewriting is off its two lists and the voice notes
 style can't be changed: their styles and buttons are dimmed as every control that is off, the names and icons stay at full strength.
-4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76);
+4.2. While a Murmeli window is open, Murmeli has a Dock icon and the standard app, Edit and Window menus (D-76); the
+sidebar's Meetings row ends with the Beta tag (#267), its name always whole beside it;
 otherwise only its menu bar icon. The setup assistant and the main window use the same controls; the assistant's step title is 30 pt bold. The setup
 assistant (#239, D-127) is one page on `surfaceContent` up to the window's top, under a clear title bar without a toolbar, the
 window's buttons on that ground; 540 × 568 pt in all. A step starts 56 pt from the top and 32 pt from the sides: a 30 pt
@@ -292,7 +298,7 @@ a failure as a warning symbol with the reason, and Try again where trying again 
 centre of the screen and can be dragged by its background, so the call keeps the focus. The panel takes its content's
 size and keeps its top edge when that size changes, inside the screen's visible part (#225, D-117). Before every meeting a
 reminder card in glass (20 pt corners): the marmot in a 12 pt rounded square, "Let everyone know you are recording"
-as the headline, one line in secondary text, "In some places everyone has to agree first.", a Record pop-up with the
+as the headline with the Beta tag at its end (#267), one line in secondary text, "In some places everyone has to agree first.", a Record pop-up with the
 running apps (those with sound first) and "Only my microphone" (before macOS 14.2 its only choice, with the reason as
 its help), then Cancel (Esc) and Start recording (Return, the prominent accent button). While recording, a 52 pt capsule in glass: the marmot on a neutral gray circle (never
 red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or

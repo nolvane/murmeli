@@ -491,8 +491,16 @@ struct MeetingReminderCard: View {
                 .padding(4)
                 .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 8) {
-                Text("Let everyone know you are recording")
-                    .font(.look(.section))
+                // Meetings are still being tried out (#267, D-134): the tag at the headline's end.
+                HStack(alignment: .firstTextBaseline, spacing: DesignScale.s) {
+                    Text("Let everyone know you are recording")
+                        .font(.look(.section))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    BetaTag(onGlass: true).uiProbe("beta.reminder")
+                }
+                // VoiceOver reads the headline with its tag.
+                .accessibilityElement(children: .combine)
                 // The card's one line (#225, D-117): the title says to tell the others, this why it matters.
                 Text("In some places everyone has to agree first.")
                     .font(.look(.help))

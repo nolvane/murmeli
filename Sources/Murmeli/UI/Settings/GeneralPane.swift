@@ -96,7 +96,8 @@ struct GeneralPane: View {
                 Section {
                     Toggle(isOn: $settings.offerMeetings) {
                         DetailLabel(title: "Offer to record when a call starts",
-                                    detail: "When an app uses the microphone and plays sound, the reminder appears. Nothing records until you start it.")
+                                    detail: "When an app uses the microphone and plays sound, the reminder appears. Nothing records until you start it.",
+                                    beta: true, betaName: "offerMeetings")
                     }
                     .uiProbe("general.offerMeetings")
                     .settingsItem(.offerMeetings)

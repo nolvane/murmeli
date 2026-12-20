@@ -907,7 +907,7 @@ pasted any more, two false alarms pass. The four changed facts of D-45 are still
 The feature itself (#78) is not built; the owner decides on these results. Report:
 `docs/model-test-2026-12-edit.md`, section 5.
 
-## D-49: Words from corrections is no longer a beta; muting while dictating is on by default (owner's decision 2026-12-08) → D-90: words from corrections on by default
+## D-49: Words from corrections is no longer a beta; muting while dictating is on by default (owner's decision 2026-12-08) → D-90: words from corrections on by default → D-134: meetings are marked beta
 "Add words from my corrections" (D-41, #77) loses its Beta tag and stays off by default. "Mute sound while
 dictating" (D-37, #74) is on by default: a key never set reads as on, so it is on after the update for everyone
 who never changed it, and a choice made earlier stays. `demo check` checks both defaults and which settings show the
@@ -2634,3 +2634,21 @@ Amends D-82. A meeting on test build 1.1.0 (143) ended with "Nothing was said." 
   (D-82's reason), and any input with more than 2 channels would still convert to silence.
 - Checked: `MonoInputTests` fail for 3 to 5 channels with the mix-down; `MeetingSilenceTests` fail with the old average
   gate; `meeting-microphone` on this Mac gives -48 dBFS with 4 channels (all zeros before).
+
+## D-134: Meetings are marked beta (#267)
+The owner asked in chat on 2026-12-20 to mark the meetings feature as beta. Extends D-49's list of what shows the Beta tag.
+- Marked where meetings begin: macOS's own menu item badge "Beta" on Record meeting… and Stop meeting (the title stays,
+  so the item's name for VoiceOver and the menu check don't change), the Beta tag at the end of the sidebar's Meetings
+  row, in the reminder card's headline row (read with the headline by VoiceOver), and after "Offer to record when a call
+  starts" in Settings → General, as the other beta settings. README, CHANGELOG and `docs/design.md` say beta.
+- Not marked: the Meetings page's header (in German the tag would take the note 53 pt of the smallest window), the
+  recording bar and its notices (the reminder before every start carries it), and the settings search, which shows no
+  tag for any beta setting.
+- `BetaTag` moved to `UI/Style` (D-108) with a look for the meeting cards' glass in system colors (design 6.2) and the
+  scale's 4 pt sides instead of 8, so German "Besprechungen" and its tag fit the sidebar.
+- Only the mark: nothing in how meetings work changes, and the call offer stays on by default. Removing the mark later
+  goes the way D-49 removed one.
+- Checked: `demo check` fails when a menu item other than the meeting's has a badge, when a sidebar row other than
+  Meetings has the tag or its name does not fit beside it (five languages, chosen and not), when the reminder has no tag,
+  or when a settings page shows a tag other than its three; a unit test holds the tag's contrast on the chosen row with
+  every accent.

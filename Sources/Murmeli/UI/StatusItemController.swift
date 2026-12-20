@@ -291,6 +291,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             title: isMeetingRecording() ? String(localized: "Stop meeting") : String(localized: "Record meeting…"),
             action: #selector(toggleMeetingRecording), keyEquivalent: "")
         meeting.target = self
+        // Meetings are still being tried out (#267, D-134): macOS's own badge, so the title stays as it is.
+        meeting.badge = NSMenuItemBadge(string: String(localized: "Beta"))
         menu.addItem(meeting)
 
         let transcribe = NSMenuItem(title: String(localized: "Transcribe file…"), action: #selector(chooseFilesToTranscribe),

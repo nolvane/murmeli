@@ -362,7 +362,7 @@ enum DemoCheck {
             }
             // Only the settings still being tried out show the Beta tag; words from corrections no longer does (D-49).
             let betas = UIProbe.seen["beta.tag"] ?? []
-            let expectedBetas = Set(Self.betaTopics(of: pane).map(\.rawValue))
+            let expectedBetas = Self.betaTopics(of: pane)
             if betas != expectedBetas {
                 fail("settings", pane.rawValue, "Beta tags \(betas.sorted()), expected \(expectedBetas.sorted())")
             }
@@ -635,6 +635,25 @@ enum DemoCheck {
             fail("main", "settings view", "the app's sidebar has \(UIProbe.count("main.section")) sections, expected \(MainSection.app.count)")
         }
         if UIProbe.count("main.search") != 0 { fail("main", "settings view", "the app's sidebar has the settings search") }
+        // The Beta tag on the Meetings row only (#267, D-134).
+        let betaRows = UIProbe.seen["beta.sidebar"] ?? []
+        if betaRows != [MainSection.meetings.title] {
+            fail("main", "beta", "Beta tags on \(betaRows.sorted()), expected \(MainSection.meetings.title) only")
+        }
+        // Its name whole beside the tag, chosen (medium weight) and not, in this language: the label's natural width fits
+        // the row less its 10 pt sides.
+        if let row = UIProbe.frames["main.section.frame"]?[MainSection.meetings.rawValue] {
+            for chosen in [false, true] {
+                let label = NSHostingView(rootView: SidebarLabel(title: MainSection.meetings.title, symbol: MainSection.meetings.systemImage,
+                                                                 chosen: chosen, beta: true).murmeliLook())
+                if label.fittingSize.width > row.width - 20 + 0.5 {
+                    fail("main", "beta", String(format: "the Meetings row needs %.0f pt beside its tag, it has %.0f (chosen %@)",
+                                                label.fittingSize.width, row.width - 20, chosen ? "yes" : "no"))
+                }
+            }
+        } else {
+            fail("main", "beta", "no frame for the Meetings row")
+        }
         guard let settingsRow = UIProbe.frames["main.settings.frame"]?["settings"] else {
             fail("main", "settings view", "no Settings at the bottom of the sidebar")
             return
@@ -989,11 +1008,12 @@ enum DemoCheck {
         NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
     }
 
-    /// The settings of each pane that show the Beta tag, by their info button's topic (D-49).
-    private static func betaTopics(of pane: SettingsWindowController.Pane) -> Set<HelpTopic> {
+    /// The settings of each pane that show the Beta tag, by their info button's topic or their own name (D-49, #267).
+    private static func betaTopics(of pane: SettingsWindowController.Pane) -> Set<String> {
         switch pane {
-        case .dictation: return [.wordsOnScreen]
-        case .rewriting: return [.rewriting]
+        case .dictation: return [HelpTopic.wordsOnScreen.rawValue]
+        case .rewriting: return [HelpTopic.rewriting.rawValue]
+        case .general: return MeetingController.canNoticeCalls ? ["offerMeetings"] : []
         default: return []
         }
     }
@@ -3585,6 +3605,12 @@ enum DemoCheck {
         } else {
             fail("menu", "items", "no Start dictation")
         }
+        // Meetings are marked beta with macOS's own badge, and nothing else is (#267, D-134).
+        let badged = menu.items.filter { $0.badge != nil }.map(\.title)
+        if badged != [String(localized: "Record meeting…")]
+            || menu.items.first(where: { $0.title == String(localized: "Record meeting…") })?.badge?.stringValue != String(localized: "Beta") {
+            fail("menu", "beta", "badges on \(badged), expected Beta on Record meeting… only")
+        }
         for gone in [String(localized: "Show notes folder"), String(localized: "Open dictionary…"),
                      String(localized: "How Murmeli works"), String(localized: "Check for updates…")]
         where titles.contains(gone) {
@@ -4182,6 +4208,7 @@ enum DemoCheck {
         // its title, pop-up, switch and buttons.
         await pause(0.4)
         checkMeetingPanel(controller, "reminder")
+        if UIProbe.count("beta.reminder") != 1 { fail("meeting", "reminder", "no Beta tag on the reminder (#267)") }
         if UIProbe.count("meeting.reminder.line") != 1 {
             fail("meeting", "reminder", "\(UIProbe.count("meeting.reminder.line")) lines of text, expected one")
         }
