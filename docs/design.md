@@ -28,7 +28,7 @@ Popovers, alerts, share sheets, steppers and scroll bars are the system's own in
 the rows' menus, their … buttons' and the shortcut fields' right-click (4.3.3, #228, D-128) and the header and settings menus
 (the History's …, Add language, Add app and the models' …, #248; the Dictionary's … since #228) and the pop-up menus' menus (#249),
 which are Murmeli's own. The menu bar icon's menu and text fields' menus stay macOS's.
-1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, never key) and lets every click
+1.2. Murmeli stays out of the way: the pill never takes focus (`.nonactivatingPanel`, never key, also while dragged, #263) and lets every click
 through except on its own shape (3.7), the menu bar icon changes as little as possible, and nothing animates without a
 reason.
 1.3. One look per state: every state of the pill and the icon has one look, defined once in code
@@ -84,7 +84,15 @@ the note symbol) turns into a stop square (`stop.fill`) in the same pink, at onc
 takes clicks only while a pill shows, from listening until it is gone, and drops every click that isn't a stop, so none
 reaches the app below, also the second click of a double click; around it and above it, where the live text is, every
 click goes to the app below. It never stops reading aloud. VoiceOver reads the listening pill as a button, "Stop
-dictation".
+dictation". The stop comes at the release, as a macOS button acts (#263, D-136).
+
+3.7.1. Places (#263, D-136): the pill shows at the centre of one of the four edges of the display's visible area,
+8 pt inside it (beside the Dock, below the menu bar and the notch): at the bottom (the default), the top, the left or the
+right. Dragging it (a move of 4 pt or more) moves it with the pointer, and the release snaps it to the nearest place of the
+display under the pointer, eased over a quarter second, at once with Reduce Motion; that place is kept for the next
+recordings on this Mac and shows on the display the pointer is on. Settings → General → "Pill position" chooses it too.
+The live text sits above the pill, below it at the top; at the left and right the pill and its text hug that edge. At
+the top the pill goes below the meeting bar where it would cover it. While held, the pill doesn't hide.
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).

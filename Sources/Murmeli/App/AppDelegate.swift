@@ -219,6 +219,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         calls.offer = { meetings.offer($0) }
         calls.withdraw = { meetings.withdrawOffer() }
         meetings.onAnswer = { calls.answered() }
+        // The pill's place (#263, D-136): from the setting, and stored when the pill is dragged to another one.
+        settings.$pillPlace.removeDuplicates().sink { [overlay] in overlay.place = $0 }.store(in: &cancellables)
+        overlay.onPlaceChosen = { [weak settings] in settings?.pillPlace = $0 }
+        overlay.meetingBar = { [weak meetings] in meetings?.panelForChecks.flatMap { $0.isVisible ? $0.frame : nil } }
         // While a meeting records an app, the same reads tell it when the call ended (#264, D-135).
         meetings.watchMeeting = { calls.meetingApp = $0 }
         calls.onMeetingActivity = { meetings.callActivity(input: $0?.input, output: $0?.output) }

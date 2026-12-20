@@ -129,7 +129,8 @@ On first launch Murmeli:
 
 While you speak, a small pill at the bottom of the screen reacts to your voice, and the live text
 appears above it. A click on the pill stops the recording too, also a voice note or a translation; the app you are
-typing in keeps the focus, and clicks next to the pill go to it as before. When you stop, the text is pasted into the app you were typing in. Murmeli puts
+typing in keeps the focus, and clicks next to the pill go to it as before. Drag the pill to the top, the left or the
+right edge to keep it there (it snaps to the edge's centre), or choose "Pill position" in Settings → General. When you stop, the text is pasted into the app you were typing in. Murmeli puts
 your previous clipboard contents back once the app has taken the text, except a password copied from a
 password manager, which it leaves cleared. If no text field has the focus, the text stays on the
 clipboard so you can paste it with ⌘V (some apps, such as Chrome, don't always say which field has the
@@ -285,7 +286,8 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Microphone | System default or a specific input |
 | Mute sound while dictating | Mutes your Mac's sound output while you dictate (after the start sound) and unmutes it when the dictation ends; an output you had muted stays muted. On by default |
 | Remove filler words and self-corrections | Drops "ähm", "uh" and hums, and keeps only the corrected words |
-| Show live text while speaking | The preview above the pill |
+| Show live text while speaking | The preview next to the pill |
+| Pill position | Bottom, top, left or right; dragging the pill chooses it too. Each Mac keeps its own |
 | Add a space when continuing a sentence | Adds a space before the text if the cursor follows a word, also right after your last dictation in apps that don't expose their text, and after it when a word follows. Before lowercase text the final period goes, before punctuation the dictation's own . , ; : |
 | Capitalize the start of a sentence | Writes the first letter as a capital at the start of a field, after . ? ! or a line break, and when the app doesn't tell what is before the cursor |
 | Restore the clipboard after pasting | Puts your previous clipboard contents back once the app in front took the text |

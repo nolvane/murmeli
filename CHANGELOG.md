@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- The pill can be at the bottom, the top, the left or the right of the screen: drag it there and it snaps to that
+  edge's centre, or choose "Pill position" in Settings → General. Each Mac keeps its own place; at the top the live text
+  shows below the pill (#263).
 - A meeting (beta) stops by itself when its call ends: the call's app lets go of the microphone and closes its sound, or
   quits. When Murmeli isn't sure (the app keeps its sound open, or nothing was said for five minutes) it asks "Stop
   recording?" with Stop and Keep recording, and stops after two minutes without an answer. Turn it off with "Stop
