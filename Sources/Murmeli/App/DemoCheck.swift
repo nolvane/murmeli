@@ -3611,6 +3611,17 @@ enum DemoCheck {
             || menu.items.first(where: { $0.title == String(localized: "Record meeting…") })?.badge?.stringValue != String(localized: "Beta") {
             fail("menu", "beta", "badges on \(badged), expected Beta on Record meeting… only")
         }
+        // And on Stop meeting while one records.
+        let wasRecording = controller.isMeetingRecording
+        controller.isMeetingRecording = { true }
+        let recordingMenu = NSMenu()
+        controller.menuNeedsUpdate(recordingMenu)
+        controller.isMeetingRecording = wasRecording
+        let stopBadges = recordingMenu.items.filter { $0.badge != nil }.map(\.title)
+        if stopBadges != [String(localized: "Stop meeting")]
+            || recordingMenu.items.first(where: { $0.title == String(localized: "Stop meeting") })?.badge?.stringValue != String(localized: "Beta") {
+            fail("menu", "beta", "badges on \(stopBadges) while recording, expected Beta on Stop meeting only")
+        }
         for gone in [String(localized: "Show notes folder"), String(localized: "Open dictionary…"),
                      String(localized: "How Murmeli works"), String(localized: "Check for updates…")]
         where titles.contains(gone) {

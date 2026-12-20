@@ -62,6 +62,10 @@ struct DesignColorTests {
                     #expect(color(.textPrimary, look, on: tag).contrast(with: tag) >= 4.5, "Beta on \(chosen), \(name) \(look)")
                 }
             }
+            // And on the row under the pointer, whose ground is the tag's own fill.
+            let hovered = color(.fillControl, look, on: sidebar)
+            let tagHovered = color(.fillControl, look, on: hovered)
+            #expect(color(.textSecondary, look, on: tagHovered).contrast(with: tagHovered) >= 4.5, "Beta on a hovered row \(look)")
             let cap = color(.surfaceSegment, look)
             #expect(color(.textPrimary, look, on: cap).contrast(with: cap) >= 4.5)
             // A switch that is off, the ring and a selected row's symbol: 3:1 is enough for what isn't text.
