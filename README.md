@@ -370,6 +370,14 @@ can't record on its own. Murmeli only asks macOS which apps use the microphone a
 which app is in a call in memory only while it uses the microphone, and never writes, logs or sends any of it. Turn it off with "Offer to record when a call starts" in Settings → General. A small bar then floats above your windows with the
 time, a waveform, Pause and Stop; it never takes the focus from the call.
 
+The meeting stops by itself when the call ends: when the recorded app has let go of the microphone and closed its sound
+for 15 seconds, or quits, the transcript is saved as with Stop. When Murmeli isn't sure, it asks "Stop recording?"
+under the bar, with Stop and Keep recording: when the app lets go of the microphone but keeps its sound open (muted, or
+an app that keeps it open after the call), and when nothing was said for five minutes, also in a meeting with only
+your microphone. A question nobody answers stops the meeting after two minutes. For this Murmeli reads the same two
+flags for the recorded app while the meeting runs, whatever the offer switch says, and nothing of it is written or
+sent. Turn it off with "Stop recording when the call ends" in Settings → General.
+
 Your microphone is transcribed as "Me" and, on macOS 14.2 or later, the chosen app's sound as "Others" (macOS asks
 once for the system audio recording permission). macOS's echo cancellation keeps the others' voices from your
 speakers out of "Me". The meeting is transcribed in pieces of up to 30 seconds while it runs, with the same clean-up

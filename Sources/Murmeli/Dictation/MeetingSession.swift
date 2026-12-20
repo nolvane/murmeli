@@ -49,6 +49,8 @@ final class MeetingSession: ObservableObject {
     /// Why a meeting stopped, said in the bar after it.
     enum StopReason: Equatable {
         case user, limit, screenLocked
+        /// The call ended in the recorded app, or nobody answered "Stop recording?", or the app quit (#264, D-135).
+        case callEnded, unanswered, appQuit
     }
 
     enum Notice: Equatable, Hashable {
@@ -69,6 +71,10 @@ final class MeetingSession: ObservableObject {
         /// The names could not be written: the file changed since, or the write failed.
         case namesNotSaved
         case stopped(StopReason)
+        /// The recorded app quit, so the meeting stopped (#264, D-135).
+        case appQuitStopped(String)
+        /// "Stop recording?" with Stop and Keep recording (#264, D-135).
+        case askStop(MeetingEnd.Ask)
     }
 
     @Published private(set) var phase: Phase = .recording
@@ -126,13 +132,26 @@ final class MeetingSession: ObservableObject {
     private var recordedBefore: Double = 0
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var finishWaiters: [CheckedContinuation<Void, Never>] = []
+    /// Stops by itself when the call ends, and asks when that isn't sure (#264, D-135): the switch, read at start.
+    let stopsAtCallEnd: Bool
+    private var end: MeetingEnd?
+    /// The recorded app's microphone and sound use from the call watch, nil while not known.
+    private var callInput: Bool?
+    private var callOutput: Bool?
+    /// Since the last check: the app's sound had sound, a piece of my microphone had speech.
+    private var othersHeard = false
+    private var meSpoke = false
+    /// The time for the end check; a stand-in on `demo check`.
+    var clock: () -> Date = { Date() }
 
     init(appName: String?, appBundleID: String?, microphone: MeetingAudioSource, app: MeetingAudioSource?,
          microphoneOnlyReason: String? = nil, transcribe: @escaping ([Float]) async throws -> String,
          writer: MeetingFileWriting, names: [MeetingTranscript.Source: String],
          heading: @escaping (String?) -> String, fileTitle: @escaping (String?) -> String,
          started: Date = Date(), maximumSeconds: Double = MeetingTranscript.maximumSeconds,
-         silenceHintSeconds: Double = 30, separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? = nil) {
+         silenceHintSeconds: Double = 30, separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? = nil,
+         stopsAtCallEnd: Bool = false) {
+        self.stopsAtCallEnd = stopsAtCallEnd
         self.separate = app == nil ? nil : separate
         self.appName = appName
         self.appBundleID = appBundleID
@@ -165,6 +184,7 @@ final class MeetingSession: ObservableObject {
                 notices.append(.microphoneOnly(error.localizedDescription))
             }
         }
+        if stopsAtCallEnd { end = MeetingEnd(recordsApp: recordedApp, at: clock()) }
         runningSince = Date()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -208,6 +228,12 @@ final class MeetingSession: ObservableObject {
         transcript.replaceOthers(with: others)
         fileURL = file
         phase = .finished(file)
+    }
+
+    /// For `render-previews` only: the bar while recording, asking "Stop recording?" (#264, D-135).
+    func showQuestionForPreview(_ kind: MeetingEnd.Ask) {
+        elapsed = 1_820
+        notices = [.askStop(kind)]
     }
 
     /// For `render-previews` only: the bar after a meeting without a transcript, with its reason (#262, D-133).
@@ -266,6 +292,7 @@ final class MeetingSession: ObservableObject {
     func stop(_ reason: StopReason = .user, separating allowSeparation: Bool = true) {
         if !allowSeparation { separated = true; othersAudio = [] }
         guard isActive else { return }
+        notices.removeAll { if case .askStop = $0 { true } else { false } }
         // The sources stop first, so the last moment before Stop is drained too.
         microphone.stop()
         app?.stop()
@@ -280,7 +307,11 @@ final class MeetingSession: ObservableObject {
         for source in MeetingTranscript.Source.allCases {
             if let rest = cutters[source]?.finish() { enqueue(source, rest) }
         }
-        if reason != .user { notices.append(.stopped(reason)) }
+        if reason == .appQuit {
+            notices.append(.appQuitStopped(appName ?? ""))
+        } else if reason != .user {
+            notices.append(.stopped(reason))
+        }
         Log.app.info("Meeting stopped after \(Int(self.elapsed), privacy: .public) s")
         transcribeNext()
     }
@@ -296,13 +327,72 @@ final class MeetingSession: ObservableObject {
     // MARK: - While recording
 
     private func tick() {
-        guard phase == .recording else { return }
-        // The clock first, so the silence hint is tested against now, not against the last tick (#192).
-        updateClock()
-        take()
-        ticks += 1
-        if ticks % 10 == 0 { app?.refresh() }
-        if elapsed >= maximumSeconds { stop(.limit) }
+        if phase == .recording {
+            // The clock first, so the silence hint is tested against now, not against the last tick (#192).
+            updateClock()
+            take()
+            ticks += 1
+            if ticks % 10 == 0 { app?.refresh() }
+            if elapsed >= maximumSeconds { stop(.limit) }
+        }
+        // Also while paused: a paused meeting whose call ends stops too (#264, AC8).
+        checkEnd()
+    }
+
+    /// The app whose call the watch follows while this meeting records: only with the switch on and an app's sound
+    /// recorded (#264, D-135).
+    var watchedApp: String? {
+        stopsAtCallEnd && recordedApp && app != nil && isActive ? appBundleID : nil
+    }
+
+    /// The call watch's read of the recorded app; nil when the read failed.
+    func callActivity(input: Bool?, output: Bool?) {
+        callInput = input
+        callOutput = output
+    }
+
+    /// Whether the meeting ends by itself or asks (#264, D-135); every tick.
+    func checkEnd() {
+        guard isActive, var end else { return }
+        // The app's flags only while its sound is recorded: after its tap failed on Resume they would be stale.
+        let watched = recordedApp && app != nil
+        let read = MeetingEnd.Read(appInput: watched ? callInput : nil, appOutput: watched ? callOutput : nil,
+                                   othersSound: othersHeard, meSpeech: meSpoke, paused: phase == .paused,
+                                   othersAudible: app?.hasHeardSound ?? appHeard)
+        othersHeard = false
+        meSpoke = false
+        let action = end.update(read, at: clock())
+        self.end = end
+        switch action {
+        case .stop(.callEnded):
+            Log.app.info("Meeting stopped: the call ended")
+            stop(.callEnded)
+        case .stop(.unanswered):
+            Log.app.info("Meeting stopped: no answer to the question")
+            stop(.unanswered)
+        case .ask(let kind):
+            Log.app.info("Meeting asks whether to stop")
+            removeQuestion()
+            notices.append(.askStop(kind))
+            // Said by VoiceOver too, since an unanswered question stops the meeting.
+            NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                                 userInfo: [.announcement: MeetingNoticeView.text(for: .askStop(kind)),
+                                            .priority: NSAccessibilityPriorityLevel.high.rawValue])
+        case .withdraw:
+            removeQuestion()
+        case nil:
+            break
+        }
+    }
+
+    /// Keep recording: the question goes until its reason changes.
+    func keepRecording() {
+        end?.keep()
+        removeQuestion()
+    }
+
+    private func removeQuestion() {
+        notices.removeAll { if case .askStop = $0 { true } else { false } }
     }
 
     private func updateClock() {
@@ -316,6 +406,8 @@ final class MeetingSession: ObservableObject {
         let mine = microphone.drain()
         let theirs = app?.drain() ?? []
         level = max(Self.level(mine), Self.level(theirs))
+        // About -54 dBFS, MeetingSilence's gate: the others' sound as the end check hears it.
+        if theirs.contains(where: { abs($0) > 0.002 }) { othersHeard = true }
         for piece in cutters[.me, default: PieceCutter()].add(mine) { enqueue(.me, piece) }
         if !microphone.hasHeardSound, elapsed >= silenceHintSeconds, !notices.contains(.noMicrophoneSound) {
             notices.append(.noMicrophoneSound)
@@ -339,6 +431,7 @@ final class MeetingSession: ObservableObject {
             counts.silent += 1
             return
         }
+        if source == .me { meSpoke = true }
         queue.append((source, start, samples))
         transcribeNext()
     }
@@ -427,6 +520,11 @@ final class MeetingSession: ObservableObject {
 
     func appQuit(bundleID: String?) {
         guard isActive, let bundleID, bundleID == appBundleID, let app else { return }
+        // With the automatic stop on, the app quitting ends the meeting (#264, D-135, amends D-82).
+        if stopsAtCallEnd {
+            stop(.appQuit)
+            return
+        }
         app.stop()
         appHeard = app.hasHeardSound
         if phase == .recording { take() }

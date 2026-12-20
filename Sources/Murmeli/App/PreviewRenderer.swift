@@ -471,6 +471,17 @@ enum PreviewRenderer {
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
 
+        // The question when the call seems over, and when it has been quiet (#264, D-135).
+        for (name, kind) in [("meeting-ask-stop", MeetingEnd.Ask.muted), ("meeting-ask-quiet", .silence)] {
+            let asking = MeetingSession(
+                appName: nil, appBundleID: nil, microphone: Silent(), app: nil,
+                transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
+                names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+            asking.showQuestionForPreview(kind)
+            let bar = MeetingSessionBar(session: asking, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
+            render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
+
         print("Wrote previews to \(folder.path)")
         return 0
     }

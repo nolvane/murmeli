@@ -219,6 +219,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         calls.offer = { meetings.offer($0) }
         calls.withdraw = { meetings.withdrawOffer() }
         meetings.onAnswer = { calls.answered() }
+        // While a meeting records an app, the same reads tell it when the call ended (#264, D-135).
+        meetings.watchMeeting = { calls.meetingApp = $0 }
+        calls.onMeetingActivity = { meetings.callActivity(input: $0?.input, output: $0?.output) }
         settings.$offerMeetings.removeDuplicates().sink { calls.isOn = $0 }.store(in: &cancellables)
         meetingAction.toggle = { meetings.toggle() }
         meetings.$busy.sink { meetingAction.busy = $0 }.store(in: &cancellables)

@@ -3,8 +3,10 @@ import MurmeliKit
 
 /// Notices a call (#226, D-119): every two seconds, while "Offer to record when a call starts" is on, it reads which apps'
 /// processes run the microphone and sound (Core Audio's two flags per process, never the sound itself) and tells the
-/// meeting reminder when to appear and when to go away. Which app is in a call stays in memory only while it uses the
-/// microphone; nothing it reads is written, logged or sent.
+/// meeting reminder when to appear and when to go away. While a meeting records an app with "Stop recording when the
+/// call ends" on, it reads the same way whatever the offer switch says, and hands that app's two flags to the meeting
+/// (#264, D-135). Which app is in a call stays in memory only while it uses the microphone; nothing it reads is
+/// written, logged or sent.
 @MainActor
 final class CallWatcher {
     static let interval: TimeInterval = 2
@@ -13,6 +15,8 @@ final class CallWatcher {
     var isBusy: () -> Bool = { false }
     var offer: (String) -> Void = { _ in }
     var withdraw: () -> Void = {}
+    /// The recorded app's flags for the meeting, nil when the read failed (#264, D-135).
+    var onMeetingActivity: (CallDetector.Activity?) -> Void = { _ in }
 
     private let own: String?
     /// False on `demo check`, which hands in stand-in reads.
@@ -34,10 +38,27 @@ final class CallWatcher {
             guard isOn != oldValue else { return }
             // Turned off: an offered reminder nobody touched goes away too.
             if !isOn, detector.offered != nil { withdraw() }
+            detector = CallDetector(own: own)
+            updateTimer()
+        }
+    }
+
+    /// The app a meeting records, followed whatever `isOn` says (#264, D-135). Changing it keeps the offer's state, so a
+    /// call still running after its meeting stopped is not offered again (AC13).
+    var meetingApp: String? {
+        didSet {
+            guard meetingApp != oldValue else { return }
+            updateTimer()
+        }
+    }
+
+    /// Reads while either needs it, and only from macOS 14.2 on.
+    private func updateTimer() {
+        let reads = (isOn || meetingApp != nil) && readsCoreAudio && MeetingController.canNoticeCalls
+        if !reads {
             timer?.invalidate()
             timer = nil
-            detector = CallDetector(own: own)
-            guard isOn, readsCoreAudio, MeetingController.canNoticeCalls else { return }
+        } else if timer == nil {
             let timer = Timer(timeInterval: Self.interval, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.read() }
             }
@@ -45,6 +66,13 @@ final class CallWatcher {
             RunLoop.main.add(timer, forMode: .common)
             self.timer = timer
         }
+    }
+
+    /// One read for the meeting: the recorded app's flags, an app missing from the read having neither; nil for a failed
+    /// read. `demo check` hands in stand-ins.
+    func takeForMeeting(_ apps: [String: CallDetector.Activity]?) {
+        guard let meetingApp else { return }
+        onMeetingActivity(apps.map { $0[meetingApp] ?? CallDetector.Activity(input: false, output: false) })
     }
 
     /// The reminder was answered, Cancel or Start recording: the calls going on now aren't offered again.
@@ -70,12 +98,16 @@ final class CallWatcher {
             app.activationPolicy == .regular ? app.bundleIdentifier : nil
         }
         queue.async { [weak self] in
-            let activity = CallDetector.activity(of: AppAudioTap.activity(), apps: apps)
+            // An empty list is a failed read (Core Audio restarting on a device change): Murmeli's own microphone alone
+            // makes it non-empty while a meeting records, so it counts as not known, never as the call having ended.
+            let processes = AppAudioTap.activity()
+            let activity = processes.isEmpty ? nil : CallDetector.activity(of: processes, apps: apps)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.reading = false
-                    self.take(activity, at: Date())
+                    if let activity { self.take(activity, at: Date()) }
+                    self.takeForMeeting(activity)
                 }
             }
         }

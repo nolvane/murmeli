@@ -1013,7 +1013,7 @@ enum DemoCheck {
         switch pane {
         case .dictation: return [HelpTopic.wordsOnScreen.rawValue]
         case .rewriting: return [HelpTopic.rewriting.rawValue]
-        case .general: return MeetingController.canNoticeCalls ? ["offerMeetings"] : []
+        case .general: return MeetingController.canNoticeCalls ? ["offerMeetings", "stopMeetings"] : ["stopMeetings"]
         default: return []
         }
     }
@@ -3879,7 +3879,8 @@ enum DemoCheck {
         func make(app: Source?, reason: String? = nil, maximum: Double = MeetingTranscript.maximumSeconds,
                   hint: Double = 600, model: (([Float]) async throws -> String)? = nil,
                   writer: MeetingFileWriting? = nil,
-                  separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? = nil) -> (MeetingSession, Source) {
+                  separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? = nil,
+                  stops: Bool = false) -> (MeetingSession, Source) {
             let mic = Source()
             let session = MeetingSession(
                 appName: app == nil ? nil : "Calls", appBundleID: app == nil ? nil : "com.example.calls",
@@ -3890,7 +3891,7 @@ enum DemoCheck {
                 },
                 writer: writer ?? MeetingNoteWriter(folder: folder, createFolder: true), names: names,
                 heading: { MeetingController.heading(appName: $0, date: Date()) }, fileTitle: MeetingController.fileTitle,
-                maximumSeconds: maximum, silenceHintSeconds: hint, separate: separate)
+                maximumSeconds: maximum, silenceHintSeconds: hint, separate: separate, stopsAtCallEnd: stops)
             return (session, mic)
         }
         func file(_ session: MeetingSession) -> String {
@@ -4040,6 +4041,111 @@ enum DemoCheck {
         if afterQuit.notices.count != 1 { fail("meeting", "app quit", "another app quitting changed the notices") }
         afterQuit.stop()
         await afterQuit.finished()
+
+        // The automatic stop (#264, D-135), with stand-in call reads and a stand-in clock.
+        var clock = Date()
+        func ending(app: Bool, stops: Bool = true) -> (MeetingSession, Source) {
+            let (session, mic) = make(app: app ? Source() : nil, stops: stops)
+            session.clock = { clock }
+            try? session.start()
+            return (session, mic)
+        }
+        func advance(_ session: MeetingSession, _ seconds: Double, input: Bool?, output: Bool?) {
+            var passed = 0.0
+            while passed < seconds, session.isActive {
+                clock += 0.5
+                passed += 0.5
+                session.callActivity(input: input, output: output)
+                session.checkEnd()
+            }
+        }
+        func asks(_ session: MeetingSession) -> MeetingEnd.Ask? {
+            session.notices.lazy.compactMap { if case .askStop(let kind) = $0 { kind } else { nil } }.first
+        }
+        let grace = MeetingEnd.grace + 2
+        // A meeting that should have stopped by itself is stopped here if it didn't, so a failure fails and never hangs.
+        func endIfRunning(_ session: MeetingSession) async {
+            if session.isActive { session.stop() }
+            await session.finished()
+        }
+        // AC1: the call ends, so it stops, is saved and says so.
+        let (ended, endedMic) = ending(app: true)
+        endedMic.speak(seconds: 2, amplitude: 0.6)
+        advance(ended, 4, input: true, output: true)
+        advance(ended, grace, input: false, output: false)
+        await endIfRunning(ended)
+        if !ended.notices.contains(.stopped(.callEnded)) || !file(ended).contains("My words.") {
+            fail("meeting", "call ended", "notices \(ended.notices), file \(file(ended))")
+        }
+        // AC3: a drop of a few seconds doesn't stop it.
+        let (drop, _) = ending(app: true)
+        advance(drop, 4, input: true, output: true)
+        advance(drop, 8, input: false, output: false)
+        advance(drop, 30, input: true, output: true)
+        if !drop.isActive { fail("meeting", "device change", "a drop of 8 s stopped the meeting") }
+        drop.stop()
+        await drop.finished()
+        // AC4: an app that never had the microphone, and a failed read: never by itself.
+        let (never, _) = ending(app: true)
+        advance(never, 700, input: false, output: false)
+        let (unread, _) = ending(app: true)
+        advance(unread, 4, input: true, output: true)
+        // Shorter than the five quiet minutes, after which any meeting asks.
+        advance(unread, 200, input: nil, output: nil)
+        if !never.isActive || asks(never) != nil || !unread.isActive || asks(unread) != nil {
+            fail("meeting", "not armed", "never \(never.phase) \(never.notices), unread \(unread.phase) \(unread.notices)")
+        }
+        never.stop()
+        unread.stop()
+        await never.finished()
+        await unread.finished()
+        // AC5: the microphone let go, the sound still open: asked; Keep recording keeps it until the microphone comes back.
+        let (kept, _) = ending(app: true)
+        advance(kept, 4, input: true, output: true)
+        advance(kept, grace, input: false, output: true)
+        if asks(kept) != .muted { fail("meeting", "question", "not asked when the microphone was let go: \(kept.notices)") }
+        kept.keepRecording()
+        advance(kept, 200, input: false, output: true)
+        if asks(kept) != nil || !kept.isActive { fail("meeting", "keep recording", "\(kept.phase), \(kept.notices)") }
+        advance(kept, 4, input: true, output: true)
+        advance(kept, grace, input: false, output: true)
+        if asks(kept) != .muted { fail("meeting", "keep recording", "not asked again after the microphone came back") }
+        kept.stop()
+        await kept.finished()
+        if asks(kept) != nil { fail("meeting", "question", "the question stays after Stop") }
+        // Nobody answers: it stops after two minutes and says why.
+        let (unanswered, _) = ending(app: true)
+        advance(unanswered, 4, input: true, output: true)
+        advance(unanswered, grace + MeetingEnd.answerTime + 2, input: false, output: true)
+        await endIfRunning(unanswered)
+        if !unanswered.notices.contains(.stopped(.unanswered)) { fail("meeting", "unanswered", "notices \(unanswered.notices)") }
+        // AC8: paused, the call ends: it stops too.
+        let (pausedEnd, _) = ending(app: true)
+        advance(pausedEnd, 4, input: true, output: true)
+        pausedEnd.pause()
+        advance(pausedEnd, grace, input: false, output: false)
+        await endIfRunning(pausedEnd)
+        if !pausedEnd.notices.contains(.stopped(.callEnded)) { fail("meeting", "paused", "notices \(pausedEnd.notices)") }
+        // AC2: the app quitting stops the meeting.
+        let (quitStop, _) = ending(app: true)
+        quitStop.appQuit(bundleID: "com.example.calls")
+        await endIfRunning(quitStop)
+        if !quitStop.notices.contains(.appQuitStopped("Calls")) { fail("meeting", "app quit", "notices \(quitStop.notices)") }
+        // The switch off: nothing ends by itself.
+        let (off, _) = ending(app: true, stops: false)
+        advance(off, 4, input: true, output: true)
+        advance(off, 700, input: false, output: false)
+        if !off.isActive || asks(off) != nil || off.watchedApp != nil {
+            fail("meeting", "switch off", "\(off.phase), \(off.notices)")
+        }
+        off.stop()
+        await off.finished()
+        // Decision B: a meeting without an app asks after five minutes without speech; kept for the panel check below.
+        let (question, _) = ending(app: false)
+        advance(question, MeetingEnd.silence + 2, input: nil, output: nil)
+        if asks(question) != .silence || question.watchedApp != nil {
+            fail("meeting", "quiet", "not asked after five quiet minutes: \(question.notices)")
+        }
 
         // The app's sound failing to start leaves the microphone, and says so.
         let failing = Source()
@@ -4273,6 +4379,20 @@ enum DemoCheck {
         controller.showStartErrorForChecks()
         await pause(0.3)
         checkMeetingPanel(controller, "reminder with an error")
+        controller.cancel()
+        // #264 (AC7): the question under the bar with its two buttons, whole, the keys left with the call app.
+        UIProbe.clearSeen()
+        controller.present(question)
+        await pause(0.4)
+        checkMeetingPanel(controller, "question")
+        if UIProbe.count("meeting.ask.stop") != 1 || UIProbe.count("meeting.ask.keep") != 1 {
+            fail("meeting", "question", "Stop and Keep recording aren't both shown")
+        }
+        if controller.panelForChecks?.isKeyWindow == true { fail("meeting", "question", "the panel took the keys") }
+        controller.keepRecording()
+        if asks(question) != nil { fail("meeting", "question", "Keep recording left the question") }
+        controller.stopFromQuestion()
+        await question.finished()
         controller.cancel()
         let quietApp = Source()
         quietApp.heard = false

@@ -26,6 +26,11 @@ Do not open a public issue for security problems.
   When one app has had both for four seconds, the meeting reminder appears with that app chosen; nothing records until
   you click Start recording. Which app is in a call stays in memory only while that app uses the microphone; none of it
   is written, logged or sent, and it asks for no permission.
+- Stopping when the call ends (#264, macOS 14.2 or later for a call app, on until you turn off "Stop recording when the
+  call ends" in Settings → General): while a meeting records an app's sound, Murmeli reads the same two flags every two
+  seconds for that app, whatever the offer switch says, and stops reading when the meeting stops. They, the sound's
+  level and whether a piece had speech decide whether the meeting stops or asks; they stay in memory for that meeting
+  only and are never written or sent. The log gets one line when a meeting asks or stops by itself, without the app.
 - Telling the others in a meeting apart (Tell the other speakers apart on the reminder, macOS 15 or later, off until you
   turn it on):
   turning it on downloads a speaker model (about 35 MB) from Hugging Face once, into Murmeli's Models folder. While

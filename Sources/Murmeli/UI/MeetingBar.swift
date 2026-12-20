@@ -45,6 +45,8 @@ final class MeetingController: ObservableObject {
     var runningApps: () -> [MeetingAppChoice] = { MeetingAppChoice.running() }
     /// The reminder was answered, Cancel or Start recording: the calls going on now aren't offered again.
     var onAnswer: () -> Void = {}
+    /// Follows the recorded app's call while a meeting records it with the automatic stop on, nil when none (#264, D-135).
+    var watchMeeting: (String?) -> Void = { _ in }
     /// Tells the others apart at Stop (#112, part 3, D-83).
     let speakers = SpeakerSeparator()
     var settingsForViews: AppSettings { settings }
@@ -202,7 +204,7 @@ final class MeetingController: ObservableObject {
             transcribe: { samples in try await Self.transcribe(samples, engine: engine, cleanup: cleanup()) },
             writer: MeetingNoteWriter(folder: notes.folder, createFolder: notes.usesDefaultFolder),
             names: Self.sourceNames, heading: { Self.heading(appName: $0, date: Date()) }, fileTitle: Self.fileTitle,
-            separate: separate)
+            separate: separate, stopsAtCallEnd: settings.stopMeetingsAtCallEnd)
         // The Meetings page lists the file as soon as it is made and shows it growing (#240, AC9).
         session.onWrite = { [weak notes] url in notes?.changed(url) }
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
@@ -245,6 +247,8 @@ final class MeetingController: ObservableObject {
             .sink { [weak self, weak session] phase in
                 guard let self, let session, case .session(let shown) = stage, shown === session else { return }
                 busy = phase == .recording || phase == .paused || phase == .finishing
+                // The call watch follows the app only while the meeting records or is paused (#264, D-135).
+                watchMeeting(phase == .recording || phase == .paused ? session.watchedApp : nil)
                 if case .finished(let url) = phase, let url { notes.saved(url) }
                 if case .finished = phase { hideLater() }
                 if phase == .finishing, settings.playSounds { Sounds.playStop() }
@@ -302,6 +306,20 @@ final class MeetingController: ObservableObject {
     func cancelNaming() {
         naming = false
         hideLater()
+    }
+
+    /// The meeting's question "Stop recording?" (#264, D-135): Stop, or Keep recording.
+    func stopFromQuestion() {
+        if case .session(let session) = stage { session.stop() }
+    }
+
+    func keepRecording() {
+        if case .session(let session) = stage { session.keepRecording() }
+    }
+
+    /// The call watch's read of the meeting's app (#264, D-135).
+    func callActivity(input: Bool?, output: Bool?) {
+        if case .session(let session) = stage { session.callActivity(input: input, output: output) }
     }
 
     /// Puts the transcript on the clipboard when its file couldn't be written.
@@ -727,6 +745,14 @@ struct MeetingNoticeView: View {
                 Button("Open System Settings") { controller.openSoundPermission() }
             } else if notice == .noMicrophoneSound {
                 Button("Open System Settings") { controller.openSoundInput() }
+            } else if case .askStop = notice {
+                // No keyboard shortcut: the keys stay with the call app (#264, AC7).
+                HStack(spacing: 8) {
+                    Button("Stop") { controller.stopFromQuestion() }
+                        .uiProbe("meeting.ask.stop")
+                    Button("Keep recording") { controller.keepRecording() }
+                        .uiProbe("meeting.ask.keep")
+                }
             }
         }
         .frame(maxWidth: 340, alignment: .leading)
@@ -735,7 +761,10 @@ struct MeetingNoticeView: View {
         .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 14)))
     }
 
-    private var text: String {
+    private var text: String { Self.text(for: notice) }
+
+    /// The notice's text, also for VoiceOver's announcement of the question (#264).
+    static func text(for notice: MeetingSession.Notice) -> String {
         switch notice {
         case .microphoneOnly(let reason): reason
         case .appQuit(let app):
@@ -748,6 +777,16 @@ struct MeetingNoticeView: View {
             String(localized: "The meeting reached two hours, so it stopped and was saved.")
         case .stopped(.screenLocked):
             String(localized: "The screen locked, so the meeting stopped and was saved.")
+        case .stopped(.callEnded), .stopped(.appQuit):
+            String(localized: "The call ended, so the meeting stopped and was saved.")
+        case .stopped(.unanswered):
+            String(localized: "Nobody answered, so the meeting stopped and was saved.")
+        case .appQuitStopped(let app):
+            String(localized: "\(app) quit, so the meeting stopped and was saved.")
+        case .askStop(.muted):
+            String(localized: "The call seems to be over. Stop recording?")
+        case .askStop(.silence):
+            String(localized: "It has been quiet for a while. Stop recording?")
         case .piecesFailed:
             String(localized: "Part of the meeting could not be transcribed. Recording goes on.")
         case .notSaved:

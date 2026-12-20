@@ -310,7 +310,10 @@ after 20 s; a failure says why, with Copy transcript and Close. A meeting withou
 no words could be made out.", or "Nothing was said."; a microphone that sent only silence for 30 s gets a notice card.
 A notice's button sits below its text, so neither is cut in a longer language. When a call starts in another app the same reminder card
 appears by itself, with that app chosen (#226, D-119): it doesn't take the keys, so typing, Return and Esc stay with the call
-and its buttons answer it with a click, and it goes away when the call ends unless you clicked it.
+and its buttons answer it with a click, and it goes away when the call ends unless you clicked it. When the call ends the
+meeting stops by itself and a notice card says so (#264, D-135); when that isn't sure, a notice card asks "The call seems
+to be over. Stop recording?" or "It has been quiet for a while. Stop recording?" with Stop and Keep recording side by
+side below the text, in the same small glass card, without a keyboard shortcut, so the keys stay with the call.
 4.6.1. Departures, kept: the reminder card has the app pop-up the design's card doesn't show, because the app has to be
 chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.

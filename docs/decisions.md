@@ -1539,7 +1539,7 @@ through a main menu.
 - Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
   recording (part 2).
 
-## D-82: Recording a meeting with two sources (#112, part 2) → D-119: the reminder also appears when a call starts → D-133: the microphone takes its first channel, an empty meeting says why
+## D-82: Recording a meeting with two sources (#112, part 2) → D-119: the reminder also appears when a call starts → D-133: the microphone takes its first channel, an empty meeting says why → D-135: the meeting stops when the call ends or its app quits
 - Record meeting… in the menu shows a reminder before every meeting (the triage's recommendation A on the
   consent question, the owner's design in the design system's MeetingBar): nothing records until Start recording.
   The reminder only reminds; whether others must agree is the user's to know, and a question for a professional
@@ -2258,7 +2258,7 @@ can't stay readable.
 - Rejected: a menu item with a view of its own, which could draw red text only at rest but loses macOS's own highlight, keys and
   VoiceOver.
 
-## D-119: The meeting reminder appears by itself when a call starts (#226)
+## D-119: The meeting reminder appears by itself when a call starts (#226) → D-135: the watch also runs while a meeting records an app
 Adds a second way to D-82's reminder; D-82's rule stays: a reminder before every start, nothing records before Start recording.
 The owner's decisions on #226: on by default with a switch in Settings → General, and the card itself appears, with the call's
 app chosen.
@@ -2652,3 +2652,36 @@ The owner asked in chat on 2026-12-20 to mark the meetings feature as beta. Exte
   Meetings has the tag or its name does not fit beside it (five languages, chosen and not), when the reminder has no tag,
   or when a settings page shows a tag other than its three; a unit test holds the tag's contrast on the chosen row with
   every accent.
+
+## D-135: A meeting stops by itself when its call ends, and asks when that isn't sure (#264)
+The owner asked for it in chat on 2026-12-20 ("normally it always stops automatically; when it is not sure, at least
+ask") and took the triage's recommendations: an unanswered question stops after 2 minutes (A), a meeting with only the
+microphone asks after 5 minutes of silence (B), and a switch "Stop recording when the call ends" in Settings → General,
+on by default and synced (B). Amends D-82 (the app quitting now stops the meeting instead of keeping the microphone,
+with the switch on) and D-119 (the call watch also reads while a meeting records an app, whatever the offer switch says).
+- `MeetingEnd` (MurmeliKit, pure) decides on every tick. Armed only once the recorded app had the microphone in this
+  meeting, so a meeting started before the call, or with an app that never takes the microphone, never stops by itself.
+- A stop without asking needs the app to let go of the microphone and close its sound output for 15 s (longer than the
+  watch's allowance for a device change), or to quit. This also holds while paused. The plan's first rule (the
+  microphone gone and the tapped sound quiet) was dropped after the plan check: a muted call app that drops the
+  microphone, in a quiet stretch or without the system audio permission, would have stopped a running call.
+- It asks when the app let go of the microphone but keeps its sound open (muted, a lobby, an app that keeps it open after
+  the call), and when nothing was said for 5 minutes (no speech in my pieces, no sound from the app). Keep recording
+  holds a "call seems over" question until the app takes the microphone again, and a "quiet" one until sound returns.
+  An unanswered question stops after 2 minutes; the app then leaving the call stops at once. The 2 minutes run only
+  while silence means something: not while paused, not while the others are heard (a muted listener in a running call
+  is never stopped for not answering), and in an app meeting only once the app's sound was ever heard (without the
+  system audio permission the tap gives only silence). While paused, only the app leaving the call stops it; the
+  "call seems over" question waits for Resume. VoiceOver announces the question.
+- A failed Core Audio read (an empty process list, as while Core Audio restarts) counts as not known, never as the end,
+  and the countdowns to a stop or a question start again.
+- The watch is set while the meeting records or is paused and cleared at Stop; clearing it keeps the offer's state, so
+  the call still running after its meeting stopped is not offered again.
+- With the switch off nothing of this runs, and the app quitting keeps the microphone as before.
+- AC11 ("before macOS 14.2 nothing changes") and Decision B differ: there every meeting has only the microphone, so it
+  asks after 5 quiet minutes and, unanswered, stops 2 minutes later. The owner's decision wins; the switch turns it off.
+- Checked: `MeetingEndTests` (22 cases), `demo check`'s meeting section with stand-in reads and clock (the call ends, a
+  short drop, never armed, a failed read, the question with Stop and Keep recording, unanswered, paused, the app
+  quitting, the switch off, a quiet meeting without an app, the question's panel without the keys) and its call section
+  (the watch's hand-over, the offer state after a meeting, the offer switch off). Real call apps' behaviour on mute and
+  call end is not checked by a test; see the pull request's "What to try".

@@ -12,6 +12,12 @@ extension DemoCheck {
         settings.applySynced("offerMeetings", "false")
         if settings.offerMeetings { fail("meeting", "call", "a synced value doesn't turn the switch off") }
         settings.offerMeetings = true
+        // The automatic stop's switch too (#264, D-135).
+        if !settings.stopMeetingsAtCallEnd { fail("meeting", "auto stop", "the automatic stop is off on a new installation") }
+        if settings.syncedValues()["stopMeetingsAtCallEnd"] != "true" { fail("meeting", "auto stop", "the switch isn't synced") }
+        settings.applySynced("stopMeetingsAtCallEnd", "false")
+        if settings.stopMeetingsAtCallEnd { fail("meeting", "auto stop", "a synced value doesn't turn the switch off") }
+        settings.stopMeetingsAtCallEnd = true
         guard MeetingController.canNoticeCalls else { return }
 
         let calls = CallWatcher(own: "app.murmeli.check", readsCoreAudio: false)
@@ -124,6 +130,28 @@ extension DemoCheck {
         read(inCall, 6)
         if shown("after a recording") { fail("meeting", "call", "the call was offered again after its recording") }
 
+        // #264 (D-135, AC13): following a meeting's app hands its flags to the meeting (a failed read as not known) and keeps
+        // the offer's state, so the call still running after its meeting stopped isn't offered again; the next call is.
+        read(ended, 2)
+        read(inCall, 4)
+        if !shown("before a meeting") { fail("meeting", "auto stop", "a call wasn't offered before its meeting") }
+        controller.cancel()
+        var handed: [CallDetector.Activity?] = []
+        calls.onMeetingActivity = { handed.append($0) }
+        calls.meetingApp = "com.example.calls"
+        calls.takeForMeeting(inCall)
+        calls.takeForMeeting(nil)
+        calls.takeForMeeting(ended)
+        let none = CallDetector.Activity(input: false, output: false)
+        if handed != [both, nil, none] { fail("meeting", "auto stop", "the meeting got \(handed)") }
+        calls.meetingApp = nil
+        read(inCall, 6)
+        if shown("after an automatic stop") { fail("meeting", "auto stop", "the call was offered again after its meeting") }
+        read(ended, 2)
+        read(inCall, 4)
+        if !shown("next call after a meeting") { fail("meeting", "auto stop", "the next call wasn't offered after a meeting") }
+        controller.cancel()
+
         // Turning the switch off takes an offered reminder away; then nothing.
         read(ended, 2)
         read(inCall, 4)
@@ -132,5 +160,12 @@ extension DemoCheck {
         if shown("switched off with a reminder") { fail("meeting", "call", "the offered reminder stays after the switch is turned off") }
         read(inCall, 6)
         if shown("switched off") { fail("meeting", "call", "a call was offered with the switch off") }
+        // With the offer switch off, a meeting's app is still followed (#264, AC10).
+        handed = []
+        calls.meetingApp = "com.example.calls"
+        calls.takeForMeeting(ended)
+        calls.meetingApp = nil
+        calls.onMeetingActivity = { _ in }
+        if handed != [none] { fail("meeting", "auto stop", "with offering off the meeting got \(handed)") }
     }
 }
