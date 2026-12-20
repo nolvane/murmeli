@@ -16,6 +16,7 @@ final class AppSettings: ObservableObject {
         static let playSounds = "playSounds"
         static let meetingSpeakers = "meetingSpeakers"
         static let offerMeetings = "offerMeetings"
+        static let stopMeetingsAtCallEnd = "stopMeetingsAtCallEnd"
         static let notesListWidth = "notesListWidth"
         static let muteWhileDictating = "muteWhileDictating"
         static let livePreview = "livePreview"
@@ -80,6 +81,10 @@ final class AppSettings: ObservableObject {
     @Published var meetingSpeakers: Bool { didSet { defaults.set(meetingSpeakers, forKey: Key.meetingSpeakers) } }
     /// The meeting reminder appears by itself when a call starts in another app (#226, D-119); on unless turned off.
     @Published var offerMeetings: Bool { didSet { defaults.set(offerMeetings, forKey: Key.offerMeetings) } }
+    /// A meeting stops by itself when its call ends, and asks when that isn't sure (#264, D-135); on unless turned off.
+    @Published var stopMeetingsAtCallEnd: Bool {
+        didSet { defaults.set(stopMeetingsAtCallEnd, forKey: Key.stopMeetingsAtCallEnd) }
+    }
     /// The notes list's dragged width (#229, D-120): this Mac's screen, so never synced.
     @Published var notesListWidth: Double { didSet { defaults.set(notesListWidth, forKey: Key.notesListWidth) } }
     /// Mutes the sound output while recording (#74, D-37, D-49); on unless turned off.
@@ -201,6 +206,7 @@ final class AppSettings: ObservableObject {
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         meetingSpeakers = defaults.bool(forKey: Key.meetingSpeakers)
         offerMeetings = defaults.object(forKey: Key.offerMeetings) as? Bool ?? true
+        stopMeetingsAtCallEnd = defaults.object(forKey: Key.stopMeetingsAtCallEnd) as? Bool ?? true
         notesListWidth = defaults.object(forKey: Key.notesListWidth) as? Double ?? Double(NotesListWidth.standard)
         muteWhileDictating = defaults.object(forKey: Key.muteWhileDictating) as? Bool ?? true
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
@@ -290,7 +296,7 @@ extension AppSettings {
         "spokenLanguages", "removeDisfluencies", "smartSpacing", "capitalizeSentenceStart", "livePreview",
         "playSounds", "muteWhileDictating", "restoreClipboard", "typingWordsPerMinute", "useScreenWords",
         "learnFromCorrections", "rewriteByApp", "noteStyle", "historyRetention", "appLanguage", "translationTarget",
-        "readAloudVoices", "readAloudRate", "offerMeetings",
+        "readAloudVoices", "readAloudRate", "offerMeetings", "stopMeetingsAtCallEnd",
     ]
 
     private static func json<T: Encodable>(_ value: T) -> String {
@@ -325,6 +331,7 @@ extension AppSettings {
             "readAloudVoices": Self.json(readAloudVoices),
             "readAloudRate": Self.json(readAloudRate),
             "offerMeetings": Self.json(offerMeetings),
+            "stopMeetingsAtCallEnd": Self.json(stopMeetingsAtCallEnd),
         ]
     }
 
@@ -351,6 +358,7 @@ extension AppSettings {
         case "useScreenWords": return bool { if useScreenWords != $0 { useScreenWords = $0 } }
         case "learnFromCorrections": return bool { if learnFromCorrections != $0 { learnFromCorrections = $0 } }
         case "offerMeetings": return bool { if offerMeetings != $0 { offerMeetings = $0 } }
+        case "stopMeetingsAtCallEnd": return bool { if stopMeetingsAtCallEnd != $0 { stopMeetingsAtCallEnd = $0 } }
         // Rewriting turned on here starts no download: the Rewriting pane offers Download… (AC9).
         case "rewriteByApp": return bool { if rewriteByApp != $0 { rewriteByApp = $0 } }
         case "typingWordsPerMinute":

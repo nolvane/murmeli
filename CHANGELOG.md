@@ -7,6 +7,10 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- A meeting (beta) stops by itself when its call ends: the call's app lets go of the microphone and closes its sound, or
+  quits. When Murmeli isn't sure (the app keeps its sound open, or nothing was said for five minutes) it asks "Stop
+  recording?" with Stop and Keep recording, and stops after two minutes without an answer. Turn it off with "Stop
+  recording when the call ends" in Settings → General (#264).
 - A click on the pill stops the recording, as the shortcut does: a dictation, a voice note, a translation or dictating
   into a note. Under the pointer its microphone turns into a stop square; the app you type in keeps the focus (#230).
 - Settings → Rewriting: a website's row shows its site's icon, loaded from that website while rewriting is on and kept

@@ -91,9 +91,9 @@ struct GeneralPane: View {
                 Text("App")
             }
 
-            // A call noticed in another app offers the meeting reminder (#226, D-119); macOS 14.2 tells the apps apart.
-            if MeetingController.canNoticeCalls {
-                Section {
+            Section {
+                // A call noticed in another app offers the meeting reminder (#226, D-119); macOS 14.2 tells the apps apart.
+                if MeetingController.canNoticeCalls {
                     Toggle(isOn: $settings.offerMeetings) {
                         DetailLabel(title: "Offer to record when a call starts",
                                     detail: "When an app uses the microphone and plays sound, the reminder appears. Nothing records until you start it.",
@@ -101,9 +101,17 @@ struct GeneralPane: View {
                     }
                     .uiProbe("general.offerMeetings")
                     .settingsItem(.offerMeetings)
-                } header: {
-                    Text("Meetings")
                 }
+                // The meeting stops by itself when its call ends, and asks when that isn't sure (#264, D-135).
+                Toggle(isOn: $settings.stopMeetingsAtCallEnd) {
+                    DetailLabel(title: "Stop recording when the call ends",
+                                detail: "When the call's app lets go of the microphone and goes quiet. When Murmeli isn't sure, it asks first.",
+                                beta: true, betaName: "stopMeetings")
+                }
+                .uiProbe("general.stopMeetings")
+                .settingsItem(.stopMeetings)
+            } header: {
+                Text("Meetings")
             }
         }
         .onAppear {

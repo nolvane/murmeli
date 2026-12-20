@@ -80,6 +80,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   D-133, also in `scripts/test-meeting.sh`).
 - Meetings (#112, D-82): the microphone and one app's sound stay in memory in pieces of at most about 30 s, nothing while paused; only the
   transcript text is written, into the notes folder, while the meeting runs. A reminder comes before every start.
+  It stops by itself when the call ends and asks when that isn't sure (#264, D-135, `MeetingEnd`).
   With speaker separation on (#112, D-83), the app's sound stays in memory (16-bit) until Stop, is told apart by
   speaker with FluidAudio's offline diarizer and dropped; the speaker model downloads only after the reminder's switch
   is turned on. `Murmeli meeting-speakers <audio file>` runs that step on a file (model test, not in Local CI).

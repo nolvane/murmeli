@@ -13486,30 +13486,30 @@
         }
       }
     },
-    "Your dictionary, voice notes and synced settings are in this folder, each in its own folder. Settings sync between Macs only when the folder is kept in step, by iCloud Drive or another sync tool. With sync on: your spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept, offering to record a call and the app language (after a restart). Shortcuts and the microphone stay on each Mac. The history, statistics and models stay in Murmeli's own folder.": {
+    "Your dictionary, voice notes and synced settings are in this folder, each in its own folder. Settings sync between Macs only when the folder is kept in step, by iCloud Drive or another sync tool. With sync on: your spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept, offering to record a call and stopping it when the call ends, and the app language (after a restart). Shortcuts and the microphone stay on each Mac. The history, statistics and models stay in Murmeli's own folder.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen sind in diesem Ordner, jedes in einem eigenen Ordner. Einstellungen gleichen sich zwischen Macs nur ab, wenn der Ordner abgeglichen wird, durch iCloud Drive oder ein anderes Sync-Programm. Mit Abgleich: deine gesprochenen Sprachen, die Einstellungen unter «Schreiben» und «Während du diktierst», die Tippgeschwindigkeit, das Stummschalten, die Wörter auf dem Bildschirm und aus deinen Korrekturen, das Umschreiben mit seinen App- und Website-Regeln, der Stil für Sprachnotizen, die Übersetzungssprache, die Vorlesestimmen und das Tempo, wie lange Diktate behalten werden, das Angebot, einen Anruf aufzunehmen, und die Sprache der App (nach einem Neustart). Kurzbefehle und das Mikrofon bleiben auf jedem Mac. Verlauf, Statistik und Modelle bleiben in Murmelis eigenem Ordner."
+            "value": "Dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen sind in diesem Ordner, jedes in einem eigenen Ordner. Einstellungen gleichen sich zwischen Macs nur ab, wenn der Ordner abgeglichen wird, durch iCloud Drive oder ein anderes Sync-Programm. Mit Abgleich: deine gesprochenen Sprachen, die Einstellungen unter «Schreiben» und «Während du diktierst», die Tippgeschwindigkeit, das Stummschalten, die Wörter auf dem Bildschirm und aus deinen Korrekturen, das Umschreiben mit seinen App- und Website-Regeln, der Stil für Sprachnotizen, die Übersetzungssprache, die Vorlesestimmen und das Tempo, wie lange Diktate behalten werden, das Angebot, einen Anruf aufzunehmen, und ihn zu beenden, wenn der Anruf endet, und die Sprache der App (nach einem Neustart). Kurzbefehle und das Mikrofon bleiben auf jedem Mac. Verlauf, Statistik und Modelle bleiben in Murmelis eigenem Ordner."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu diccionario, tus notas de voz y los ajustes sincronizados están en esta carpeta, cada uno en su propia carpeta. Los ajustes se sincronizan entre Macs solo si la carpeta se mantiene sincronizada, con iCloud Drive u otra herramienta. Con la sincronización: tus idiomas hablados, los ajustes de «Escritura» y «Mientras dictas», la velocidad de escritura, el silencio del sonido, las palabras de la pantalla y de tus correcciones, la reescritura con sus reglas de apps y sitios web, el estilo de las notas de voz, el idioma de traducción, las voces y la velocidad de lectura, cuánto tiempo se guardan los dictados, la oferta de grabar una llamada y el idioma de la app (tras reiniciar). Los atajos y el micrófono se quedan en cada Mac. El historial, las estadísticas y los modelos se quedan en la carpeta propia de Murmeli."
+            "value": "Tu diccionario, tus notas de voz y los ajustes sincronizados están en esta carpeta, cada uno en su propia carpeta. Los ajustes se sincronizan entre Macs solo si la carpeta se mantiene sincronizada, con iCloud Drive u otra herramienta. Con la sincronización: tus idiomas hablados, los ajustes de «Escritura» y «Mientras dictas», la velocidad de escritura, el silencio del sonido, las palabras de la pantalla y de tus correcciones, la reescritura con sus reglas de apps y sitios web, el estilo de las notas de voz, el idioma de traducción, las voces y la velocidad de lectura, cuánto tiempo se guardan los dictados, la oferta de grabar una llamada y de detenerla cuando termina, y el idioma de la app (tras reiniciar). Los atajos y el micrófono se quedan en cada Mac. El historial, las estadísticas y los modelos se quedan en la carpeta propia de Murmeli."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre dictionnaire, vos notes vocales et vos réglages synchronisés sont dans ce dossier, chacun dans son propre dossier. Les réglages se synchronisent entre Mac uniquement si le dossier est tenu à jour, par iCloud Drive ou un autre outil. Avec la synchronisation : vos langues parlées, les réglages sous « Écriture » et « Pendant la dictée », la vitesse de frappe, la coupure du son, les mots à l'écran et ceux de vos corrections, la réécriture avec ses règles d'apps et de sites web, le style des notes vocales, la langue de traduction, les voix et la vitesse de lecture, la durée de conservation des dictées, la proposition d'enregistrer un appel et la langue de l'app (après un redémarrage). Les raccourcis et le micro restent sur chaque Mac. L'historique, les statistiques et les modèles restent dans le dossier de Murmeli."
+            "value": "Votre dictionnaire, vos notes vocales et vos réglages synchronisés sont dans ce dossier, chacun dans son propre dossier. Les réglages se synchronisent entre Mac uniquement si le dossier est tenu à jour, par iCloud Drive ou un autre outil. Avec la synchronisation : vos langues parlées, les réglages sous « Écriture » et « Pendant la dictée », la vitesse de frappe, la coupure du son, les mots à l'écran et ceux de vos corrections, la réécriture avec ses règles d'apps et de sites web, le style des notes vocales, la langue de traduction, les voix et la vitesse de lecture, la durée de conservation des dictées, la proposition d'enregistrer un appel et de l'arrêter à la fin de l'appel, et la langue de l'app (après un redémarrage). Les raccourcis et le micro restent sur chaque Mac. L'historique, les statistiques et les modèles restent dans le dossier de Murmeli."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo dizionario, le note vocali e le impostazioni sincronizzate sono in questa cartella, ciascuno in una propria cartella. Le impostazioni si sincronizzano tra i Mac solo se la cartella viene tenuta allineata, da iCloud Drive o da un altro strumento. Con la sincronizzazione: le lingue che parli, le impostazioni sotto «Scrittura» e «Mentre detti», la velocità di battitura, il silenziamento dell'audio, le parole sullo schermo e dalle tue correzioni, la riscrittura con le regole per app e siti web, lo stile delle note vocali, la lingua di traduzione, le voci e la velocità di lettura, per quanto tempo si tengono le dettature, la proposta di registrare una chiamata e la lingua dell'app (dopo un riavvio). Le scorciatoie e il microfono restano su ogni Mac. Cronologia, statistiche e modelli restano nella cartella di Murmeli."
+            "value": "Il tuo dizionario, le note vocali e le impostazioni sincronizzate sono in questa cartella, ciascuno in una propria cartella. Le impostazioni si sincronizzano tra i Mac solo se la cartella viene tenuta allineata, da iCloud Drive o da un altro strumento. Con la sincronizzazione: le lingue che parli, le impostazioni sotto «Scrittura» e «Mentre detti», la velocità di battitura, il silenziamento dell'audio, le parole sullo schermo e dalle tue correzioni, la riscrittura con le regole per app e siti web, lo stile delle note vocali, la lingua di traduzione, le voci e la velocità di lettura, per quanto tempo si tengono le dettature, la proposta di registrare una chiamata e di interromperla quando finisce, e la lingua dell'app (dopo un riavvio). Le scorciatoie e il microfono restano su ogni Mac. Cronologia, statistiche e modelli restano nella cartella di Murmeli."
           }
         }
       }
@@ -17545,6 +17545,230 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» rimosso"
+          }
+        }
+      }
+    },
+    "%@ quit, so the meeting stopped and was saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wurde beendet, deshalb wurde die Besprechung beendet und gesichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a été quitté ; la réunion a donc été arrêtée et enregistrée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ è stato chiuso, quindi la riunione è stata interrotta e salvata."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se ha cerrado, así que la reunión se detuvo y se guardó."
+          }
+        }
+      }
+    },
+    "It has been quiet for a while. Stop recording?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist schon eine Weile still. Aufnahme beenden?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est calme depuis un moment. Arrêter l'enregistrement ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È silenzioso da un po'. Interrompere la registrazione?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace un rato que no se oye nada. ¿Detener la grabación?"
+          }
+        }
+      }
+    },
+    "Keep recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter aufnehmen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer l'enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continua a registrare"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir grabando"
+          }
+        }
+      }
+    },
+    "Nobody answered, so the meeting stopped and was saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niemand hat geantwortet, deshalb wurde die Besprechung beendet und gesichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personne n'a répondu ; la réunion a donc été arrêtée et enregistrée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuno ha risposto, quindi la riunione è stata interrotta e salvata."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie respondió, así que la reunión se detuvo y se guardó."
+          }
+        }
+      }
+    },
+    "Stop recording when the call ends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme beenden, wenn der Anruf endet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l'enregistrement à la fin de l'appel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompi la registrazione quando finisce la chiamata"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener la grabación cuando termina la llamada"
+          }
+        }
+      }
+    },
+    "The call ended, so the meeting stopped and was saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Anruf ist zu Ende, deshalb wurde die Besprechung beendet und gesichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'appel est terminé ; la réunion a donc été arrêtée et enregistrée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La chiamata è finita, quindi la riunione è stata interrotta e salvata."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La llamada terminó, así que la reunión se detuvo y se guardó."
+          }
+        }
+      }
+    },
+    "The call seems to be over. Stop recording?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Anruf scheint vorbei zu sein. Aufnahme beenden?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'appel semble terminé. Arrêter l'enregistrement ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La chiamata sembra finita. Interrompere la registrazione?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parece que la llamada terminó. ¿Detener la grabación?"
+          }
+        }
+      }
+    },
+    "When the call's app lets go of the microphone and goes quiet. When Murmeli isn't sure, it asks first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn die App des Anrufs das Mikrofon freigibt und still wird. Ist Murmeli nicht sicher, fragt es zuerst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand l'app de l'appel libère le micro et se tait. Si Murmeli n'en est pas sûr, il demande d'abord."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando l'app della chiamata rilascia il microfono e tace. Se Murmeli non è sicuro, chiede prima."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando la app de la llamada suelta el micrófono y se queda en silencio. Si Murmeli no está seguro, pregunta antes."
           }
         }
       }
