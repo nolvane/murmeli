@@ -18,7 +18,7 @@ Do not open a public issue for security problems.
   loading), nothing is captured while paused, and they are transcribed on your Mac and are never written to disk or sent anywhere. Only the transcript text
   is written, while the meeting runs, to a Markdown file in your notes folder, named with the date and the app's
   name; it is not added to the history or the statistics. Locking the screen, switching users or two hours stop
-  and save the meeting. Dictation is paused while a meeting records. Logs hold only the length, never what was
+  and save the meeting. Dictation is paused while a meeting records. Logs hold only the length and, when it ends, counts (seconds and pieces per source, pieces without speech or words, the microphone's channels and whether echo cancellation was on, #262), never what was
   said. Recording other people may require their consent where you are; Murmeli reminds you, the decision is yours.
 - Noticing a call (#226, macOS 14.2 or later, on until you turn off "Offer to record when a call starts" in Settings →
   General): every two seconds Murmeli asks macOS which apps are running and Core Audio which processes have their

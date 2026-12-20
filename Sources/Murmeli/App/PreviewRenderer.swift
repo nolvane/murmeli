@@ -457,7 +457,19 @@ enum PreviewRenderer {
             let bar = MeetingSessionBar(session: told, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
+        meetings.showForPreview(naming: false)
         meetings.cancel()
+
+        // A meeting without a transcript says why (#262, D-133): the microphone sent no sound, or no words came out.
+        for (name, reason) in [("meeting-no-sound", MeetingEmptyReason.noMicrophoneSound), ("meeting-no-words", .noWords)] {
+            let empty = MeetingSession(
+                appName: nil, appBundleID: nil, microphone: Silent(), app: nil,
+                transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
+                names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+            empty.showEmptyForPreview(reason, notice: reason == .noMicrophoneSound ? .noMicrophoneSound : nil)
+            let bar = MeetingSessionBar(session: empty, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
+            render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
 
         print("Wrote previews to \(folder.path)")
         return 0
