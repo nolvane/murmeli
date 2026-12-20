@@ -122,6 +122,7 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- The meeting bar's waveform moves as smoothly as the dictation pill's, with the same wave (#274).
 - While a meeting records, its note on the Meetings page shows what was said at the first pause after 15 seconds instead
   of every 30 seconds, and scrolls along with it; the words come out a little more accurately too. It can be edited once
   the meeting is over (#275).

@@ -445,6 +445,8 @@ enum PreviewRenderer {
             microphoneOnlyReason: AppAudioTapError.unsupportedSystem.localizedDescription,
             transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
             names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+        // Speech in the wave, as the dictation pill's previews have it (#274).
+        for step in 0..<40 { session.meter.push(Float(0.55 + 0.4 * sin(Double(step) * 0.8))) }
         for (name, paused) in [("meeting-recording", false), ("meeting-paused", true)] {
             if paused { session.pause() }
             let bar = MeetingSessionBar(session: session, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)

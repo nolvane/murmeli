@@ -209,17 +209,9 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
         DispatchQueue.main.async { [weak self] in self?.onLevel?(level) }
     }
 
-    /// RMS of the first channel mapped from -55...-12 dBFS to 0...1.
+    /// RMS of the first channel mapped from -55...-12 dBFS to 0...1 (`AudioLevel`, shared with the meeting bar, #274).
     private static func level(of buffer: AVAudioPCMBuffer) -> Float {
         guard let channel = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
-        let count = Int(buffer.frameLength)
-        var sum: Float = 0
-        for index in 0..<count {
-            let sample = channel[index]
-            sum += sample * sample
-        }
-        let rms = (sum / Float(count)).squareRoot()
-        let decibels = 20 * log10(max(rms, 1e-7))
-        return min(max((decibels + 55) / 43, 0), 1)
+        return AudioLevel.level(of: UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
     }
 }

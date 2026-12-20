@@ -40,6 +40,8 @@ final class AppAudioTap: @unchecked Sendable {
     private let lock = NSLock()
     private var samples: [Float] = []
     private var heardSound = false
+    /// The level of the last buffer, for the meeting bar's wave (#274); read from the main thread under `lock`.
+    private var lastLevel: Float = 0
     private let queue = DispatchQueue(label: "Murmeli.AppAudioTap", qos: .userInitiated)
 
     /// The app's processes as Core Audio knows them; empty when it has played nothing since it started.
@@ -84,6 +86,12 @@ final class AppAudioTap: @unchecked Sendable {
 
     /// Whether the tap delivered anything but exact silence: macOS sends only zeros while the system audio
     /// recording permission is off, so long silence while the app plays hints at that.
+    /// The level of the sound the app played last (#274), 0 to 1.
+    var latestLevel: Float {
+        lock.lock(); defer { lock.unlock() }
+        return lastLevel
+    }
+
     var hasHeardSound: Bool {
         lock.lock(); defer { lock.unlock() }
         return heardSound
@@ -219,9 +227,11 @@ final class AppAudioTap: @unchecked Sendable {
         guard status != .error, error == nil, let channel = output.floatChannelData?[0], output.frameLength > 0 else { return }
         let chunk = UnsafeBufferPointer(start: channel, count: Int(output.frameLength))
         let loud = chunk.contains { $0 != 0 }
+        let level = AudioLevel.level(of: chunk)
         lock.lock()
         samples.append(contentsOf: chunk)
         if loud { heardSound = true }
+        lastLevel = level
         lock.unlock()
     }
 

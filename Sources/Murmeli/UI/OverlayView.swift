@@ -333,8 +333,9 @@ private struct StatusLight: View {
 
 /// Bars mirrored around the centre. The newest level sits in the middle and older levels travel
 /// outward, so speech looks like ripples. While transcribing the bars turn into a running wave; while
-/// rewriting, two slower waves weave through each other and the colours drift across.
-private struct Waveform: View {
+/// rewriting, two slower waves weave through each other and the colours drift across. The meeting bar draws the
+/// listening wave too (#274).
+struct Waveform: View {
     let time: TimeInterval
     let history: [CGFloat]
     let phase: OverlayModel.Phase

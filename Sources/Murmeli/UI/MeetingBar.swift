@@ -24,7 +24,6 @@ final class MeetingController: ObservableObject {
         didSet { if offered != nil, selection != oldValue { touched = true } }
     }
     @Published private(set) var startError: String?
-    @Published private(set) var levels: [CGFloat] = Array(repeating: 0, count: 12)
 
     /// Recording another app's sound needs macOS 14.2 (Core Audio process taps).
     let canTapApps: Bool
@@ -236,13 +235,6 @@ final class MeetingController: ObservableObject {
         naming = false
         typedNames = [:]
         stage = .session(session)
-        session.$level
-            .sink { [weak self] level in
-                guard let self else { return }
-                levels.removeFirst()
-                levels.append(CGFloat(level))
-            }
-            .store(in: &cancellables)
         session.$phase
             .sink { [weak self, weak session] phase in
                 guard let self, let session, case .session(let shown) = stage, shown === session else { return }
@@ -678,7 +670,7 @@ struct MeetingSessionBar: View {
             Text(MeetingTranscript.clock(session.elapsed))
                 .font(.system(size: 14, weight: .semibold).monospacedDigit())
                 .accessibilityLabel(Text("Recording time"))
-            MeetingLevels(levels: controller.levels, still: session.phase == .paused)
+            MeetingWave(meter: session.meter, still: session.phase == .paused)
                 .frame(width: 110, height: 26)
             if session.phase == .paused {
                 roundButton("play.fill", label: "Resume") { session.resume() }
@@ -843,26 +835,18 @@ struct MeetingNoticeView: View {
     }
 }
 
-/// The level of the last few seconds as bars in the pill's gradient; still while paused.
-struct MeetingLevels: View {
-    let levels: [CGFloat]
+/// The dictation pill's listening wave from the meeting's level, as smooth as while dictating (#274): redrawn up to 60 times a
+/// second while recording, still and dimmed while paused, and still with Reduce Motion (the bar's clock redraws it then).
+struct MeetingWave: View {
+    let meter: LevelMeter
     let still: Bool
+    private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     var body: some View {
-        Canvas { context, size in
-            let count = levels.count
-            let spacing: CGFloat = 3
-            let width = (size.width - spacing * CGFloat(count - 1)) / CGFloat(count)
-            var path = Path()
-            for (index, level) in levels.enumerated() {
-                let height = max(4, (still ? 0 : level) * size.height)
-                path.addRoundedRect(in: CGRect(x: CGFloat(index) * (width + spacing), y: (size.height - height) / 2,
-                                               width: width, height: height),
-                                    cornerSize: CGSize(width: width / 2, height: width / 2))
-            }
-            context.fill(path, with: .linearGradient(
-                Gradient(colors: [OverlayPalette.pink, OverlayPalette.indigo, OverlayPalette.cyan]),
-                startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: still || reduceMotion)) { timeline in
+            Waveform(time: reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate,
+                     history: still ? [CGFloat](repeating: 0, count: LevelMeter.historyLength) : meter.history,
+                     phase: .listening)
         }
         .opacity(still ? 0.5 : 1)
         .accessibilityHidden(true)

@@ -16,9 +16,15 @@ protocol MeetingAudioSource: AnyObject {
     /// The input's channels and whether echo cancellation is on, for the meeting's log line (#262, D-133).
     var inputChannels: Int { get }
     var cancelsEcho: Bool { get }
+    /// The microphone's level per buffer, on the main thread (#274); a no-op for other sources.
+    func onLevel(_ handler: ((Float) -> Void)?)
+    /// The level of the last sound captured (#274), read from the main thread; 0 for a source that doesn't tell.
+    var latestLevel: Float { get }
 }
 
 extension MeetingAudioSource {
+    func onLevel(_ handler: ((Float) -> Void)?) {}
+    var latestLevel: Float { 0 }
     func refresh() {}
     var inputChannels: Int { 0 }
     var cancelsEcho: Bool { false }
@@ -82,8 +88,9 @@ final class MeetingSession: ObservableObject {
     var onWrite: ((URL) -> Void)?
     /// Seconds recorded, pauses left out, by the clock.
     @Published private(set) var elapsed: Double = 0
-    /// 0...1, the louder of the two sources, for the waveform.
-    @Published private(set) var level: Float = 0
+    /// The louder of the two sources, at the microphone's pace (about 47 times a second), for the meeting bar's wave
+    /// (#274). Not published: the wave redraws itself and reads it, the bar doesn't.
+    let meter = LevelMeter()
     @Published private(set) var notices: [Notice] = []
     @Published private(set) var fileURL: URL?
     /// Why a meeting ended without a transcript, said in the bar (#262, D-133).
@@ -174,6 +181,7 @@ final class MeetingSession: ObservableObject {
 
     /// Starts both sources. The microphone failing fails the meeting; the app's sound failing leaves the microphone.
     func start() throws {
+        microphone.onLevel { [weak self] level in self?.heard(level) }
         try microphone.start()
         if let app {
             do {
@@ -271,6 +279,13 @@ final class MeetingSession: ObservableObject {
         updateClock()
         runningSince = nil
         phase = .paused
+        meter.reset()
+    }
+
+    /// The microphone's level: the louder of it and the app's last sound goes into the wave while recording (#274).
+    private func heard(_ level: Float) {
+        guard phase == .recording else { return }
+        meter.push(max(level, app?.latestLevel ?? 0))
     }
 
     func resume() {
@@ -300,6 +315,7 @@ final class MeetingSession: ObservableObject {
         guard isActive else { return }
         notices.removeAll { if case .askStop = $0 { true } else { false } }
         // The sources stop first, so the last moment before Stop is drained too.
+        microphone.onLevel(nil)
         microphone.stop()
         app?.stop()
         take()
@@ -411,7 +427,6 @@ final class MeetingSession: ObservableObject {
     private func take() {
         let mine = microphone.drain()
         let theirs = app?.drain() ?? []
-        level = max(Self.level(mine), Self.level(theirs))
         // About -54 dBFS, MeetingSilence's gate: the others' sound as the end check hears it.
         if theirs.contains(where: { abs($0) > 0.002 }) { othersHeard = true }
         for piece in cutters[.me, default: PieceCutter()].add(mine) { enqueue(.me, piece) }
@@ -630,13 +645,5 @@ final class MeetingSession: ObservableObject {
         self.phase = phase
         finishWaiters.forEach { $0.resume() }
         finishWaiters = []
-    }
-
-    private static func level(_ samples: [Float]) -> Float {
-        guard !samples.isEmpty else { return 0 }
-        var sum: Float = 0
-        for sample in samples { sum += sample * sample }
-        let rms = (sum / Float(samples.count)).squareRoot()
-        return min(max((20 * log10(max(rms, 1e-7)) + 55) / 43, 0), 1)
     }
 }

@@ -315,7 +315,7 @@ as the headline with the Beta tag at its end (#267), one line in secondary text,
 running apps (those with sound first) and "Only my microphone" (before macOS 14.2 its only choice, with the reason as
 its help), then Cancel (Esc) and Start recording (Return, the prominent accent button). While recording, a 44 pt capsule in glass, as high as the dictation pill (#265), growing only for a longer message: 30 pt
 circles with 7 pt around them, the clock at 14 pt: the marmot on a neutral gray circle (never
-red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
+red), the clock in tabular figures, the dictation pill's listening wave, as smooth (#274: the louder of the microphone and the app at the microphone's pace, up to 60 frames a second; still and dimmed while paused, still with Reduce Motion), Pause or
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards, as wide as their text up to 340 pt, where they wrap; a failure's or an empty meeting's message wraps at 280 pt in the capsule, which grows for it (`WrapWidth`, #265).
 After Stop the capsule says it is saving, then "Transcript saved in Meetings." with Open, which shows the meeting in the main
 window's Meetings page (#240), and Close, and hides
