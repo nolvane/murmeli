@@ -81,13 +81,13 @@ struct MeetingSpeakersTests {
         let text = transcript.markdown(names: [.me: "Me", .others: "Others"], heading: "Meeting",
                                        speakerName: { $0 == 1 ? "Anna" : "Speaker \($0)" })
         #expect(text == """
-        # Meeting
+        Meeting
 
-        **Me** (0:00): Hello.
+        Me (0:00): Hello.
 
-        **Anna** (0:02): Hi,
+        Anna (0:02): Hi,
 
-        **Speaker 2** (0:03): hi there. Welcome.
+        Speaker 2 (0:03): hi there. Welcome.
 
         """)
         #expect(!text.contains("Others"))
@@ -100,6 +100,6 @@ struct MeetingSpeakersTests {
         transcript.add(.init(source: .others, start: 5, text: "Two."))
         #expect(transcript.speakers.isEmpty)
         #expect(transcript.markdown(names: [.me: "Me", .others: "Others"], heading: "M")
-                == "# M\n\n**Others** (0:01): One. Two.\n")
+                == "M\n\nOthers (0:01): One. Two.\n")
     }
 }

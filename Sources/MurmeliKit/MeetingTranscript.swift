@@ -78,12 +78,13 @@ public struct MeetingTranscript: Equatable, Sendable {
     /// `speakerName` labels each of the others once they were told apart (#112, part 3).
     public func markdown(names: [Source: String], heading: String,
                          speakerName: (Int) -> String = { "Speaker \($0)" }) -> String {
-        var lines = ["# \(heading)", ""]
+        // Without Markdown signs, so a meeting reads like a note (#272, D-138): the title as the first line, plain turns.
+        var lines = [heading, ""]
         var current: (source: Source, speaker: Int?, start: Double, texts: [String])?
         func flush() {
             guard let turn = current else { return }
             let name = turn.speaker.map(speakerName) ?? names[turn.source] ?? turn.source.rawValue
-            lines.append("**\(name)** (\(Self.clock(turn.start))): " + turn.texts.joined(separator: " "))
+            lines.append("\(name) (\(Self.clock(turn.start))): " + turn.texts.joined(separator: " "))
             lines.append("")
         }
         for piece in pieces {
@@ -99,12 +100,24 @@ public struct MeetingTranscript: Equatable, Sendable {
     }
 
     /// Whether a note is a recorded meeting (#240, D-122): after its first line, whatever that says, the first paragraph is
-    /// a turn as `markdown` writes it, `**name** (m:ss): ` or `(h:mm:ss)`. The structure is the same in every language,
-    /// and it stays after the heading is edited or the file renamed; a note that only has a bold time further down
-    /// isn't one.
+    /// a turn as `markdown` writes it, `name (m:ss): ` or `(h:mm:ss)`, or as meetings recorded before #272 have it,
+    /// `**name** (m:ss): ` (D-138). The structure is the same in every language, and it stays after the heading is edited
+    /// or the file renamed; a note whose turn-like line is further down isn't one.
     public static func isMeeting(text: String) -> Bool {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).dropFirst()
         guard let first = lines.first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return false }
         return first.range(of: #"^\*\*[^*\n]+\*\* \((\d+:)?\d{1,2}:\d{2}\): "#, options: .regularExpression) != nil
+            || turnNameLength(ofParagraph: String(first)) != nil
+    }
+
+    private static let turn = try! NSRegularExpression(pattern: #"^([^*\s][^\n]{0,79}?) \((?:\d+:)?\d{1,2}:\d{2}\): "#)
+
+    /// The length (UTF-16) of a turn's name at the start of a paragraph as `markdown` writes it (#272, D-138), for the
+    /// Meetings page to show it in bold; nil for any other paragraph and for an older turn with its own bold signs.
+    public static func turnNameLength(ofParagraph paragraph: String) -> Int? {
+        let prefix = String(paragraph.prefix(120))
+        let range = NSRange(location: 0, length: (prefix as NSString).length)
+        guard let match = turn.firstMatch(in: prefix, range: range) else { return nil }
+        return match.range(at: 1).length
     }
 }

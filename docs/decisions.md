@@ -2727,3 +2727,21 @@ cut and the note had little room.
 - The standalone settings window (demo and previews only) keeps 860 pt, so its checks for cut text stay as strict.
 - Checked: `NotesListWidthTests`; `demo check` (the window's default size, the German FaceTime meeting title whole in the
   list, the existing drag, limits and double-click checks with the new default).
+
+## D-138: Meetings are written without Markdown signs (#272)
+The owner saw a meeting's transcript show "#" before its title and "**" around each speaker's name, unlike a note
+(2026-12-20, test build 1.1.0 (148)), and asked for it to be consistent with notes, the choice handed to the agent.
+- `MeetingTranscript.markdown` writes the title as a plain first line and each turn as `name (m:ss): text`. The editor
+  already shows a first line as the title without a sign (#199); D-106's rule (signs kept and dimmed) is unchanged.
+- On the Meetings page only, a paragraph that starts with a turn shows the name in bold (`MeetingTranscript.turnNameLength`,
+  also above the inline-style limit for a long turn); a note on the Notes page never gets this style.
+- Detection (amends D-122): a note is a meeting when the first paragraph after its title is a turn in the new form or in
+  the old `**name** (m:ss): ` form, so every meeting recorded before stays on the Meetings page with no migration. Older
+  files are not rewritten and keep their dimmed signs (the recommendation the owner's hand-over covers).
+- Rejected: hiding the signs in the editor (in meetings only, or in every note), which would change D-106 or make one
+  editor show two rules.
+- Accepted risk: a typed note whose first paragraph after the title starts exactly like a turn ("Call (9:30): agenda")
+  is now listed under Meetings; before, the bold signs made that impossible.
+- Checked: `MeetingTranscriptTests` and `MeetingSpeakersTests` (new format, both formats detected, false cases, a name
+  with parentheses, a long turn), `demo check` (the meeting shows no signs and a bold name; a turn-like line on Notes stays
+  plain; an older meeting still listed; the session writes and renames speakers in the new form).

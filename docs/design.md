@@ -263,7 +263,8 @@ medium weight on one line and its date and the start of its text in secondary te
 always editable, with no edit mode, Save or Cancel. Meetings (#240, D-122) is the same page for the recorded meetings of
 the notes folder, which Notes leaves out: Record meeting… (`record.circle`, Stop meeting with `stop.circle` while one records or
 saves) in place of New note, "No meetings yet" with Record meeting… when there are none, and the list never narrower than its
-header needs (more than 200 pt for "Besprechungen"). Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines as wide as the note, 40 pt
+header needs (more than 200 pt for "Besprechungen"). A meeting reads like a note (#272, D-138): its title without a sign and
+each speaker's name in bold, without signs, the time and words after it in body text. Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines as wide as the note, 40 pt
 from its sides (#229, D-120); Markdown is styled while you type (headings 20, 17, 16 and 14 pt, all semibold, bold, italic, struck through, code monospaced, quotes in secondary text)
 with its signs kept in secondary text. Under the text one line in secondary help text: "Saved" and the folder as a
 link to Finder, or in red why the note couldn't be saved, or that it changed elsewhere and your text became a new note.

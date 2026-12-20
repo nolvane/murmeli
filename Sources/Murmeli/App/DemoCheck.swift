@@ -3339,6 +3339,14 @@ enum DemoCheck {
             || signColor?.usingColorSpace(.sRGB) != NSColor.look(.textSecondary).usingColorSpace(.sRGB) {
             fail("notes", "styled", "heading \(headingSize) pt, bold \(String(describing: boldFont)), sign \(String(describing: signColor))")
         }
+        // #272 (D-138): a turn's name is bold only on the Meetings page; a note on the Notes page that looks like one isn't.
+        func nameBold(_ turnNames: Bool) -> Bool {
+            let turn = NSTextStorage(string: "Plan\nCall (9:30): agenda")
+            NoteStyler.style(turn, in: NSRange(location: 0, length: turn.length), turnNames: turnNames)
+            let font = turn.attribute(.font, at: 6, effectiveRange: nil) as? NSFont
+            return font?.fontDescriptor.symbolicTraits.contains(.bold) == true
+        }
+        if nameBold(false) || !nameBold(true) { fail("notes", "styled", "a turn's name: bold on Notes \(nameBold(false)), on Meetings \(nameBold(true))") }
 
         // Copied as plain text, a line separator is a line break again.
         let copyView = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
@@ -3897,7 +3905,7 @@ enum DemoCheck {
         func file(_ session: MeetingSession) -> String {
             session.fileURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         }
-        let me = "**\(names[.me] ?? "")**", others = "**\(names[.others] ?? "")**"
+        let me = names[.me] ?? "", others = names[.others] ?? ""
 
         // Both sources: each piece written as it is transcribed, while the meeting runs.
         let app = Source()
@@ -3972,15 +3980,15 @@ enum DemoCheck {
         await pause(0.7)
         two.stop()
         _ = await waitUntil(timeout: 5) { if case .finished = two.phase { true } else { false } }
-        let speaker1 = "**\(two.speakerName(1))** (0:00): Their words.", speaker2 = "**\(two.speakerName(2))** (0:03): Loud words."
-        if !file(two).contains(speaker1) || !file(two).contains(speaker2) || file(two).contains(others)
+        let speaker1 = "\(two.speakerName(1)) (0:00): Their words.", speaker2 = "\(two.speakerName(2)) (0:03): Loud words."
+        if !file(two).contains(speaker1) || !file(two).contains(speaker2) || file(two).contains("\(others) (")
             || !file(two).contains("\(me) (0:00): My words.") {
             fail("meeting", "speakers", "expected Speaker 1 and 2 instead of Others: \(file(two).replacingOccurrences(of: "\n", with: " | "))")
         }
         if two.speakers != [1, 2] { fail("meeting", "speakers", "speakers \(two.speakers)") }
         two.rename([1: " Anna ", 2: "  "])
-        _ = await waitUntil(timeout: 3) { file(two).contains("**Anna** (0:00)") }
-        if !file(two).contains("**Anna** (0:00): Their words.") || !file(two).contains(speaker2) {
+        _ = await waitUntil(timeout: 3) { file(two).contains("Anna (0:00)") }
+        if !file(two).contains("Anna (0:00): Their words.") || !file(two).contains(speaker2) {
             fail("meeting", "names", "rename not written: \(file(two).replacingOccurrences(of: "\n", with: " | "))")
         }
         // A note edited meanwhile is never overwritten by names.

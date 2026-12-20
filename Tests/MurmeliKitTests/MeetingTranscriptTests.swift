@@ -23,13 +23,13 @@ struct MeetingTranscriptTests {
         transcript.add(.init(source: .others, start: 65, text: "Agreed."))
         transcript.add(.init(source: .me, start: 3_725, text: "Thanks."))
         #expect(transcript.markdown(names: names, heading: "Meeting") == """
-            # Meeting
+            Meeting
 
-            **Me** (0:00): First part, second part.
+            Me (0:00): First part, second part.
 
-            **Others** (1:05): Agreed.
+            Others (1:05): Agreed.
 
-            **Me** (1:02:05): Thanks.
+            Me (1:02:05): Thanks.
 
             """)
     }
@@ -98,6 +98,31 @@ struct MeetingTranscriptTests {
         #expect(!MeetingTranscript.isMeeting(text: "**Me** (0:00): only one line, no title"))
         #expect(!MeetingTranscript.isMeeting(text: "Agenda\n\n**Standup** at 9:30: every day\n"))
         #expect(!MeetingTranscript.isMeeting(text: ""))
+        // #272: the same notes without bold signs are still no meetings.
+        #expect(!MeetingTranscript.isMeeting(text: "Plan\n\nFirst the agenda.\n\nStandup (9:30): every day\n"))
+        #expect(!MeetingTranscript.isMeeting(text: "Me (0:00): only one line, no title"))
+        #expect(!MeetingTranscript.isMeeting(text: "Agenda\n\nStandup at 9:30: every day\n"))
+        #expect(!MeetingTranscript.isMeeting(text: "Agenda\n\n(0:00): no name\n"))
         #expect(!MeetingTranscript.isMeeting(text: "Meeting\n\n"))
+    }
+
+    @Test("#272 (D-138): meetings recorded before, with bold names and a heading sign, are still meetings")
+    func olderFormat() {
+        #expect(MeetingTranscript.isMeeting(text: "# Besprechung in FaceTime, 10. Dezember 2026 um 09:00\n\n**Ich** (0:00): Hallo.\n"))
+        #expect(MeetingTranscript.isMeeting(text: "Budget review with Anna\n\n**Me** (1:02:05): Hello.\n"))
+    }
+
+    @Test("#272 (D-138): a turn's name, also one with parentheses, and only in a turn")
+    func turnName() {
+        #expect(MeetingTranscript.isMeeting(text: "Meeting\n\nAnna (HR) (0:09): Hi.\n"))
+        #expect(MeetingTranscript.turnNameLength(ofParagraph: "Anna (HR) (0:09): Hi.") == 9)
+        #expect(MeetingTranscript.turnNameLength(ofParagraph: "Ich (1:02:05): Danke.") == 3)
+        #expect(MeetingTranscript.turnNameLength(ofParagraph: "Speaker 2 (0:03): hi") == 9)
+        #expect(MeetingTranscript.turnNameLength(ofParagraph: "Standup at 9:30: every day") == nil)
+        #expect(MeetingTranscript.turnNameLength(ofParagraph: "(0:00): no name") == nil)
+        // An older turn keeps its signs, which the editor's bold rule already styles.
+        #expect(MeetingTranscript.turnNameLength(ofParagraph: "**Ich** (0:00): Hallo.") == nil)
+        let long = "Me (0:00): " + String(repeating: "word ", count: 2_000)
+        #expect(MeetingTranscript.turnNameLength(ofParagraph: long) == 2)
     }
 }

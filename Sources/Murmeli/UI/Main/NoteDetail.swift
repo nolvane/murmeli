@@ -423,7 +423,8 @@ struct NoteDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .note:
                 VStack(alignment: .leading, spacing: DesignScale.s) {
-                    NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew, model: detail)
+                    NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew, model: detail,
+                                 turnNames: kind == .meetings)
                         .uiProbe(Self.editorIdentifier)
                     statusLine
                         .padding(.horizontal, NoteTextViewWithCopy.side)
@@ -490,6 +491,8 @@ struct NoteTextView: NSViewRepresentable {
     var focusOnAppear = false
     /// The note's model, given the editor's way to put dictated text at the cursor (#199, AC13).
     var model: NoteDetailModel?
+    /// On the Meetings page a turn's speaker name shows in bold (#272, D-138).
+    var turnNames = false
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -529,6 +532,12 @@ struct NoteTextView: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let view = scroll.documentView as? NSTextView else { return }
         context.coordinator.text = $text
+        if context.coordinator.turnNames != turnNames {
+            context.coordinator.turnNames = turnNames
+            if let storage = view.textStorage {
+                NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length), turnNames: turnNames)
+            }
+        }
         if context.coordinator.model !== model {
             context.coordinator.model = model
             context.coordinator.hook()
@@ -595,12 +604,15 @@ struct NoteTextView: NSViewRepresentable {
         }
 
         init(text: Binding<String>) { self.text = text }
+        var turnNames = false
 
         /// Text from the file: styled whole, the undo steps of the note before dropped.
         func set(_ new: String, in view: NSTextView) {
             settingText = true
             view.string = new
-            if let storage = view.textStorage { NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length)) }
+            if let storage = view.textStorage {
+                NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length), turnNames: turnNames)
+            }
             undo.removeAllActions()
             settingText = false
         }
@@ -618,8 +630,8 @@ struct NoteTextView: NSViewRepresentable {
                 // The paragraph after the edit too, and the first line: a line break typed at the start moves the
                 // title's style to another line.
                 let length = min(editedRange.length + 1, textStorage.length - editedRange.location)
-                NoteStyler.style(textStorage, in: NSRange(location: editedRange.location, length: max(length, 0)))
-                if editedRange.location > 0 { NoteStyler.style(textStorage, in: NSRange(location: 0, length: 0)) }
+                NoteStyler.style(textStorage, in: NSRange(location: editedRange.location, length: max(length, 0)), turnNames: turnNames)
+                if editedRange.location > 0 { NoteStyler.style(textStorage, in: NSRange(location: 0, length: 0), turnNames: turnNames) }
             }
         }
     }
@@ -644,7 +656,7 @@ enum NoteStyler {
     private static let strike = try! NSRegularExpression(pattern: #"(~~)(?=\S)(.+?)(?<=\S)~~"#)
 
     /// Styles the whole paragraphs around `range`.
-    static func style(_ storage: NSTextStorage, in range: NSRange) {
+    static func style(_ storage: NSTextStorage, in range: NSRange, turnNames: Bool = false) {
         let string = storage.string as NSString
         guard string.length > 0 else { return }
         let lines = string.paragraphRange(for: NSRange(location: min(range.location, string.length - 1),
@@ -652,7 +664,7 @@ enum NoteStyler {
         storage.beginEditing()
         storage.setAttributes(baseAttributes, range: lines)
         string.enumerateSubstrings(in: lines, options: [.byParagraphs]) { _, line, _, _ in
-            styleLine(storage, string: string, line: line)
+            styleLine(storage, string: string, line: line, turnNames: turnNames)
         }
         storage.endEditing()
     }
@@ -660,7 +672,7 @@ enum NoteStyler {
     /// Inline styles stop above this paragraph length, so a long transcript in one paragraph stays responsive.
     static let inlineLimit = 5_000
 
-    private static func styleLine(_ storage: NSTextStorage, string: NSString, line: NSRange) {
+    private static func styleLine(_ storage: NSTextStorage, string: NSString, line: NSRange, turnNames: Bool) {
         guard line.length > 0 else { return }
         let text = string.substring(with: line)
         let local = NSRange(location: 0, length: (text as NSString).length)
@@ -681,6 +693,10 @@ enum NoteStyler {
             // The first line is the note's title (#199), shown as one without a heading sign.
             base = .systemFont(ofSize: 20, weight: .semibold)
             storage.addAttribute(.font, value: base, range: line)
+        }
+        // On the Meetings page, a turn's speaker name in bold, without signs (#272, D-138); also in a very long turn.
+        if turnNames, line.location > 0, let name = MeetingTranscript.turnNameLength(ofParagraph: text) {
+            storage.addAttribute(.font, value: traits(.bold, of: base), range: NSRange(location: line.location, length: name))
         }
         guard line.length <= inlineLimit else { return }
         for match in bold.matches(in: text, range: local) {
