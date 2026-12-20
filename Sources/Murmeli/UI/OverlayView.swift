@@ -11,8 +11,10 @@ struct OverlayView: View {
 
     var body: some View {
         GlassGroup(spacing: 10) {
-            VStack(alignment: stackAlignment, spacing: 10) {
-                if showsPreview, model.place != .top { preview }
+            // Above or below the pill at the bottom and top, beside it towards the screen's middle at the left and right
+            // (#273, D-140). One layout that changes, so the pill keeps its identity and its glass morphs when it turns.
+            stack {
+                if showsSideText, model.place == .bottom || model.place == .right { preview }
                 if model.phase != .hidden {
                     Pill(model: model)
                         .glassSurface(Capsule(), id: "pill", in: glass)
@@ -28,28 +30,47 @@ struct OverlayView: View {
                         }
                         .transition(.scale(scale: 0.5, anchor: edge).combined(with: .opacity))
                 }
-                // At the top the live text goes below the pill, so it stays on the screen.
-                if showsPreview, model.place == .top { preview }
-                // At the left and right, an invisible twin of the text below keeps the pill at the edge's centre, so it
-                // doesn't move while the text comes and grows (#263).
-                if showsPreview, model.place == .left || model.place == .right {
-                    PreviewBubble(text: model.previewText, shimmer: false)
-                        .hidden()
-                        .accessibilityHidden(true)
-                }
+                // At the top the live text goes below the pill, so it stays on the screen; at the left, to its right.
+                if showsSideText, model.place == .top || model.place == .left { preview }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: frameAlignment)
         .padding(edgeSet, 18)
         .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : OverlayMotion.phaseAnimation, value: model.phase)
         .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.36, dampingFraction: 0.86),
-                   value: showsPreview)
+                   value: showsSideText)
     }
 
+    /// The pill stands upright at the left and right (#273, D-140).
+    private var upright: Bool { model.place == .left || model.place == .right }
+
+    private var stack: AnyLayout {
+        upright ? AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+            : AnyLayout(VStackLayout(alignment: .center, spacing: 10))
+    }
+
+    /// At the side a message's text shows in the bubble beside the upright pill, which keeps only its symbol.
+    private var sideMessage: String? {
+        if upright, case .message(let text, _) = model.phase { return text }
+        return nil
+    }
+
+    private var showsSideText: Bool { showsPreview || sideMessage != nil }
+
     private var preview: some View {
-        PreviewBubble(text: model.previewText, shimmer: model.phase.isRewriting && !model.reduceMotion)
+        PreviewBubble(text: sideMessage ?? model.previewText, shimmer: model.phase.isRewriting && !model.reduceMotion,
+                      hugs: upright, truncation: sideMessage == nil ? .head : .tail)
             .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), id: "preview", in: glass)
-            .transition(.blurReplace.combined(with: .move(edge: model.place == .top ? .top : .bottom)))
+            .transition(.blurReplace.combined(with: .move(edge: previewEdge)))
+    }
+
+    private var previewEdge: Edge {
+        switch model.place {
+        case .bottom: .bottom
+        case .top: .top
+        case .left: .leading
+        case .right: .trailing
+        }
     }
 
     /// The pill and its text hug the place's edge (#263).
@@ -59,14 +80,6 @@ struct OverlayView: View {
         case .top: .top
         case .left: .leading
         case .right: .trailing
-        }
-    }
-
-    private var stackAlignment: HorizontalAlignment {
-        switch model.place {
-        case .left: .leading
-        case .right: .trailing
-        case .bottom, .top: .center
         }
     }
 
@@ -180,14 +193,16 @@ private struct Pill: View {
             // With Reduce Motion the halo stands still (#161).
             let level = model.phase == .listening && !model.reduceMotion ? model.meter.smoothed : 0
 
-            HStack(spacing: 10) {
+            // Upright at the left and right (#273, D-140): the light at the top, the wave below it.
+            let layout = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            layout {
                 StatusLight(phase: model.phase, level: level, isNote: model.isNote, pointerOver: model.pointerOver,
                             reduceMotion: model.reduceMotion)
                 trailing(time: time)
             }
-            .padding(.leading, 7)
-            .padding(.trailing, isCompact ? 7 : 16)
-            .frame(height: 44)
+            .padding(upright ? .top : .leading, 7)
+            .padding(upright ? .bottom : .trailing, isCompact || sideSymbolOnly ? 7 : 16)
+            .frame(width: upright ? 44 : nil, height: upright ? nil : 44)
         }
         .fixedSize()
     }
@@ -202,9 +217,31 @@ private struct Pill: View {
     /// The pill shrinks to a circle around the checkmark when the text is in.
     private var isCompact: Bool { model.phase == .done }
 
+    private var upright: Bool { model.place == .left || model.place == .right }
+
+    /// Upright, a message keeps only its symbol; its text is in the bubble beside (#273).
+    private var sideSymbolOnly: Bool {
+        if upright, case .message = model.phase { return true }
+        return false
+    }
+
+    /// The wave lies along the pill: across when horizontal, turned upright at the side.
+    @ViewBuilder
+    private func wave(time: TimeInterval, length: CGFloat) -> some View {
+        let drawn = Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
+            .frame(width: length, height: 26)
+        if upright {
+            drawn.rotationEffect(.degrees(-90)).frame(width: 26, height: length)
+        } else {
+            drawn
+        }
+    }
+
     @ViewBuilder
     private func trailing(time: TimeInterval) -> some View {
         switch model.phase {
+        case .message where upright:
+            EmptyView()
         case .message(let text, _):
             Text(text)
                 .font(.system(size: 13, weight: .medium))
@@ -214,6 +251,10 @@ private struct Pill: View {
                 .transition(.blurReplace)
         case .done, .hidden:
             EmptyView()
+        case .listening where model.isNote && upright:
+            // Upright, a voice note shows its symbol and the wave, without the word (#273).
+            wave(time: time, length: 124)
+                .transition(.blurReplace.combined(with: .scale(0.6, anchor: .top)))
         case .listening where model.isNote:
             // A voice note (#85): the wave and the word "Note", so it never looks like a dictation.
             HStack(spacing: 8) {
@@ -228,9 +269,8 @@ private struct Pill: View {
             .transition(.blurReplace.combined(with: .scale(0.8, anchor: .leading)))
         default:
             // Rewriting and translating have no label and keep the full wave (#161).
-            Waveform(time: time, history: model.meter.history, phase: model.phase, blend: blend(at: time))
-                .frame(width: 124, height: 26)
-                .transition(.blurReplace.combined(with: .scale(0.6, anchor: .leading)))
+            wave(time: time, length: 124)
+                .transition(.blurReplace.combined(with: .scale(0.6, anchor: upright ? .top : .leading)))
         }
     }
 }
@@ -333,8 +373,9 @@ private struct StatusLight: View {
 
 /// Bars mirrored around the centre. The newest level sits in the middle and older levels travel
 /// outward, so speech looks like ripples. While transcribing the bars turn into a running wave; while
-/// rewriting, two slower waves weave through each other and the colours drift across.
-private struct Waveform: View {
+/// rewriting, two slower waves weave through each other and the colours drift across. The meeting bar draws the
+/// listening wave too (#274).
+struct Waveform: View {
     let time: TimeInterval
     let history: [CGFloat]
     let phase: OverlayModel.Phase
@@ -432,6 +473,10 @@ private struct PreviewBubble: View {
     let text: String
     /// While rewriting: a band of colour sweeps over the text, as if it were being rewritten.
     var shimmer = false
+    /// Beside the upright pill the bubble hugs its text, at most 560 pt, so it stays next to the pill (#273).
+    var hugs = false
+    /// Live text drops its oldest words; a message beside the pill keeps its start (#273).
+    var truncation: Text.TruncationMode = .head
 
     var body: some View {
         if shimmer {
@@ -454,13 +499,26 @@ private struct PreviewBubble: View {
         Text(text)
             .font(.system(size: 14, weight: .medium))
             .lineLimit(2)
-            .truncationMode(.head)
+            .truncationMode(truncation)
             .multilineTextAlignment(.center)
             .contentTransition(.opacity)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .frame(maxWidth: 560)
+            .modifier(BubbleWidth(hugs: hugs))
             .fixedSize(horizontal: false, vertical: true)
             .animation(.easeOut(duration: 0.18), value: text)
+    }
+}
+
+/// The bubble's width: up to 560 pt wide above and below the pill, its text's own width (at most 560 pt) beside it (#273).
+private struct BubbleWidth: ViewModifier {
+    let hugs: Bool
+
+    func body(content: Content) -> some View {
+        if hugs {
+            CappedWidth(cap: 560) { content }
+        } else {
+            content.frame(maxWidth: 560)
+        }
     }
 }

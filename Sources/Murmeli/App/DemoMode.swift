@@ -447,15 +447,16 @@ enum DemoMode {
         "2026-12-03 14.30 Besprechung.md",
     ]
 
+    /// The first as meetings are written since #272 (D-138), the second as meetings recorded before were.
     nonisolated static let sampleMeetingTexts = [
         """
-        # Besprechung in FaceTime, 10. Dezember 2026 um 09:00
+        Besprechung in FaceTime, 10. Dezember 2026 um 09:00
 
-        **Ich** (0:00): Guten Morgen. Wollen wir mit dem Budget anfangen?
+        Ich (0:00): Guten Morgen. Wollen wir mit dem Budget anfangen?
 
-        **Andere** (0:06): Ja, gern. Die Zahlen vom dritten Quartal sind da.
+        Andere (0:06): Ja, gern. Die Zahlen vom dritten Quartal sind da.
 
-        **Ich** (0:15): Gut, dann gehen wir sie bis Freitag durch.
+        Ich (0:15): Gut, dann gehen wir sie bis Freitag durch.
 
         """,
         """

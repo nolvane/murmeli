@@ -91,8 +91,11 @@ dictation". The stop comes at the release, as a macOS button acts (#263, D-136).
 right. Dragging it (a move of 4 pt or more) moves it with the pointer, and the release snaps it to the nearest place of the
 display under the pointer, eased over a quarter second, at once with Reduce Motion; that place is kept for the next
 recordings on this Mac and shows on the display the pointer is on. Settings → General → "Pill position" chooses it too.
-The live text sits above the pill, below it at the top; at the left and right the pill and its text hug that edge. At
-the top the pill goes below the meeting bar where it would cover it. While held, the pill doesn't hide.
+The live text sits above the pill, below it at the top. At the left and right the pill stands upright (#273, D-140): 44 pt
+wide, the light at the top and the wave turned along it; the live text sits beside it, towards the screen's middle, in a
+bubble as wide as its text (at most 560 pt), and a message keeps only its symbol in the pill with its text in that bubble.
+A voice note there shows its symbol and wave without the word "Note". At the top the pill goes below the meeting bar where
+it would cover it. While held, the pill doesn't hide.
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
@@ -257,13 +260,16 @@ state with its own text and Add button; a search without match says so. Under th
 each one item with its word count and a checkmark when on (#110, D-68, #236), then Open dictionary file and Show in Finder. Another Mac's copy and a folder that can't be reached or a
 read-only file show as a line above the table. Turning a pack on opens a sheet with every word of the pack, Cancel
 (Escape) and Add (Return); turning it off removes it.
-4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 260 pt wide unless you drag its edge (200 to
-480 pt, the note keeping at least 320 pt; a double-click puts 260 pt back, #229, D-120), each row the note's first line in
+4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 460 pt wide unless you drag its edge (200 to
+480 pt, the note keeping at least 320 pt; a double-click puts 460 pt back, #229, D-120, #276, D-137), each row the note's first line in
 medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
 always editable, with no edit mode, Save or Cancel. Meetings (#240, D-122) is the same page for the recorded meetings of
 the notes folder, which Notes leaves out: Record meeting… (`record.circle`, Stop meeting with `stop.circle` while one records or
 saves) in place of New note, "No meetings yet" with Record meeting… when there are none, and the list never narrower than its
-header needs (more than 200 pt for "Besprechungen"). Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines as wide as the note, 40 pt
+header needs (more than 200 pt for "Besprechungen"). A meeting reads like a note (#272, D-138): its title without a sign and
+each speaker's name in bold, without signs, the time and words after it in body text. While a meeting records, its note
+grows after each pause once 15 s were said (at most 30 s later), follows the new text while its end is in view, and can't be edited, with one line
+above it in secondary help text: "Recording. You can edit the transcript after the meeting." (#275, D-139). Its first line is the title, semibold 20 pt, its text 14 pt on 22 pt lines as wide as the note, 40 pt
 from its sides (#229, D-120); Markdown is styled while you type (headings 20, 17, 16 and 14 pt, all semibold, bold, italic, struck through, code monospaced, quotes in secondary text)
 with its signs kept in secondary text. Under the text one line in secondary help text: "Saved" and the folder as a
 link to Finder, or in red why the note couldn't be saved, or that it changed elsewhere and your text became a new note.
@@ -312,7 +318,7 @@ as the headline with the Beta tag at its end (#267), one line in secondary text,
 running apps (those with sound first) and "Only my microphone" (before macOS 14.2 its only choice, with the reason as
 its help), then Cancel (Esc) and Start recording (Return, the prominent accent button). While recording, a 44 pt capsule in glass, as high as the dictation pill (#265), growing only for a longer message: 30 pt
 circles with 7 pt around them, the clock at 14 pt: the marmot on a neutral gray circle (never
-red), the clock in tabular figures, twelve bars in the pill's gradient (still and dimmed while paused), Pause or
+red), the clock in tabular figures, the dictation pill's listening wave, as smooth (#274: the louder of the microphone and the app at the microphone's pace, up to 60 frames a second; still and dimmed while paused, still with Reduce Motion), Pause or
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards, as wide as their text up to 340 pt, where they wrap; a failure's or an empty meeting's message wraps at 280 pt in the capsule, which grows for it (`WrapWidth`, #265).
 After Stop the capsule says it is saving, then "Transcript saved in Meetings." with Open, which shows the meeting in the main
 window's Meetings page (#240), and Close, and hides

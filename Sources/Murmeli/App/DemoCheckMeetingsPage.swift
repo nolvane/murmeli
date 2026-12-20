@@ -53,6 +53,23 @@ extension DemoCheck {
         let first = folder.appendingPathComponent(meetings[0])
         main.notes.requested = first
         _ = await waitUntil { main.notes.detail.shownURL == first && main.notes.detail.content == .note }
+        // #272 (D-138): a meeting reads like a note: its title without "#", each speaker's name in bold without "**".
+        await pause(0.4)
+        if let window = main.controller.window, let editor = views(of: NoteTextViewWithCopy.self, in: window.contentView).first,
+           let storage = editor.textStorage {
+            let text = storage.string as NSString
+            if text.hasPrefix("#") || text.range(of: "**").location != NSNotFound {
+                fail("main", "meetings", "the meeting shows Markdown signs: \(text.substring(to: min(60, text.length)))")
+            }
+            let name = text.range(of: "Ich (0:00)")
+            let font = name.location == NSNotFound ? nil : storage.attribute(.font, at: name.location, effectiveRange: nil) as? NSFont
+            let time = name.location == NSNotFound ? nil : storage.attribute(.font, at: name.location + 5, effectiveRange: nil) as? NSFont
+            if font?.fontDescriptor.symbolicTraits.contains(.bold) != true || time?.fontDescriptor.symbolicTraits.contains(.bold) == true {
+                fail("main", "meetings", "the speaker's name isn't bold, or its time is: \(String(describing: font)), \(String(describing: time))")
+            }
+        } else {
+            fail("main", "meetings", "no editor for the meeting")
+        }
         // AC6: shown ready to read and edit, as a note is.
         if main.notes.detail.content != .note || main.notes.detail.text != (try? String(contentsOf: first, encoding: .utf8)) {
             fail("main", "meetings", "the meeting shows \(main.notes.detail.content), not its text")
@@ -94,16 +111,17 @@ extension DemoCheck {
         }
         // AC9: a meeting's file appears at the top once it is made, and grows in the note shown while you don't type.
         let live = folder.appendingPathComponent("2026-12-12 07.00 Meeting.md")
-        write("# Meeting, 12 December 2026\n\n**Me** (0:00): First words.\n", live)
+        write("Meeting, 12 December 2026\n\nMe (0:00): First words.\n", live)
         main.noteStore.changed(live)
         _ = await waitUntil { listed().first == live.lastPathComponent }
         if listed().first != live.lastPathComponent { fail("main", "meetings", "a new meeting's file isn't listed first: \(listed())") }
         main.notes.requested = live
         _ = await waitUntil { main.notes.detail.shownURL == live && main.notes.detail.content == .note }
-        write("# Meeting, 12 December 2026\n\n**Me** (0:00): First words.\n\n**Others** (0:31): More words.\n", live)
+        write("Meeting, 12 December 2026\n\nMe (0:00): First words.\n\nOthers (0:31): More words.\n", live)
         main.noteStore.changed(live)
         _ = await waitUntil { main.notes.detail.text.contains("More words.") }
         if !main.notes.detail.text.contains("More words.") { fail("main", "meetings", "the meeting shown didn't grow") }
+        await checkLiveNote(main, live: live, write: write)
 
         // AC7, AC8: Record meeting… calls the menu's toggle; while one records, the button says Stop meeting.
         var toggled = 0
@@ -153,7 +171,7 @@ extension DemoCheck {
         DemoMode.writeSampleNotes(to: many, names: (0..<200).map { String(format: "2026-11-%02d 10.%02d Notiz %d.md", $0 % 28 + 1, $0 % 60, $0) },
                                   meetings: false)
         for index in 0..<200 {
-            write("# Meeting \(index)\n\n**Me** (0:00): Words \(index).\n",
+            write("Meeting \(index)\n\nMe (0:00): Words \(index).\n",
                   many.appendingPathComponent(String(format: "2026-10-%02d 09.%02d Meeting %d.md", index % 28 + 1, index % 60, index)))
         }
         let started = Date()
@@ -166,5 +184,75 @@ extension DemoCheck {
             fail("main", "meetings", String(format: "400 notes and meetings took %.1f s", took))
         }
         await show(.history)
+    }
+
+    /// #275 (D-139): a recording meeting's note is read-only with one line saying why, follows new text while its end is in
+    /// view and stays where you scrolled to otherwise, takes a two-hour transcript's update within D-31's 50 ms, and is
+    /// editable again after Stop, also when Stop changes no text.
+    private static func checkLiveNote(_ main: DemoMode.SampleMain, live: URL, write: (String, URL) -> Void) async {
+        let detail = main.notes.detail
+        let writing = detail.isBeingWritten
+        detail.isBeingWritten = { $0.standardizedFileURL == live.standardizedFileURL }
+        defer {
+            detail.isBeingWritten = writing
+            detail.updateRecording()
+        }
+        detail.updateRecording()
+        await pause(0.4)
+        guard let window = main.controller.window, let editor = views(of: NoteTextViewWithCopy.self, in: window.contentView).first,
+              let scroll = editor.enclosingScrollView else {
+            return fail("main", "live note", "no editor")
+        }
+        if editor.isEditable || UIProbe.count("notes.recording") == 0 {
+            fail("main", "live note", "a recording meeting's note is editable (\(editor.isEditable)) or doesn't say why")
+        }
+        // A two-hour transcript as `MeetingTranscript.markdown` writes it (turns apart by a blank line, one line break at the
+        // end), shown at its end; then the same speaker's next piece joins the last paragraph, and another speaker's follows.
+        var turns = ["Meeting, 12 December 2026", ""]
+        for minute in 0..<120 {
+            for part in 0..<6 {
+                turns.append("\(part % 2 == 0 ? "Me" : "Others") (\(minute):\(String(format: "%02d", part * 10))): "
+                             + String(repeating: "We go through the numbers of the third quarter together. ", count: 3))
+                turns.append("")
+            }
+        }
+        var text = turns.joined(separator: "\n")
+        write(text, live)
+        main.noteStore.changed(live)
+        _ = await waitUntil(timeout: 5) { editor.string.count == text.count }
+        editor.scrollRangeToVisible(NSRange(location: (editor.string as NSString).length, length: 0))
+        await pause(0.3)
+        for (label, ending) in [("same speaker", "The last words.\n"), ("next speaker", "\nMe (120:00): After that.\n")] {
+            text = label == "same speaker" ? String(text.dropLast()) + " " + ending : text + ending
+            write(text, live)
+            main.noteStore.changed(live)
+            _ = await waitUntil(timeout: 5) { editor.string == text }
+            await pause(0.3)
+            if editor.string != text { fail("main", "live note", "\(label): the note didn't grow") }
+            if !NoteTextView.Coordinator.showsEnd(editor) {
+                fail("main", "live note", "\(label): new text at the end didn't scroll into view")
+            }
+            if NoteTextView.Coordinator.lastSetMilliseconds > 50 {
+                fail("main", "live note", "\(label): a two-hour transcript's update took \(Int(NoteTextView.Coordinator.lastSetMilliseconds)) ms")
+            }
+        }
+        // Scrolled up to read: the view stays.
+        editor.scrollRangeToVisible(NSRange(location: 0, length: 0))
+        await pause(0.3)
+        let top = scroll.contentView.bounds.origin.y
+        text += "\nOthers (120:10): And then.\n"
+        write(text, live)
+        main.noteStore.changed(live)
+        _ = await waitUntil(timeout: 5) { editor.string == text }
+        await pause(0.3)
+        if abs(scroll.contentView.bounds.origin.y - top) > 1 { fail("main", "live note", "the view moved while you read above") }
+        // Stop without a new write: editable again, the line gone.
+        detail.isBeingWritten = { _ in false }
+        UIProbe.reset()
+        detail.updateRecording()
+        await pause(0.4)
+        if !editor.isEditable || UIProbe.count("notes.recording") > 0 {
+            fail("main", "live note", "after Stop the note is still read-only (\(!editor.isEditable)) or still says recording")
+        }
     }
 }

@@ -3339,6 +3339,14 @@ enum DemoCheck {
             || signColor?.usingColorSpace(.sRGB) != NSColor.look(.textSecondary).usingColorSpace(.sRGB) {
             fail("notes", "styled", "heading \(headingSize) pt, bold \(String(describing: boldFont)), sign \(String(describing: signColor))")
         }
+        // #272 (D-138): a turn's name is bold only on the Meetings page; a note on the Notes page that looks like one isn't.
+        func nameBold(_ turnNames: Bool) -> Bool {
+            let turn = NSTextStorage(string: "Plan\nCall (9:30): agenda")
+            NoteStyler.style(turn, in: NSRange(location: 0, length: turn.length), turnNames: turnNames)
+            let font = turn.attribute(.font, at: 6, effectiveRange: nil) as? NSFont
+            return font?.fontDescriptor.symbolicTraits.contains(.bold) == true
+        }
+        if nameBold(false) || !nameBold(true) { fail("notes", "styled", "a turn's name: bold on Notes \(nameBold(false)), on Meetings \(nameBold(true))") }
 
         // Copied as plain text, a line separator is a line break again.
         let copyView = NoteTextViewWithCopy(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
@@ -3868,6 +3876,11 @@ enum DemoCheck {
             var hasHeardSound: Bool { heard }
             var restarts = 0
             func refresh() { restarts += 1 }
+            /// The level handler the session gives the microphone, and the level the app played last (#274).
+            var levelHandler: ((Float) -> Void)?
+            func onLevel(_ handler: ((Float) -> Void)?) { levelHandler = handler }
+            var lastLevel: Float = 0
+            var latestLevel: Float { lastLevel }
             /// Speech stand-in: a tone at `amplitude`, so the stand-in model can tell the two sources apart.
             func speak(seconds: Double, amplitude: Float) {
                 buffer += (0..<Int(seconds * 16_000)).map { amplitude * sin(Float($0) * 0.2) }
@@ -3897,7 +3910,7 @@ enum DemoCheck {
         func file(_ session: MeetingSession) -> String {
             session.fileURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         }
-        let me = "**\(names[.me] ?? "")**", others = "**\(names[.others] ?? "")**"
+        let me = names[.me] ?? "", others = names[.others] ?? ""
 
         // Both sources: each piece written as it is transcribed, while the meeting runs.
         let app = Source()
@@ -3911,8 +3924,20 @@ enum DemoCheck {
         }
         if session.phase != .recording { fail("meeting", "while running", "phase \(session.phase)") }
 
+        // #274: the wave moves at the microphone's pace with the louder source: the app's sound alone moves it.
+        if mic.levelHandler == nil { fail("meeting", "wave", "the microphone's level isn't followed") }
+        app.lastLevel = 0.8
+        for _ in 0..<20 { mic.levelHandler?(0.05) }
+        if session.meter.smoothed < 0.7 { fail("meeting", "wave", "the app's sound didn't move the wave: \(session.meter.smoothed)") }
+        app.lastLevel = 0
+        for _ in 0..<60 { mic.levelHandler?(0) }
+        if session.meter.smoothed > 0.05 { fail("meeting", "wave", "the wave didn't settle in silence: \(session.meter.smoothed)") }
+
         // A pause stops both sources and the clock; Resume starts them again.
         session.pause()
+        // #274: paused, the wave rests and nothing moves it.
+        for _ in 0..<20 { mic.levelHandler?(0.9) }
+        if session.meter.history.contains(where: { $0 > 0 }) { fail("meeting", "wave", "the wave moved while paused") }
         let before = session.elapsed
         if mic.running || app.running { fail("meeting", "pause", "a source still captures while paused") }
         await pause(1.2)
@@ -3928,6 +3953,7 @@ enum DemoCheck {
         let stopped = Date()
         session.stop()
         if mic.running || app.running { fail("meeting", "stop", "a source still runs after Stop") }
+        if mic.levelHandler != nil { fail("meeting", "wave", "the microphone's level is still followed after Stop") }
         let done = await waitUntil(timeout: 5) { if case .finished = session.phase { true } else { false } }
         if !done { fail("meeting", "stop", "not finished 5 s after Stop: \(session.phase)") }
         if Date().timeIntervalSince(stopped) > 3 { fail("meeting", "stop", "took \(Date().timeIntervalSince(stopped)) s") }
@@ -3972,15 +3998,15 @@ enum DemoCheck {
         await pause(0.7)
         two.stop()
         _ = await waitUntil(timeout: 5) { if case .finished = two.phase { true } else { false } }
-        let speaker1 = "**\(two.speakerName(1))** (0:00): Their words.", speaker2 = "**\(two.speakerName(2))** (0:03): Loud words."
-        if !file(two).contains(speaker1) || !file(two).contains(speaker2) || file(two).contains(others)
+        let speaker1 = "\(two.speakerName(1)) (0:00): Their words.", speaker2 = "\(two.speakerName(2)) (0:03): Loud words."
+        if !file(two).contains(speaker1) || !file(two).contains(speaker2) || file(two).contains("\(others) (")
             || !file(two).contains("\(me) (0:00): My words.") {
             fail("meeting", "speakers", "expected Speaker 1 and 2 instead of Others: \(file(two).replacingOccurrences(of: "\n", with: " | "))")
         }
         if two.speakers != [1, 2] { fail("meeting", "speakers", "speakers \(two.speakers)") }
         two.rename([1: " Anna ", 2: "  "])
-        _ = await waitUntil(timeout: 3) { file(two).contains("**Anna** (0:00)") }
-        if !file(two).contains("**Anna** (0:00): Their words.") || !file(two).contains(speaker2) {
+        _ = await waitUntil(timeout: 3) { file(two).contains("Anna (0:00)") }
+        if !file(two).contains("Anna (0:00): Their words.") || !file(two).contains(speaker2) {
             fail("meeting", "names", "rename not written: \(file(two).replacingOccurrences(of: "\n", with: " | "))")
         }
         // A note edited meanwhile is never overwritten by names.
@@ -4270,7 +4296,8 @@ enum DemoCheck {
         await pause(0.7)
         sparse.stop()
         await sparse.finished()
-        if !file(sparse).contains("\(me) (0:00): Quietly said.") {
+        // Since #275 (D-139) the silence before is its own piece, so the words carry their own time, not 0:00.
+        if file(sparse).range(of: "\(me) \\(0:(1[5-9]|2[0-2])\\): Quietly said\\.", options: .regularExpression) == nil {
             fail("meeting", "quiet speech", "not transcribed: \(sparse.phase), \(file(sparse).replacingOccurrences(of: "\n", with: " | "))")
         }
         // Sound the model makes out no words in: said so, not "Nothing was said.".

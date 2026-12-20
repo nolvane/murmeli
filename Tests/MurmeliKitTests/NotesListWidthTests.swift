@@ -33,4 +33,13 @@ struct NotesListWidthTests {
         #expect(NotesListWidth.shown(stored: 260, page: 400, narrowest: 273) == 273)
         #expect(NotesListWidth.shown(stored: 120, page: 1_400, narrowest: 150) == 200)
     }
+
+    @Test("#276: at the main window's default size the default list shows as it is, and the note keeps more than before")
+    func defaultSize() {
+        let page: CGFloat = 1_200 - 216 - 1
+        #expect(NotesListWidth.shown(stored: NotesListWidth.standard, page: page) == NotesListWidth.standard)
+        #expect(page - NotesListWidth.standard - NotesListWidth.separator > 860 - 216 - 1 - 260 - 1)
+        // Wide enough for a meeting's title in the widest of the five languages (62 pt of row margins around 390 pt).
+        #expect(NotesListWidth.standard >= 452)
+    }
 }

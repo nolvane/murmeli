@@ -45,35 +45,92 @@ public enum FileTranscription {
 }
 
 /// Cuts a stream of samples into pieces of at most `pieceSeconds`, each ending in the quietest tenth of a second of
-/// its last `searchSeconds`. Holds at most one piece and the chunk being added, never the whole file.
+/// its last `searchSeconds`. With `earliestSeconds` (a meeting, #275, D-139), a piece already ends at the first pause
+/// after that: 0.3 s quieter than a quarter of the piece's speech so far and than silence (-54 dBFS). Holds at most one
+/// piece and the chunk being added, never the whole file.
 public struct PieceCutter {
     private let pieceLength: Int
     private let searchLength: Int
     private let window: Int
     private var buffer: [Float] = []
+    /// The early cut: its length, the pause's length and step, and how far the buffer was searched with its energy.
+    private let earliestLength: Int?
+    private let pauseLength: Int
+    private let pauseStep: Int
+    private var searched = 0
+    private var energySearched = 0.0
+    /// About -54 dBFS, the meeting's silence gate (`MeetingSilence`), as a mean square.
+    private static let silence = 0.002 * 0.002
 
     public init(pieceSeconds: Double = FileTranscription.pieceSeconds,
-                searchSeconds: Double = FileTranscription.searchSeconds, sampleRate: Double = 16_000) {
-        pieceLength = max(1, Int(pieceSeconds * sampleRate))
-        searchLength = min(pieceLength, max(0, Int(searchSeconds * sampleRate)))
+                searchSeconds: Double = FileTranscription.searchSeconds, earliestSeconds: Double? = nil,
+                sampleRate: Double = 16_000) {
+        let piece = max(1, Int(pieceSeconds * sampleRate))
+        pieceLength = piece
+        searchLength = min(piece, max(0, Int(searchSeconds * sampleRate)))
         window = max(1, Int(0.1 * sampleRate))
+        earliestLength = earliestSeconds.map { min(piece, max(1, Int($0 * sampleRate))) }
+        pauseLength = max(1, Int(0.3 * sampleRate))
+        pauseStep = max(1, Int(0.05 * sampleRate))
     }
 
     /// Adds samples and returns the pieces that are complete.
     public mutating func add(_ samples: [Float]) -> [[Float]] {
         buffer.append(contentsOf: samples)
         var pieces: [[Float]] = []
-        while buffer.count > pieceLength {
-            let cut = cutPoint()
-            pieces.append(Array(buffer[..<cut]))
-            buffer.removeFirst(cut)
+        while true {
+            if let cut = earlyCut() {
+                pieces.append(Array(buffer[..<cut]))
+                buffer.removeFirst(cut)
+                searched = 0
+                energySearched = 0
+            } else if buffer.count > pieceLength {
+                let cut = cutPoint()
+                pieces.append(Array(buffer[..<cut]))
+                buffer.removeFirst(cut)
+                searched = 0
+                energySearched = 0
+            } else {
+                break
+            }
         }
         return pieces
     }
 
+    /// The middle of the first pause that ends after the earliest length, searching only samples not searched before.
+    private mutating func earlyCut() -> Int? {
+        guard let earliestLength else { return nil }
+        // The pause may start a little before the earliest length, as long as the piece is that long at its middle.
+        var position = max(searched, earliestLength - pauseLength / 2)
+        // The speech before the pause, as a mean square, for a floor of noise that isn't silence.
+        while searched < min(position, buffer.count) {
+            let sample = Double(buffer[searched])
+            energySearched += sample * sample
+            searched += 1
+        }
+        while position + pauseLength <= min(buffer.count, pieceLength) {
+            var energy = 0.0
+            for index in position..<(position + pauseLength) {
+                let sample = Double(buffer[index])
+                energy += sample * sample
+            }
+            let speech = searched > 0 ? energySearched / Double(searched) : 0
+            if energy / Double(pauseLength) < max(Self.silence, speech / 16) {
+                return position + pauseLength / 2
+            }
+            for index in position..<(position + pauseStep) {
+                let sample = Double(buffer[index])
+                energySearched += sample * sample
+            }
+            searched = position + pauseStep
+            position += pauseStep
+        }
+        return nil
+    }
+
     /// The rest after the last complete piece, or nil when nothing is left.
     public mutating func finish() -> [Float]? {
-        defer { buffer = [] }
+        defer { buffer = []; searched = 0; energySearched = 0 }
         return buffer.isEmpty ? nil : buffer
     }
 

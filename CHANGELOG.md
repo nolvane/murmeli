@@ -122,6 +122,14 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- At the left or right edge of the screen the pill stands upright, with what you say shown beside it (#273).
+- The meeting bar's waveform moves as smoothly as the dictation pill's, with the same wave (#274).
+- While a meeting records, its note on the Meetings page shows what was said at the first pause after 15 seconds instead
+  of every 30 seconds, and scrolls along with it; the words come out a little more accurately too. It can be edited once
+  the meeting is over (#275).
+- A meeting's transcript looks like your notes: the title without "#" and each speaker's name in bold, without
+  asterisks. Meetings recorded before stay as they are and are still listed under Meetings (#272).
+- The main window opens larger, and the list of notes and meetings is wider, so a meeting's title shows whole (#276).
 - The meeting bar is smaller and closer to the menu bar: as high as the dictation pill, 8 pt below the menu bar; a
   longer message makes it taller instead of being cut, and a note's third line is no longer cut (#265).
 - A right-click on a row, a row's … button and a shortcut field's right-click open Murmeli's own menu, in the app's look:

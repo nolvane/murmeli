@@ -112,7 +112,8 @@ struct MainWindowView: View {
     /// The settings pages, shown in the detail for a settings section (#181).
     let settingsPages: SettingsWindowController
 
-    static let size = NSSize(width: 860, height: 640)
+    /// Room for the notes list at its default width beside a wider note (#276, D-137); `fit` (D-50) shrinks it on a smaller screen.
+    static let size = NSSize(width: 1_200, height: 760)
     /// Wide enough for the sidebar and a settings page (#181).
     static let minimumSize = NSSize(width: DesignScale.sidebarWidth + 1 + SettingsPageWidth.smallest, height: 420)
 

@@ -32,6 +32,8 @@ final class MeetingMicrophone: MeetingAudioSource {
     }
     /// False while only exact silence came from the microphone since the meeting started (#262, D-133).
     var hasHeardSound: Bool { heardBefore || recorder.hasHeardSound }
+    /// The microphone's level per buffer, on the main thread (#274): it sets the pace of the meeting bar's wave.
+    func onLevel(_ handler: ((Float) -> Void)?) { recorder.onLevel = handler }
     /// The microphone's channels and whether echo cancellation is on, for the meeting's log line.
     var inputChannels: Int { recorder.inputChannels }
     var cancelsEcho: Bool { recorder.echoActive }

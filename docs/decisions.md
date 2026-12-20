@@ -2290,7 +2290,7 @@ Changes D-110's two points on notes: lines of at most 470 pt, and a fixed 260 pt
 - The list's edge is dragged (`NotesSplitHandle`, one AppKit view over the 1 pt line: the resize pointer, a drag, a
   double-click for 260 pt, and a VoiceOver splitter with increment and decrement of 20 pt). SwiftUI's resize pointer needs
   macOS 15, and `HSplitView` is what D-110 removed for giving the list more than half of a small window.
-- `NotesListWidth` (MurmeliKit): 260 pt by default, 200 to 480 pt, and the note keeps at least 320 pt, so in the smallest
+- `NotesListWidth` (MurmeliKit): 260 pt by default (460 pt since D-137), 200 to 480 pt, and the note keeps at least 320 pt, so in the smallest
   window the list is 200 to 275 pt. A narrower window shrinks the list without changing the stored width, which comes back when
   the window grows. The width is this Mac's (`AppSettings.notesListWidth`, never synced): it belongs to its screen.
 - Rejected: an `NSSplitView` around the page (more code for one edge) and a reading width cap in a wide window (the owner
@@ -2705,7 +2705,7 @@ Settings → General, so it can be found and used with the keyboard and VoiceOve
 - At the top the pill goes below the meeting bar where it would cover it (a message during a meeting). A meeting bar
   that appears while a pill already shows doesn't move it.
 - At the left and right an invisible copy of the live text below the pill keeps the pill at the edge's centre while the
-  text comes and grows. The pill slides to its new edge inside the panel while the panel moves; a place chosen in
+  text comes and grows (replaced by D-140: the pill stands upright there, its text beside it). The pill slides to its new edge inside the panel while the panel moves; a place chosen in
   Settings while the pill shows moves it there.
 - Rejected: free placement (the owner asked for fixed places), corners (B in question 1), syncing the place (screens
   differ between Macs).
@@ -2713,3 +2713,78 @@ Settings → General, so it can be found and used with the keyboard and VoiceOve
   stored, the panel at its place), never stopping the recording, a small move still stopping it, clicks beside it going
   through after the release, a held pill not hiding, the top place below a meeting bar, the panel never key; previews of
   the top, left and right places. A real drag from another app is not in `scripts/test-dictation.sh`.
+
+## D-137: The main window opens at 1200 × 760 pt, the notes list at 460 pt (#276)
+The owner found the main window too small by default (2026-12-20, test build 1.1.0 (148)): meeting titles in the list were
+cut and the note had little room.
+- The window's default content size is 1200 × 760 pt instead of 860 × 640 pt. It fits a 13-inch MacBook Air's visible
+  area; `HostingWindowController.fit` (D-50) still shrinks it on a smaller screen. A size you drag stays while Murmeli runs,
+  as before; it is not stored across restarts (as before, the recommendation the owner followed).
+- The notes list's default is 460 pt instead of 260 pt (amends D-120): a meeting title from FaceTime with its date fits in
+  all five languages (measured at the row's 14 pt medium font: 339 to 385 pt of text, plus 62 pt of row margins). A longer
+  app name may still end in "…". A width you dragged stays; a double-click puts 460 pt back. At the default window the
+  note gets 522 pt instead of 382 pt.
+- The standalone settings window (demo and previews only) keeps 860 pt, so its checks for cut text stay as strict.
+- Checked: `NotesListWidthTests`; `demo check` (the window's default size, the German FaceTime meeting title whole in the
+  list, the existing drag, limits and double-click checks with the new default).
+
+## D-138: Meetings are written without Markdown signs (#272)
+The owner saw a meeting's transcript show "#" before its title and "**" around each speaker's name, unlike a note
+(2026-12-20, test build 1.1.0 (148)), and asked for it to be consistent with notes, the choice handed to the agent.
+- `MeetingTranscript.markdown` writes the title as a plain first line and each turn as `name (m:ss): text`. The editor
+  already shows a first line as the title without a sign (#199); D-106's rule (signs kept and dimmed) is unchanged.
+- On the Meetings page only, a paragraph that starts with a turn shows the name in bold (`MeetingTranscript.turnNameLength`,
+  also above the inline-style limit for a long turn); a note on the Notes page never gets this style.
+- Detection (amends D-122): a note is a meeting when the first paragraph after its title is a turn in the new form or in
+  the old `**name** (m:ss): ` form, so every meeting recorded before stays on the Meetings page with no migration. Older
+  files are not rewritten and keep their dimmed signs (the recommendation the owner's hand-over covers).
+- Rejected: hiding the signs in the editor (in meetings only, or in every note), which would change D-106 or make one
+  editor show two rules.
+- Accepted risk: a typed note whose first paragraph after the title starts exactly like a turn ("Call (9:30): agenda")
+  is now listed under Meetings; before, the bold signs made that impossible.
+- Checked: `MeetingTranscriptTests` and `MeetingSpeakersTests` (new format, both formats detected, false cases, a name
+  with parentheses, a long turn), `demo check` (the meeting shows no signs and a bold name; a turn-like line on Notes stays
+  plain; an older meeting still listed; the session writes and renames speakers in the new form).
+
+## D-139: A meeting's note grows at the first pause after 15 s and is read-only while it records (#275)
+The owner asked to see the transcript live in the meeting's note (2026-12-20, test build 1.1.0 (148)) and chose the
+recommended options: shorter pieces, so text appears soon after each pause, and the note read-only until Stop.
+- Amends D-82: a meeting's piece ends at the first pause once it is 15 s long (`PieceCutter` `earliestSeconds`), at most
+  30 s as before when nobody pauses. A pause is 0.3 s under a quarter of the piece's speech so far and under silence
+  (-54 dBFS, MeetingSilence's gate), so a noisy microphone still cuts between sentences, never inside a word. Only new
+  samples are searched on each 0.5 s tick. File transcription (D-78) and speaker separation keep their cutters.
+- Measured with the meeting test (`measure.py --meeting-cutter`, the five synthetic meetings of D-81, word error rate,
+  30 s → first pause after N s): 8 s made German, French and Italian worse (3.95 → 4.42 %, 8.93 → 9.09 %,
+  4.08 → 4.33 %), 12 s French (8.93 → 11.8 %), 20 s German (3.95 → 4.27 %). 15 s was better in all five: English
+  5.75 → 5.60 %, German 3.95 → 3.55 %, French 8.93 → 8.21 %, Italian 4.08 → 3.50 %, Spanish 4.43 → 4.02 %. So 15 s,
+  not the 8 s first planned: text appears about 15 to 30 s after it was said instead of up to 30 s plus the wait.
+- The open note follows: when the new text only adds to the old, just the tail is appended and styled, so a two-hour
+  transcript updates within D-31's 50 ms; the view follows the end while it is in view and stays where you scrolled to
+  otherwise.
+- Amends D-106 for one note: a meeting's note is read-only while it records, with "Recording. You can edit the
+  transcript after the meeting." above it, so the next write never overwrites what you typed; Dictate into this note is
+  off meanwhile (dictation was already refused during a meeting). It becomes editable after Stop, also when Stop
+  writes nothing new (`NoteDetailModel.isRecording`, updated when the meeting's state changes).
+- Checked: `EarlyCutTests`, the meeting test above, `demo check` (the live note: read-only with its line, follows a
+  two-hour transcript's new end in under 50 ms, stays when scrolled up, editable after Stop; the quiet-speech meeting now
+  carries its words' own time).
+
+## D-140: At the left and right the pill stands upright, its text beside it (#273)
+The owner tried test build 1.1.0 (148) on 2026-12-20: dragged to the left or right edge the pill stayed horizontal, and
+they expected it to turn upright there. Their decision on #273: the text goes beside the upright pill. Amends D-136.
+- At `.left` and `.right` the pill is 44 pt wide: the status light at the top, the wave below it, drawn by the same
+  `Waveform` turned a quarter (one wave for every place, so its motion and colours stay the same). One `AnyLayout` changes
+  between a row and a column, so the pill keeps its identity and its glass morphs when it moves between a side and the
+  top or bottom.
+- The live text sits beside the pill, towards the screen's middle (right of it at the left edge, left of it at the
+  right), in a bubble as wide as its text up to 560 pt (the shared `CappedWidth`), so it stays next to the pill. The
+  invisible copy of D-136 is gone: in a row the pill stays at the edge's centre by itself.
+- A message (reading aloud, a refusal) can't fit an upright pill: the pill keeps its symbol and the text shows in the
+  bubble beside it. A voice note shows its symbol and the wave without the word "Note" (the symbol already says it).
+- The click shape (D-124) is the capsule whichever way it stands: the radius is half the shorter side. The panel is
+  640 × 240 pt (was 180 pt high) so the upright pill and its rewriting glow fit.
+- Checked: `demo check` (each place's pill is upright at the sides and lying at the top and bottom, the upright pill takes
+  a click on itself and none beside its rounded end, a message at the side leaves the pill 44 pt wide),
+  `render-previews` (`overlay-<state>-<place>.png` for listening, rewriting, a note, done and a message).
+- Rejected: the text above or below the upright pill (it would leave the edge's centre and cover more of the window
+  beside it), a separate vertical wave view (two waves to keep alike).

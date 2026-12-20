@@ -80,7 +80,17 @@ final class NoteDetailModel: ObservableObject {
 
     private let noteStore: NoteStore
     /// The note as it was last read or written.
-    private(set) var loaded: Loaded?
+    private(set) var loaded: Loaded? {
+        didSet { updateRecording() }
+    }
+    /// The shown note is a meeting still recording (#275, D-139): read-only until Stop, with one line saying why.
+    @Published private(set) var isRecording = false
+
+    /// Whether the shown note is being written by a meeting; called when the note or the meeting changes.
+    func updateRecording() {
+        let now = loaded.map { isBeingWritten($0.url) } ?? false
+        if isRecording != now { isRecording = now }
+    }
     private var loadingText = false
     private var generation = 0
     private var saveTask: Task<Void, Never>?
@@ -173,6 +183,7 @@ final class NoteDetailModel: ObservableObject {
     /// The list changed or the window came back: a note changed elsewhere and not being typed in shows its new text;
     /// one whose file is gone says so, or keeps your text when you typed (AC11, AC12).
     func refreshFromDisk() {
+        updateRecording()
         guard case .note = content, !isNew, let loaded else { return }
         guard FileManager.default.fileExists(atPath: loaded.url.path) else {
             if hasUnsavedChanges { status = .gone } else { content = .gone; setText("") }
@@ -423,7 +434,15 @@ struct NoteDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .note:
                 VStack(alignment: .leading, spacing: DesignScale.s) {
-                    NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew, model: detail)
+                    if detail.isRecording {
+                        Text("Recording. You can edit the transcript after the meeting.")
+                            .font(.look(.help))
+                            .foregroundStyle(.look(.textSecondary))
+                            .padding(.horizontal, NoteTextViewWithCopy.side)
+                            .uiProbe("notes.recording")
+                    }
+                    NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew, model: detail,
+                                 turnNames: kind == .meetings, editable: !detail.isRecording)
                         .uiProbe(Self.editorIdentifier)
                     statusLine
                         .padding(.horizontal, NoteTextViewWithCopy.side)
@@ -490,6 +509,10 @@ struct NoteTextView: NSViewRepresentable {
     var focusOnAppear = false
     /// The note's model, given the editor's way to put dictated text at the cursor (#199, AC13).
     var model: NoteDetailModel?
+    /// On the Meetings page a turn's speaker name shows in bold (#272, D-138).
+    var turnNames = false
+    /// A meeting's note can't be edited while it records (#275, D-139).
+    var editable = true
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -529,6 +552,13 @@ struct NoteTextView: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let view = scroll.documentView as? NSTextView else { return }
         context.coordinator.text = $text
+        if view.isEditable != editable { view.isEditable = editable }
+        if context.coordinator.turnNames != turnNames {
+            context.coordinator.turnNames = turnNames
+            if let storage = view.textStorage {
+                NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length), turnNames: turnNames)
+            }
+        }
         if context.coordinator.model !== model {
             context.coordinator.model = model
             context.coordinator.hook()
@@ -595,14 +625,62 @@ struct NoteTextView: NSViewRepresentable {
         }
 
         init(text: Binding<String>) { self.text = text }
+        var turnNames = false
 
-        /// Text from the file: styled whole, the undo steps of the note before dropped.
+        /// How long the last `set` took, with its layout and scrolling, for `demo check` (#275, D-31).
+        static var lastSetMilliseconds = 0.0
+
+        /// Text from the file: styled whole, the undo steps of the note before dropped. A meeting's note that grew gets only
+        /// the changed end replaced and styled, from the paragraph where it first differs (the same speaker's words join
+        /// their paragraph, a piece may land before the last one), and follows it when its end was in view (#275, D-139).
         func set(_ new: String, in view: NSTextView) {
+            let started = Date()
             settingText = true
-            view.string = new
-            if let storage = view.textStorage { NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length)) }
+            let old = view.string as NSString
+            let fresh = new as NSString
+            let atEnd = Self.showsEnd(view)
+            // Only while a meeting records into this note (read-only then), never when another note is shown.
+            if let storage = view.textStorage, !view.isEditable, old.length > 0,
+               let from = Self.changedParagraph(old, fresh) {
+                storage.replaceCharacters(in: NSRange(location: from, length: old.length - from),
+                                          with: fresh.substring(from: from))
+                NoteStyler.style(storage, in: NSRange(location: from, length: storage.length - from), turnNames: turnNames)
+                if atEnd { view.scrollRangeToVisible(NSRange(location: storage.length, length: 0)) }
+            } else {
+                view.string = new
+                if let storage = view.textStorage {
+                    NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length), turnNames: turnNames)
+                }
+            }
             undo.removeAllActions()
             settingText = false
+            Self.lastSetMilliseconds = Date().timeIntervalSince(started) * 1_000
+        }
+
+        /// Where the paragraph starts in which `new` first differs from `old`, when that is in the last quarter of `old`
+        /// (or its last 4,000 characters): a meeting's note that grew. Nil for any other change, which is set whole.
+        static func changedParagraph(_ old: NSString, _ new: NSString) -> Int? {
+            let count = min(old.length, new.length)
+            var same = 0
+            // Compared in blocks first: a two-hour transcript has some 100,000 characters (D-31: under 50 ms).
+            let block = 1_024
+            while same + block <= count,
+                  old.substring(with: NSRange(location: same, length: block))
+                      == new.substring(with: NSRange(location: same, length: block)) {
+                same += block
+            }
+            while same < count, old.character(at: same) == new.character(at: same) { same += 1 }
+            if same == old.length, same == new.length { return nil }
+            let from = old.paragraphRange(for: NSRange(location: min(same, max(0, old.length - 1)), length: 0)).location
+            guard old.length - from <= max(old.length / 4, 4_000) else { return nil }
+            return from
+        }
+
+        /// Whether the note's last line is in view (within a line), so new text should scroll in.
+        static func showsEnd(_ view: NSTextView) -> Bool {
+            guard let scroll = view.enclosingScrollView else { return true }
+            let visible = scroll.contentView.documentVisibleRect
+            return visible.maxY >= view.bounds.maxY - (NoteStyler.body.boundingRectForFont.height * 1.5)
         }
 
         func textDidChange(_ notification: Notification) {
@@ -618,8 +696,8 @@ struct NoteTextView: NSViewRepresentable {
                 // The paragraph after the edit too, and the first line: a line break typed at the start moves the
                 // title's style to another line.
                 let length = min(editedRange.length + 1, textStorage.length - editedRange.location)
-                NoteStyler.style(textStorage, in: NSRange(location: editedRange.location, length: max(length, 0)))
-                if editedRange.location > 0 { NoteStyler.style(textStorage, in: NSRange(location: 0, length: 0)) }
+                NoteStyler.style(textStorage, in: NSRange(location: editedRange.location, length: max(length, 0)), turnNames: turnNames)
+                if editedRange.location > 0 { NoteStyler.style(textStorage, in: NSRange(location: 0, length: 0), turnNames: turnNames) }
             }
         }
     }
@@ -644,7 +722,7 @@ enum NoteStyler {
     private static let strike = try! NSRegularExpression(pattern: #"(~~)(?=\S)(.+?)(?<=\S)~~"#)
 
     /// Styles the whole paragraphs around `range`.
-    static func style(_ storage: NSTextStorage, in range: NSRange) {
+    static func style(_ storage: NSTextStorage, in range: NSRange, turnNames: Bool = false) {
         let string = storage.string as NSString
         guard string.length > 0 else { return }
         let lines = string.paragraphRange(for: NSRange(location: min(range.location, string.length - 1),
@@ -652,7 +730,7 @@ enum NoteStyler {
         storage.beginEditing()
         storage.setAttributes(baseAttributes, range: lines)
         string.enumerateSubstrings(in: lines, options: [.byParagraphs]) { _, line, _, _ in
-            styleLine(storage, string: string, line: line)
+            styleLine(storage, string: string, line: line, turnNames: turnNames)
         }
         storage.endEditing()
     }
@@ -660,7 +738,7 @@ enum NoteStyler {
     /// Inline styles stop above this paragraph length, so a long transcript in one paragraph stays responsive.
     static let inlineLimit = 5_000
 
-    private static func styleLine(_ storage: NSTextStorage, string: NSString, line: NSRange) {
+    private static func styleLine(_ storage: NSTextStorage, string: NSString, line: NSRange, turnNames: Bool) {
         guard line.length > 0 else { return }
         let text = string.substring(with: line)
         let local = NSRange(location: 0, length: (text as NSString).length)
@@ -681,6 +759,10 @@ enum NoteStyler {
             // The first line is the note's title (#199), shown as one without a heading sign.
             base = .systemFont(ofSize: 20, weight: .semibold)
             storage.addAttribute(.font, value: base, range: line)
+        }
+        // On the Meetings page, a turn's speaker name in bold, without signs (#272, D-138); also in a very long turn.
+        if turnNames, line.location > 0, let name = MeetingTranscript.turnNameLength(ofParagraph: text) {
+            storage.addAttribute(.font, value: traits(.bold, of: base), range: NSRange(location: line.location, length: name))
         }
         guard line.length <= inlineLimit else { return }
         for match in bold.matches(in: text, range: local) {

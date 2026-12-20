@@ -75,16 +75,24 @@ enum PreviewRenderer {
                 .background(StageBackdrop.gradient)
             render(view, size: NSSize(width: 640, height: 180), to: folder.appendingPathComponent("\(name).png"))
         }
-        // The pill at its other places (#263, D-136): listening with its live text, and rewriting.
+        // The pill at its other places (#263, D-136), upright at the left and right (#273, D-140).
+        let sideStates: [(String, OverlayModel.Phase, String, Bool)] = [
+            ("listening", .listening, "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren", false),
+            ("rewriting", .rewriting, "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren", false),
+            ("note", .listening, "", true),
+            ("done", .done, "", false),
+            ("message", .message(String(localized: "Reading aloud · Esc to stop"), symbol: "speaker.wave.2"), "", false),
+        ]
         for place in [PillPlace.top, .left, .right] {
-            for (state, phase) in [("listening", OverlayModel.Phase.listening), ("rewriting", .rewriting)] {
+            for (state, phase, text, note) in sideStates {
                 let model = OverlayModel()
                 for step in 0..<40 { model.meter.push(Float(0.55 + 0.4 * sin(Double(step) * 0.8))) }
                 model.place = place
+                model.isNote = note
                 model.phase = phase
-                model.previewText = "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren"
+                model.previewText = text
                 let view = OverlayView(model: model).background(StageBackdrop.gradient)
-                render(view, size: NSSize(width: 640, height: 180),
+                render(view, size: OverlayController.panelSize,
                        to: folder.appendingPathComponent("overlay-\(state)-\(place.rawValue).png"))
             }
         }
@@ -445,6 +453,8 @@ enum PreviewRenderer {
             microphoneOnlyReason: AppAudioTapError.unsupportedSystem.localizedDescription,
             transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
             names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+        // Speech in the wave, as the dictation pill's previews have it (#274).
+        for step in 0..<40 { session.meter.push(Float(0.55 + 0.4 * sin(Double(step) * 0.8))) }
         for (name, paused) in [("meeting-recording", false), ("meeting-paused", true)] {
             if paused { session.pause() }
             let bar = MeetingSessionBar(session: session, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)

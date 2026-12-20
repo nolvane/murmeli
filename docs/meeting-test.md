@@ -9,7 +9,8 @@ Contents:
 3. [Speaker separation](#3-speaker-separation)
 4. [Licences](#4-licences)
 5. [What this does not cover](#5-what-this-does-not-cover)
-6. [How to run it again](#6-how-to-run-it-again)
+6. [Meeting pieces](#6-meeting-pieces-275-d-139)
+7. [How to run it again](#7-how-to-run-it-again)
 
 ## 1. What was measured
 
@@ -107,7 +108,22 @@ recording: part 2, which builds the two sources.
 5.4. The 60-minute meetings repeat the 10-minute one six times: right for time, memory and whether a speaker keeps
 one label for an hour, not for judging a summary.
 
-## 6. How to run it again
+## 6. Meeting pieces (#275, D-139)
+
+Measured on 2026-12-20 with `measure.py --meeting-cutter` on the five short meetings: the meeting's cutter on the
+whole file (`Murmeli transcribe-file --piece-seconds 30 --search-seconds 6 [--earliest N]`), word error rate.
+
+| Meeting | 30 s | 8 s | 12 s | 15 s | 20 s |
+|---|---|---|---|---|---|
+| en-9 | 5.75 % | 5.75 % | 5.37 % | 5.60 % | 5.60 % |
+| de-10 | 3.95 % | 4.42 % | 3.79 % | 3.55 % | 4.27 % |
+| fr-8 | 8.93 % | 9.09 % | 11.80 % | 8.21 % | 8.61 % |
+| it-9 | 4.08 % | 4.33 % | 4.00 % | 3.50 % | 3.25 % |
+| es-8 | 4.43 % | 4.43 % | 4.26 % | 4.02 % | 4.10 % |
+
+Only 15 s is better than 30 s in every language; meetings use it.
+
+## 7. How to run it again
 
 ```bash
 python3 scripts/meeting-test/make-meeting.py scripts/meeting-test/meetings/en.json <audio folder> [--repeat 6]
