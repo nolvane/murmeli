@@ -2610,16 +2610,18 @@ Amends D-82. A meeting on test build 1.1.0 (143) ended with "Nothing was said." 
   result was all zeros. A synthetic buffer of 3, 4 or 5 channels does the same; 1 and 2 convert fine. So every meeting
   recorded "Me" as silence since D-82, every piece fell under the silence gate, and nothing threw or was logged.
 - Decided: the conversion to mono takes the first channel (`channelMap = [0]`) when the input has more than 2 channels
-  (`MonoInput` in MurmeliKit); 1 and 2 channels keep the mix-down, so dictation records as before. The 4 channels of
+  (`MonoInput` in MurmeliKit); 1 and 2 channels keep the mix-down, so dictation from them records as before, and a
+  dictation from an input with more channels (an audio interface) now gets its first channel instead of silence. The 4 channels of
   echo cancellation are equal sample for sample (measured), so the first one is the processed voice the mix-down should
   have given. `MonoInput` brings AVFoundation into MurmeliKit, which otherwise holds plain logic, because the converter
   setup is what has to be unit-tested and MurmeliKit has the only test target.
 - The silence gate looks for speech, not the piece's average (`MeetingSilence`): 0.1 s windows; a piece counts when its
-  third loudest window is above -54 dBFS and at least 8 dB above its quiet windows (the fifth quietest part), or when
+  third loudest window is above -54 dBFS and at least 8 dB above its quiet windows (the window at the 20th percentile), or when
   even its quiet windows reach -40 dBFS. A piece under half a second (a short turn after speaker separation) has too
   few windows to compare and counts when its loudest window is above -54 dBFS. The average of a 30 s piece hid quiet or sparse speech, and with echo
   cancellation a quiet room measured -51 dBFS in its quiet windows here, above the old gate. Room sounds (a knock, a
-  chair) may now reach the model; that costs a little time and loses no speech.
+  chair) may now reach the model; that costs a little time and loses no speech. The app's sound (the process tap, no
+  room in it) also counts when its whole piece is above -54 dBFS, as before, so a voice over music in a call is kept.
 - A microphone that sends only exact silence is noticed: a notice after 30 s (as the app's, D-82), and an empty meeting
   ends with its reason: the microphone sent no sound, sound came but no words were made out, or nothing was said.
 - When a meeting ends, one `notice` line (kept in the Mac's log) holds counts only: seconds per source, pieces, pieces

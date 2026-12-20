@@ -51,6 +51,14 @@ struct MeetingSilenceTests {
         #expect(!MeetingSilence.hasSpeech(noise(seconds: 8, decibels: -45)))
     }
 
+    @Test("The app's sound also counts when steady above the gate (a voice over music), as before; the room's never")
+    func appSound() {
+        let music = noise(seconds: 20, decibels: -45)
+        #expect(MeetingSilence.hasSpeech(music, steadyCounts: true))
+        #expect(!MeetingSilence.hasSpeech(music))
+        #expect(!MeetingSilence.hasSpeech(noise(seconds: 20, decibels: -60), steadyCounts: true))
+    }
+
     @Test("Exact silence and nothing are dropped")
     func silence() {
         #expect(!MeetingSilence.hasSpeech([Float](repeating: 0, count: 30 * rate)))

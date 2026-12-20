@@ -15,8 +15,15 @@ public enum MeetingSilence {
     static let loudDecibels: Float = -40
     static let windowSamples = 1_600
 
-    public static func hasSpeech(_ samples: [Float]) -> Bool {
+    /// `steadyCounts`: the app's sound, taken straight from the app with no room in it, also counts when it is steady
+    /// above the gate (a voice over music in a call), as before D-133.
+    public static func hasSpeech(_ samples: [Float], steadyCounts: Bool = false) -> Bool {
         guard !samples.isEmpty else { return false }
+        if steadyCounts {
+            var sum: Float = 0
+            for sample in samples { sum += sample * sample }
+            if decibels(sum / Float(samples.count)) > gateDecibels { return true }
+        }
         var windows: [Float] = []
         var start = 0
         while start < samples.count {

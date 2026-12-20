@@ -252,6 +252,7 @@ final class MeetingSession: ObservableObject {
         }
         if let app {
             do { try app.start() } catch {
+                appHeard = app.hasHeardSound
                 self.app = nil
                 notices.append(.microphoneOnly(error.localizedDescription))
             }
@@ -334,7 +335,7 @@ final class MeetingSession: ObservableObject {
         cutSeconds[source, default: 0] += Double(samples.count) / 16_000
         counts.pieces += 1
         // A piece without speech is not transcribed: the model would only guess at it (#262, D-133).
-        guard MeetingSilence.hasSpeech(samples) else {
+        guard MeetingSilence.hasSpeech(samples, steadyCounts: source == .others) else {
             counts.silent += 1
             return
         }
@@ -416,7 +417,7 @@ final class MeetingSession: ObservableObject {
             let previousEnd = index > 0 ? turns[index - 1].end : 0
             let nextStart = index + 1 < turns.count ? turns[index + 1].start : .infinity
             for piece in MeetingSpeakers.pieces(of: turn, previousEnd: previousEnd, nextStart: nextStart, in: audio)
-            where MeetingSilence.hasSpeech(piece.samples) {
+            where MeetingSilence.hasSpeech(piece.samples, steadyCounts: true) {
                 let text = try await transcribe(FileTranscription.padded(piece.samples))
                 pieces.append(.init(source: .others, start: piece.start, text: text, speaker: turn.speaker))
             }
