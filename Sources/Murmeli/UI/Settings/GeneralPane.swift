@@ -105,7 +105,7 @@ struct GeneralPane: View {
                 // The meeting stops by itself when its call ends, and asks when that isn't sure (#264, D-135).
                 Toggle(isOn: $settings.stopMeetingsAtCallEnd) {
                     DetailLabel(title: "Stop recording when the call ends",
-                                detail: "When the call's app leaves the call or quits. When Murmeli isn't sure, it asks first and stops if nobody answers.",
+                                detail: "When the call's app leaves the call. If Murmeli isn't sure, it asks first.",
                                 beta: true, betaName: "stopMeetings")
                 }
                 .uiProbe("general.stopMeetings")

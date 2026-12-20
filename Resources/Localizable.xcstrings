@@ -17745,30 +17745,30 @@
         }
       }
     },
-    "When the call's app leaves the call or quits. When Murmeli isn't sure, it asks first and stops if nobody answers.": {
+    "When the call's app leaves the call. If Murmeli isn't sure, it asks first.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn die App des Anrufs den Anruf verlässt oder beendet wird. Ist Murmeli nicht sicher, fragt es zuerst und beendet, wenn niemand antwortet."
+            "value": "Wenn die App des Anrufs den Anruf verlässt. Ist Murmeli nicht sicher, fragt es zuerst."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand l'app de l'appel quitte l'appel ou est quittée. Si Murmeli n'en est pas sûr, il demande d'abord et arrête si personne ne répond."
+            "value": "Quand l'app de l'appel quitte l'appel. Si Murmeli n'en est pas sûr, il demande d'abord."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando l'app della chiamata lascia la chiamata o viene chiusa. Se Murmeli non è sicuro, chiede prima e interrompe se nessuno risponde."
+            "value": "Quando l'app della chiamata lascia la chiamata. Se Murmeli non è sicuro, chiede prima."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando la app de la llamada sale de la llamada o se cierra. Si Murmeli no está seguro, pregunta antes y detiene si nadie responde."
+            "value": "Cuando la app de la llamada sale de la llamada. Si Murmeli no está seguro, pregunta antes."
           }
         }
       }
