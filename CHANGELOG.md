@@ -11,11 +11,11 @@ All notable changes to Murmeli are listed here. The format follows
   into a note. Under the pointer its microphone turns into a stop square; the app you type in keeps the focus (#230).
 - Settings → Rewriting: a website's row shows its site's icon, loaded from that website while rewriting is on and kept
   on your Mac until you remove the rule; local names and IP addresses keep the globe (#237).
-- The meeting reminder appears by itself when a call starts in another app (microphone and sound for a few seconds),
+- The meeting reminder (beta) appears by itself when a call starts in another app (microphone and sound for a few seconds),
   with that app chosen, leaving the keyboard to the call; it goes away when the call ends and comes once per call.
   Nothing records until you click Start recording. On by default, "Offer to record when a call starts" in Settings →
   General turns it off (#226).
-- Meetings, a page of the main window: your recorded meetings, newest first, to read, edit, search, share and delete
+- Meetings (beta), a page of the main window: your recorded meetings, newest first, to read, edit, search, share and delete
   like notes, with Record meeting… and Stop meeting at the top; Notes no longer lists them. A meeting being recorded
   appears at once and grows, and Open in the bar shows it there (#240).
 - Settings → General: "Use the default folder…" goes back to `Documents/Murmeli` from another Murmeli folder, asking
@@ -40,11 +40,11 @@ All notable changes to Murmeli are listed here. The format follows
   Get voices… opens where macOS downloads its free natural voices (#202).
 - The history shows the icon of the app each dictation went to, so you find an entry at a glance; older entries
   and apps that are gone show a neutral app icon (#162).
-- Record meeting… in the menu: after a reminder to tell the others, Murmeli records your microphone as "Me" and,
+- Record meeting… in the menu (beta, marked so in the menu, the sidebar, the reminder and Settings → General): after a reminder to tell the others, Murmeli records your microphone as "Me" and,
   on macOS 14.2 or later, the call app's sound as "Others", transcribes both while the meeting runs and saves the
   transcript as Markdown in your notes folder. A small floating bar shows the time with Pause and Stop; two hours,
   a screen lock or quitting stop and save it. The sound is never saved or sent (#112).
-- Meetings can tell the others apart (macOS 15 or later): turn on Tell the other speakers apart on the reminder (downloads a 35 MB
+- Meetings (beta) can tell the others apart (macOS 15 or later): turn on Tell the other speakers apart on the reminder (downloads a 35 MB
   speaker model once). After Stop the transcript names Speaker 1, Speaker 2 and so on, and Name speakers… puts
   names in their place (#112).
 - Transcribe files: Transcribe file… in the menu, a drop on the menu bar icon, Finder's Transcribe with Murmeli and Open With transcribe audio and video files on your Mac into a window, to copy or save as Markdown (#117).

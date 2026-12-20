@@ -52,6 +52,20 @@ struct DesignColorTests {
                     if own.contrast(with: ground) >= 4.5 { #expect(shown == own, "\(text) changed on a marked item, \(name) \(look)") }
                 }
             }
+            // The Beta tag on the Meetings row while it is chosen, light and strong, with every accent (#267, D-134): there its
+            // text is primary, since secondary on the fill over the light accent stays below 4.5:1.
+            let sidebar = color(.surfaceWindow, look)
+            for (name, accent) in [("own", nil)] + Self.macOSAccents.map({ ($0.key, Optional($0.value)) }) {
+                for chosen in [DesignColor.accentSoft, .accentSoftStrong] {
+                    let row = chosen.value(dark: look.dark, increasedContrast: look.contrast, personal: accent).over(sidebar)
+                    let tag = color(.fillControl, look, on: row)
+                    #expect(color(.textPrimary, look, on: tag).contrast(with: tag) >= 4.5, "Beta on \(chosen), \(name) \(look)")
+                }
+            }
+            // And on the row under the pointer, whose ground is the tag's own fill.
+            let hovered = color(.fillControl, look, on: sidebar)
+            let tagHovered = color(.fillControl, look, on: hovered)
+            #expect(color(.textSecondary, look, on: tagHovered).contrast(with: tagHovered) >= 4.5, "Beta on a hovered row \(look)")
             let cap = color(.surfaceSegment, look)
             #expect(color(.textPrimary, look, on: cap).contrast(with: cap) >= 4.5)
             // A switch that is off, the ring and a selected row's symbol: 3:1 is enough for what isn't text.
