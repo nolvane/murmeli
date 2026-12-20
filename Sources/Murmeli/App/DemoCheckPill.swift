@@ -193,7 +193,8 @@ extension DemoCheck {
         // #273: a message at the side keeps only its symbol in the upright pill; its text is beside it.
         overlay.showMessage("A message long enough to need its own bubble", duration: 10)
         await pause(0.6)
-        if let shape = overlay.pillOnScreen, abs(shape.width - 44) > 1 || shape.height <= shape.width {
+        // Only the symbol: a 44 pt circle, the text not squeezed into it.
+        if let shape = overlay.pillOnScreen, abs(shape.width - 44) > 1 || abs(shape.height - 44) > 1 {
             fail("overlay", "pill places", "a message at the left makes the pill \(Int(shape.width)) × \(Int(shape.height)) pt")
         }
         overlay.showListening()

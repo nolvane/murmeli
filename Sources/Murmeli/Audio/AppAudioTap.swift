@@ -84,14 +84,14 @@ final class AppAudioTap: @unchecked Sendable {
         guard !processes.isEmpty else { throw AppAudioTapError.appNotPlaying }
     }
 
-    /// Whether the tap delivered anything but exact silence: macOS sends only zeros while the system audio
-    /// recording permission is off, so long silence while the app plays hints at that.
-    /// The level of the sound the app played last (#274), 0 to 1.
+    /// The level of the sound the app played last (#274), 0 to 1; 0 again after a stop.
     var latestLevel: Float {
         lock.lock(); defer { lock.unlock() }
         return lastLevel
     }
 
+    /// Whether the tap delivered anything but exact silence: macOS sends only zeros while the system audio
+    /// recording permission is off, so long silence while the app plays hints at that.
     var hasHeardSound: Bool {
         lock.lock(); defer { lock.unlock() }
         return heardSound
@@ -165,6 +165,7 @@ final class AppAudioTap: @unchecked Sendable {
     }
 
     func stop() {
+        lock.lock(); lastLevel = 0; lock.unlock()
         if aggregateID != kAudioObjectUnknown {
             if let procID {
                 AudioDeviceStop(aggregateID, procID)

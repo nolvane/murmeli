@@ -631,17 +631,19 @@ struct NoteTextView: NSViewRepresentable {
         static var lastSetMilliseconds = 0.0
 
         /// Text from the file: styled whole, the undo steps of the note before dropped. A meeting's note that grew gets only
-        /// the new text appended and styled, and follows it when its end was in view (#275, D-139).
+        /// the changed end replaced and styled, from the paragraph where it first differs (the same speaker's words join
+        /// their paragraph, a piece may land before the last one), and follows it when its end was in view (#275, D-139).
         func set(_ new: String, in view: NSTextView) {
             let started = Date()
             settingText = true
             let old = view.string as NSString
+            let fresh = new as NSString
             let atEnd = Self.showsEnd(view)
-            if let storage = view.textStorage, old.length > 0, new.hasPrefix(view.string) {
-                let tail = String((new as NSString).substring(from: old.length))
-                storage.replaceCharacters(in: NSRange(location: old.length, length: 0), with: tail)
-                // From the paragraph the old text ended in, so a turn split across two writes is styled as one.
-                let from = old.paragraphRange(for: NSRange(location: max(0, old.length - 1), length: 0)).location
+            // Only while a meeting records into this note (read-only then), never when another note is shown.
+            if let storage = view.textStorage, !view.isEditable, old.length > 0,
+               let from = Self.changedParagraph(old, fresh) {
+                storage.replaceCharacters(in: NSRange(location: from, length: old.length - from),
+                                          with: fresh.substring(from: from))
                 NoteStyler.style(storage, in: NSRange(location: from, length: storage.length - from), turnNames: turnNames)
                 if atEnd { view.scrollRangeToVisible(NSRange(location: storage.length, length: 0)) }
             } else {
@@ -653,6 +655,25 @@ struct NoteTextView: NSViewRepresentable {
             undo.removeAllActions()
             settingText = false
             Self.lastSetMilliseconds = Date().timeIntervalSince(started) * 1_000
+        }
+
+        /// Where the paragraph starts in which `new` first differs from `old`, when that is in the last quarter of `old`
+        /// (or its last 4,000 characters): a meeting's note that grew. Nil for any other change, which is set whole.
+        static func changedParagraph(_ old: NSString, _ new: NSString) -> Int? {
+            let count = min(old.length, new.length)
+            var same = 0
+            // Compared in blocks first: a two-hour transcript has some 100,000 characters (D-31: under 50 ms).
+            let block = 1_024
+            while same + block <= count,
+                  old.substring(with: NSRange(location: same, length: block))
+                      == new.substring(with: NSRange(location: same, length: block)) {
+                same += block
+            }
+            while same < count, old.character(at: same) == new.character(at: same) { same += 1 }
+            if same == old.length, same == new.length { return nil }
+            let from = old.paragraphRange(for: NSRange(location: min(same, max(0, old.length - 1)), length: 0)).location
+            guard old.length - from <= max(old.length / 4, 4_000) else { return nil }
+            return from
         }
 
         /// Whether the note's last line is in view (within a line), so new text should scroll in.

@@ -206,37 +206,44 @@ extension DemoCheck {
         if editor.isEditable || UIProbe.count("notes.recording") == 0 {
             fail("main", "live note", "a recording meeting's note is editable (\(editor.isEditable)) or doesn't say why")
         }
-        // A two-hour transcript, shown at its end, then a piece more.
-        var text = "Meeting, 12 December 2026\n\n"
+        // A two-hour transcript as `MeetingTranscript.markdown` writes it (turns apart by a blank line, one line break at the
+        // end), shown at its end; then the same speaker's next piece joins the last paragraph, and another speaker's follows.
+        var turns = ["Meeting, 12 December 2026", ""]
         for minute in 0..<120 {
             for part in 0..<6 {
-                text += "\(part % 2 == 0 ? "Me" : "Others") (\(minute):\(String(format: "%02d", part * 10))): "
-                text += String(repeating: "We go through the numbers of the third quarter together. ", count: 3) + "\n\n"
+                turns.append("\(part % 2 == 0 ? "Me" : "Others") (\(minute):\(String(format: "%02d", part * 10))): "
+                             + String(repeating: "We go through the numbers of the third quarter together. ", count: 3))
+                turns.append("")
             }
         }
+        var text = turns.joined(separator: "\n")
         write(text, live)
         main.noteStore.changed(live)
         _ = await waitUntil(timeout: 5) { editor.string.count == text.count }
         editor.scrollRangeToVisible(NSRange(location: (editor.string as NSString).length, length: 0))
         await pause(0.3)
-        text += "Others (120:00): The last words.\n\n"
-        write(text, live)
-        main.noteStore.changed(live)
-        _ = await waitUntil(timeout: 5) { editor.string.hasSuffix("The last words.\n\n") }
-        await pause(0.3)
-        if !editor.string.hasSuffix("The last words.\n\n") { fail("main", "live note", "the note didn't grow") }
-        if !NoteTextView.Coordinator.showsEnd(editor) { fail("main", "live note", "new text at the end didn't scroll into view") }
-        if NoteTextView.Coordinator.lastSetMilliseconds > 50 {
-            fail("main", "live note", "a two-hour transcript's update took \(Int(NoteTextView.Coordinator.lastSetMilliseconds)) ms")
+        for (label, ending) in [("same speaker", "The last words.\n"), ("next speaker", "\nMe (120:00): After that.\n")] {
+            text = label == "same speaker" ? String(text.dropLast()) + " " + ending : text + ending
+            write(text, live)
+            main.noteStore.changed(live)
+            _ = await waitUntil(timeout: 5) { editor.string == text }
+            await pause(0.3)
+            if editor.string != text { fail("main", "live note", "\(label): the note didn't grow") }
+            if !NoteTextView.Coordinator.showsEnd(editor) {
+                fail("main", "live note", "\(label): new text at the end didn't scroll into view")
+            }
+            if NoteTextView.Coordinator.lastSetMilliseconds > 50 {
+                fail("main", "live note", "\(label): a two-hour transcript's update took \(Int(NoteTextView.Coordinator.lastSetMilliseconds)) ms")
+            }
         }
         // Scrolled up to read: the view stays.
         editor.scrollRangeToVisible(NSRange(location: 0, length: 0))
         await pause(0.3)
         let top = scroll.contentView.bounds.origin.y
-        text += "Me (120:10): After that.\n\n"
+        text += "\nOthers (120:10): And then.\n"
         write(text, live)
         main.noteStore.changed(live)
-        _ = await waitUntil(timeout: 5) { editor.string.hasSuffix("After that.\n\n") }
+        _ = await waitUntil(timeout: 5) { editor.string == text }
         await pause(0.3)
         if abs(scroll.contentView.bounds.origin.y - top) > 1 { fail("main", "live note", "the view moved while you read above") }
         // Stop without a new write: editable again, the line gone.

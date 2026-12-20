@@ -130,7 +130,7 @@ public struct PieceCutter {
 
     /// The rest after the last complete piece, or nil when nothing is left.
     public mutating func finish() -> [Float]? {
-        defer { buffer = [] }
+        defer { buffer = []; searched = 0; energySearched = 0 }
         return buffer.isEmpty ? nil : buffer
     }
 

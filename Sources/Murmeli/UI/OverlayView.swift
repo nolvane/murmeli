@@ -59,7 +59,7 @@ struct OverlayView: View {
 
     private var preview: some View {
         PreviewBubble(text: sideMessage ?? model.previewText, shimmer: model.phase.isRewriting && !model.reduceMotion,
-                      hugs: upright)
+                      hugs: upright, truncation: sideMessage == nil ? .head : .tail)
             .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), id: "preview", in: glass)
             .transition(.blurReplace.combined(with: .move(edge: previewEdge)))
     }
@@ -475,6 +475,8 @@ private struct PreviewBubble: View {
     var shimmer = false
     /// Beside the upright pill the bubble hugs its text, at most 560 pt, so it stays next to the pill (#273).
     var hugs = false
+    /// Live text drops its oldest words; a message beside the pill keeps its start (#273).
+    var truncation: Text.TruncationMode = .head
 
     var body: some View {
         if shimmer {
@@ -497,7 +499,7 @@ private struct PreviewBubble: View {
         Text(text)
             .font(.system(size: 14, weight: .medium))
             .lineLimit(2)
-            .truncationMode(.head)
+            .truncationMode(truncation)
             .multilineTextAlignment(.center)
             .contentTransition(.opacity)
             .padding(.horizontal, 16)

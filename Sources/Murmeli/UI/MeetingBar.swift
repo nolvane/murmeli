@@ -670,7 +670,7 @@ struct MeetingSessionBar: View {
             Text(MeetingTranscript.clock(session.elapsed))
                 .font(.system(size: 14, weight: .semibold).monospacedDigit())
                 .accessibilityLabel(Text("Recording time"))
-            MeetingWave(meter: session.meter, still: session.phase == .paused)
+            MeetingWave(meter: session.meter, still: session.phase == .paused, tick: session.elapsed)
                 .frame(width: 110, height: 26)
             if session.phase == .paused {
                 roundButton("play.fill", label: "Resume") { session.resume() }
@@ -836,10 +836,13 @@ struct MeetingNoticeView: View {
 }
 
 /// The dictation pill's listening wave from the meeting's level, as smooth as while dictating (#274): redrawn up to 60 times a
-/// second while recording, still and dimmed while paused, and still with Reduce Motion (the bar's clock redraws it then).
+/// second while recording, at rest and dimmed while paused. With Reduce Motion it doesn't move by itself: it shows the level
+/// at each tick of the bar's clock (`tick`, twice a second), as the bars did before.
 struct MeetingWave: View {
     let meter: LevelMeter
     let still: Bool
+    /// The bar's clock; a new value redraws the wave, which is all that redraws it with Reduce Motion.
+    let tick: Double
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     var body: some View {
