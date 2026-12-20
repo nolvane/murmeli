@@ -30,6 +30,13 @@ struct OverlayView: View {
                 }
                 // At the top the live text goes below the pill, so it stays on the screen.
                 if showsPreview, model.place == .top { preview }
+                // At the left and right, an invisible twin of the text below keeps the pill at the edge's centre, so it
+                // doesn't move while the text comes and grows (#263).
+                if showsPreview, model.place == .left || model.place == .right {
+                    PreviewBubble(text: model.previewText, shimmer: false)
+                        .hidden()
+                        .accessibilityHidden(true)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: frameAlignment)

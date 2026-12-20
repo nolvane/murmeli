@@ -17,12 +17,25 @@ final class OverlayController {
     private var tracking: Timer?
     /// Where the pointer is; `demo check` puts in its own.
     var pointer: () -> NSPoint = { NSEvent.mouseLocation }
+    /// Whether the left button is down; `demo check` puts in its own. A hold whose release never reached the panel ends
+    /// when the button is up (#263).
+    var leftButtonDown: () -> Bool = { NSEvent.pressedMouseButtons & 1 != 0 }
     /// After a click stopped the recording, its pill keeps taking clicks for a double click's time, also once it is gone.
     private var clickedPill: (frame: NSRect, until: Date)?
     /// Where the pill shows (#263, D-136), from the setting; `onPlaceChosen` stores a place chosen by a drag.
     var place: PillPlace = .bottom {
-        didSet { model.place = place }
+        didSet {
+            guard place != oldValue else { return }
+            // The pill slides to its new edge inside the panel while the panel moves (#263).
+            withAnimation(model.reduceMotion ? nil : .easeOut(duration: 0.25)) { model.place = place }
+            // A place chosen in Settings while the pill shows moves it there at once.
+            if !placingByDrop, let panel, panel.isVisible, !held {
+                let center = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+                snap(panel, to: origin(for: place, in: WindowStage.area ?? Self.visibleFrame(nearest: center)))
+            }
+        }
     }
+    private var placingByDrop = false
     var onPlaceChosen: (PillPlace) -> Void = { _ in }
     /// The meeting bar's frame while it shows, so the pill at the top goes below it (#263, AC10).
     var meetingBar: () -> NSRect? = { nil }
@@ -94,6 +107,7 @@ final class OverlayController {
         let clickRoom = clickedPill.map { $0.until.timeIntervalSinceNow } ?? 0
         hideTask = after(max(OverlayMotion.collapseDuration, clickRoom)) { [weak self] in
             guard let self, self.model.phase == .hidden else { return }
+            self.endHold()
             self.panel?.orderOut(nil)
             self.stopTracking()
         }
@@ -127,7 +141,13 @@ final class OverlayController {
 
     /// The pointer moved: the panel takes the mouse only on the pill, and the listening pill shows its stop square.
     func pointerMoved(to point: NSPoint) {
-        guard let panel, !held else { return }
+        guard let panel else { return }
+        if held {
+            // The release went elsewhere (a system gesture, a lock, the panel ordered out): the hold ends here.
+            guard !leftButtonDown() else { return }
+            endHold()
+            released()
+        }
         let onPill = panel.isVisible && pillContains(point)
         if panel.ignoresMouseEvents == onPill { panel.ignoresMouseEvents = !onPill }
         let hover = onPill && model.phase == .listening
@@ -136,9 +156,18 @@ final class OverlayController {
 
     // MARK: - Dragging the pill (#263, D-136)
 
-    /// The mouse went down on the pill: it is held until the release.
-    private func pressed() {
+    /// The mouse went down: on a showing pill's shape it is held until the release; anywhere else (the pointer just left
+    /// it, or a pill already gone) the press is dropped and can't drag.
+    private func pressed(at point: NSPoint) -> Bool {
+        guard model.phase != .hidden, pillOnScreen != nil, pillContains(point) else { return false }
         held = true
+        return true
+    }
+
+    /// Ends a hold without a release: the panel forgets its press.
+    private func endHold() {
+        held = false
+        panel?.cancelPress()
     }
 
     /// The pill was dragged and let go: it snaps to the nearest place of the display under the pointer, or the nearest
@@ -148,7 +177,9 @@ final class OverlayController {
         guard let panel else { return }
         let area = WindowStage.area ?? Self.visibleFrame(nearest: point)
         let chosen = PillPlace.nearest(to: point, in: area)
+        placingByDrop = true
         place = chosen
+        placingByDrop = false
         onPlaceChosen(chosen)
         let target = origin(for: chosen, in: area)
         snap(panel, to: target)
@@ -279,7 +310,7 @@ final class OverlayController {
             self?.clicked(at: point)
             self?.released()
         }
-        panel.onPress = { [weak self] _ in self?.pressed() }
+        panel.onPress = { [weak self] point in self?.pressed(at: point) ?? false }
         panel.onDrop = { [weak self] point in self?.dropped(at: point) }
         let host = NSHostingView(rootView: OverlayView(model: model))
         host.frame = NSRect(origin: .zero, size: panelSize)
@@ -302,8 +333,8 @@ final class OverlayController {
 final class PillPanel: NSPanel {
     /// A left click without a drag, in screen coordinates: told at the release, as a macOS button acts (#263, D-136).
     var onClick: (NSPoint) -> Void = { _ in }
-    /// The mouse went down on the pill.
-    var onPress: (NSPoint) -> Void = { _ in }
+    /// The mouse went down; false when it isn't on a showing pill, and the press is dropped.
+    var onPress: (NSPoint) -> Bool = { _ in false }
     /// A drag ended at this point: the pill snaps to a place.
     var onDrop: (NSPoint) -> Void = { _ in }
     /// Moves under this many points still count as a click.
@@ -315,13 +346,18 @@ final class PillPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
+    /// Forgets a press whose release will not come.
+    func cancelPress() {
+        press = nil
+        dragging = false
+    }
+
     override func sendEvent(_ event: NSEvent) {
         let point = convertPoint(toScreen: event.locationInWindow)
         switch event.type {
         case .leftMouseDown:
-            press = (point, frame.origin)
             dragging = false
-            onPress(point)
+            press = onPress(point) ? (point, frame.origin) : nil
         case .leftMouseDragged:
             // The panel moves itself: no window drag, which could make Murmeli active (D-124).
             guard let press else { break }

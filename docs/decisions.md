@@ -2696,11 +2696,17 @@ Settings → General, so it can be found and used with the keyboard and VoiceOve
 - The drag lives in `PillPanel.sendEvent`: the panel moves itself, not by AppKit's window drag (`performDrag`,
   `isMovableByWindowBackground`), which could make Murmeli active (D-124: never key, never active). A move under 4 pt is a
   click. The stop moved from the press to the release, as a macOS button acts, so a press that turns into a drag never
-  stops a recording. While held, the pointer poll leaves the panel taking the mouse, and a hide waits for the release.
+  stops a recording. Only a press on a showing pill's shape holds it. While held, the pointer poll leaves the panel taking
+  the mouse, and a hide waits for the release; a release that never reaches the panel (a system gesture, a lock) ends the
+  hold once the poll sees the button up, and ordering the panel out ends it too, so the pill can't stay stuck.
 - The release snaps to the nearest place on the display under the pointer, else the nearest display. The panel moves
   there in a quarter second, in steps on the main run loop (AppKit's window animation didn't run for a panel of an app
   that isn't active, and its blocking form would hold the main thread, D-31); at once with Reduce Motion.
-- At the top the pill goes below the meeting bar where it would cover it (a message during a meeting).
+- At the top the pill goes below the meeting bar where it would cover it (a message during a meeting). A meeting bar
+  that appears while a pill already shows doesn't move it.
+- At the left and right an invisible copy of the live text below the pill keeps the pill at the edge's centre while the
+  text comes and grows. The pill slides to its new edge inside the panel while the panel moves; a place chosen in
+  Settings while the pill shows moves it there.
 - Rejected: free placement (the owner asked for fixed places), corners (B in question 1), syncing the place (screens
   differ between Macs).
 - Checked: `PillPlaceTests`; `demo check`'s pill section drags the pill to each place on the stage (each chosen and
