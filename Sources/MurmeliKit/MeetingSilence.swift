@@ -27,6 +27,9 @@ public enum MeetingSilence {
             start = end
         }
         let sorted = windows.sorted()
+        // Under half a second (a short turn of speaker separation) has too few windows to compare: its loudest
+        // window above the gate is enough.
+        if sorted.count < 5 { return sorted[sorted.count - 1] > gateDecibels }
         // The third loudest window, so a single click or knock is not taken for speech.
         let loud = sorted[max(0, sorted.count - 3)]
         let quiet = sorted[sorted.count / 5]

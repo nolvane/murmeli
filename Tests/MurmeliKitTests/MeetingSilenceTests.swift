@@ -64,6 +64,13 @@ struct MeetingSilenceTests {
         #expect(!MeetingSilence.hasSpeech(piece))
     }
 
+    @Test("A short turn under half a second is kept when it is above the gate, and dropped when silent")
+    func shortTurn() {
+        #expect(MeetingSilence.hasSpeech(speech(seconds: 0.3, decibels: -45)))
+        #expect(!MeetingSilence.hasSpeech([Float](repeating: 0, count: 4_000)))
+        #expect(!MeetingSilence.hasSpeech(noise(seconds: 0.3, decibels: -60)))
+    }
+
     @Test("Loud talking without pauses is kept")
     func loudTalking() {
         #expect(MeetingSilence.hasSpeech(speech(seconds: 30, decibels: -30)))

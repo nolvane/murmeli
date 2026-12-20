@@ -2616,7 +2616,8 @@ Amends D-82. A meeting on test build 1.1.0 (143) ended with "Nothing was said." 
   setup is what has to be unit-tested and MurmeliKit has the only test target.
 - The silence gate looks for speech, not the piece's average (`MeetingSilence`): 0.1 s windows; a piece counts when its
   third loudest window is above -54 dBFS and at least 8 dB above its quiet windows (the fifth quietest part), or when
-  even its quiet windows reach -40 dBFS. The average of a 30 s piece hid quiet or sparse speech, and with echo
+  even its quiet windows reach -40 dBFS. A piece under half a second (a short turn after speaker separation) has too
+  few windows to compare and counts when its loudest window is above -54 dBFS. The average of a 30 s piece hid quiet or sparse speech, and with echo
   cancellation a quiet room measured -51 dBFS in its quiet windows here, above the old gate. Room sounds (a knock, a
   chair) may now reach the model; that costs a little time and loses no speech.
 - A microphone that sends only exact silence is noticed: a notice after 30 s (as the app's, D-82), and an empty meeting
