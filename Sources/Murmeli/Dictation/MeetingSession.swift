@@ -13,10 +13,15 @@ protocol MeetingAudioSource: AnyObject {
     var hasHeardSound: Bool { get }
     /// Picks up processes the app started since (a browser's new audio helper); a no-op for the microphone.
     func refresh()
+    /// The input's channels and whether echo cancellation is on, for the meeting's log line (#262, D-133).
+    var inputChannels: Int { get }
+    var cancelsEcho: Bool { get }
 }
 
 extension MeetingAudioSource {
     func refresh() {}
+    var inputChannels: Int { 0 }
+    var cancelsEcho: Bool { false }
 }
 
 /// Writes the meeting's Markdown file while it runs: created once in the notes folder without overwriting anything,
@@ -53,6 +58,8 @@ final class MeetingSession: ObservableObject {
         case appQuit(String)
         /// Nothing but silence from the app for a while: likely the system audio permission.
         case noAppSound(String)
+        /// Nothing but silence from the microphone for a while (#262, D-133).
+        case noMicrophoneSound
         /// A piece could not be transcribed; the rest goes on.
         case piecesFailed
         /// The file could not be written yet; Murmeli keeps trying with every piece.
@@ -73,6 +80,8 @@ final class MeetingSession: ObservableObject {
     @Published private(set) var level: Float = 0
     @Published private(set) var notices: [Notice] = []
     @Published private(set) var fileURL: URL?
+    /// Why a meeting ended without a transcript, said in the bar (#262, D-133).
+    @Published private(set) var emptyReason: MeetingEmptyReason = .nothingSaid
 
     let appName: String?
     let started: Date
@@ -103,7 +112,11 @@ final class MeetingSession: ObservableObject {
     private var cutSeconds: [MeetingTranscript.Source: Double] = [.me: 0, .others: 0]
     private var queue: [(MeetingTranscript.Source, Double, [Float])] = []
     private var transcribing = false
-    private var failedPieces = 0
+    /// What happened to the sound, logged once at the end (#262, D-133).
+    private var counts = MeetingCounts()
+    private var logged = false
+    /// Whether the app's sound was heard before the app quit.
+    private var appHeard = false
     private var writing: Task<Void, Never>?
     private var pendingWrite = false
     private var lastWritten: String?
@@ -195,6 +208,13 @@ final class MeetingSession: ObservableObject {
         transcript.replaceOthers(with: others)
         fileURL = file
         phase = .finished(file)
+    }
+
+    /// For `render-previews` only: the bar after a meeting without a transcript, with its reason (#262, D-133).
+    func showEmptyForPreview(_ reason: MeetingEmptyReason, notice: Notice? = nil) {
+        emptyReason = reason
+        if let notice { notices = [notice] }
+        phase = .finished(nil)
     }
 
     /// Names the others' speakers in the file; a blank name keeps the number. A file changed since Murmeli wrote it
@@ -296,6 +316,9 @@ final class MeetingSession: ObservableObject {
         let theirs = app?.drain() ?? []
         level = max(Self.level(mine), Self.level(theirs))
         for piece in cutters[.me, default: PieceCutter()].add(mine) { enqueue(.me, piece) }
+        if !microphone.hasHeardSound, elapsed >= silenceHintSeconds, !notices.contains(.noMicrophoneSound) {
+            notices.append(.noMicrophoneSound)
+        }
         if app != nil {
             if separate != nil { keepOthers(theirs) }
             for piece in cutters[.others, default: PieceCutter()].add(theirs) { enqueue(.others, piece) }
@@ -309,8 +332,12 @@ final class MeetingSession: ObservableObject {
     private func enqueue(_ source: MeetingTranscript.Source, _ samples: [Float]) {
         let start = cutSeconds[source] ?? 0
         cutSeconds[source, default: 0] += Double(samples.count) / 16_000
-        // A piece of silence is not transcribed: the model would only guess at it.
-        guard Self.level(samples) > 0.02 else { return }
+        counts.pieces += 1
+        // A piece without speech is not transcribed: the model would only guess at it (#262, D-133).
+        guard MeetingSilence.hasSpeech(samples) else {
+            counts.silent += 1
+            return
+        }
         queue.append((source, start, samples))
         transcribeNext()
     }
@@ -326,10 +353,11 @@ final class MeetingSession: ObservableObject {
         Task { @MainActor in
             do {
                 let text = try await transcribe(FileTranscription.padded(samples))
+                if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { counts.empty += 1 }
                 transcript.add(.init(source: source, start: start, text: text))
                 write()
             } catch {
-                failedPieces += 1
+                counts.failed += 1
                 if !notices.contains(.piecesFailed) { notices.append(.piecesFailed) }
                 Log.app.error("Meeting piece failed: \(error.localizedDescription, privacy: .public)")
             }
@@ -388,7 +416,7 @@ final class MeetingSession: ObservableObject {
             let previousEnd = index > 0 ? turns[index - 1].end : 0
             let nextStart = index + 1 < turns.count ? turns[index + 1].start : .infinity
             for piece in MeetingSpeakers.pieces(of: turn, previousEnd: previousEnd, nextStart: nextStart, in: audio)
-            where level(piece.samples) > 0.02 {
+            where MeetingSilence.hasSpeech(piece.samples) {
                 let text = try await transcribe(FileTranscription.padded(piece.samples))
                 pieces.append(.init(source: .others, start: piece.start, text: text, speaker: turn.speaker))
             }
@@ -399,6 +427,7 @@ final class MeetingSession: ObservableObject {
     func appQuit(bundleID: String?) {
         guard isActive, let bundleID, bundleID == appBundleID, let app else { return }
         app.stop()
+        appHeard = app.hasHeardSound
         if phase == .recording { take() }
         if let rest = cutters[.others]?.finish() { enqueue(.others, rest) }
         self.app = nil
@@ -469,9 +498,14 @@ final class MeetingSession: ObservableObject {
             write()
             return
         }
-        if transcript.isEmpty, failedPieces > 0 {
+        if transcript.isEmpty, counts.failed > 0 {
             end(.failed(String(localized: "The speech model could not transcribe this meeting. Check Settings → Languages.")))
             return
+        }
+        if transcript.isEmpty {
+            emptyReason = MeetingEmptyReason.reason(microphoneHeard: microphone.hasHeardSound,
+                                                    appHeard: recordedApp ? app?.hasHeardSound ?? appHeard : nil,
+                                                    counts: counts)
         }
         end(.finished(fileURL))
     }
@@ -479,6 +513,15 @@ final class MeetingSession: ObservableObject {
     private func end(_ phase: Phase) {
         // The kept sound never outlives the meeting, also when it ends failed before separation.
         othersAudio = []
+        if !logged {
+            logged = true
+            counts.secondsMe = cutSeconds[.me] ?? 0
+            counts.secondsOthers = cutSeconds[.others] ?? 0
+            counts.microphoneChannels = microphone.inputChannels
+            counts.echoCancellation = microphone.cancelsEcho
+            // Counts only, at a level the Mac keeps, so an empty meeting can be explained (#262, D-133).
+            Log.app.notice("\(self.counts.logLine, privacy: .public)")
+        }
         self.phase = phase
         finishWaiters.forEach { $0.resume() }
         finishWaiters = []

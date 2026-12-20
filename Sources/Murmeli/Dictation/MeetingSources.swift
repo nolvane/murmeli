@@ -8,10 +8,13 @@ final class MeetingMicrophone: MeetingAudioSource {
     private let deviceUID: String?
     /// What was captured before a restart, handed out with the next drain.
     private var carried: [Float] = []
+    /// Sound heard before a restart or a pause, which start the recorder afresh (#262, D-133).
+    private var heardBefore = false
 
-    init(deviceUID: String?) {
+    /// `cancelsEcho: false` only for `Murmeli meeting-microphone --no-echo`, to compare (#262, D-133).
+    init(deviceUID: String?, cancelsEcho: Bool = true) {
         self.deviceUID = deviceUID
-        recorder.cancelsEcho = true
+        recorder.cancelsEcho = cancelsEcho
         // A device change (headphones connected, the default input switched) stops the engine: start it again on
         // the chosen microphone, else on the default one, so "Me" never falls silent for the rest of the meeting.
         recorder.onInterrupted = { [weak self] in self?.restart() }
@@ -20,22 +23,32 @@ final class MeetingMicrophone: MeetingAudioSource {
     func start() throws { try recorder.start(deviceUID: deviceUID) }
     func stop() {
         carried += recorder.drain()
+        heardBefore = hasHeardSound
         recorder.stop()
     }
     func drain() -> [Float] {
         defer { carried = [] }
         return carried + recorder.drain()
     }
-    var hasHeardSound: Bool { true }
+    /// False while only exact silence came from the microphone since the meeting started (#262, D-133).
+    var hasHeardSound: Bool { heardBefore || recorder.hasHeardSound }
+    /// The microphone's channels and whether echo cancellation is on, for the meeting's log line.
+    var inputChannels: Int { recorder.inputChannels }
+    var cancelsEcho: Bool { recorder.echoActive }
 
     private func restart() {
         guard recorder.isRecording else { return }
         carried += recorder.drain()
+        heardBefore = hasHeardSound
         do {
             try recorder.start(deviceUID: deviceUID)
         } catch {
             Log.audio.error("Meeting microphone restart failed, using the default input: \(error.localizedDescription, privacy: .public)")
-            try? recorder.start(deviceUID: nil)
+            do {
+                try recorder.start(deviceUID: nil)
+            } catch {
+                Log.audio.error("Meeting microphone did not restart: \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
 }

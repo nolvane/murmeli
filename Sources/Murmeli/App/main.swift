@@ -55,6 +55,11 @@ if arguments.first == "render-previews" {
         exit(await MeetingSpeakersTool.run(arguments))
     }
     RunLoop.main.run()
+} else if arguments.first == "meeting-microphone" {
+    Task { @MainActor in
+        exit(await MeetingMicrophoneTool.run(arguments))
+    }
+    RunLoop.main.run()
 } else if arguments.first == "meeting-tap" {
     Task { @MainActor in
         exit(await MeetingTapTool.run(arguments))

@@ -75,6 +75,8 @@ nothing; publishing is done by hand, as below.
    The meeting check (#112) records the sound of a player through the test build's process tap (macOS 14.2 or
    later): allow "Murmeli Test" once under System Settings → Privacy & Security → Screen & System Audio Recording →
    System Audio Recording Only (macOS asks on the check's first run). It takes no keyboard and plays nothing aloud.
+   It then records the microphone for 4 s as a meeting does (#262): the terminal that runs Local CI needs microphone
+   access under Privacy & Security → Microphone; without it the check fails saying so.
 
 6. **Translation languages (Local CI merge, #65).** macOS 26 or later, with every pair of German, French,
    Italian and English installed: System Settings → General → Language & Region → Translation Languages, download
@@ -166,7 +168,7 @@ window's size and its smallest (#181), the window's content area the same in eve
 | Model files deleted | `scripts/test-model-files.sh`: a clone of the models, deleted while the app runs | Settings says the files were deleted, dictation still works, rewriting falls back to the dictation as spoken; after a restart the speech model comes back from the mirror and the rewriting model stays not downloaded |
 | Dictionary folder | `scripts/test-dictionary-folder.sh`: the `dictionary-folder`, `dictionary-import` and `dictionary-export` commands | an empty folder gets a copy, a folder with a dictionary keeps it, an edit reloads before the next key and its replacement applies and is counted once (#109), a snippet in the edit is read with it and not boosted (#108), the export is the file as it is, an import adds only what is missing and grows the word boosting list, the same file again adds nothing, a read-only dictionary, a file that is not text and a missing folder add nothing and say why (#110), a missing folder is reported, nothing created and no counter lost |
 | Lock, wake, no microphone | `scripts/test-lock-wake-mic.sh` | a lock during a hold cancels it with nothing pasted; after a lock that swallowed the release and a wake, the next hold works; without a microphone two holds say so and record nothing |
-| Meeting | `scripts/test-meeting.sh`: the test build started with `open`, a player speaking a sentence | the meeting's process tap records the player's sound (muted) and the words come out transcribed; only silence fails naming the permission |
+| Meeting | `scripts/test-meeting.sh`: the test build started with `open`, a player speaking a sentence; then `Murmeli meeting-microphone` on the real microphone (#262, D-133) | the meeting's process tap records the player's sound (muted) and the words come out transcribed; only silence fails naming the permission. The microphone, recorded with echo cancellation as a meeting does, gives sound after the conversion to mono, not only silence (the room is enough; it needs the terminal's microphone access) |
 | Update | `scripts/test-update.sh`: "Murmeli Update Test" 0.0.1 and 0.0.2, a key made for the run, a feed on 127.0.0.1 | a feed signed with another key is refused and nothing downloaded; with the run's key 0.0.2 installs through Sparkle's window, relaunches by itself and its signature checks out |
 
 Every end-to-end check works on throwaway settings and fails when the owner's settings, history, dictionary or
@@ -177,7 +179,7 @@ before its quick stage (#258); a Murmeli started during a check is named in its 
 
 | What | Why no check covers it |
 |---|---|
-| A real voice and a real microphone | the checks play macOS voices into the app in place of the microphone |
+| A real voice into the microphone | the checks play macOS voices into the app in place of the microphone; the real microphone is only checked for sound (#262), not for a voice, so a meeting's "Me" with a real voice is tried by hand |
 | Unplugging or switching a microphone | the no-microphone check gives the app an empty device list; real hardware coming and going is not driven |
 | A real screen lock, sleep and wake | the checks post the notifications inside the test build only; unlocking needs the person at the Mac |
 | An external display | the checks run on the Mac's own screen |

@@ -4099,6 +4099,73 @@ enum DemoCheck {
         empty.stop()
         await empty.finished()
         if empty.phase != .finished(nil) { fail("meeting", "empty", "phase \(empty.phase)") }
+        if empty.emptyReason != .nothingSaid { fail("meeting", "empty", "reason \(empty.emptyReason)") }
+
+        // #262, D-133: a quiet room is not sent to the model and ends "Nothing was said.", with no file.
+        var seed: UInt32 = 7
+        let room = (0..<(3 * 16_000)).map { _ -> Float in
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            return (Float(seed) / Float(UInt32.max) * 2 - 1) * 0.0055   // about -50 dBFS
+        }
+        let (roomOnly, roomMic) = make(app: nil, model: { _ in "Thank you." })
+        try? roomOnly.start()
+        roomMic.buffer = room
+        await pause(0.7)
+        roomOnly.stop()
+        await roomOnly.finished()
+        if roomOnly.phase != .finished(nil) || roomOnly.emptyReason != .nothingSaid {
+            fail("meeting", "room", "a quiet room went to the model: \(roomOnly.phase), \(roomOnly.emptyReason)")
+        }
+        // Quiet, sparse speech in a long piece is transcribed (the piece's average dropped it).
+        let (sparse, sparseMic) = make(app: nil, model: { _ in "Quietly said." })
+        try? sparse.start()
+        sparseMic.buffer = [Float](repeating: 0, count: 20 * 16_000)
+            + (0..<(2 * 16_000)).map { index in
+                let time = Float(index) / 16_000
+                return 0.0071 * max(0, sin(time * 2 * .pi * 3)) * sin(time * 2 * .pi * 180)   // about -46 dBFS while voiced
+            }
+        await pause(0.7)
+        sparse.stop()
+        await sparse.finished()
+        if !file(sparse).contains("\(me) (0:00): Quietly said.") {
+            fail("meeting", "quiet speech", "not transcribed: \(sparse.phase), \(file(sparse).replacingOccurrences(of: "\n", with: " | "))")
+        }
+        // Sound the model makes out no words in: said so, not "Nothing was said.".
+        let (wordless, wordlessMic) = make(app: nil, model: { _ in "" })
+        try? wordless.start()
+        wordlessMic.speak(seconds: 2, amplitude: 0.6)
+        await pause(0.7)
+        wordless.stop()
+        await wordless.finished()
+        if wordless.phase != .finished(nil) || wordless.emptyReason != .noWords {
+            fail("meeting", "no words", "\(wordless.phase), \(wordless.emptyReason)")
+        }
+        // A microphone that sends only exact silence: a notice after the hint time (not while paused), then the end says so.
+        let (deaf, deafMic) = make(app: nil, hint: 1)
+        deafMic.heard = false
+        try? deaf.start()
+        deaf.pause()
+        await pause(1.5)
+        if deaf.notices.contains(.noMicrophoneSound) { fail("meeting", "silent microphone", "a notice while paused") }
+        deaf.resume()
+        _ = await waitUntil(timeout: 3) { deaf.notices.contains(.noMicrophoneSound) }
+        if !deaf.notices.contains(.noMicrophoneSound) {
+            fail("meeting", "silent microphone", String(format: "no notice after %.1f s: %@", deaf.elapsed, String(describing: deaf.notices)))
+        }
+        await pause(0.6)
+        if deaf.notices.filter({ $0 == .noMicrophoneSound }).count > 1 { fail("meeting", "silent microphone", "the notice was given twice") }
+        deaf.stop()
+        await deaf.finished()
+        if deaf.phase != .finished(nil) || deaf.emptyReason != .noMicrophoneSound {
+            fail("meeting", "silent microphone", "\(deaf.phase), \(deaf.emptyReason)")
+        }
+        // A heard microphone gets no such notice.
+        let (hearing, _) = make(app: nil, hint: 1)
+        try? hearing.start()
+        await pause(1.6)
+        if hearing.notices.contains(.noMicrophoneSound) { fail("meeting", "silent microphone", "a notice although the microphone was heard") }
+        hearing.stop()
+        await hearing.finished()
 
         // The reminder and the bar fit and show their texts in this language.
         let notes = NoteStore(settings: settings, defaultFolder: folder)

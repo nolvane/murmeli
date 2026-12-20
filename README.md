@@ -379,7 +379,10 @@ takes only seconds and a crash loses at most what wasn't transcribed yet (when t
 says so and offers Copy transcript). Locking the screen or two hours stop and save the
 meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's
 calls can't be told apart from other apps' web views, so record a browser call in another browser or the call's app. Dictation waits while a meeting records. The sound is never written to
-disk or sent anywhere, and the transcript does not go to the history or the statistics.
+disk or sent anywhere, and the transcript does not go to the history or the statistics. If your microphone sends no
+sound for half a minute, a note under the bar says so; a meeting with nothing in it says why: your microphone sent no
+sound, sound came but no words could be made out, or nothing was said. When it ends, Murmeli logs only counts (seconds,
+pieces, the microphone's channels), never what was said.
 
 On macOS 15 or later, turn on Tell the other speakers apart on the reminder to tell who among the others spoke. The first time, Murmeli
 downloads a speaker model (about 35 MB, pyannote community-1 through FluidAudio). The app's sound is then kept in

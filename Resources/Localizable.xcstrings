@@ -865,6 +865,34 @@
         }
       }
     },
+    "Sound was heard, but no words could be made out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es war Ton zu hören, aber keine Worte waren zu verstehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se oyó sonido, pero no se pudo reconocer ninguna palabra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du son a été entendu, mais aucun mot n'a pu être reconnu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si è sentito un suono, ma non è stato possibile riconoscere parole."
+          }
+        }
+      }
+    },
     "That folder already has a dictionary: Murmeli uses it, and yours stays where it is.": {
       "localizations": {
         "de": {
@@ -6892,6 +6920,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Premium"
+          }
+        }
+      }
+    },
+    "Your microphone sends no sound. Check its input in System Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mikrofon liefert keinen Ton. Prüfe seinen Eingang in den Systemeinstellungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu micrófono no envía sonido. Comprueba su entrada en Ajustes del Sistema."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre micro n'envoie aucun son. Vérifiez son entrée dans les Réglages Système."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo microfono non invia alcun suono. Controlla il suo ingresso in Impostazioni di Sistema."
+          }
+        }
+      }
+    },
+    "Your microphone sent no sound.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mikrofon hat keinen Ton geliefert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu micrófono no ha enviado sonido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre micro n'a envoyé aucun son."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo microfono non ha inviato alcun suono."
           }
         }
       }

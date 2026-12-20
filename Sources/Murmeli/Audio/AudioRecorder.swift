@@ -1,6 +1,7 @@
 import AudioToolbox
 import AVFoundation
 import Foundation
+import MurmeliKit
 
 enum RecorderError: LocalizedError {
     case noInputDevice
@@ -38,6 +39,17 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     /// A meeting (#112, D-82) turns on macOS's echo cancellation, so the others' voices from the Mac's speakers are
     /// not heard a second time as yours. Set before `start`; dictation leaves it off.
     var cancelsEcho = false
+    /// The input's channels and whether echo cancellation is really on, for a meeting's log line (#262, D-133).
+    private(set) var inputChannels = 0
+    private(set) var echoActive = false
+    private var heard = false
+
+    /// True once anything above exact silence arrived since `start` (#262, D-133): a microphone that sends only zeros
+    /// is noticed in a meeting.
+    var hasHeardSound: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return heard
+    }
 
     private let targetFormat = AVAudioFormat(
         commonFormat: .pcmFormatFloat32, sampleRate: AudioRecorder.sampleRate, channels: 1, interleaved: false)!
@@ -73,9 +85,11 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
         let engine = AVAudioEngine()
         let input = engine.inputNode
         // Voice processing replaces the input's audio unit, so it comes before the device is chosen.
+        echoActive = false
         if echo {
             do {
                 try input.setVoiceProcessingEnabled(true)
+                echoActive = true
                 // The meeting app keeps its volume as far as macOS allows: the least ducking of other audio.
                 input.voiceProcessingOtherAudioDuckingConfiguration =
                     AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
@@ -97,13 +111,15 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
 
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw RecorderError.noInputDevice }
-        guard let converter = AVAudioConverter(from: format, to: targetFormat) else {
+        // More than two channels (the microphone with echo cancellation on) take the first one (#262, D-133).
+        guard let converter = MonoInput.converter(from: format, to: targetFormat) else {
             throw RecorderError.converterUnavailable
         }
-        converter.downmix = true
         self.converter = converter
 
+        inputChannels = Int(format.channelCount)
         lock.lock()
+        heard = false
         samples.removeAll(keepingCapacity: true)
         samples.reserveCapacity(Int(Self.sampleRate) * 60)
         lock.unlock()
@@ -183,8 +199,10 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
 
         if let channel = output.floatChannelData?[0], output.frameLength > 0 {
             let chunk = UnsafeBufferPointer(start: channel, count: Int(output.frameLength))
+            let sound = chunk.contains { $0 != 0 }
             lock.lock()
             samples.append(contentsOf: chunk)
+            if sound { heard = true }
             lock.unlock()
         }
 

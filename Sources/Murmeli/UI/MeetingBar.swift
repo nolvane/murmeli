@@ -323,6 +323,13 @@ final class MeetingController: ObservableObject {
         }
     }
 
+    /// System Settings → Sound, where the input is chosen and its level set (#262, D-133).
+    func openSoundInput() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension?input") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     static var sourceNames: [MeetingTranscript.Source: String] {
         [.me: String(localized: "Me"), .others: String(localized: "Others")]
     }
@@ -620,8 +627,16 @@ struct MeetingSessionBar: View {
             Text(session.separating ? "Telling the speakers apart…" : "Saving the transcript…")
                 .font(.look(.rowLabel))
         case .finished(let url):
-            Text(url == nil ? "Nothing was said." : "Transcript saved in Meetings.")
-                .font(.look(.rowLabel))
+            if url == nil {
+                // Why nothing was saved (#262, D-133), wrapped like a failure so no translation widens the bar.
+                Text(emptyText).font(.look(.rowLabel)).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 280, alignment: .leading)
+                if session.emptyReason == .noMicrophoneSound {
+                    Button("Open System Settings") { controller.openSoundInput() }.fixedSize()
+                }
+            } else {
+                Text("Transcript saved in Meetings.").font(.look(.rowLabel))
+            }
             if url != nil {
                 if !session.speakers.isEmpty, !controller.naming {
                     Button("Name speakers…") { controller.startNaming() }
@@ -633,6 +648,14 @@ struct MeetingSessionBar: View {
             Text(message).font(.look(.help)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 280)
             Button("Copy transcript") { controller.copyTranscript() }
             roundButton("xmark", label: "Close") { controller.close() }
+        }
+    }
+
+    private var emptyText: LocalizedStringKey {
+        switch session.emptyReason {
+        case .nothingSaid: "Nothing was said."
+        case .noMicrophoneSound: "Your microphone sent no sound."
+        case .noWords: "Sound was heard, but no words could be made out."
         }
     }
 
@@ -683,19 +706,22 @@ struct MeetingNamesCard: View {
     }
 }
 
-/// A line under the bar: only the microphone, the app quit, no sound from the app, or why it stopped.
+/// A line under the bar: only the microphone, the app quit, no sound from the app or the microphone, or why it stopped.
 struct MeetingNoticeView: View {
     let notice: MeetingSession.Notice
     @ObservedObject var controller: MeetingController
 
     var body: some View {
-        HStack(spacing: 8) {
+        // The button goes below the text, so neither is cut in a longer language (#262).
+        VStack(alignment: .leading, spacing: 8) {
             Text(text).font(.look(.help)).fixedSize(horizontal: false, vertical: true)
             if case .noAppSound = notice {
                 Button("Open System Settings") { controller.openSoundPermission() }
+            } else if notice == .noMicrophoneSound {
+                Button("Open System Settings") { controller.openSoundInput() }
             }
         }
-        .frame(maxWidth: 340)
+        .frame(maxWidth: 340, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 14)))
@@ -708,6 +734,8 @@ struct MeetingNoticeView: View {
             String(localized: "\(app) quit, so its sound is no longer recorded. Your microphone still is.")
         case .noAppSound(let app):
             String(localized: "No sound from \(app) yet. If the call is running, allow Murmeli under Privacy & Security → Screen & System Audio Recording.")
+        case .noMicrophoneSound:
+            String(localized: "Your microphone sends no sound. Check its input in System Settings.")
         case .stopped(.limit):
             String(localized: "The meeting reached two hours, so it stopped and was saved.")
         case .stopped(.screenLocked):

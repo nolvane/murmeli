@@ -1539,7 +1539,7 @@ through a main menu.
 - Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
   recording (part 2).
 
-## D-82: Recording a meeting with two sources (#112, part 2) → D-119: the reminder also appears when a call starts
+## D-82: Recording a meeting with two sources (#112, part 2) → D-119: the reminder also appears when a call starts → D-133: the microphone takes its first channel, an empty meeting says why
 - Record meeting… in the menu shows a reminder before every meeting (the triage's recommendation A on the
   consent question, the owner's design in the design system's MeetingBar): nothing records until Start recording.
   The reminder only reminds; whether others must agree is the user's to know, and a question for a professional
@@ -2601,3 +2601,33 @@ check run 4 to 6 at a time with a build of main (it, es, about 250 s in).
 - Checked: the changed unseen check ran 96 times, 6 at a time with the same script, with no activation. A posted activation in
   "checkPresence: minimize" fails the run, naming that sub-step. The restore check fails when showing a minimized
   window leaves it minimized.
+
+## D-133: A meeting's microphone takes its first channel, and an empty meeting says why (#262)
+Amends D-82. A meeting on test build 1.1.0 (143) ended with "Nothing was said." although the owner spoke.
+- Measured on 2026-12-20 on the owner's Mac: with echo cancellation on, which only meetings use (D-82), macOS hands the
+  microphone over as 4 channels (`kAudioChannelLayoutTag_DiscreteInOrder`, without it 2). `AVAudioConverter` with
+  `downmix` turns more than 2 channels into exact zeros: the 4 channels carried the room at about -50 dBFS, the mono
+  result was all zeros. A synthetic buffer of 3, 4 or 5 channels does the same; 1 and 2 convert fine. So every meeting
+  recorded "Me" as silence since D-82, every piece fell under the silence gate, and nothing threw or was logged.
+- Decided: the conversion to mono takes the first channel (`channelMap = [0]`) when the input has more than 2 channels
+  (`MonoInput` in MurmeliKit); 1 and 2 channels keep the mix-down, so dictation records as before. The 4 channels of
+  echo cancellation are equal sample for sample (measured), so the first one is the processed voice the mix-down should
+  have given. `MonoInput` brings AVFoundation into MurmeliKit, which otherwise holds plain logic, because the converter
+  setup is what has to be unit-tested and MurmeliKit has the only test target.
+- The silence gate looks for speech, not the piece's average (`MeetingSilence`): 0.1 s windows; a piece counts when its
+  third loudest window is above -54 dBFS and at least 8 dB above its quiet windows (the fifth quietest part), or when
+  even its quiet windows reach -40 dBFS. The average of a 30 s piece hid quiet or sparse speech, and with echo
+  cancellation a quiet room measured -51 dBFS in its quiet windows here, above the old gate. Room sounds (a knock, a
+  chair) may now reach the model; that costs a little time and loses no speech.
+- A microphone that sends only exact silence is noticed: a notice after 30 s (as the app's, D-82), and an empty meeting
+  ends with its reason: the microphone sent no sound, sound came but no words were made out, or nothing was said.
+- When a meeting ends, one `notice` line (kept in the Mac's log) holds counts only: seconds per source, pieces, pieces
+  without speech, empty and failed, the microphone's channels and whether echo cancellation was on. Never text or a
+  file name.
+- `Murmeli meeting-microphone <seconds> [--no-echo]` records the microphone as a meeting does, in memory only, and prints
+  its channels, level and whether it holds speech; `scripts/test-meeting.sh` (Local CI release) runs it, so the real
+  meeting microphone is checked for sound from now on.
+- Weighed: turning echo cancellation off for meetings: the others' voices from the speakers would come back as "Me"
+  (D-82's reason), and any input with more than 2 channels would still convert to silence.
+- Checked: `MonoInputTests` fail for 3 to 5 channels with the mix-down; `MeetingSilenceTests` fail with the old average
+  gate; `meeting-microphone` on this Mac gives -48 dBFS with 4 channels (all zeros before).

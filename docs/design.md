@@ -299,7 +299,10 @@ red), the clock in tabular figures, twelve bars in the pill's gradient (still an
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards.
 After Stop the capsule says it is saving, then "Transcript saved in Meetings." with Open, which shows the meeting in the main
 window's Meetings page (#240), and Close, and hides
-after 20 s; a failure says why, with Copy transcript and Close. When a call starts in another app the same reminder card
+after 20 s; a failure says why, with Copy transcript and Close. A meeting without a transcript says why in the capsule
+(#262, D-133), wrapped at 280 pt: "Your microphone sent no sound." with Open System Settings (Sound), "Sound was heard, but
+no words could be made out.", or "Nothing was said."; a microphone that sent only silence for 30 s gets a notice card.
+A notice's button sits below its text, so neither is cut in a longer language. When a call starts in another app the same reminder card
 appears by itself, with that app chosen (#226, D-119): it doesn't take the keys, so typing, Return and Esc stay with the call
 and its buttons answer it with a click, and it goes away when the call ends unless you clicked it.
 4.6.1. Departures, kept: the reminder card has the app pop-up the design's card doesn't show, because the app has to be
