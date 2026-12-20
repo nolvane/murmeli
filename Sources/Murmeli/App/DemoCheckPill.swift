@@ -135,6 +135,22 @@ extension DemoCheck {
             drag(panel, from: start, to: target)
             if panel.isKeyWindow { fail("overlay", "pill places", "the panel took the keys while dragged") }
             await pause(0.5)
+            // #273 (D-140): upright at the left and right, lying at the top and bottom, turned as it snapped.
+            if let shape = overlay.pillOnScreen {
+                let upright = place == .left || place == .right
+                if upright != (shape.height > shape.width) || (upright && abs(shape.width - 44) > 1) {
+                    fail("overlay", "pill places", "at \(place) the pill is \(Int(shape.width)) × \(Int(shape.height)) pt")
+                }
+                if upright {
+                    // A click just beside the rounded top end goes through; one in the middle is the pill's.
+                    if overlay.pillContains(NSPoint(x: shape.minX + 1.5, y: shape.maxY - 1.5)) {
+                        fail("overlay", "pill places", "the upright pill takes a click beside its rounded end")
+                    }
+                    if !overlay.pillContains(NSPoint(x: shape.midX, y: shape.midY)) {
+                        fail("overlay", "pill places", "the upright pill doesn't take a click on itself")
+                    }
+                }
+            }
             if chosen.last != place || overlay.place != place {
                 fail("overlay", "pill places", "a drag to \(target) chose \(chosen.last.map { "\($0)" } ?? "nothing"), expected \(place)")
             }
@@ -174,6 +190,14 @@ extension DemoCheck {
             }
             overlay.setPreview("")
         }
+        // #273: a message at the side keeps only its symbol in the upright pill; its text is beside it.
+        overlay.showMessage("A message long enough to need its own bubble", duration: 10)
+        await pause(0.6)
+        if let shape = overlay.pillOnScreen, abs(shape.width - 44) > 1 || shape.height <= shape.width {
+            fail("overlay", "pill places", "a message at the left makes the pill \(Int(shape.width)) × \(Int(shape.height)) pt")
+        }
+        overlay.showListening()
+        await pause(0.5)
         // A place chosen in Settings while the pill shows moves it there.
         overlay.place = .right
         _ = await waitUntil(timeout: 2) {

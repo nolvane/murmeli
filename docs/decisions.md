@@ -2705,7 +2705,7 @@ Settings → General, so it can be found and used with the keyboard and VoiceOve
 - At the top the pill goes below the meeting bar where it would cover it (a message during a meeting). A meeting bar
   that appears while a pill already shows doesn't move it.
 - At the left and right an invisible copy of the live text below the pill keeps the pill at the edge's centre while the
-  text comes and grows. The pill slides to its new edge inside the panel while the panel moves; a place chosen in
+  text comes and grows (replaced by D-140: the pill stands upright there, its text beside it). The pill slides to its new edge inside the panel while the panel moves; a place chosen in
   Settings while the pill shows moves it there.
 - Rejected: free placement (the owner asked for fixed places), corners (B in question 1), syncing the place (screens
   differ between Macs).
@@ -2768,3 +2768,23 @@ recommended options: shorter pieces, so text appears soon after each pause, and 
 - Checked: `EarlyCutTests`, the meeting test above, `demo check` (the live note: read-only with its line, follows a
   two-hour transcript's new end in under 50 ms, stays when scrolled up, editable after Stop; the quiet-speech meeting now
   carries its words' own time).
+
+## D-140: At the left and right the pill stands upright, its text beside it (#273)
+The owner tried test build 1.1.0 (148) on 2026-12-20: dragged to the left or right edge the pill stayed horizontal, and
+they expected it to turn upright there. Their decision on #273: the text goes beside the upright pill. Amends D-136.
+- At `.left` and `.right` the pill is 44 pt wide: the status light at the top, the wave below it, drawn by the same
+  `Waveform` turned a quarter (one wave for every place, so its motion and colours stay the same). One `AnyLayout` changes
+  between a row and a column, so the pill keeps its identity and its glass morphs when it moves between a side and the
+  top or bottom.
+- The live text sits beside the pill, towards the screen's middle (right of it at the left edge, left of it at the
+  right), in a bubble as wide as its text up to 560 pt (the shared `CappedWidth`), so it stays next to the pill. The
+  invisible copy of D-136 is gone: in a row the pill stays at the edge's centre by itself.
+- A message (reading aloud, a refusal) can't fit an upright pill: the pill keeps its symbol and the text shows in the
+  bubble beside it. A voice note shows its symbol and the wave without the word "Note" (the symbol already says it).
+- The click shape (D-124) is the capsule whichever way it stands: the radius is half the shorter side. The panel is
+  640 × 240 pt (was 180 pt high) so the upright pill and its rewriting glow fit.
+- Checked: `demo check` (each place's pill is upright at the sides and lying at the top and bottom, the upright pill takes
+  a click on itself and none beside its rounded end, a message at the side leaves the pill 44 pt wide),
+  `render-previews` (`overlay-<state>-<place>.png` for listening, rewriting, a note, done and a message).
+- Rejected: the text above or below the upright pill (it would leave the edge's centre and cover more of the window
+  beside it), a separate vertical wave view (two waves to keep alike).

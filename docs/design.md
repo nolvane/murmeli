@@ -91,8 +91,11 @@ dictation". The stop comes at the release, as a macOS button acts (#263, D-136).
 right. Dragging it (a move of 4 pt or more) moves it with the pointer, and the release snaps it to the nearest place of the
 display under the pointer, eased over a quarter second, at once with Reduce Motion; that place is kept for the next
 recordings on this Mac and shows on the display the pointer is on. Settings → General → "Pill position" chooses it too.
-The live text sits above the pill, below it at the top; at the left and right the pill and its text hug that edge. At
-the top the pill goes below the meeting bar where it would cover it. While held, the pill doesn't hide.
+The live text sits above the pill, below it at the top. At the left and right the pill stands upright (#273, D-140): 44 pt
+wide, the light at the top and the wave turned along it; the live text sits beside it, towards the screen's middle, in a
+bubble as wide as its text (at most 560 pt), and a message keeps only its symbol in the pill with its text in that bubble.
+A voice note there shows its symbol and wave without the word "Note". At the top the pill goes below the meeting bar where
+it would cover it. While held, the pill doesn't hide.
 
 ## 4. Windows and controls
 HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).

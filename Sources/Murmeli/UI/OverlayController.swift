@@ -12,7 +12,9 @@ final class OverlayController {
 
     private(set) var panel: PillPanel?
     private var hideTask: Task<Void, Never>?
-    private let panelSize = NSSize(width: 640, height: 180)
+    /// Tall enough for the upright pill at the left and right and its glow (#273, D-140).
+    static let panelSize = NSSize(width: 640, height: 240)
+    private var panelSize: NSSize { Self.panelSize }
     /// Reads the pointer while the panel is on screen; the pill's shape takes the mouse only while the pointer is on it.
     private var tracking: Timer?
     /// Where the pointer is; `demo check` puts in its own.
@@ -135,7 +137,8 @@ final class OverlayController {
     func pillContains(_ point: NSPoint) -> Bool {
         if let clickedPill, clickedPill.until > Date(), clickedPill.frame.contains(point) { return true }
         guard let pill = pillOnScreen else { return false }
-        let radius = pill.height / 2
+        // Upright at the side, the rounded ends are at the top and bottom (#273).
+        let radius = min(pill.width, pill.height) / 2
         return NSBezierPath(roundedRect: pill, xRadius: radius, yRadius: radius).contains(point)
     }
 
