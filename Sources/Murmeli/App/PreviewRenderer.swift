@@ -471,6 +471,15 @@ enum PreviewRenderer {
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
 
+        // A failed meeting: the capsule grows for its message rather than cutting it (#265).
+        let failed = MeetingSession(
+            appName: nil, appBundleID: nil, microphone: Silent(), app: nil,
+            transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
+            names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+        failed.showFailedForPreview()
+        let failedBar = MeetingSessionBar(session: failed, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
+        render(failedBar, size: NSHostingView(rootView: failedBar).fittingSize, to: folder.appendingPathComponent("meeting-failed.png"))
+
         // The question when the call seems over, and when it has been quiet (#264, D-135).
         for (name, kind) in [("meeting-ask-stop", MeetingEnd.Ask.muted), ("meeting-ask-quiet", .silence)] {
             let asking = MeetingSession(

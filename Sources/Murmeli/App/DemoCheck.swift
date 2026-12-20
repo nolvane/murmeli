@@ -4409,10 +4409,25 @@ enum DemoCheck {
         _ = await waitUntil(timeout: 4) { shown.notices.count >= 2 }
         await pause(0.3)
         checkMeetingPanel(controller, "bar with \(shown.notices.count) notices")
-        if let panel = controller.panelForChecks, let area = WindowStage.visibleFrame(for: panel),
-           abs(panel.frame.maxY - (area.maxY - 12)) > 1 || abs(panel.frame.midX - area.midX) > 1 {
-            fail("meeting", "bar", "not at the top centre: \(panel.frame) in \(area)")
+        // #265: the capsule as high as the dictation pill, its top `gap` below the menu bar, recording and paused.
+        func checkCapsule(_ part: String) {
+            guard let panel = controller.panelForChecks, let area = WindowStage.visibleFrame(for: panel),
+                  let capsule = UIProbe.frames["meeting.capsule"]?[""] else {
+                return fail("meeting", part, "no capsule or panel")
+            }
+            let top = panel.frame.maxY - capsule.minY
+            if abs(top - (area.maxY - MeetingBarLayout.gap)) > 1 || abs(panel.frame.midX - area.midX) > 1 {
+                fail("meeting", part, "the capsule's top is \(area.maxY - top) pt below the visible top, not centred: \(panel.frame) in \(area)")
+            }
+            if abs(capsule.height - MeetingBarLayout.capsule) > 1 {
+                fail("meeting", part, "the capsule is \(capsule.height) pt high, expected \(MeetingBarLayout.capsule)")
+            }
         }
+        checkCapsule("bar")
+        shown.pause()
+        await pause(0.3)
+        checkCapsule("paused bar")
+        shown.resume()
         if !controller.isRecording { fail("meeting", "bar", "the controller doesn't report the meeting") }
         // The Meetings page's button says Stop meeting while one records or saves (#240, AC8).
         if !controller.busy { fail("meeting", "bar", "a recording meeting isn't busy for the Meetings page") }
