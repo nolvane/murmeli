@@ -17940,6 +17940,34 @@
           }
         }
       }
+    },
+    "Recording. You can edit the transcript after the meeting.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird aufgenommen. Du kannst das Transkript nach der Besprechung bearbeiten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement en cours. Vous pourrez modifier la transcription après la réunion."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione in corso. Puoi modificare la trascrizione dopo la riunione."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabando. Podrás editar la transcripción después de la reunión."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

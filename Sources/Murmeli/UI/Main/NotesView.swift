@@ -517,7 +517,7 @@ struct NotesView: View {
             }
             .help(detail.dictation == .intoNote ? "Stop dictating" : "Dictate into this note")
             .disabled(detail.dictate == nil || detail.dictation != .idle && !detail.canStopDictation
-                      || detail.dictation == .idle && (detail.content != .note || !Self.canWrite(notes.state)))
+                      || detail.dictation == .idle && (detail.content != .note || !Self.canWrite(notes.state) || detail.isRecording))
             .uiProbe("notes.dictate")
             .uiProbeFrame("page.action", item: "dictate")
             ShareLink(item: detail.text) {

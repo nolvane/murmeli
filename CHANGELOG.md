@@ -122,6 +122,9 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- While a meeting records, its note on the Meetings page shows what was said at the first pause after 15 seconds instead
+  of every 30 seconds, and scrolls along with it; the words come out a little more accurately too. It can be edited once
+  the meeting is over (#275).
 - A meeting's transcript looks like your notes: the title without "#" and each speaker's name in bold, without
   asterisks. Meetings recorded before stay as they are and are still listed under Meetings (#272).
 - The main window opens larger, and the list of notes and meetings is wider, so a meeting's title shows whole (#276).

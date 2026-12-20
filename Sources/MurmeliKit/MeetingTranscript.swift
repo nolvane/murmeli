@@ -30,6 +30,9 @@ public struct MeetingTranscript: Equatable, Sendable {
     /// crash loses little; cut at a pause like a file (#117).
     public static let pieceSeconds = 30.0
     public static let searchSeconds = 6.0
+    /// A piece ends at the first pause after this, so the note grows soon after each pause (#275, D-139). 15 s was more
+    /// accurate than 30 s in all five languages of the meeting test; 8 s and 12 s were less accurate in some.
+    public static let earliestSeconds = 15.0
 
     public let started: Date
     /// The meeting app's name as macOS shows it, or nil when only the microphone is recorded.

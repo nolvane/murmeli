@@ -80,7 +80,17 @@ final class NoteDetailModel: ObservableObject {
 
     private let noteStore: NoteStore
     /// The note as it was last read or written.
-    private(set) var loaded: Loaded?
+    private(set) var loaded: Loaded? {
+        didSet { updateRecording() }
+    }
+    /// The shown note is a meeting still recording (#275, D-139): read-only until Stop, with one line saying why.
+    @Published private(set) var isRecording = false
+
+    /// Whether the shown note is being written by a meeting; called when the note or the meeting changes.
+    func updateRecording() {
+        let now = loaded.map { isBeingWritten($0.url) } ?? false
+        if isRecording != now { isRecording = now }
+    }
     private var loadingText = false
     private var generation = 0
     private var saveTask: Task<Void, Never>?
@@ -173,6 +183,7 @@ final class NoteDetailModel: ObservableObject {
     /// The list changed or the window came back: a note changed elsewhere and not being typed in shows its new text;
     /// one whose file is gone says so, or keeps your text when you typed (AC11, AC12).
     func refreshFromDisk() {
+        updateRecording()
         guard case .note = content, !isNew, let loaded else { return }
         guard FileManager.default.fileExists(atPath: loaded.url.path) else {
             if hasUnsavedChanges { status = .gone } else { content = .gone; setText("") }
@@ -423,8 +434,15 @@ struct NoteDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .note:
                 VStack(alignment: .leading, spacing: DesignScale.s) {
+                    if detail.isRecording {
+                        Text("Recording. You can edit the transcript after the meeting.")
+                            .font(.look(.help))
+                            .foregroundStyle(.look(.textSecondary))
+                            .padding(.horizontal, NoteTextViewWithCopy.side)
+                            .uiProbe("notes.recording")
+                    }
                     NoteTextView(text: $detail.text, focusRequest: detail.focusRequest, focusOnAppear: detail.isNew, model: detail,
-                                 turnNames: kind == .meetings)
+                                 turnNames: kind == .meetings, editable: !detail.isRecording)
                         .uiProbe(Self.editorIdentifier)
                     statusLine
                         .padding(.horizontal, NoteTextViewWithCopy.side)
@@ -493,6 +511,8 @@ struct NoteTextView: NSViewRepresentable {
     var model: NoteDetailModel?
     /// On the Meetings page a turn's speaker name shows in bold (#272, D-138).
     var turnNames = false
+    /// A meeting's note can't be edited while it records (#275, D-139).
+    var editable = true
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -532,6 +552,7 @@ struct NoteTextView: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let view = scroll.documentView as? NSTextView else { return }
         context.coordinator.text = $text
+        if view.isEditable != editable { view.isEditable = editable }
         if context.coordinator.turnNames != turnNames {
             context.coordinator.turnNames = turnNames
             if let storage = view.textStorage {
@@ -606,15 +627,39 @@ struct NoteTextView: NSViewRepresentable {
         init(text: Binding<String>) { self.text = text }
         var turnNames = false
 
-        /// Text from the file: styled whole, the undo steps of the note before dropped.
+        /// How long the last `set` took, with its layout and scrolling, for `demo check` (#275, D-31).
+        static var lastSetMilliseconds = 0.0
+
+        /// Text from the file: styled whole, the undo steps of the note before dropped. A meeting's note that grew gets only
+        /// the new text appended and styled, and follows it when its end was in view (#275, D-139).
         func set(_ new: String, in view: NSTextView) {
+            let started = Date()
             settingText = true
-            view.string = new
-            if let storage = view.textStorage {
-                NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length), turnNames: turnNames)
+            let old = view.string as NSString
+            let atEnd = Self.showsEnd(view)
+            if let storage = view.textStorage, old.length > 0, new.hasPrefix(view.string) {
+                let tail = String((new as NSString).substring(from: old.length))
+                storage.replaceCharacters(in: NSRange(location: old.length, length: 0), with: tail)
+                // From the paragraph the old text ended in, so a turn split across two writes is styled as one.
+                let from = old.paragraphRange(for: NSRange(location: max(0, old.length - 1), length: 0)).location
+                NoteStyler.style(storage, in: NSRange(location: from, length: storage.length - from), turnNames: turnNames)
+                if atEnd { view.scrollRangeToVisible(NSRange(location: storage.length, length: 0)) }
+            } else {
+                view.string = new
+                if let storage = view.textStorage {
+                    NoteStyler.style(storage, in: NSRange(location: 0, length: storage.length), turnNames: turnNames)
+                }
             }
             undo.removeAllActions()
             settingText = false
+            Self.lastSetMilliseconds = Date().timeIntervalSince(started) * 1_000
+        }
+
+        /// Whether the note's last line is in view (within a line), so new text should scroll in.
+        static func showsEnd(_ view: NSTextView) -> Bool {
+            guard let scroll = view.enclosingScrollView else { return true }
+            let visible = scroll.contentView.documentVisibleRect
+            return visible.maxY >= view.bounds.maxY - (NoteStyler.body.boundingRectForFont.height * 1.5)
         }
 
         func textDidChange(_ notification: Notification) {

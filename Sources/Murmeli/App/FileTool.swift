@@ -7,18 +7,22 @@ import MurmeliKit
 enum FileTool {
     static func run(_ arguments: [String]) async -> Int32 {
         guard arguments.count >= 2 else {
-            printError("Usage: Murmeli transcribe-file <audio or video file> [--piece-seconds <n>] [--languages en,de-CH] [--dictionary <file>]")
+            printError("Usage: Murmeli transcribe-file <audio or video file> [--piece-seconds <n>] [--search-seconds <n>] [--earliest <n>] [--languages en,de-CH] [--dictionary <file>]")
             return 2
         }
         let url = URL(fileURLWithPath: arguments[1])
         let pieceSeconds = value(after: "--piece-seconds", in: arguments).flatMap(Double.init) ?? FileTranscription.pieceSeconds
+        // A meeting's cutter on a file, for the meeting test (#275, D-139): `--search-seconds 6 --earliest 8`.
+        let searchSeconds = value(after: "--search-seconds", in: arguments).flatMap(Double.init) ?? FileTranscription.searchSeconds
+        let earliestSeconds = value(after: "--earliest", in: arguments).flatMap(Double.init)
         let languages = (value(after: "--languages", in: arguments) ?? "en")
             .split(separator: ",").map(String.init).filter { SpeechLanguages.all.contains($0) }
         let dictionary = value(after: "--dictionary", in: arguments)
             .flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.map(UserDictionary.parse) ?? .empty
 
         let engine = TranscriptionEngine()
-        let transcriber = FileTranscriber(url: url, engine: engine, pieceSeconds: pieceSeconds) {
+        let transcriber = FileTranscriber(url: url, engine: engine, pieceSeconds: pieceSeconds, searchSeconds: searchSeconds,
+                                          earliestSeconds: earliestSeconds) {
             .init(dictionary: dictionary, languages: languages, removeDisfluencies: true, usage: LanguageUsage())
         }
         let started = Date()

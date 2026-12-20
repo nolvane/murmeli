@@ -31,7 +31,8 @@ final class AudioFileReader: @unchecked Sendable {
         self.cutter = cutter
     }
 
-    static func open(_ url: URL, pieceSeconds: Double = FileTranscription.pieceSeconds) async throws -> AudioFileReader {
+    static func open(_ url: URL, pieceSeconds: Double = FileTranscription.pieceSeconds,
+                     searchSeconds: Double = FileTranscription.searchSeconds, earliestSeconds: Double? = nil) async throws -> AudioFileReader {
         let asset = AVURLAsset(url: url)
         let tracks: [AVAssetTrack]
         let duration: CMTime
@@ -60,7 +61,8 @@ final class AudioFileReader: @unchecked Sendable {
         reader.add(output)
         guard reader.startReading() else { throw FileAudioError.unreadable }
         return AudioFileReader(duration: seconds, reader: reader, output: output,
-                               cutter: PieceCutter(pieceSeconds: pieceSeconds))
+                               cutter: PieceCutter(pieceSeconds: pieceSeconds, searchSeconds: searchSeconds,
+                                                   earliestSeconds: earliestSeconds))
     }
 
     /// The next piece, or nil at the end of the file. Blocks while it reads: call it off the main thread.
@@ -120,15 +122,21 @@ final class FileTranscriber: ObservableObject {
     private let engine: TranscriptionEngine
     private let cleanup: () -> Cleanup
     private let pieceSeconds: Double
+    /// The meeting's cutter, for `transcribe-file` in the meeting test only (#275, D-139); the app uses the defaults.
+    private let searchSeconds: Double
+    private let earliestSeconds: Double?
     private var task: Task<Void, Never>?
     /// The run that may still change `phase`: a canceled run's last piece finishes in the background and is dropped.
     private var generation = 0
 
     init(url: URL, engine: TranscriptionEngine, pieceSeconds: Double = FileTranscription.pieceSeconds,
+         searchSeconds: Double = FileTranscription.searchSeconds, earliestSeconds: Double? = nil,
          cleanup: @escaping () -> Cleanup) {
         self.url = url
         self.engine = engine
         self.pieceSeconds = pieceSeconds
+        self.searchSeconds = searchSeconds
+        self.earliestSeconds = earliestSeconds
         self.cleanup = cleanup
     }
 
@@ -186,7 +194,8 @@ final class FileTranscriber: ObservableObject {
         var source: AudioFileReader?
         defer { source?.close() }
         do {
-            let opened = try await AudioFileReader.open(url, pieceSeconds: pieceSeconds)
+            let opened = try await AudioFileReader.open(url, pieceSeconds: pieceSeconds, searchSeconds: searchSeconds,
+                                                        earliestSeconds: earliestSeconds)
             source = opened
             try Task.checkCancellation()
             try await waitForModel(run)

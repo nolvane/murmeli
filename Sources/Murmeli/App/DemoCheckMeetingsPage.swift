@@ -121,6 +121,7 @@ extension DemoCheck {
         main.noteStore.changed(live)
         _ = await waitUntil { main.notes.detail.text.contains("More words.") }
         if !main.notes.detail.text.contains("More words.") { fail("main", "meetings", "the meeting shown didn't grow") }
+        await checkLiveNote(main, live: live, write: write)
 
         // AC7, AC8: Record meeting… calls the menu's toggle; while one records, the button says Stop meeting.
         var toggled = 0
@@ -183,5 +184,68 @@ extension DemoCheck {
             fail("main", "meetings", String(format: "400 notes and meetings took %.1f s", took))
         }
         await show(.history)
+    }
+
+    /// #275 (D-139): a recording meeting's note is read-only with one line saying why, follows new text while its end is in
+    /// view and stays where you scrolled to otherwise, takes a two-hour transcript's update within D-31's 50 ms, and is
+    /// editable again after Stop, also when Stop changes no text.
+    private static func checkLiveNote(_ main: DemoMode.SampleMain, live: URL, write: (String, URL) -> Void) async {
+        let detail = main.notes.detail
+        let writing = detail.isBeingWritten
+        detail.isBeingWritten = { $0.standardizedFileURL == live.standardizedFileURL }
+        defer {
+            detail.isBeingWritten = writing
+            detail.updateRecording()
+        }
+        detail.updateRecording()
+        await pause(0.4)
+        guard let window = main.controller.window, let editor = views(of: NoteTextViewWithCopy.self, in: window.contentView).first,
+              let scroll = editor.enclosingScrollView else {
+            return fail("main", "live note", "no editor")
+        }
+        if editor.isEditable || UIProbe.count("notes.recording") == 0 {
+            fail("main", "live note", "a recording meeting's note is editable (\(editor.isEditable)) or doesn't say why")
+        }
+        // A two-hour transcript, shown at its end, then a piece more.
+        var text = "Meeting, 12 December 2026\n\n"
+        for minute in 0..<120 {
+            for part in 0..<6 {
+                text += "\(part % 2 == 0 ? "Me" : "Others") (\(minute):\(String(format: "%02d", part * 10))): "
+                text += String(repeating: "We go through the numbers of the third quarter together. ", count: 3) + "\n\n"
+            }
+        }
+        write(text, live)
+        main.noteStore.changed(live)
+        _ = await waitUntil(timeout: 5) { editor.string.count == text.count }
+        editor.scrollRangeToVisible(NSRange(location: (editor.string as NSString).length, length: 0))
+        await pause(0.3)
+        text += "Others (120:00): The last words.\n\n"
+        write(text, live)
+        main.noteStore.changed(live)
+        _ = await waitUntil(timeout: 5) { editor.string.hasSuffix("The last words.\n\n") }
+        await pause(0.3)
+        if !editor.string.hasSuffix("The last words.\n\n") { fail("main", "live note", "the note didn't grow") }
+        if !NoteTextView.Coordinator.showsEnd(editor) { fail("main", "live note", "new text at the end didn't scroll into view") }
+        if NoteTextView.Coordinator.lastSetMilliseconds > 50 {
+            fail("main", "live note", "a two-hour transcript's update took \(Int(NoteTextView.Coordinator.lastSetMilliseconds)) ms")
+        }
+        // Scrolled up to read: the view stays.
+        editor.scrollRangeToVisible(NSRange(location: 0, length: 0))
+        await pause(0.3)
+        let top = scroll.contentView.bounds.origin.y
+        text += "Me (120:10): After that.\n\n"
+        write(text, live)
+        main.noteStore.changed(live)
+        _ = await waitUntil(timeout: 5) { editor.string.hasSuffix("After that.\n\n") }
+        await pause(0.3)
+        if abs(scroll.contentView.bounds.origin.y - top) > 1 { fail("main", "live note", "the view moved while you read above") }
+        // Stop without a new write: editable again, the line gone.
+        detail.isBeingWritten = { _ in false }
+        UIProbe.reset()
+        detail.updateRecording()
+        await pause(0.4)
+        if !editor.isEditable || UIProbe.count("notes.recording") > 0 {
+            fail("main", "live note", "after Stop the note is still read-only (\(!editor.isEditable)) or still says recording")
+        }
     }
 }

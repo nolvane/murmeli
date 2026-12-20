@@ -2,6 +2,10 @@
 """Measures transcription and speaker separation on the spoken test meetings (#112, part 1).
 
 Usage: measure.py --audio <folder> --out <folder> --fluidaudio <fluidaudiocli> --murmeli <Murmeli> [--only en-9,de-10]
+       measure.py --audio <folder> --out <folder> --murmeli <Murmeli> --meeting-cutter [--earliest 8] [--only en-9]
+
+With --meeting-cutter (#275, D-139) it only compares the word error rate of a meeting's pieces: cut at 30 s as before
+(`transcribe-file --piece-seconds 30 --search-seconds 6`) and at the first pause after --earliest seconds (default 8).
 
 For every <name>.wav in the audio folder (made by make-meeting.py): Murmeli's own file transcription (time, peak
 memory, word error rate against the spoken text) and each diarizer of FluidAudio's command-line tool (time, peak
@@ -81,7 +85,8 @@ def main():
     def value(flag):
         return args[args.index(flag) + 1] if flag in args else None
     audio, out, fluidaudio, murmeli = value("--audio"), value("--out"), value("--fluidaudio"), value("--murmeli")
-    if not (audio and out and fluidaudio and murmeli):
+    cutter = "--meeting-cutter" in args
+    if not (audio and out and murmeli and (fluidaudio or cutter)):
         sys.exit(__doc__)
     only = set((value("--only") or "").split(",")) - {""}
     os.makedirs(out, exist_ok=True)
@@ -96,6 +101,19 @@ def main():
         language = name.split("-")[0]
         entry = results.setdefault(name, {})
         minutes = sum(float(line.split()[4]) for line in open(reference)) / 60
+        if cutter:
+            spoken = open(os.path.join(audio, name + ".txt")).read()
+            row = {}
+            for label, extra in [("30 s", []), ("first pause after " + (value("--earliest") or "8") + " s",
+                                                 ["--earliest", value("--earliest") or "8"])]:
+                command = [murmeli, "transcribe-file", wav, "--piece-seconds", "30", "--search-seconds", "6",
+                           "--languages", language] + extra
+                done = subprocess.run(command, capture_output=True, text=True)
+                row[label] = None if done.returncode != 0 else round(wer(spoken, done.stdout), 4)
+            entry["meeting_cutter"] = row
+            print(name, "meeting cutter", row, flush=True)
+            json.dump(results, open(results_path, "w"), indent=2, sort_keys=True)
+            continue
 
         # Murmeli's pipeline on the whole file, as "Transcribe file…" runs it (#117).
         transcript = os.path.join(out, f"{name}.murmeli.txt")

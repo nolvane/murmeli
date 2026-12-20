@@ -228,7 +228,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         calls.onMeetingActivity = { meetings.callActivity(input: $0?.input, output: $0?.output) }
         settings.$offerMeetings.removeDuplicates().sink { calls.isOn = $0 }.store(in: &cancellables)
         meetingAction.toggle = { meetings.toggle() }
-        meetings.$busy.sink { meetingAction.busy = $0 }.store(in: &cancellables)
+        meetings.$busy.sink { [weak notesList] busy in
+            meetingAction.busy = busy
+            // The meeting's note is read-only while it records and editable after Stop (#275, D-139), also when Stop
+            // changes no text.
+            DispatchQueue.main.async { notesList?.detail.updateRecording() }
+        }.store(in: &cancellables)
         // The bar's Open shows the meeting in its page (#240, AC10).
         meetings.showInApp = { [unowned self] url in
             notesList.requested = url

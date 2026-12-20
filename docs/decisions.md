@@ -2745,3 +2745,26 @@ The owner saw a meeting's transcript show "#" before its title and "**" around e
 - Checked: `MeetingTranscriptTests` and `MeetingSpeakersTests` (new format, both formats detected, false cases, a name
   with parentheses, a long turn), `demo check` (the meeting shows no signs and a bold name; a turn-like line on Notes stays
   plain; an older meeting still listed; the session writes and renames speakers in the new form).
+
+## D-139: A meeting's note grows at the first pause after 15 s and is read-only while it records (#275)
+The owner asked to see the transcript live in the meeting's note (2026-12-20, test build 1.1.0 (148)) and chose the
+recommended options: shorter pieces, so text appears soon after each pause, and the note read-only until Stop.
+- Amends D-82: a meeting's piece ends at the first pause once it is 15 s long (`PieceCutter` `earliestSeconds`), at most
+  30 s as before when nobody pauses. A pause is 0.3 s under a quarter of the piece's speech so far and under silence
+  (-54 dBFS, MeetingSilence's gate), so a noisy microphone still cuts between sentences, never inside a word. Only new
+  samples are searched on each 0.5 s tick. File transcription (D-78) and speaker separation keep their cutters.
+- Measured with the meeting test (`measure.py --meeting-cutter`, the five synthetic meetings of D-81, word error rate,
+  30 s → first pause after N s): 8 s made German, French and Italian worse (3.95 → 4.42 %, 8.93 → 9.09 %,
+  4.08 → 4.33 %), 12 s French (8.93 → 11.8 %), 20 s German (3.95 → 4.27 %). 15 s was better in all five: English
+  5.75 → 5.60 %, German 3.95 → 3.55 %, French 8.93 → 8.21 %, Italian 4.08 → 3.50 %, Spanish 4.43 → 4.02 %. So 15 s,
+  not the 8 s first planned: text appears about 15 to 30 s after it was said instead of up to 30 s plus the wait.
+- The open note follows: when the new text only adds to the old, just the tail is appended and styled, so a two-hour
+  transcript updates within D-31's 50 ms; the view follows the end while it is in view and stays where you scrolled to
+  otherwise.
+- Amends D-106 for one note: a meeting's note is read-only while it records, with "Recording. You can edit the
+  transcript after the meeting." above it, so the next write never overwrites what you typed; Dictate into this note is
+  off meanwhile (dictation was already refused during a meeting). It becomes editable after Stop, also when Stop
+  writes nothing new (`NoteDetailModel.isRecording`, updated when the meeting's state changes).
+- Checked: `EarlyCutTests`, the meeting test above, `demo check` (the live note: read-only with its line, follows a
+  two-hour transcript's new end in under 50 ms, stays when scrolled up, editable after Stop; the quiet-speech meeting now
+  carries its words' own time).

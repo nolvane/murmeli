@@ -4278,7 +4278,8 @@ enum DemoCheck {
         await pause(0.7)
         sparse.stop()
         await sparse.finished()
-        if !file(sparse).contains("\(me) (0:00): Quietly said.") {
+        // Since #275 (D-139) the silence before is its own piece, so the words carry their own time, not 0:00.
+        if file(sparse).range(of: "\(me) \\(0:(1[5-9]|2[0-2])\\): Quietly said\\.", options: .regularExpression) == nil {
             fail("meeting", "quiet speech", "not transcribed: \(sparse.phase), \(file(sparse).replacingOccurrences(of: "\n", with: " | "))")
         }
         // Sound the model makes out no words in: said so, not "Nothing was said.".

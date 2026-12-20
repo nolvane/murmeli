@@ -166,7 +166,8 @@ final class MeetingSession: ObservableObject {
         self.maximumSeconds = maximumSeconds
         self.silenceHintSeconds = silenceHintSeconds
         transcript = MeetingTranscript(started: started, appName: nil)
-        let cutter = PieceCutter(pieceSeconds: MeetingTranscript.pieceSeconds, searchSeconds: MeetingTranscript.searchSeconds)
+        let cutter = PieceCutter(pieceSeconds: MeetingTranscript.pieceSeconds, searchSeconds: MeetingTranscript.searchSeconds,
+                                 earliestSeconds: MeetingTranscript.earliestSeconds)
         cutters = [.me: cutter, .others: cutter]
         if let microphoneOnlyReason { notices.append(.microphoneOnly(microphoneOnlyReason)) }
     }
