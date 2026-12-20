@@ -122,6 +122,7 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- The main window opens larger, and the list of notes and meetings is wider, so a meeting's title shows whole (#276).
 - The meeting bar is smaller and closer to the menu bar: as high as the dictation pill, 8 pt below the menu bar; a
   longer message makes it taller instead of being cut, and a note's third line is no longer cut (#265).
 - A right-click on a row, a row's … button and a shortcut field's right-click open Murmeli's own menu, in the app's look:

@@ -175,7 +175,8 @@ final class SettingsWindowController: NSObject {
         split.addSplitViewItem(sidebarItem)
         split.addSplitViewItem(pageItem)
 
-        let width = MainWindowView.size.width
+        // The standalone settings window (demo and previews) keeps the earlier width, so its checks for cut text stay as strict (#276).
+        let width: CGFloat = 860
         let window = PagedWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: Self.preferredHeight),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)

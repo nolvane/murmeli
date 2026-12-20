@@ -257,8 +257,8 @@ state with its own text and Add button; a search without match says so. Under th
 each one item with its word count and a checkmark when on (#110, D-68, #236), then Open dictionary file and Show in Finder. Another Mac's copy and a folder that can't be reached or a
 read-only file show as a line above the table. Turning a pack on opens a sheet with every word of the pack, Cancel
 (Escape) and Add (Return); turning it off removes it.
-4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 260 pt wide unless you drag its edge (200 to
-480 pt, the note keeping at least 320 pt; a double-click puts 260 pt back, #229, D-120), each row the note's first line in
+4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 460 pt wide unless you drag its edge (200 to
+480 pt, the note keeping at least 320 pt; a double-click puts 460 pt back, #229, D-120, #276, D-137), each row the note's first line in
 medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
 always editable, with no edit mode, Save or Cancel. Meetings (#240, D-122) is the same page for the recorded meetings of
 the notes folder, which Notes leaves out: Record meeting… (`record.circle`, Stop meeting with `stop.circle` while one records or

@@ -29,6 +29,17 @@ extension DemoCheck {
             window.setFrame(usual, display: true)
         }
         settings.notesListWidth = Double(NotesListWidth.standard)
+        // #276 (D-137): the window opens at its larger default size, and at it the list shows a meeting's title whole.
+        if let size = window.contentView?.bounds.size, size != MainWindowView.size {
+            fail("notes", "default size", "the window opens at \(size), not \(MainWindowView.size)")
+        }
+        main.model.section = .meetings
+        await pause(1)
+        let titles = views(of: NSTextField.self, in: window.contentView).filter { $0.stringValue.hasPrefix("Besprechung in FaceTime") }
+        if titles.isEmpty { fail("notes", "default size", "no meeting title in the list") }
+        for title in titles where title.attributedStringValue.size().width > title.frame.width + 0.5 {
+            fail("notes", "default size", "\"\(title.stringValue)\" is cut: \(Int(title.attributedStringValue.size().width)) pt in \(Int(title.frame.width)) pt")
+        }
         main.model.section = .history
         await pause(0.3)
         main.model.section = .notes
@@ -53,7 +64,7 @@ extension DemoCheck {
         // Wider: the lines follow (no 470 pt cap), keeping the selection.
         if let note = note() {
             note.setSelectedRange(NSRange(location: 2, length: 3))
-            window.setContentSize(NSSize(width: 1_180, height: 700))
+            window.setContentSize(NSSize(width: 1_400, height: 700))
             await pause(0.5)
             checkLines("lines wide")
             if (note.textContainer?.size.width ?? 0) <= 470 { fail("notes", "lines wide", "the lines still stop at 470 pt") }
@@ -91,8 +102,8 @@ extension DemoCheck {
                 fail("notes", part, "the list is \(listWidth().map { "\(Int($0))" } ?? "missing") pt, stored \(Int(settings.notesListWidth)), expected \(Int(width))")
             }
         }
-        await drag(by: 100)
-        expect(360, "dragged wider")
+        await drag(by: -100)
+        expect(NotesListWidth.standard - 100, "dragged narrower")
         checkLines("lines after a drag")
         await drag(by: 300)
         expect(NotesListWidth.widest, "dragged past the widest")

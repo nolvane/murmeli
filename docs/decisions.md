@@ -2290,7 +2290,7 @@ Changes D-110's two points on notes: lines of at most 470 pt, and a fixed 260 pt
 - The list's edge is dragged (`NotesSplitHandle`, one AppKit view over the 1 pt line: the resize pointer, a drag, a
   double-click for 260 pt, and a VoiceOver splitter with increment and decrement of 20 pt). SwiftUI's resize pointer needs
   macOS 15, and `HSplitView` is what D-110 removed for giving the list more than half of a small window.
-- `NotesListWidth` (MurmeliKit): 260 pt by default, 200 to 480 pt, and the note keeps at least 320 pt, so in the smallest
+- `NotesListWidth` (MurmeliKit): 260 pt by default (460 pt since D-137), 200 to 480 pt, and the note keeps at least 320 pt, so in the smallest
   window the list is 200 to 275 pt. A narrower window shrinks the list without changing the stored width, which comes back when
   the window grows. The width is this Mac's (`AppSettings.notesListWidth`, never synced): it belongs to its screen.
 - Rejected: an `NSSplitView` around the page (more code for one edge) and a reading width cap in a wide window (the owner
@@ -2713,3 +2713,17 @@ Settings → General, so it can be found and used with the keyboard and VoiceOve
   stored, the panel at its place), never stopping the recording, a small move still stopping it, clicks beside it going
   through after the release, a held pill not hiding, the top place below a meeting bar, the panel never key; previews of
   the top, left and right places. A real drag from another app is not in `scripts/test-dictation.sh`.
+
+## D-137: The main window opens at 1200 × 760 pt, the notes list at 460 pt (#276)
+The owner found the main window too small by default (2026-12-20, test build 1.1.0 (148)): meeting titles in the list were
+cut and the note had little room.
+- The window's default content size is 1200 × 760 pt instead of 860 × 640 pt. It fits a 13-inch MacBook Air's visible
+  area; `HostingWindowController.fit` (D-50) still shrinks it on a smaller screen. A size you drag stays while Murmeli runs,
+  as before; it is not stored across restarts (as before, the recommendation the owner followed).
+- The notes list's default is 460 pt instead of 260 pt (amends D-120): a meeting title from FaceTime with its date fits in
+  all five languages (measured at the row's 14 pt medium font: 339 to 385 pt of text, plus 62 pt of row margins). A longer
+  app name may still end in "…". A width you dragged stays; a double-click puts 460 pt back. At the default window the
+  note gets 522 pt instead of 382 pt.
+- The standalone settings window (demo and previews only) keeps 860 pt, so its checks for cut text stay as strict.
+- Checked: `NotesListWidthTests`; `demo check` (the window's default size, the German FaceTime meeting title whole in the
+  list, the existing drag, limits and double-click checks with the new default).
