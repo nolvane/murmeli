@@ -1,3 +1,4 @@
+import MurmeliKit
 import AppKit
 import SwiftUI
 
@@ -29,6 +30,9 @@ final class OverlayModel: ObservableObject {
     private(set) var previousPhase: Phase = .hidden
     private(set) var phaseChanged: TimeInterval = 0
     @Published var previewText = ""
+
+    /// Where on the display the pill shows (#263, D-136): its edge decides the layout and where the live text goes.
+    @Published var place: PillPlace = .bottom
 
     /// The pointer is on the listening pill (#230): its microphone turns into a stop square.
     @Published var pointerOver = false

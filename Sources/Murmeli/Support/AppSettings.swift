@@ -18,6 +18,7 @@ final class AppSettings: ObservableObject {
         static let offerMeetings = "offerMeetings"
         static let stopMeetingsAtCallEnd = "stopMeetingsAtCallEnd"
         static let notesListWidth = "notesListWidth"
+        static let pillPlace = "pillPlace"
         static let muteWhileDictating = "muteWhileDictating"
         static let livePreview = "livePreview"
         static let restoreClipboard = "restoreClipboard"
@@ -85,6 +86,8 @@ final class AppSettings: ObservableObject {
     @Published var stopMeetingsAtCallEnd: Bool {
         didSet { defaults.set(stopMeetingsAtCallEnd, forKey: Key.stopMeetingsAtCallEnd) }
     }
+    /// Where the pill shows (#263, D-136): chosen by dragging it or in General; this Mac's screens, so never synced.
+    @Published var pillPlace: PillPlace { didSet { defaults.set(pillPlace.rawValue, forKey: Key.pillPlace) } }
     /// The notes list's dragged width (#229, D-120): this Mac's screen, so never synced.
     @Published var notesListWidth: Double { didSet { defaults.set(notesListWidth, forKey: Key.notesListWidth) } }
     /// Mutes the sound output while recording (#74, D-37, D-49); on unless turned off.
@@ -208,6 +211,7 @@ final class AppSettings: ObservableObject {
         offerMeetings = defaults.object(forKey: Key.offerMeetings) as? Bool ?? true
         stopMeetingsAtCallEnd = defaults.object(forKey: Key.stopMeetingsAtCallEnd) as? Bool ?? true
         notesListWidth = defaults.object(forKey: Key.notesListWidth) as? Double ?? Double(NotesListWidth.standard)
+        pillPlace = PillPlace(stored: defaults.string(forKey: Key.pillPlace))
         muteWhileDictating = defaults.object(forKey: Key.muteWhileDictating) as? Bool ?? true
         livePreview = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         restoreClipboard = defaults.object(forKey: Key.restoreClipboard) as? Bool ?? true

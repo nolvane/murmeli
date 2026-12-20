@@ -7,7 +7,7 @@ import SwiftUI
 enum SettingsItem: String, CaseIterable, Identifiable {
     // General
     case microphone, accessibility
-    case removeFillers, liveText, smartSpacing, capitalize, restoreClipboard, playSounds, typingSpeed, openAtLogin
+    case removeFillers, liveText, pillPlace, smartSpacing, capitalize, restoreClipboard, playSounds, typingSpeed, openAtLogin
     case murmeliFolder, syncSettings
     case appLanguage
     case offerMeetings, stopMeetings
@@ -28,7 +28,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
 
     var pane: SettingsWindowController.Pane {
         switch self {
-        case .microphone, .accessibility, .removeFillers, .liveText, .smartSpacing, .capitalize, .restoreClipboard,
+        case .microphone, .accessibility, .removeFillers, .liveText, .pillPlace, .smartSpacing, .capitalize, .restoreClipboard,
              .playSounds, .typingSpeed, .openAtLogin, .murmeliFolder, .syncSettings, .appLanguage, .offerMeetings,
              .stopMeetings:
             return .general
@@ -51,6 +51,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .accessibility: return String(localized: "Accessibility")
         case .removeFillers: return String(localized: "Remove filler words and self-corrections")
         case .liveText: return String(localized: "Show live text while speaking")
+        case .pillPlace: return String(localized: "Pill position")
         case .smartSpacing: return String(localized: "Add a space when continuing a sentence")
         case .capitalize: return String(localized: "Capitalize the start of a sentence")
         case .restoreClipboard: return String(localized: "Restore the clipboard after pasting")
@@ -94,7 +95,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         switch self {
         case .microphone, .accessibility: return String(localized: "Permissions")
         case .removeFillers, .smartSpacing, .capitalize: return String(localized: "Writing")
-        case .liveText, .playSounds, .restoreClipboard: return String(localized: "While you dictate")
+        case .liveText, .pillPlace, .playSounds, .restoreClipboard: return String(localized: "While you dictate")
         case .appLanguage, .typingSpeed, .openAtLogin: return String(localized: "App")
         case .noteStyle: return String(localized: "Voice notes")
         case .updateCheck: return String(localized: "Updates")

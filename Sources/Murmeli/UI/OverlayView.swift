@@ -1,22 +1,18 @@
 import MurmeliKit
 import SwiftUI
 
-/// The floating pill at the bottom of the screen, made of Liquid Glass: a status light and a
-/// waveform that ripples out from the centre with your voice, and the live text in a second piece
-/// of glass above. Between states the glass morphs: listening, transcribing, rewriting (#38), then a
-/// checkmark as the pill shrinks to a circle.
+/// The floating pill at one of the four edge centres of the screen (#263, D-136), made of Liquid Glass: a status light
+/// and a waveform that ripples out from the centre with your voice, and the live text in a second piece of glass next to
+/// it, above the pill, below it at the top. Between states the glass morphs: listening, transcribing, rewriting (#38),
+/// then a checkmark as the pill shrinks to a circle.
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
     @Namespace private var glass
 
     var body: some View {
         GlassGroup(spacing: 10) {
-            VStack(spacing: 10) {
-                if showsPreview {
-                    PreviewBubble(text: model.previewText, shimmer: model.phase.isRewriting && !model.reduceMotion)
-                        .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), id: "preview", in: glass)
-                        .transition(.blurReplace.combined(with: .move(edge: .bottom)))
-                }
+            VStack(alignment: stackAlignment, spacing: 10) {
+                if showsPreview, model.place != .top { preview }
                 if model.phase != .hidden {
                     Pill(model: model)
                         .glassSurface(Capsule(), id: "pill", in: glass)
@@ -30,15 +26,59 @@ struct OverlayView: View {
                                     .transition(.opacity)
                             }
                         }
-                        .transition(.scale(scale: 0.5, anchor: .bottom).combined(with: .opacity))
+                        .transition(.scale(scale: 0.5, anchor: edge).combined(with: .opacity))
                 }
+                // At the top the live text goes below the pill, so it stays on the screen.
+                if showsPreview, model.place == .top { preview }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .padding(.bottom, 18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: frameAlignment)
+        .padding(edgeSet, 18)
         .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : OverlayMotion.phaseAnimation, value: model.phase)
         .animation(model.reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.36, dampingFraction: 0.86),
                    value: showsPreview)
+    }
+
+    private var preview: some View {
+        PreviewBubble(text: model.previewText, shimmer: model.phase.isRewriting && !model.reduceMotion)
+            .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), id: "preview", in: glass)
+            .transition(.blurReplace.combined(with: .move(edge: model.place == .top ? .top : .bottom)))
+    }
+
+    /// The pill and its text hug the place's edge (#263).
+    private var frameAlignment: Alignment {
+        switch model.place {
+        case .bottom: .bottom
+        case .top: .top
+        case .left: .leading
+        case .right: .trailing
+        }
+    }
+
+    private var stackAlignment: HorizontalAlignment {
+        switch model.place {
+        case .left: .leading
+        case .right: .trailing
+        case .bottom, .top: .center
+        }
+    }
+
+    private var edgeSet: Edge.Set {
+        switch model.place {
+        case .bottom: .bottom
+        case .top: .top
+        case .left: .leading
+        case .right: .trailing
+        }
+    }
+
+    private var edge: UnitPoint {
+        switch model.place {
+        case .bottom: .bottom
+        case .top: .top
+        case .left: .leading
+        case .right: .trailing
+        }
     }
 
     private var showsPreview: Bool {

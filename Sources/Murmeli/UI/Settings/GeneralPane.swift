@@ -37,9 +37,22 @@ struct GeneralPane: View {
 
             Section {
                 Toggle(isOn: $settings.livePreview) {
-                    DetailLabel(title: "Show live text while speaking", detail: "Your words appear above the pill as you speak.")
+                    DetailLabel(title: "Show live text while speaking", detail: "Your words appear next to the pill as you speak.")
                 }
                 .settingsItem(.liveText)
+                // Where the pill shows (#263, D-136); dragging the pill chooses it too.
+                LabeledContent {
+                    LookPopUp(String(localized: "Pill position"), selection: $settings.pillPlace, groups: [[
+                        .init(String(localized: "Bottom"), PillPlace.bottom),
+                        .init(String(localized: "Top"), PillPlace.top),
+                        .init(String(localized: "Left"), PillPlace.left),
+                        .init(String(localized: "Right"), PillPlace.right),
+                    ]])
+                } label: {
+                    DetailLabel(title: "Pill position", detail: "Or drag the pill to an edge of the screen.")
+                }
+                .uiProbe("general.pillPlace")
+                .settingsItem(.pillPlace)
                 Toggle("Play sounds", isOn: $settings.playSounds)
                     .settingsItem(.playSounds)
                 Toggle("Restore the clipboard after pasting", isOn: $settings.restoreClipboard)

@@ -492,6 +492,8 @@ enum MeetingBarLayout {
     /// The panel's padding above its content, never more than `gap`, so `fit()` can keep it inside the visible area.
     static let topPadding: CGFloat = 8
     static let padding: CGFloat = 16
+    /// The panel's content, for the UI check's measure of the capsule.
+    static let space = "meetingBar"
 }
 
 struct MeetingBarView: View {
@@ -508,6 +510,7 @@ struct MeetingBarView: View {
         // Room for the glass's shadow before macOS 26 (12 pt radius, 4 pt down): less above, where it barely reaches.
         .padding(.top, MeetingBarLayout.topPadding)
         .padding([.horizontal, .bottom], MeetingBarLayout.padding)
+        .coordinateSpace(name: MeetingBarLayout.space)
         .fixedSize()
         .murmeliLook(onGlass: true)
     }
@@ -655,7 +658,8 @@ struct MeetingSessionBar: View {
             .padding(.trailing, 10)
             .padding(.vertical, (MeetingBarLayout.capsule - MeetingBarLayout.circle) / 2)
             .frame(minHeight: MeetingBarLayout.capsule)
-            .uiProbeFrame("meeting.capsule", item: "")
+            // Measured in the bar's own space, so every view of it (also an off-screen one for a size) reports the same.
+            .uiProbeFrame("meeting.capsule", item: "", in: .named(MeetingBarLayout.space))
             .modifier(MeetingGlass(shape: Capsule()))
             if controller.naming {
                 MeetingNamesCard(session: session, controller: controller)

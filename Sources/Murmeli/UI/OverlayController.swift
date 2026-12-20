@@ -3,8 +3,9 @@ import SwiftUI
 import MurmeliKit
 
 /// A borderless panel that floats above everything and never takes focus, so the text still lands in the app you were
-/// typing in. Clicks go through it, except on the pill itself (#230, D-124): there a click stops a recording, and any other
-/// click is taken and dropped until the pill is gone, so none reaches the app below.
+/// typing in. Clicks go through it, except on the pill itself (#230, D-124): there a click stops a recording, a drag moves
+/// the pill and snaps it to the nearest of four places (#263, D-136), and any other click is taken and dropped until the
+/// pill is gone, so none reaches the app below.
 @MainActor
 final class OverlayController {
     let model = OverlayModel()
@@ -18,6 +19,17 @@ final class OverlayController {
     var pointer: () -> NSPoint = { NSEvent.mouseLocation }
     /// After a click stopped the recording, its pill keeps taking clicks for a double click's time, also once it is gone.
     private var clickedPill: (frame: NSRect, until: Date)?
+    /// Where the pill shows (#263, D-136), from the setting; `onPlaceChosen` stores a place chosen by a drag.
+    var place: PillPlace = .bottom {
+        didSet { model.place = place }
+    }
+    var onPlaceChosen: (PillPlace) -> Void = { _ in }
+    /// The meeting bar's frame while it shows, so the pill at the top goes below it (#263, AC10).
+    var meetingBar: () -> NSRect? = { nil }
+    /// The pill is held by the mouse: it doesn't hide under the pointer, and a hide waits for the release.
+    private var held = false
+    private var hideWhenReleased = false
+    private var snapping: Timer?
 
     func showListening(note: Bool = false) {
         model.meter.reset()
@@ -71,6 +83,10 @@ final class OverlayController {
 
     func hide() {
         hideTask?.cancel()
+        if held {
+            hideWhenReleased = true
+            return
+        }
         model.phase = .hidden
         model.previewText = ""
         // Let the collapse animation come to rest before the panel goes away (#56), and a double click's second click
@@ -111,11 +127,88 @@ final class OverlayController {
 
     /// The pointer moved: the panel takes the mouse only on the pill, and the listening pill shows its stop square.
     func pointerMoved(to point: NSPoint) {
-        guard let panel else { return }
+        guard let panel, !held else { return }
         let onPill = panel.isVisible && pillContains(point)
         if panel.ignoresMouseEvents == onPill { panel.ignoresMouseEvents = !onPill }
         let hover = onPill && model.phase == .listening
         if model.pointerOver != hover { model.pointerOver = hover }
+    }
+
+    // MARK: - Dragging the pill (#263, D-136)
+
+    /// The mouse went down on the pill: it is held until the release.
+    private func pressed() {
+        held = true
+    }
+
+    /// The pill was dragged and let go: it snaps to the nearest place of the display under the pointer, or the nearest
+    /// display, and that place is stored.
+    private func dropped(at point: NSPoint) {
+        held = false
+        guard let panel else { return }
+        let area = WindowStage.area ?? Self.visibleFrame(nearest: point)
+        let chosen = PillPlace.nearest(to: point, in: area)
+        place = chosen
+        onPlaceChosen(chosen)
+        let target = origin(for: chosen, in: area)
+        snap(panel, to: target)
+        released()
+    }
+
+    /// Moves the panel to its place: at once with Reduce Motion, else eased over a quarter second, a step per frame on the
+    /// main run loop so nothing holds it (D-31).
+    private func snap(_ panel: NSPanel, to target: NSPoint) {
+        snapping?.invalidate()
+        snapping = nil
+        let start = panel.frame.origin
+        guard !model.reduceMotion, start != target else {
+            panel.setFrameOrigin(target)
+            return
+        }
+        let began = Date(), duration = 0.25
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self, weak panel] timer in
+            MainActor.assumeIsolated {
+                guard let panel else { return timer.invalidate() }
+                let t = min(1, Date().timeIntervalSince(began) / duration)
+                let eased = 1 - pow(1 - t, 3)
+                panel.setFrameOrigin(NSPoint(x: start.x + (target.x - start.x) * eased, y: start.y + (target.y - start.y) * eased))
+                if t >= 1 {
+                    timer.invalidate()
+                    self?.snapping = nil
+                }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        snapping = timer
+    }
+
+    /// The release, after a drag or a click: a hide that waited goes ahead.
+    private func released() {
+        held = false
+        if hideWhenReleased {
+            hideWhenReleased = false
+            hide()
+        }
+    }
+
+    /// The visible frame of the display under a point, else of the nearest display.
+    private static func visibleFrame(nearest point: NSPoint) -> NSRect {
+        let screens = NSScreen.screens
+        if let under = screens.first(where: { NSMouseInRect(point, $0.frame, false) }) { return under.visibleFrame }
+        func distance(_ frame: NSRect) -> CGFloat {
+            let dx = max(frame.minX - point.x, 0, point.x - frame.maxX), dy = max(frame.minY - point.y, 0, point.y - frame.maxY)
+            return dx * dx + dy * dy
+        }
+        return screens.min { distance($0.frame) < distance($1.frame) }?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
+    }
+
+    /// The panel's origin for a place; at the top, below the meeting bar where it would cover it (#263, AC10).
+    private func origin(for place: PillPlace, in area: NSRect) -> NSPoint {
+        var origin = place.panelOrigin(panel: panelSize, in: area)
+        if place == .top, let bar = meetingBar(), bar.intersects(NSRect(origin: origin, size: panelSize)) {
+            origin.y = min(origin.y, bar.minY - panelSize.height)
+        }
+        return origin
     }
 
     /// A click on the pill: stops a recording while listening, and does nothing else.
@@ -153,7 +246,11 @@ final class OverlayController {
         self.panel = panel
         // A new recording shows on the pointer's display, also while a message or a clicked pill still shows; a later state
         // stays where its recording was.
-        if !panel.isVisible || phase == .listening { position(panel) }
+        if !panel.isVisible || phase == .listening {
+            snapping?.invalidate()
+            snapping = nil
+            position(panel)
+        }
         if !panel.isVisible { panel.orderFrontRegardless() }
         if phase == .listening { clickedPill = nil }
         model.phase = phase
@@ -178,38 +275,70 @@ final class OverlayController {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        panel.onClick = { [weak self] point in self?.clicked(at: point) }
+        panel.onClick = { [weak self] point in
+            self?.clicked(at: point)
+            self?.released()
+        }
+        panel.onPress = { [weak self] _ in self?.pressed() }
+        panel.onDrop = { [weak self] point in self?.dropped(at: point) }
         let host = NSHostingView(rootView: OverlayView(model: model))
         host.frame = NSRect(origin: .zero, size: panelSize)
         panel.contentView = host
         return panel
     }
 
-    /// Bottom centre of the screen the pointer is on, just above the Dock; on the check's stage while one is set.
+    /// The chosen place on the screen the pointer is on, inside its visible area (beside the Dock, below the menu bar);
+    /// on the check's stage while one is set.
     private func position(_ panel: NSPanel) {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         guard let frame = WindowStage.area ?? screen?.visibleFrame else { return }
-        let origin = NSPoint(x: frame.midX - panelSize.width / 2, y: frame.minY + 8)
-        panel.setFrame(NSRect(origin: origin, size: panelSize), display: false)
+        panel.setFrame(NSRect(origin: origin(for: place, in: frame), size: panelSize), display: false)
     }
 }
 
 /// The pill's panel (#230): never key, never main, so Murmeli never comes to the front. It takes the mouse only while the
 /// pointer is on the pill; every mouse event it gets is handled here and goes no further.
 final class PillPanel: NSPanel {
-    /// A left click, in screen coordinates.
+    /// A left click without a drag, in screen coordinates: told at the release, as a macOS button acts (#263, D-136).
     var onClick: (NSPoint) -> Void = { _ in }
+    /// The mouse went down on the pill.
+    var onPress: (NSPoint) -> Void = { _ in }
+    /// A drag ended at this point: the pill snaps to a place.
+    var onDrop: (NSPoint) -> Void = { _ in }
+    /// Moves under this many points still count as a click.
+    static let dragThreshold: CGFloat = 4
+
+    private var press: (point: NSPoint, origin: NSPoint)?
+    private var dragging = false
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
     override func sendEvent(_ event: NSEvent) {
+        let point = convertPoint(toScreen: event.locationInWindow)
         switch event.type {
         case .leftMouseDown:
-            onClick(convertPoint(toScreen: event.locationInWindow))
-        case .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp, .rightMouseDragged,
-             .otherMouseDown, .otherMouseUp, .otherMouseDragged, .scrollWheel:
+            press = (point, frame.origin)
+            dragging = false
+            onPress(point)
+        case .leftMouseDragged:
+            // The panel moves itself: no window drag, which could make Murmeli active (D-124).
+            guard let press else { break }
+            let dx = point.x - press.point.x, dy = point.y - press.point.y
+            if !dragging, (dx * dx + dy * dy).squareRoot() >= Self.dragThreshold { dragging = true }
+            if dragging { setFrameOrigin(NSPoint(x: press.origin.x + dx, y: press.origin.y + dy)) }
+        case .leftMouseUp:
+            guard let start = press else { break }
+            press = nil
+            if dragging {
+                dragging = false
+                onDrop(point)
+            } else {
+                onClick(start.point)
+            }
+        case .rightMouseDown, .rightMouseUp, .rightMouseDragged, .otherMouseDown, .otherMouseUp, .otherMouseDragged,
+             .scrollWheel:
             break
         default:
             super.sendEvent(event)

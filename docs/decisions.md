@@ -2376,7 +2376,7 @@ privacy statements. This is the first request that goes to a site other than Hug
   each site that keeps its icon elsewhere); a switch to turn icons on (the owner chose no switch); a letter badge with no
   network at all (option C on #237); `/favicon.ico` first (one request fewer, but often only 16 or 32 px, soft at 48 px).
 
-## D-124: A click on the pill stops a recording (#230)
+## D-124: A click on the pill stops a recording (#230) → D-136: the stop comes at the release, a drag moves the pill
 Changes the pill's rule of 1.2 in `docs/design.md` and CLAUDE.md, which let every click through (`ignoresMouseEvents`). The
 owner's decisions on #230: under the pointer the microphone turns into a stop square in the same pink (A), and a click stops
 recordings only, never reading aloud (B).
@@ -2685,3 +2685,25 @@ with the switch on) and D-119 (the call watch also reads while a meeting records
   quitting, the switch off, a quiet meeting without an app, the question's panel without the keys) and its call section
   (the watch's hand-over, the offer state after a meeting, the offer switch off). Real call apps' behaviour on mute and
   call end is not checked by a test; see the pull request's "What to try".
+
+## D-136: The pill has four places, chosen by a drag or in Settings (#263)
+The owner asked in chat on 2026-12-20 for the pill to be movable to fixed places on the screen, snapping there rather
+than placed freely. Their decisions on #263: the four edge centres (A); at the top the live text goes below the pill and
+Settings says "next to the pill" (A); each Mac keeps its own place, not synced (A); a drag plus a "Pill position" pop-up in
+Settings → General, so it can be found and used with the keyboard and VoiceOver (B). Amends D-124.
+- `PillPlace` (MurmeliKit, pure): the nearest edge centre to a point, and the panel's place 8 pt inside the visible area's
+  edge. The visible area already leaves out the menu bar, the notch and a Dock at any side.
+- The drag lives in `PillPanel.sendEvent`: the panel moves itself, not by AppKit's window drag (`performDrag`,
+  `isMovableByWindowBackground`), which could make Murmeli active (D-124: never key, never active). A move under 4 pt is a
+  click. The stop moved from the press to the release, as a macOS button acts, so a press that turns into a drag never
+  stops a recording. While held, the pointer poll leaves the panel taking the mouse, and a hide waits for the release.
+- The release snaps to the nearest place on the display under the pointer, else the nearest display. The panel moves
+  there in a quarter second, in steps on the main run loop (AppKit's window animation didn't run for a panel of an app
+  that isn't active, and its blocking form would hold the main thread, D-31); at once with Reduce Motion.
+- At the top the pill goes below the meeting bar where it would cover it (a message during a meeting).
+- Rejected: free placement (the owner asked for fixed places), corners (B in question 1), syncing the place (screens
+  differ between Macs).
+- Checked: `PillPlaceTests`; `demo check`'s pill section drags the pill to each place on the stage (each chosen and
+  stored, the panel at its place), never stopping the recording, a small move still stopping it, clicks beside it going
+  through after the release, a held pill not hiding, the top place below a meeting bar, the panel never key; previews of
+  the top, left and right places. A real drag from another app is not in `scripts/test-dictation.sh`.

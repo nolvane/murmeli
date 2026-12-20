@@ -75,6 +75,19 @@ enum PreviewRenderer {
                 .background(StageBackdrop.gradient)
             render(view, size: NSSize(width: 640, height: 180), to: folder.appendingPathComponent("\(name).png"))
         }
+        // The pill at its other places (#263, D-136): listening with its live text, and rewriting.
+        for place in [PillPlace.top, .left, .right] {
+            for (state, phase) in [("listening", OverlayModel.Phase.listening), ("rewriting", .rewriting)] {
+                let model = OverlayModel()
+                for step in 0..<40 { model.meter.push(Float(0.55 + 0.4 * sin(Double(step) * 0.8))) }
+                model.place = place
+                model.phase = phase
+                model.previewText = "Guten Morgen, ich möchte heute Nachmittag einen Termin vereinbaren"
+                let view = OverlayView(model: model).background(StageBackdrop.gradient)
+                render(view, size: NSSize(width: 640, height: 180),
+                       to: folder.appendingPathComponent("overlay-\(state)-\(place.rawValue).png"))
+            }
+        }
 
         let dictionaryURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("murmeli-preview-\(UUID().uuidString)")
