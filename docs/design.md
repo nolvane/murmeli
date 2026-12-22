@@ -127,7 +127,9 @@ design system's Statistics component: the period as segments in the page's heade
 accent on a 26 pt circle of the light accent, a 30 pt semibold tabular figure, label, a context line; a hairline and 12 pt
 corners, no fill; #227, D-126) in one row, two by two below 560 pt of content, then "Words per day" (accent bars at most
 24 pt wide, a stub for a day without dictation, weeks past a year of days; the bar pointed at or chosen with the arrow keys
-in the full accent and the others at 55 % while one is marked, no box around it, D-126) and "Activity" (the grid as wide as
+in the full accent and the others at 55 % while one is marked, no box around it, D-126; left of them a scale with 0, a middle and a
+round top value and a hairline at the last two, under them the days, all 12 pt in the secondary color, every weekday of 7 days and
+fewer the longer the period, #290, D-152) and "Activity" (the grid as wide as
 its card, the gap a quarter of a square and at least 2 pt, squares up to 16 pt and centered past that, D-126) in cards with
 the same line, and at the page's end a quiet line "Day N with Murmeli · Since <date> · Counts
 only, never what you said" with Reset statistics…. Departure, kept: "Since <date>" (#67), which the design system leaves
@@ -233,7 +235,7 @@ for a moment in a light accent tint).
 140 pt in a small window) and at most one main button; where needed a second line 16 pt below, with segments or a filter
 on the left and a … menu on the right for what concerns the whole list. It stays while the page scrolls, a hairline shows
 once content is beneath, and its empty parts move the window, as the sidebar's top does. What can't act is off, not
-missing. History has the search, "Keep dictations" (#182, D-90) and a menu with Export history… and Clear history… (#113).
+missing. History has the search, "Keep dictations" (#182, D-90; a shorter time that would delete dictations asks first, #290, D-152) and a menu with Export history… and Clear history… (#113).
 In Notes the header is the list's, with New note and the search under the name; what you do with the note (Dictate, Share,
 Delete) is at the note's top right. Departure, kept: in the Dictionary the line under the header is the table's own, under
 its column titles.
@@ -268,7 +270,8 @@ read-only file show as a line above the table. Turning a pack on opens a sheet w
 (Escape) and Add (Return); turning it off removes it.
 4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 460 pt wide unless you drag its edge (200 to
 480 pt, the note keeping at least 320 pt; a double-click puts 460 pt back, #229, D-120, #276, D-137), each row the note's first line in
-medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
+medium weight on one line and its date and the start of its text in secondary text below, a note still in iCloud its file's name
+and "Not downloaded yet", and beside the list `icloud.and.arrow.down` with what happens next, until macOS has loaded it (#285, D-148); the selected note on the right,
 always editable, with no edit mode, Save or Cancel. Meetings (#240, D-122) is the same page for the recorded meetings of
 the notes folder, which Notes leaves out: Record meeting… (`record.circle`, Stop meeting with `stop.circle` while one records or
 saves) in place of New note, "No meetings yet" with Record meeting… when there are none, and the list never narrower than its
@@ -285,7 +288,7 @@ light accent and "Stop dictating" while it runs), Share (`square.and.arrow.up`, 
 button; none or several selected say so in an empty state.
 4.3.2. Deleting (#216, D-114, the design system's Undo message): a word, a dictation, a note, or a language, app or website in
 the settings goes at once, without a question. A message at the page's bottom center (`UndoMessages`, 40 pt high, raised, 20 pt from the
-edge) says what went, with Undo, for 8 s and as long as the pointer, the keyboard or VoiceOver is on it; a new one replaces it, and
+edge) says what went, with Undo, or, on up to two lines without a button, that a dictionary word is also an ordinary one (#290), for 8 s and as long as the pointer, the keyboard or VoiceOver is on it; a new one replaces it, and
 VoiceOver reads it out. ⌘Z does
 the same, also later, until you leave the page or close the window. A question comes only where there is no way back: Clear
 history…, Reset statistics… and Remove model….
@@ -373,6 +376,8 @@ system colors, and so does text on the meeting cards' glass, since these adapt t
 pointer, a checkmark, a message).
 6.4. Reduce Motion is followed in the pill (3.4). The UI checks (`Murmeli demo check`) read every pane's controls
 and labels in five languages.
+6.5. VoiceOver reads the pill's messages while another app is in front, never while the microphone listens (#290, D-152); the
+menu bar icon's name is "Murmeli" and what it does now.
 
 ## 7. Known departures and open points
 7.1. The recording dot in the menu bar is red, so that icon is not a template image while you dictate; the marmot

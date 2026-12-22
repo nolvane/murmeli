@@ -155,8 +155,26 @@ extension DemoCheck {
         async let escape: Void = checkEscape()
         async let limit: Void = checkLimit()
         async let messages: Void = checkMessages()
+        checkCombinationAfterLock()
         _ = await (busy, input, again, escape, limit, messages)
         await checkDisplays()
+    }
+
+    /// #283: a lock swallows the release of a combination too; after the unlock the first press talks again, and a late release
+    /// ends what records.
+    private static func checkCombinationAfterLock() {
+        let hotkeys = HotkeyManager(registers: false)
+        var actions: [HotkeyManager.Action] = []
+        hotkeys.onAction = { actions.append($0) }
+        hotkeys.pushToTalkCombination(pressed: true)
+        hotkeys.pushToTalkCombination(pressed: true)
+        if actions != [.pushToTalkDown] { fail("dictation", "combination", "a held key repeats: \(actions)") }
+        hotkeys.resetHolds()
+        hotkeys.pushToTalkCombination(pressed: true)
+        if actions != [.pushToTalkDown, .pushToTalkDown] { fail("dictation", "combination", "the first press after a lock does nothing") }
+        hotkeys.resetHolds()
+        hotkeys.pushToTalkCombination(pressed: false)
+        if actions.last != .pushToTalkUp { fail("dictation", "combination", "a release after a wake leaves the recording on") }
     }
 
     /// #283 AC1 to AC6, AC10.

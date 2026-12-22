@@ -300,6 +300,8 @@ struct WordBarsView: View {
 
     var body: some View {
         let index = shown
+        let scale = WordChart.scale(highest: bars.map(\.words).max() ?? 0)
+        let scaleWidth = WordBarsAxes.scaleWidth(scale)
         VStack(alignment: .leading, spacing: DesignScale.xs) {
             GeometryReader { proxy in
                 let marked = index.flatMap { bars.indices.contains($0) ? $0 : nil }
@@ -328,6 +330,11 @@ struct WordBarsView: View {
                     }
             }
             .frame(height: Self.height)
+            // The scale left of the bars, its lines behind them, and the days under them (#290, D-152).
+            .padding(.leading, scaleWidth)
+            .padding(.top, WordBarsAxes.top)
+            .padding(.bottom, WordBarsAxes.bottom)
+            .background { WordBarsAxes(bars: bars, scale: scale).equatable() }
             .uiProbeFrame("stats.bars", item: "chart")
             .focusable()
             .focused($focused)
@@ -375,7 +382,7 @@ struct WordBarsView: View {
 }
 
 /// The bars themselves, drawn at once. Equatable, so pointing does not draw them again.
-private struct WordBarsDrawing: View, Equatable {
+struct WordBarsDrawing: View, Equatable {
     let bars: [DictationStats.DayWords]
 
     var body: some View {
@@ -389,8 +396,12 @@ private struct WordBarsDrawing: View, Equatable {
         .accessibilityHidden(true)
     }
 
+    /// The value at the top of the chart, the scale's (#290).
+    static func most(of bars: [DictationStats.DayWords]) -> CGFloat {
+        CGFloat(max(WordChart.scale(highest: bars.map(\.words).max() ?? 0).last ?? 1, 1))
+    }
+
     /// One bar's shape, for the drawing and the marked bar over it, so both are always the same.
-    static func most(of bars: [DictationStats.DayWords]) -> CGFloat { CGFloat(max(bars.map(\.words).max() ?? 0, 1)) }
 
     static func bar(_ index: Int, of bars: [DictationStats.DayWords], most: CGFloat? = nil,
                     in size: CGSize) -> (rect: CGRect, path: Path) {
@@ -402,6 +413,92 @@ private struct WordBarsDrawing: View, Equatable {
         let height = words == 0 ? 2 : max(3, size.height * CGFloat(words) / most)
         let rect = CGRect(x: CGFloat(index) * step + gap / 2, y: size.height - height, width: max(step - gap, 0.5), height: height)
         return (rect, Path(roundedRect: rect, cornerRadius: min(2, (step - gap) / 2)))
+    }
+}
+
+/// What stands around the bars (#290, D-152): the scale with a hairline at its middle and top, and the days under them. Equatable, so
+/// pointing at a bar doesn't measure and draw it again; VoiceOver has each bar's day and words already.
+struct WordBarsAxes: View, Equatable {
+    let bars: [DictationStats.DayWords]
+    let scale: [Int]
+
+    /// Room above the bars for the top value's upper half, and below them for the days.
+    static let top: CGFloat = 7
+    static let bottom: CGFloat = 20
+    private static let gap: CGFloat = 8
+
+    struct Placed: Equatable {
+        let text: String
+        let frame: CGRect
+    }
+
+    struct Layout: Equatable {
+        let plot: CGRect
+        let scale: [Placed]
+        let labels: [Placed]
+    }
+
+    static func size(_ text: String) -> CGSize {
+        let size = (text as NSString).size(withAttributes: [.font: NSFont.look(.caption)])
+        return CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
+    }
+
+    static func scaleWidth(_ scale: [Int]) -> CGFloat {
+        (scale.map { size($0.formatted()).width }.max() ?? 0) + gap
+    }
+
+    static func text(for label: WordChart.Label, date: Date) -> String {
+        switch label.kind {
+        case .weekday: return date.formatted(.dateTime.weekday(.abbreviated))
+        case .day: return date.formatted(.dateTime.day().month(.abbreviated))
+        case .month: return date.formatted(.dateTime.month(.abbreviated))
+        case .year: return date.formatted(.dateTime.year())
+        }
+    }
+
+    /// Where everything stands in a chart of this size, for the drawing and its check.
+    static func layout(_ bars: [DictationStats.DayWords], scale: [Int], in size: CGSize) -> Layout {
+        let left = scaleWidth(scale)
+        let plot = CGRect(x: left, y: top, width: max(size.width - left, 0), height: max(size.height - top - bottom, 0))
+        let highest = CGFloat(max(scale.last ?? 1, 1))
+        let values = scale.map { value in
+            let text = value.formatted(), own = Self.size(text)
+            return Placed(text: text, frame: CGRect(x: left - gap - own.width, y: plot.maxY - plot.height * CGFloat(value) / highest - own.height / 2,
+                                                    width: own.width, height: own.height))
+        }
+        let step = plot.width / CGFloat(max(bars.count, 1))
+        for labels in WordChart.labels(for: bars.map(\.date)) {
+            let texts = labels.map { text(for: $0, date: bars[$0.bar].date) }
+            let sizes = texts.map(Self.size)
+            guard let starts = WordChart.placed(centers: labels.map { Double((CGFloat($0.bar) + 0.5) * step) },
+                                                widths: sizes.map { Double($0.width) }, in: Double(plot.width), gap: 6) else { continue }
+            let placed = zip(texts, zip(starts, sizes)).map { text, place in
+                Placed(text: text, frame: CGRect(x: plot.minX + place.0, y: plot.maxY + 6, width: place.1.width, height: place.1.height))
+            }
+            return Layout(plot: plot, scale: values, labels: placed)
+        }
+        return Layout(plot: plot, scale: values, labels: [])
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let layout = Self.layout(bars, scale: scale, in: size)
+            for (index, value) in layout.scale.enumerated() {
+                if index > 0 {
+                    let y = value.frame.midY.rounded() - 0.5
+                    context.fill(Path(CGRect(x: layout.plot.minX, y: y, width: layout.plot.width, height: 1)), with: .style(.look(.separator)))
+                }
+                draw(value, in: context)
+            }
+            for label in layout.labels { draw(label, in: context) }
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private func draw(_ placed: Placed, in context: GraphicsContext) {
+        context.draw(Text(verbatim: placed.text).font(.look(.caption)).foregroundStyle(.look(.textSecondary)),
+                     at: CGPoint(x: placed.frame.midX, y: placed.frame.midY))
     }
 }
 

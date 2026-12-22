@@ -71,7 +71,7 @@ for copying text, and writing your own text is slower.
 ## D-10: History as a local JSON file with a chosen retention
 Recent dictations are kept so text that went to the wrong window can be copied again. The history is
 the only place Murmeli stores what you said, so you choose how long it is kept (off, 1, 7 or 30 days,
-or until deleted; 7 days by default) and a shorter time deletes older entries at once. It lives in
+or until deleted; 7 days by default) and a shorter time deletes older entries at once (since D-152 after asking). It lives in
 `~/Library/Application Support/Murmeli/History/History.json`, readable only by you, in a folder left
 out of Time Machine so a dictation is really gone once its time is up. Entries are removed when you
 dictate, when the setting changes and every five minutes. The menu shows the latest eight; the window
@@ -2922,3 +2922,25 @@ Amends D-37 (Esc only until the tail ends), D-42 (what Esc does to a note), D-82
   VoiceOver, which the microphone would record.
 - The display stays on while a meeting records, since the lock after it ends the meeting. Locking by hand still ends it.
 - A retry for a note that was left goes to the end of that note's file, as a dictation into it does.
+
+## D-152: Everyday mistakes caught early, the chart's scale, and VoiceOver (#290)
+Amends D-10 (a shorter time deletes at once), D-113 and D-76 (which keys a shortcut field takes) and D-126 (the bars' height).
+- History: a shorter "Keep dictations" that would delete dictations asks first and says how many; the setting changes only after
+  Delete. A question and not an Undo, as for "Clear history": what goes is gone for good. Nothing to delete, no question.
+- Shortcuts: ⌘ alone or ⇧ alone with any key but an F key is refused, and so are ⇧⌘Z, ⇧⌘Q, ⇧⌘3 to 5, ⌃⌘Q and ⌥⌘Esc. Murmeli's
+  shortcuts work in every app and take the key away from it, so ⌘V would stop pasting everywhere. A rule and not a list, letters by
+  the current keyboard layout. One set before stays until you change it. ⌥ alone and ⌃ alone stay allowed.
+- Dictionary: after a word is saved that macOS's spell checker also knows in lowercase ("IT", "Will"), in your spoken languages or
+  English, a message says that Murmeli now always writes it this way. It only tells; the word is saved.
+- Chart: a scale with 0, a middle and a round top, a hairline at the last two, and the days under the bars: every weekday of 7 days,
+  every seventh date of 30, else the months, fewer when they don't fit. The bars are measured against the scale's top.
+- VoiceOver reads every message of the pill, also while another app is in front, but never while the microphone listens and not
+  "Reading aloud", which the reading itself follows. The menu bar icon's name says what Murmeli does now.
+- The two command-line checks that record sound (D-82, D-133) are in the test build only, as only `scripts/test-meeting.sh` needs them.
+
+## D-153: Speech models at a fixed version (2026-12-22)
+A new installation downloads the speech model and the word model at a fixed commit (`TranscriptionEngine.speechModelRevision`,
+`keywordModelRevision`), as the rewriting model is checked against its hash and FluidAudio fixes the speaker model itself. Until now
+it was whatever the repository's `main` held that day, untested with that Murmeli. A model that is already there keeps the version it
+has: FluidAudio would otherwise check it against the server at the next start, which fails offline. A newer version is tried with
+`Murmeli transcribe` and the tests, then the commit is changed here.

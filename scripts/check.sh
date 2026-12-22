@@ -145,6 +145,17 @@ if at_least release; then
   fi
   # Nor the test session's options of D-43 (#93, #95) or the stand-in browser; the test build has them, so the
   # search can see them.
+  # The meeting's recording checks are in the test build only too (D-152): their usage lines tell.
+  for tool in meeting-tap meeting-microphone; do
+    if ! strings build/test/Murmeli.app/Contents/MacOS/Murmeli | grep -c "Usage: Murmeli $tool" >/dev/null; then
+      echo "the test build has no $tool, so the check below would prove nothing" >&2
+      exit 1
+    fi
+    if strings build/Murmeli.app/Contents/MacOS/Murmeli | grep -c "Usage: Murmeli $tool" >/dev/null; then
+      echo "build/Murmeli.app contains $tool" >&2
+      exit 1
+    fi
+  done
   for build in build/test/Murmeli.app build/Murmeli.app; do
     found=$(strings "$build/Contents/MacOS/Murmeli" \
       | grep -E -c -- '--test-(model-folder|model-mirror|rewriting-by-app|no-microphone)|io\.github\.nolvane\.murmeli\.(test\.web|updatetest)' || true)

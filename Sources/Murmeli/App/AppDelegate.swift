@@ -363,7 +363,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         settings.historyRetention = .week
         // Words from corrections on, so the harness checks a hand correction and the main thread with it (#77).
         settings.learnFromCorrections = true
-        settings.pushToTalk = TestSession.combinationHold ? TestSession.combinationPushToTalk : TestSession.pushToTalk
+        settings.pushToTalk = TestSession.pushToTalk
         settings.toggle = TestSession.toggle
         // Paste last dictation has a standard shortcut on a new installation (D-116); never the installed copy's.
         settings.pasteLast = nil

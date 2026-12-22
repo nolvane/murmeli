@@ -107,6 +107,10 @@ until [ -z "$(missing_files)" ]; do
   sleep 0.5
 done
 grep -q "parakeet-ctc-110m-coreml/resolve" "$session/mirror.log" || fail "the keyword model was not downloaded from the mirror"
+# Every file at a fixed version, never whatever the repository holds that day (D-153).
+if grep '^200 .*/resolve/' "$session/mirror.log" | grep -vE '/resolve/[0-9a-f]{40}/' | grep -q .; then
+  fail "a model file was asked for without a fixed version: $(grep '^200 .*/resolve/' "$session/mirror.log" | grep -vE '/resolve/[0-9a-f]{40}/' | head -1)"
+fi
 [ -z "$(extra_files)" ] || fail "these model files did not come from the mirror: $(extra_files)"
 no_404
 echo "ok   every model file came from the mirror ($(grep -c '^200 .*resolve' "$session/mirror.log") files)"

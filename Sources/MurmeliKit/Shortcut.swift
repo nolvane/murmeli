@@ -86,6 +86,26 @@ public struct Shortcut: Codable, Hashable, Sendable {
     }
 }
 
+extension Shortcut {
+    /// Whether other apps or macOS need this combination, so taking it for Murmeli would switch it off everywhere (#290, D-152):
+    /// ⌘ alone or ⇧ alone with any key but an F key (⌘V, ⌘Q, ⇧A, ⇧←), and the few of macOS with two modifiers.
+    /// - Parameters:
+    ///   - character: What the key types without modifiers in the current layout, so ⇧⌘Z is found on every keyboard.
+    ///   - isFunctionKey: F1 to F20, which nobody types with.
+    public func isNeededElsewhere(character: String?, isFunctionKey: Bool) -> Bool {
+        guard kind == .keyCombo, !isFunctionKey else { return false }
+        switch modifiers {
+        case [.command], [.shift]: return true
+        // Redo and logging out by the letter; the screenshots by the digit's place, which types other signs on some keyboards.
+        case [.shift, .command]: return ["z", "q"].contains(character?.lowercased()) || [20, 21, 23].contains(keyCode)
+        // Locking the screen, and Force Quit (Esc).
+        case [.control, .command]: return character?.lowercased() == "q"
+        case [.option, .command]: return keyCode == 53
+        default: return false
+        }
+    }
+}
+
 /// Modifier keys that can be used on their own, identified by their hardware key code.
 public enum ModifierKey: UInt16, CaseIterable, Sendable {
     case rightCommand = 54

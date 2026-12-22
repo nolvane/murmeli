@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Statistics: the words per day chart has a scale and the days under its bars (#290).
+- VoiceOver reads the pill's messages, and the menu bar icon's name says what Murmeli does now (#290).
+- Adding a dictionary word that is also an ordinary word, such as "IT", says that Murmeli now always writes it this way (#290).
 - Esc cancels a dictation also while it is transcribed, rewritten or translated; when a transcription fails, a click on the pill or
   "Transcribe again" in the menu bar menu tries the same recording again for five minutes; the pill says 30 seconds before a
   recording reaches 10 minutes that it will end; the display stays on while a meeting records (#289).
@@ -125,6 +128,9 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- History: a shorter "Keep dictations" asks before it deletes dictations and says how many (#290).
+- Shortcuts that other apps need, such as ⌘V, ⌘Q or ⇧A, are refused; one you set before stays until you change it (#290).
+- A new installation downloads the speech models at a fixed version; installed models stay as they are.
 - At the left or right edge of the screen the pill stands upright, with what you say shown beside it (#273).
 - The meeting bar's waveform moves as smoothly as the dictation pill's, with the same wave (#274).
 - While a meeting records, its note on the Meetings page shows what was said at the first pause after 15 seconds instead

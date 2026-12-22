@@ -32,9 +32,6 @@ struct TestSession {
     static let rewriting = CommandLine.arguments.contains("--test-rewriting-by-app")
     /// `--test-no-microphone`: the microphone check runs (D-26) and finds no device (#98).
     static let noMicrophone = CommandLine.arguments.contains("--test-no-microphone")
-    /// `--test-combination-hold`: push-to-talk is the combination ⌃⌥⇧F15 (#283).
-    static let combinationHold = CommandLine.arguments.contains("--test-combination-hold")
-    static let combinationPushToTalk = Shortcut.combo(keyCode: 113, modifiers: [.control, .option, .shift])
 
     /// Whether this run is a test session (`--test-session`).
     static let isRunning = CommandLine.arguments.contains("--test-session")

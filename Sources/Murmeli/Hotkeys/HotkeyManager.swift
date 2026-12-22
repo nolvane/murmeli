@@ -140,7 +140,8 @@ final class HotkeyManager: ObservableObject {
         ]
     }
 
-    private func resetHolds() {
+    /// After a wake or an unlock. Also called by `demo check`.
+    func resetHolds() {
         pushToTalkHold.reset()
         toggleHold.reset()
         pasteLastHold.reset()
@@ -262,18 +263,23 @@ final class HotkeyManager: ObservableObject {
         if let ref = hotKeyRefs.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
     }
 
+    /// Push-to-talk on a key combination, pressed and let go. Also called by `demo check`.
+    func pushToTalkCombination(pressed: Bool) {
+        if pressed, !comboPushToTalkDown {
+            comboPushToTalkDown = true
+            onAction?(.pushToTalkDown)
+        } else if !pressed {
+            // Also when the hold was forgotten meanwhile (a wake): a recording must never go on without its key.
+            comboPushToTalkDown = false
+            onAction?(.pushToTalkUp)
+        }
+    }
+
     private func handleHotKey(_ rawID: UInt32, pressed: Bool) {
         guard !isPaused, let id = HotKeyID(rawValue: rawID) else { return }
         switch id {
         case .pushToTalk:
-            if pressed, !comboPushToTalkDown {
-                comboPushToTalkDown = true
-                onAction?(.pushToTalkDown)
-            } else if !pressed {
-                // Also when the hold was forgotten meanwhile (a wake): a recording must never go on without its key.
-                comboPushToTalkDown = false
-                onAction?(.pushToTalkUp)
-            }
+            pushToTalkCombination(pressed: pressed)
         case .toggle:
             if pressed { onAction?(.toggle) }
         case .escape:

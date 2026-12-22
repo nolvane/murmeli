@@ -90,6 +90,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private func updateIcon() {
         guard let button = statusItem.button else { return }
         button.image = Self.iconImage(for: StatusIcon.look(for: iconPhase))
+        button.setAccessibilityLabel(accessibilityName)
+    }
+
+    /// What the button tells VoiceOver now, for `demo check`.
+    var shownAccessibilityName: String? { statusItem.button?.accessibilityLabel() }
+
+    /// What VoiceOver calls the icon: the app and what it does now, in the words of the menu's status line (#290, D-152).
+    var accessibilityName: String {
+        "\(AppInfo.name), \(statusLine.replacingOccurrences(of: "…", with: "").trimmingCharacters(in: .whitespaces))"
     }
 
     /// The dictation wins over the model's state; while the model is not ready, downloading gets its own

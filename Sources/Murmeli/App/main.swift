@@ -55,16 +55,17 @@ if arguments.first == "render-previews" {
         exit(await MeetingSpeakersTool.run(arguments))
     }
     RunLoop.main.run()
-} else if arguments.first == "meeting-microphone" {
+} else if arguments.first == "meeting-microphone" || arguments.first == "meeting-tap" {
+    // Checks of the meeting's recording (`scripts/test-meeting.sh`), in the test build only (D-152).
+    #if MURMELI_TEST_HOOKS
     Task { @MainActor in
-        exit(await MeetingMicrophoneTool.run(arguments))
+        exit(arguments.first == "meeting-tap" ? await MeetingTapTool.run(arguments) : await MeetingMicrophoneTool.run(arguments))
     }
     RunLoop.main.run()
-} else if arguments.first == "meeting-tap" {
-    Task { @MainActor in
-        exit(await MeetingTapTool.run(arguments))
-    }
-    RunLoop.main.run()
+    #else
+    FileHandle.standardError.write(Data("Only in the test build (TEST_HOOKS=1 scripts/build-app.sh)\n".utf8))
+    exit(2)
+    #endif
 } else if arguments.first == "transcribe" {
     Task { @MainActor in
         exit(await CommandLineTool.run(arguments))

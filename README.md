@@ -148,7 +148,8 @@ dictation ends at 10 minutes; the pill says so 30 seconds before.
 
 The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn). Click a shortcut to change it, right-click
-it for the standard shortcut or to remove it.
+it for the standard shortcut or to remove it. Combinations that other apps need (⌘ or ⇧ with a letter, such as ⌘V, and macOS's own
+such as ⇧⌘5) are not taken.
 If you use fn and it opens the emoji picker, set System Settings → Keyboard →
 "Press 🌐 key to" → "Do Nothing".
 

@@ -59,6 +59,8 @@ enum PreviewRenderer {
             ("overlay-done", .done, ""),
             ("overlay-message", .message(String(localized: "Nothing to write"), symbol: "waveform.slash"), ""),
             ("overlay-not-pasted", .message(String(localized: "Not pasted. Press ⌘V to paste"), symbol: "doc.on.clipboard"), ""),
+            ("overlay-message-long", .message(String(localized: "The speech model could not be loaded. Open Settings to retry"),
+                                               symbol: "exclamationmark.triangle"), ""),
             ("overlay-reading", .message(String(localized: "Reading aloud · Esc to stop"), symbol: "speaker.wave.2"), ""),
         ]
         for (name, phase, text) in overlayStates {

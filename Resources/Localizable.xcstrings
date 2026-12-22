@@ -893,6 +893,34 @@
         }
       }
     },
+    "%@ is needed in other apps, pick a different one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird in anderen Apps gebraucht, wähle ein anderes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se necesita en otras apps, elige otro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sert dans d’autres apps, choisissez-en un autre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ serve in altre app, scegline un’altra."
+          }
+        }
+      }
+    },
     "Chosen microphone (not connected)": {
       "localizations": {
         "de": {
@@ -917,6 +945,100 @@
           "stringUnit": {
             "state": "translated",
             "value": "Microfono scelto (non collegato)"
+          }
+        }
+      }
+    },
+    "Delete %lld dictations?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld dictation?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld dictations?"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Diktat löschen?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Diktate löschen?"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Supprimer %lld dictée ?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Supprimer %lld dictées ?"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eliminare %lld dettatura?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eliminare %lld dettature?"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "¿Eliminar %lld dictado?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "¿Eliminar %lld dictados?"
+                }
+              }
+            }
           }
         }
       }
@@ -1001,6 +1123,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non è stato possibile scriverla nella cartella delle note. Se continui senza salvarla, va persa."
+          }
+        }
+      }
+    },
+    "Murmeli stops keeping dictations, and the saved ones are deleted from this Mac for good.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli behält keine Diktate mehr, und die gespeicherten werden endgültig von diesem Mac gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli deja de guardar dictados, y los guardados se eliminan definitivamente de este Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli ne conserve plus les dictées, et celles enregistrées sont supprimées définitivement de ce Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli non conserva più le dettature, e quelle salvate vengono eliminate definitivamente da questo Mac."
           }
         }
       }
@@ -3385,30 +3535,30 @@
         }
       }
     },
-    "Add ⌘, ⌥, ⌃ or ⇧, or tap a single modifier key": {
+    "Add ⌥ or ⌃, or tap a single modifier key": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge ⌘, ⌥, ⌃ oder ⇧ hinzu oder tippe eine einzelne Sondertaste"
+            "value": "Füge ⌥ oder ⌃ hinzu oder tippe eine einzelne Sondertaste"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutez ⌘, ⌥, ⌃ ou ⇧, ou touchez une seule touche de modification"
+            "value": "Ajoutez ⌥ ou ⌃, ou touchez une seule touche de modification"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi ⌘, ⌥, ⌃ o ⇧, oppure premi un solo tasto modificatore"
+            "value": "Aggiungi ⌥ o ⌃, oppure premi un solo tasto modificatore"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade ⌘, ⌥, ⌃ o ⇧, o pulsa una sola tecla modificadora"
+            "value": "Añade ⌥ o ⌃, o pulsa una sola tecla modificadora"
           }
         }
       }
@@ -5650,6 +5800,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non è stato possibile rimettere a posto queste note. Sono nel cestino."
+          }
+        }
+      }
+    },
+    "They are older than the time you chose and are deleted from this Mac for good.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie sind älter als die gewählte Dauer und werden endgültig von diesem Mac gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superan el tiempo elegido y se eliminan definitivamente de este Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles dépassent la durée choisie et sont supprimées définitivement de ce Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sono più vecchie del tempo scelto e vengono eliminate definitivamente da questo Mac."
           }
         }
       }
@@ -18063,30 +18241,30 @@
         }
       }
     },
-    "A shorter time deletes older dictations right away.": {
+    "A shorter time deletes older dictations, after asking you.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine kürzere Dauer löscht ältere Diktate sofort."
+            "value": "Eine kürzere Dauer löscht ältere Diktate, nachdem du zugestimmt hast."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une durée plus courte supprime aussitôt les dictées plus anciennes."
+            "value": "Une durée plus courte supprime les dictées plus anciennes, après votre accord."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un tempo più breve elimina subito le dettature più vecchie."
+            "value": "Un tempo più breve elimina le dettature più vecchie, dopo avertelo chiesto."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un tiempo más corto borra al instante los dictados más antiguos."
+            "value": "Un tiempo más corto elimina los dictados más antiguos, después de preguntarte."
           }
         }
       }
@@ -18591,6 +18769,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grabando. Podrás editar la transcripción después de la reunión."
+          }
+        }
+      }
+    },
+    "“%@” is also an ordinary word. Murmeli now always writes it this way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist auch ein gewöhnliches Wort. Murmeli schreibt es jetzt immer so."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» también es una palabra común. Ahora Murmeli la escribe siempre así."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est aussi un mot courant. Murmeli l’écrira désormais toujours ainsi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» è anche una parola comune. Ora Murmeli la scrive sempre così."
           }
         }
       }

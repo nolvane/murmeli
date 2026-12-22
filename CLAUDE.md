@@ -75,7 +75,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - `Murmeli sounds <folder>` writes Murmeli's own sounds as WAV files to listen to (#150, D-77).
 - `scripts/meeting-test/` speaks synthetic meetings with macOS voices and measures transcription and speaker
   separation on them (#112, D-81, `docs/meeting-test.md`); a measurement, not in Local CI.
-- `Murmeli meeting-tap <bundle ID or pid:N> <seconds>` records an app's sound through the meeting's process tap and
+- In the test build only (D-152): `Murmeli meeting-tap <bundle ID or pid:N> <seconds>` records an app's sound through the meeting's process tap and
   prints it transcribed (#112, D-82, `scripts/test-meeting.sh` in Local CI release). `Murmeli meeting-microphone <seconds>
   [--no-echo]` records the microphone as a meeting does and prints its channels, level and whether it holds speech (#262,
   D-133, also in `scripts/test-meeting.sh`).

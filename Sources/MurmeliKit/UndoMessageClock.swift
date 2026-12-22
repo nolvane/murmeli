@@ -15,6 +15,12 @@ public struct UndoMessageClock: Equatable, Sendable {
         since = now
     }
 
+    /// A message without Undo that takes longer to read (#290).
+    public init(seconds: TimeInterval, now: Date) {
+        left = seconds
+        since = now
+    }
+
     public var isHeld: Bool { since == nil }
 
     /// The pointer or the keyboard came: the time stops.

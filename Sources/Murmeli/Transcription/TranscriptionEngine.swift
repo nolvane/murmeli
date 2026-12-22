@@ -74,6 +74,18 @@ final class TranscriptionEngine: ObservableObject {
             CtcModels.defaultCacheDirectory(for: .ctc110m).lastPathComponent, isDirectory: true)
     }
 
+    /// The versions a new installation downloads, commits on Hugging Face (D-153). The speaker model's is FluidAudio's own.
+    static let speechModelRevision = "95eaa59a39d4394f047a4dc5cce480388a60d1b6"
+    static let keywordModelRevision = "accdafd8cf8a2ff1cabe3c11e54416b405d409aa"
+
+    /// Before every load, since a model may have been deleted meanwhile.
+    private static func fixRevisions() {
+        ModelRegistry.revisionOverrides = [
+            Repo.parakeetUltra.remotePath: ModelRevision.revision(pinned: speechModelRevision, in: modelDirectory),
+            Repo.parakeetCtc110m.remotePath: ModelRevision.revision(pinned: keywordModelRevision, in: keywordModelDirectory),
+        ]
+    }
+
     static var isModelDownloaded: Bool {
         AsrModels.modelsExist(at: modelDirectory, version: modelVersion)
     }
@@ -136,6 +148,7 @@ final class TranscriptionEngine: ObservableObject {
             if let registry = TestSession.registry { ModelRegistry.baseURL = registry } else { ModelHub.offlineMode = true }
         }
         #endif
+        Self.fixRevisions()
         modelOnDisk = Self.isModelDownloaded
         state = modelOnDisk ? .loading : .downloading(0)
 
@@ -294,6 +307,7 @@ final class TranscriptionEngine: ObservableObject {
         if let keywordModelTask {
             task = keywordModelTask
         } else {
+            Self.fixRevisions()
             task = Task { try await CtcModels.downloadAndLoad(to: Self.keywordModelDirectory, variant: .ctc110m) }
             keywordModelTask = task
         }
