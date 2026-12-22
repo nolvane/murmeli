@@ -162,14 +162,14 @@ extension DemoCheck {
             let begun = Date()
             mic.speak(seconds: 1, amplitude: 0.6)
             await pause(3)
-            // The app's sound arrives as it is said: the buffer handed over ends now.
-            let first = Date().timeIntervalSince(begun)
+            // The app's sound arrives as it is said: the second handed over ends now, so it began a second ago.
+            let first = Date().timeIntervalSince(begun) - 1
             app.speak(seconds: 1, amplitude: 0.2)
             await pause(2)
             // Words of mine in between, so the others' are two turns with a time each.
             mic.speak(seconds: 1, amplitude: 0.6)
             await pause(2)
-            let second = Date().timeIntervalSince(begun)
+            let second = Date().timeIntervalSince(begun) - 1
             app.speak(seconds: 1, amplitude: 0.3)
             await pause(0.7)
             session.stop()
