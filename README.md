@@ -156,7 +156,7 @@ Both edit the same file, and an edit in the window leaves your comments and the 
 also what you back up or copy to another Mac. Your dictionary, voice notes and synced settings live in one Murmeli
 folder, `Documents/Murmeli` (with `Dictionary`, `Notes` and `Settings` in it), made in the setup assistant. An
 installation from before keeps its folders until you click "Move into the Murmeli folder…" in Settings → General, which
-says what moves and copies the dictionary, moves the notes and names anything it could not move. To use the same
+says what moves and copies the dictionary, moves the notes (other files in the notes folder stay) and names anything it could not move. To use the same
 dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) on each of them: a folder that already has a
 dictionary is used as it is. "Use the default folder…" goes back to `Documents/Murmeli` the same way. Settings → General → "Sync settings through this folder" syncs your settings through it
 too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your

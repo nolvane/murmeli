@@ -258,7 +258,7 @@ private final class NoteCell: NSTableCellView {
         if name == VoiceNote.defaultTitle { name = String(localized: "Note") }
         title.stringValue = name
         let when = note.date.formatted(date: .abbreviated, time: .shortened)
-        let preview = head?.preview ?? ""
+        let preview = head?.isAway == true ? String(localized: "Not downloaded yet") : head?.preview ?? ""
         date.stringValue = preview.isEmpty ? when : "\(when)  \(preview)"
         setAccessibilityLabel("\(name), \(when). \(preview)")
     }

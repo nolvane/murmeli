@@ -1201,7 +1201,7 @@ enum DemoCheck {
     }
 
     /// The Delete key, sent to the window's first responder.
-    private static func pressDelete(_ window: NSWindow) {
+    static func pressDelete(_ window: NSWindow) {
         if let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
                                       context: nil, characters: "\u{7F}", charactersIgnoringModifiers: "\u{7F}", isARepeat: false, keyCode: 51) {
             window.sendEvent(key)
@@ -2026,6 +2026,7 @@ enum DemoCheck {
         await checkPageHeaders(main, settings: settings)
         await checkSettingsColumn(main)
         await checkNotesWidth(main, settings: settings)
+        await checkNoteFiles(main)
         if let window = controller.window, let visible = WindowStage.visibleFrame(for: window) {
             if window.frame.height > visible.height + 0.5 || window.frame.width > visible.width + 0.5 {
                 fail("main", "window", "the window is larger than the screen")
@@ -3117,6 +3118,8 @@ enum DemoCheck {
         model.trash = { try FileManager.default.removeItem(at: $0) }
         write("Garage\n", oldNotes.appendingPathComponent("2026-12-07 14.40 Garage.md"))
         write("Plan\n", oldNotes.appendingPathComponent("2026-12-07 14.32 Plan.md"))
+        // Not a note of Murmeli's: it stays (#285).
+        write("Mine\n", oldNotes.appendingPathComponent("README.md"))
         let ownSync = shared.appendingPathComponent(SettingsSync.fileName(device: settings.syncDevice))
         write("{}", ownSync)
         let root = base.appendingPathComponent("Murmeli", isDirectory: true)
@@ -3147,6 +3150,7 @@ enum DemoCheck {
             || model.report != MurmeliFolderModel.Report(notesMoved: 2, notMoved: [], usedExistingDictionary: false) {
             fail("folder", "move", "notes \(notes.sorted()), report \(String(describing: model.report))")
         }
+        if read(oldNotes.appendingPathComponent("README.md")) != "Mine\n" { fail("folder", "move", "a file that is no note was moved") }
         if FileManager.default.fileExists(atPath: ownSync.path)
             || !FileManager.default.fileExists(atPath: layout.settings.appendingPathComponent(ownSync.lastPathComponent).path) {
             fail("folder", "move", "this Mac's sync file was not moved")
@@ -3257,6 +3261,13 @@ enum DemoCheck {
             fail("notes", "rename", "renamed to \(renamedTo?.lastPathComponent ?? "nothing"); folder \(names().sorted())")
         }
         let renamed = folder.appendingPathComponent("2026-12-07 14.40 Workshop 2.md")
+        // #285: only upper and lower case changed: that title, no " 2", since the taken name is the note's own file.
+        let cased = file("2026-12-06 08.00 Call garage.md", "Call garage\n")
+        _ = await shown(cased)
+        detail.text = "call garage\n"
+        _ = detail.mayLeave()
+        let spelled = names().filter { $0.hasPrefix("2026-12-06 08.00") }
+        if spelled != ["2026-12-06 08.00 call garage.md"] { fail("notes", "rename", "a change of case gave \(spelled.sorted())") }
         // Only viewed, not typed in: an older note whose first line differs from its file name keeps its name.
         let old = file("2026-12-01 09.00 Garage tires.md", "Call the garage tomorrow about the tires.\n")
         _ = await shown(old)

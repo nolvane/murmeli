@@ -38,8 +38,8 @@ public enum MurmeliFolder {
         public var failed: [String] = []
     }
 
-    /// Moves the notes (`.md` files) of `source` into `target`, never over a file: a taken name gets ` 2`, ` 3`.
-    /// Other files stay. A note that can't be moved (not downloaded, no space, no access) stays where it was and is
+    /// Moves Murmeli's notes and meetings of `source`, by their names (`VoiceNote.isListed`), into `target`, never over a
+    /// file: a taken name gets ` 2`, ` 3`. Every other file stays, other Markdown files included (#285, D-148). A note that can't be moved (not downloaded, no space, no access) stays where it was and is
     /// named. Same folder or no source: nothing moves.
     public static func moveNotes(from source: URL, to target: URL,
                                  trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) })
@@ -47,7 +47,7 @@ public enum MurmeliFolder {
         var moved = Moved()
         guard !sameFolder(source, target),
               let names = try? FileManager.default.contentsOfDirectory(atPath: source.path) else { return moved }
-        for name in names.sorted() where name.lowercased().hasSuffix(".md") && !name.hasPrefix(".") {
+        for name in names.sorted() where VoiceNote.isListed(name) {
             do {
                 _ = try move(source.appendingPathComponent(name), into: target, trash: trash)
                 moved.count += 1

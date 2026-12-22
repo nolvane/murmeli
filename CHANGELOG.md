@@ -208,6 +208,9 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- Notes: saving a note or a meeting keeps its Finder tags and other attributes; a title changed only in upper and lower case no
+  longer gets a " 2"; notes iCloud Drive hasn't downloaded yet no longer hold up the list; Delete works right after a title
+  changed; moving the Murmeli folder leaves files that aren't Murmeli's notes where they are (#285).
 - German texts use one spelling and one word for each thing; an Italian one no longer asks for a restart (#287).
 - Settings: shortcuts work again when you leave Murmeli while a field waits for keys; a typing speed out of range stays
   corrected; "Open at login" keeps its error on screen; a chosen microphone that isn't connected is named; full screen

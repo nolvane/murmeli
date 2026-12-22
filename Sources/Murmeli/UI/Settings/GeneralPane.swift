@@ -305,7 +305,8 @@ struct SyncSection: View {
         let dictionary = existingDictionary
             ? String(localized: "That folder already has a dictionary: Murmeli uses it, and yours stays where it is.")
             : String(localized: "Your dictionary is copied there.")
-        return [String(localized: "Your voice notes (\(notes)) and this Mac's synced settings are moved to \(place)."), dictionary,
+        return [String(localized: "Your voice notes (\(notes)) and this Mac's synced settings are moved to \(place)."),
+                String(localized: "Other files in your notes folder stay where they are."), dictionary,
                 String(localized: "Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.")]
             .joined(separator: " ")
     }

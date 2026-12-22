@@ -107,7 +107,7 @@ struct MeetingNoteWriter: MeetingFileWriting {
             var coordinationError: NSError?
             var writeError: Error?
             NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in
-                do { try Data(text.utf8).write(to: target, options: .atomic) } catch { writeError = error }
+                do { try NoteFile.replace(text, at: target) } catch { writeError = error }
             }
             if let error = coordinationError ?? writeError { throw error }
         }.value

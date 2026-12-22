@@ -2872,3 +2872,17 @@ Amends D-82 and D-135.
   ("Drücke", "Versuche"): each the form most texts already had. "Sprachmodell" is the speech model only; the model that
   rewrites is the "Umschreibmodell".
 - `scripts/check-translations.swift` (D-8) fails on the retired forms and names the text.
+
+## D-148: A note's file keeps what belongs to it, and only Murmeli's notes move (#285)
+Amends D-107, extends D-106 and D-122.
+- Notes and meetings are saved through `NoteFile.replace`: the new text is written next to the file and the two are exchanged,
+  which keeps Finder tags, other attributes, permissions and the creation date (D-114). Before, every save was a new file and
+  dropped the tags for good. A disk that can't exchange files gets the old way, since the text matters most.
+- A title that changes only its upper and lower case renames the file without " 2": the taken name is the note's own file.
+- A note in iCloud Drive that isn't on this Mac is asked for and not waited for. The list shows it by its file name and says so, a
+  search finds it by title, the editor says it isn't downloaded, and the folder is read again every four seconds while the
+  notes are on screen. Such a meeting is under Notes until its text is there (D-122 tells meetings by their text).
+- Leaving a note can rename its file; the selection and Delete go on with the new name.
+- Moving the Murmeli folder takes only files the notes list shows (`VoiceNote.isListed`), no longer every Markdown file; the
+  question says that others stay.
+- Checked: unit tests, `demo check` with stand-ins for files not downloaded; real iCloud Drive on two Macs is tried by hand.

@@ -921,6 +921,34 @@
         }
       }
     },
+    "It appears here once iCloud Drive has loaded it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie erscheint hier, sobald iCloud Drive sie geladen hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparecerá aquí en cuanto iCloud Drive la haya descargado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle apparaîtra ici dès qu'iCloud Drive l'aura téléchargée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparirà qui appena iCloud Drive l'avrà scaricata."
+          }
+        }
+      }
+    },
     "It could not be written into the notes folder. If you go on without saving it, it is lost.": {
       "localizations": {
         "de": {
@@ -945,6 +973,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non è stato possibile scriverla nella cartella delle note. Se continui senza salvarla, va persa."
+          }
+        }
+      }
+    },
+    "Not downloaded yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht geladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin descargar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore téléchargée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ancora scaricata"
+          }
+        }
+      }
+    },
+    "Other files in your notes folder stay where they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Dateien in deinem Notizordner bleiben, wo sie sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los demás archivos de tu carpeta de notas se quedan donde están."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les autres fichiers de votre dossier de notes restent où ils sont."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli altri file nella cartella delle note restano dove sono."
           }
         }
       }
@@ -5454,6 +5538,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La trascrizione di questa riunione non è salvata"
+          }
+        }
+      }
+    },
+    "This note isn't downloaded yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Notiz ist noch nicht geladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta nota aún no se ha descargado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette note n'est pas encore téléchargée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa nota non è ancora stata scaricata"
           }
         }
       }

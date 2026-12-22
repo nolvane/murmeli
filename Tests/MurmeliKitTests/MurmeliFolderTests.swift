@@ -36,6 +36,9 @@ struct MurmeliFolderTests {
         write("Garage\n", "2026-12-07 14.40 Garage.md", in: source)
         write("Plan\n", "2026-12-07 14.32 Plan.md", in: source)
         write("keep", "notes.txt", in: source)
+        write("keep", "README.md", in: source)
+        write("keep", "2026-12-07 Diary.md", in: source)
+        write("keep", "2026-13-40 14.40 No date.md", in: source)
         write("Theirs\n", "2026-12-07 14.40 Garage.md", in: target)
         let moved = MurmeliFolder.moveNotes(from: source, to: target)
         #expect(moved == MurmeliFolder.Moved(count: 2, failed: []))
@@ -43,27 +46,29 @@ struct MurmeliFolderTests {
         #expect(read("2026-12-07 14.40 Garage 2.md", in: target) == "Garage\n")
         #expect(read("2026-12-07 14.32 Plan.md", in: target) == "Plan\n")
         // Only notes move.
-        #expect(read("notes.txt", in: source) == "keep")
+        for name in ["notes.txt", "README.md", "2026-12-07 Diary.md", "2026-13-40 14.40 No date.md"] {
+            #expect(read(name, in: source) == "keep")
+        }
         #expect(read("2026-12-07 14.32 Plan.md", in: source) == nil)
     }
 
     @Test func sameFolderOrNoSourceMovesNothing() {
         let source = folder()
-        write("Garage\n", "a.md", in: source)
+        write("Garage\n", "2026-12-07 14.40 Garage.md", in: source)
         #expect(MurmeliFolder.moveNotes(from: source, to: source).count == 0)
-        #expect(read("a.md", in: source) == "Garage\n")
+        #expect(read("2026-12-07 14.40 Garage.md", in: source) == "Garage\n")
         #expect(MurmeliFolder.moveNotes(from: source.appendingPathComponent("gone"), to: source).count == 0)
     }
 
     @Test func aNoteThatCantMoveStaysAndIsNamed() throws {
         let source = folder(), target = folder()
-        write("Garage\n", "a.md", in: source)
+        write("Garage\n", "2026-12-07 14.40 Garage.md", in: source)
         // The target is read-only: nothing can be put there.
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: target.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path) }
         let moved = MurmeliFolder.moveNotes(from: source, to: target)
-        #expect(moved.count == 0 && moved.failed == ["a.md"])
-        #expect(read("a.md", in: source) == "Garage\n")
+        #expect(moved.count == 0 && moved.failed == ["2026-12-07 14.40 Garage.md"])
+        #expect(read("2026-12-07 14.40 Garage.md", in: source) == "Garage\n")
     }
 
     @Test func freeNameCountsUp() throws {
