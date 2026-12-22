@@ -21,6 +21,11 @@ struct DisfluenciesTests {
         "Das kann ich dir nicht sagen, warte, ich frage kurz nach.",
         "We take the car, wait, the bike is broken.",
         "Morgen habe ich keine Zeit, nein, ich habe Schule.",
+        "Heute kommt sie nicht, nein, sie ist krank.",
+        "Leider fällt der Termin aus, sorry, der Kunde ist krank.",
+        "Leider streikt die Bahn, sorry, die Strasse ist zu.",
+        "Morgen fahre ich nach Bern, nein, ich bleibe.",
+        "She is in the ER.",
     ])
     func keepsClauses(input: String) {
         #expect(clean(input) == input)
@@ -31,6 +36,12 @@ struct DisfluenciesTests {
         ("Wir treffen uns um 15, sorry, um 16 Uhr am Bahnhof.", "Wir treffen uns um 16 Uhr am Bahnhof."),
         ("Wir nehmen das Auto, sorry, das Velo.", "Wir nehmen das Velo."),
         ("Let's meet at three, wait, at four.", "Let's meet at four."),
+        ("Ich will keinen Kaffee, nein, keinen Tee.", "Ich will keinen Tee."),
+        ("Nos vemos el lunes, perdón, el martes.", "Nos vemos el martes."),
+        ("Schick es an Peter, sorry, Paul.", "Schick es an Paul."),
+        ("Wir treffen uns um 3, nein, warte, um 4 Uhr.", "Wir treffen uns um 4 Uhr."),
+        ("Er hat gesagt, dass er kommt, nein, dass er nicht kommt.", "Er hat gesagt, dass er nicht kommt."),
+        ("Könnt ihr ihr ihr helfen?", "Könnt ihr helfen?"),
         ("On se voit à midi, pardon, à deux heures.", "On se voit à deux heures."),
         ("Das Treffen ist am Montag, nein, am Dienstag ist es besser.", "Das Treffen ist am Dienstag ist es besser."),
     ])

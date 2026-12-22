@@ -37,56 +37,46 @@ enum DemoCheck {
             NSApp.setActivationPolicy(.prohibited)
             Unseen.start()
             let panes = DemoMode.samplePanes(settings: settings, history: history)
-            Unseen.step = "checkControls"
-            await checkControls()
-            Unseen.step = "checkPanes"
-            await checkPanes(defaults: defaults, makePane: panes)
-            Unseen.step = "checkRewritingStyles"
-            await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes)
-            Unseen.step = "checkStyleHelp"
-            await checkStyleHelp()
-            Unseen.step = "checkWebsiteIcons"
-            await checkWebsiteIcons(settings: settings, makePane: panes)
-            Unseen.step = "checkPillClick"
-            await checkPillClick()
-            Unseen.step = "checkSwitching"
-            await checkSwitching(settings: settings, defaults: defaults, makePane: panes)
-            Unseen.step = "checkSmallScreen"
-            await checkSmallScreen(defaults: defaults, makePane: panes)
-            Unseen.step = "checkPermissions"
-            await checkPermissions(settings: settings, defaults: defaults)
-            Unseen.step = "checkSetup"
-            await checkSetup(defaults: defaults, makePane: panes)
-            Unseen.step = "checkHistory"
-            await checkHistory(settings: settings)
-            Unseen.step = "checkMainWindow"
-            await checkMainWindow(settings: settings)
-            Unseen.step = "checkPresence"
-            await checkPresence(defaults: defaults, makePane: panes)
-            Unseen.step = "checkDictionaryTable"
-            await checkDictionaryTable(settings: settings)
-            Unseen.step = "checkSnippetEditor"
-            await checkSnippetEditor()
-            Unseen.step = "checkSettingsSync"
-            await checkSettingsSync()
-            Unseen.step = "checkMenu"
-            await checkMenu(settings: settings, defaults: defaults)
-            Unseen.step = "checkDeletedModel"
-            await checkDeletedModel(settings: settings, defaults: defaults)
-            Unseen.step = "checkSettingsMenus"
-            await checkSettingsMenus(settings: settings, defaults: defaults)
-            Unseen.step = "checkScreenText"
-            await checkScreenText()
-            Unseen.step = "checkNoteDetail"
-            await checkNoteDetail(settings: settings)
-            await checkMurmeliFolder()
-            Unseen.step = "checkFileTranscription"
-            await checkFileTranscription()
-            Unseen.step = "checkMeetings"
-            await checkMeetings(settings: settings)
+            await step("checkControls") { await checkControls() }
+            await step("checkPanes") { await checkPanes(defaults: defaults, makePane: panes) }
+            await step("checkRewritingStyles") { await checkRewritingStyles(settings: settings, defaults: defaults, makePane: panes) }
+            await step("checkStyleHelp") { await checkStyleHelp() }
+            await step("checkWebsiteIcons") { await checkWebsiteIcons(settings: settings, makePane: panes) }
+            await step("checkPillClick") { await checkPillClick() }
+            await step("checkSwitching") { await checkSwitching(settings: settings, defaults: defaults, makePane: panes) }
+            await step("checkSmallScreen") { await checkSmallScreen(defaults: defaults, makePane: panes) }
+            await step("checkPermissions") { await checkPermissions(settings: settings, defaults: defaults) }
+            await step("checkSetup") { await checkSetup(defaults: defaults, makePane: panes) }
+            await step("checkHistory") { await checkHistory(settings: settings) }
+            await step("checkMainWindow") { await checkMainWindow(settings: settings) }
+            await step("checkPresence") { await checkPresence(defaults: defaults, makePane: panes) }
+            await step("checkDictionaryTable") { await checkDictionaryTable(settings: settings) }
+            await step("checkSnippetEditor") { await checkSnippetEditor() }
+            await step("checkSettingsSync") { await checkSettingsSync() }
+            await step("checkMenu") { await checkMenu(settings: settings, defaults: defaults) }
+            await step("checkDeletedModel") { await checkDeletedModel(settings: settings, defaults: defaults) }
+            await step("checkSettingsMenus") { await checkSettingsMenus(settings: settings, defaults: defaults) }
+            await step("checkScreenText") { await checkScreenText() }
+            await step("checkNoteDetail") { await checkNoteDetail(settings: settings) }
+            await step("checkMurmeliFolder") { await checkMurmeliFolder() }
+            await step("checkFileTranscription") { await checkFileTranscription() }
+            await step("checkMeetings") { await checkMeetings(settings: settings) }
             Unseen.report()
             finish()
         }
+    }
+
+    /// `demo check --only checkSettingsSync,checkHistory` runs just these steps, for trying a change; Local CI runs all.
+    private static let only: Set<String>? = {
+        let arguments = CommandLine.arguments
+        guard let index = arguments.firstIndex(of: "--only"), index + 1 < arguments.count else { return nil }
+        return Set(arguments[index + 1].split(separator: ",").map(String.init))
+    }()
+
+    private static func step(_ name: String, _ check: () async -> Void) async {
+        guard only?.contains(name) ?? true else { return }
+        Unseen.step = name
+        await check()
     }
 
     /// The check is never seen and never takes the keyboard (#190): Murmeli never becomes the active app, and none of
@@ -2704,6 +2694,48 @@ enum DemoCheck {
         await checkPacks(store: store, file: url)
         await checkDictionaryEmpty(settings: settings)
         await checkDictionaryUnreachable(settings: settings)
+        await checkDictionaryUnreadable(settings: settings)
+    }
+
+    /// A dictionary file that can't be read (#280): the words loaded last and the marks of words from corrections stay, the
+    /// page says so instead of "No words yet", nothing can be added, and the file is used again once it can be read.
+    private static func checkDictionaryUnreadable(settings: AppSettings) async {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let url = base.appendingPathComponent("Dictionary.txt")
+        try? "Kubernetes\nZüri\n".write(to: url, atomically: true, encoding: .utf8)
+        let store = DictionaryStore(fileURL: url)
+        let words = store.dictionary
+        let foreign = "Kubernetes\nZüri\n".data(using: .utf16) ?? Data()
+        try? foreign.write(to: url, options: .atomic)
+        store.reload()
+        if words.terms.count != 2 || store.dictionary != words { fail("dictionary", "unreadable", "the words loaded last are gone: \(store.dictionary.terms)") }
+        if !store.isUnreadable || store.isEditable { fail("dictionary", "unreadable", "a UTF-16 file reads as usable") }
+        // Started while the file can't be read: no words, and nothing says that they are gone for good.
+        let fresh = DictionaryStore(fileURL: url)
+        if fresh.hasReadFileInUse { fail("dictionary", "unreadable", "a file that was never read counts as read") }
+        let stats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.check.unreadable"))
+        let controller = HostingWindowController(title: "Dictionary", size: NSSize(width: 720, height: 520),
+                                                 minimumSize: NSSize(width: 540, height: 360)) {
+            DictionaryPane(settings: settings, dictionaryStore: fresh, corrections: .throwaway(dictionaryStore: fresh), stats: stats)
+        }
+        DemoMode.keepAlive.append(contentsOf: [store, fresh, stats, controller] as [AnyObject])
+        let emptyBefore = UIProbe.count("dictionary.empty")
+        controller.show(activating: false)
+        await pause(0.6)
+        defer { controller.window?.close() }
+        if UIProbe.count("dictionary.unreadable") != 1 { fail("dictionary", "unreadable", "no line says the file can't be read") }
+        if UIProbe.count("dictionary.empty") != emptyBefore { fail("dictionary", "unreadable", "the page says there are no words yet") }
+        if (try? Data(contentsOf: url)) != foreign { fail("dictionary", "unreadable", "the file was changed") }
+        // Readable again, with the same date: used at the next look.
+        let date = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        try? "Kubernetes\nZüri\nRaclette\n".write(to: url, atomically: true, encoding: .utf8)
+        if let date { try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path) }
+        store.reload()
+        if store.isUnreadable || !store.isEditable || store.dictionary.terms.count != 3 || !store.hasReadFileInUse {
+            fail("dictionary", "unreadable", "a file that can be read again is not used")
+        }
     }
 
     /// A chosen folder that can't be reached (#236, AC9): Import…, Export…, the packs, Open dictionary file and Show in Finder are off.
@@ -2833,6 +2865,7 @@ enum DemoCheck {
             let settings: AppSettings
             let store: DictionaryStore
             let sync: SettingsSyncer
+            let defaults: UserDefaults
         }
         func mac(_ name: String, folder: URL?) -> Mac {
             let own = root.appendingPathComponent(name, isDirectory: true)
@@ -2843,7 +2876,7 @@ enum DemoCheck {
             let sync = SettingsSyncer(settings: settings, dictionaryStore: store, defaults: defaults)
             sync.start()
             DemoMode.keepAlive.append(contentsOf: [settings, store, sync] as [AnyObject])
-            return Mac(settings: settings, store: store, sync: sync)
+            return Mac(settings: settings, store: store, sync: sync, defaults: defaults)
         }
         func settle(_ macs: Mac...) async {
             await pause(0.15)
@@ -2877,7 +2910,7 @@ enum DemoCheck {
         if text.contains(Host.current().localizedName ?? "\u{0}") || text.contains(NSUserName()) {
             fail("sync", "privacy", "the file names this Mac or its user")
         }
-        if text.contains("shortcut") || text.contains("microphone") || text.contains("notesFolder") {
+        if text.contains("shortcut") || text.contains("microphone") || text.contains("notesFolder") || text.contains("historyRetention") {
             fail("sync", "local", "a setting that stays on this Mac is in the file")
         }
 
@@ -2885,6 +2918,8 @@ enum DemoCheck {
         let b = mac("B", folder: shared)
         b.settings.playSounds = true
         b.settings.typingWordsPerMinute = 90
+        a.settings.historyRetention = .week
+        b.settings.historyRetention = .forever
         b.settings.websiteTemplates = [WebsiteTemplate(host: "own.example", style: .short)]
         if b.settings.playSounds == a.settings.playSounds { fail("sync", "second Mac", "the check's start is wrong") }
         b.settings.syncSettings = true
@@ -2892,6 +2927,11 @@ enum DemoCheck {
         if b.settings.playSounds != false || b.settings.typingWordsPerMinute != 48 || b.settings.appTemplates.map(\.bundleID) != ["com.apple.mail"] {
             fail("sync", "second Mac", "it kept its own settings: sounds \(b.settings.playSounds), speed \(b.settings.typingWordsPerMinute)")
         }
+        // How long dictations are kept stays on each Mac: a shorter time from another Mac would delete the history (#280).
+        if b.settings.historyRetention != .forever { fail("sync", "history", "the joining Mac took over a shorter time") }
+        a.settings.historyRetention = .off
+        await settle(a, b)
+        if b.settings.historyRetention != .forever { fail("sync", "history", "a change on one Mac reached the other's history") }
         if files().count != 2 { fail("sync", "second Mac", "the folder holds \(files())") }
         // A rule only the joining Mac had is kept, and reaches the first Mac.
         if b.settings.websiteTemplates.map(\.host) != ["own.example"] || a.settings.websiteTemplates.map(\.host) != ["own.example"] {
@@ -2948,6 +2988,8 @@ enum DemoCheck {
         let later = Date().addingTimeInterval(60)
         newer.set("futureSetting", "true", at: later)
         newer.set("noteStyle", "\"poetic\"", at: later)
+        // Written by a test build from before #280.
+        newer.set("historyRetention", "\"off\"", at: later)
         newer.setEntry("appRules", id: "com.example.future", "{\"appName\":\"Future\",\"bundleID\":\"com.example.future\",\"style\":\"poetic\"}", at: later)
         try? SettingsSync.encode(newer).write(to: shared.appendingPathComponent(SettingsSync.fileName(device: "NEWER1")))
         try? Data("{\"format\":1,\"dev".utf8).write(to: shared.appendingPathComponent(SettingsSync.fileName(device: "BROKEN1")))
@@ -2964,6 +3006,32 @@ enum DemoCheck {
         if !ownFile.contains("futureSetting") || !ownFile.contains("poetic") || !ownFile.contains("com.example.future") {
             fail("sync", "newer", "this Mac's file dropped what a newer Murmeli wrote")
         }
+
+        if b.settings.historyRetention != .forever { fail("sync", "history", "a value of an older test build was used") }
+
+        // An installation copied to a new Mac takes its own ID and syncs with the first one (#280).
+        let copied = ThrowawayDefaults.make(prefix: "murmeli.check.sync.Copy")
+        for (key, value) in a.defaults.dictionaryRepresentation() where !key.hasPrefix("perMac.") { copied.set(value, forKey: key) }
+        let copySettings = AppSettings(defaults: copied)
+        let copySync = SettingsSyncer(settings: copySettings, dictionaryStore: a.store, defaults: copied)
+        DemoMode.keepAlive.append(contentsOf: [copySettings, copySync] as [AnyObject])
+        let speedOnA = a.settings.typingWordsPerMinute, fileOnA = try? Data(contentsOf: shared.appendingPathComponent(fileA))
+        if copySettings.syncDevice == a.settings.syncDevice { fail("sync", "copied Mac", "both Macs write the same file") }
+        if AppSettings(defaults: copied).syncDevice != copySettings.syncDevice { fail("sync", "copied Mac", "the ID changes at every start") }
+        copySync.start()
+        await copySync.readNow()
+        await copySync.readNow()
+        if (try? Data(contentsOf: shared.appendingPathComponent(fileA))) != fileOnA || copySettings.typingWordsPerMinute != speedOnA
+            || copySettings.websiteTemplates.contains(where: { $0.host == "example.com" }) {
+            fail("sync", "copied Mac", "its start changed the first Mac's file or a setting, or a removed rule came back")
+        }
+        copySettings.typingWordsPerMinute = 77
+        await pause(0.15)
+        await copySync.readNow()
+        await settle(a)
+        if a.settings.typingWordsPerMinute != 77 { fail("sync", "copied Mac", "a change on the copy did not reach the first Mac") }
+        copySync.stop()
+        await settle(a, b)
 
         // Turned off: settings stay, later changes elsewhere no longer apply (AC13).
         b.settings.syncSettings = false

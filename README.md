@@ -161,8 +161,8 @@ dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) 
 dictionary is used as it is. "Use the default folder…" goes back to `Documents/Murmeli` the same way. Settings → General → "Sync settings through this folder" syncs your settings through it
 too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your
 corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud
-voices and speed, how long dictations are kept, offering to record a call and the app language (after a restart).
-Shortcuts and the microphone stay on each Mac; the history, statistics and models never go there.
+voices and speed, offering to record a call and the app language (after a restart).
+Shortcuts, the microphone and how long dictations are kept stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
 the main window's Dictionary says so and Merge adds what it has that yours is missing. Export… in the Dictionary's … menu saves a copy of the file where you choose; Import… adds the

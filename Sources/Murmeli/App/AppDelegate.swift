@@ -278,7 +278,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         dictionaryStore.$dictionary
             .sink { [unowned self] dictionary in
                 engine.updateVocabulary(dictionary)
-                corrections.dictionaryChanged(dictionary)
+                // Only a file that was really read says which words are gone; a fallback or a failed read keeps the marks.
+                if dictionaryStore.hasReadFileInUse { corrections.dictionaryChanged(dictionary) }
             }
             .store(in: &cancellables)
 

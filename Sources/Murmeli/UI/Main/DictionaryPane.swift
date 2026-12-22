@@ -72,7 +72,10 @@ struct DictionaryPane: View {
                     .uiProbe("dictionary.table", item: kind.rawValue)
                     .uiProbeFrame("dictionary.table", item: "")
                     .opacity(isEmpty ? 0 : 1)
-                if isEmpty {
+                if isEmpty, dictionaryStore.isUnreadable {
+                    // Nothing was read yet: the notice above says why, not "No words yet" (#280).
+                    EmptyView()
+                } else if isEmpty {
                     emptyState
                 } else if shown.isEmpty, !query.trimmingCharacters(in: .whitespaces).isEmpty {
                     NothingFound()
@@ -158,6 +161,11 @@ struct DictionaryPane: View {
                           systemImage: "exclamationmark.triangle")
                         .fixedSize(horizontal: false, vertical: true)
                         .uiProbe("dictionary.unreachable")
+                } else if dictionaryStore.isUnreadable {
+                    Label("The dictionary file can't be read. Murmeli keeps using the words it loaded last.",
+                          systemImage: "exclamationmark.triangle")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .uiProbe("dictionary.unreadable")
                 } else if dictionaryStore.isReadOnly {
                     Label("The dictionary file is read-only, so it can't be changed here.", systemImage: "lock")
                         .fixedSize(horizontal: false, vertical: true)

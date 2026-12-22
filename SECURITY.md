@@ -88,10 +88,10 @@ Do not open a public issue for security problems.
   folder you chose): each Mac writes its own file, `Murmeli Settings <random ID>.json`, into that folder and
   reads the other Macs' files there. It holds only setting values (spoken languages, the settings under Writing
   and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with
-  its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how
-  long dictations are kept, the app language, offering to record a call), the time each was changed and a random ID made on that Mac, never the Mac's or your name. The
-  history, statistics, words from corrections, shortcuts, the microphone, the folders and the models never go
-  there. Murmeli itself sends nothing; your sync tool copies the folder. Logs count changes only. A second copy
+  its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, the app
+  language, offering to record a call), the time each was changed and a random ID made on that Mac, never the Mac's or your name. The
+  history, statistics, words from corrections, how long dictations are kept, shortcuts, the microphone, the
+  folders and the models never go there. Murmeli itself sends nothing; your sync tool copies the folder. Logs count changes only. A second copy
   of the dictionary that a sync tool kept is merged only when you click Merge, then moved to the Trash.
 - Import and export in the main window's Dictionary: Murmeli reads another dictionary file only when you pick it to
   import, adds the entries yours doesn't have to your dictionary file, and keeps nothing else of it; export

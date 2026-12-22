@@ -342,8 +342,9 @@ public enum RewriteCheck {
         "de": "nicht|nichts|nie|niemals|niemand(?:en|em)?|kein(?:e|en|em|er|es)?|weder",
         "en": "not|cannot|never|nothing|nobody|none|neither|no(?![,.!?]| later than)|\\p{L}+n't",
         "fr": "pas|jamais|rien|aucune?",
-        "it": "non|mai|niente|nulla|nessun[oa]?",
-        "es": "no(?![,.!?])|nunca|nada|nadie|ning(?:ún|uno|una)|tampoco",
+        // "a meno che non" is "unless", a condition (#57).
+        "it": "(?<!a meno che )non|mai|né|niente|nulla|nessun[oa]?",
+        "es": "no(?![,.!?])|nunca|jamás|nada|nadie|ning(?:ún|uno|una)|tampoco",
     ]
 
     static func negationCount(in text: String, language: String) -> Int {

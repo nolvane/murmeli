@@ -222,7 +222,8 @@ public enum SwissSpelling {
 
     /// Four groups of at most 255 ("192.168.100.200", #279).
     private static func isIPAddress(_ text: Substring) -> Bool {
-        let groups = text.split(separator: ".").compactMap { Int($0) }
-        return groups.count == 4 && groups.allSatisfy { $0 <= 255 }
+        let groups = text.split(separator: ".")
+        // No group of an address starts with a zero: "1.250.000.000" is a number.
+        return groups.count == 4 && groups.allSatisfy { !($0.count > 1 && $0.hasPrefix("0")) && (Int($0) ?? 256) <= 255 }
     }
 }

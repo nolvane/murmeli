@@ -2806,3 +2806,16 @@ a meant word is worse than leaving a filler, so every rule that could do it got 
 - Checked: `DisfluenciesTests`, `FormattingCommandsTests`, `RewriteTests`, `SpokenLanguagesTests`; the tuning and held-out
   sets score as before (106 and 104 of 110), without a new baseline.
 - Known gaps: "Ich nehme das Auto, sorry, das Velo brennt" (three words with a verb the list doesn't know) is still cut.
+
+## D-142: Sync never touches the history, a copied installation gets its own ID, an unreadable dictionary stays in use (#280)
+The review of the whole app found three ways to lose stored data. Amends D-80, extends D-25 and D-41.
+- How long dictations are kept no longer syncs: a Mac that joined a folder took over the other's shorter time and deleted its
+  older dictations at once, without a question. A value a test build left in a settings file is unknown now and ignored.
+- The random sync ID counts only while the settings macOS keeps per Mac (`ByHost`) hold it too. Settings copied to a new Mac
+  come without them, so that Mac makes its own ID, goes on with the saved state and leaves the first Mac's file alone;
+  before, both wrote one file and never synced. Every Mac takes a new ID once with this version; its old file stays, harmless.
+  Rejected: a hash of the Mac's hardware ID, which would be a new identifier to store and explain.
+- A dictionary file that is there but can't be read keeps the words loaded last, is tried again at every dictation, turns
+  editing off and is named above the table. Marks of words from corrections go only when the file in use was really read.
+- `demo check --only <steps>` runs single steps while trying a change; Local CI runs all of them.
+- Checked: `demo check` (sync with different times, an older file with the setting, a copied installation, an unreadable file).

@@ -100,7 +100,8 @@ public enum Disfluencies {
             // #278), so outside English it is a filler only at a sentence start, before a pause.
             return english || isOnlyToken || (atSentenceStart && (token.hasComma || token.endsSentence))
         case "er":
-            return english
+            // Not "the ER" (#278).
+            return english && token.word != "ER"
         case "so", "also":
             // "So, can you send it?" and, not in English, "Also, kannst du …" (#123, D-66); "Also gut" and a lone
             // "So." stay.
@@ -316,9 +317,19 @@ public enum Disfluencies {
         "est", "suis", "sont", "était", "ai", "a", "ont", "è", "sono", "era", "ho", "ha", "es", "está", "estoy", "son", "he",
     ]
 
+    private static let pronouns: Set<String> = [
+        "ich", "du", "er", "sie", "es", "wir", "ihr", "man", "i", "you", "he", "she", "it", "we", "they",
+        "je", "j'ai", "tu", "il", "elle", "on", "nous", "vous", "io", "lui", "lei", "noi", "yo", "tú", "él", "ella",
+    ]
+
     /// Whether what follows a marker takes the place of `mistake` rather than starting a clause of its own.
     private static func replaces(_ mistake: ArraySlice<Token>, with repair: ArraySlice<Token>, softly: Bool) -> Bool {
-        guard !mistake.contains(where: negates) else { return false }
+        // "keinen Kaffee, nein, keinen Tee" corrects a negation with one.
+        if mistake.contains(where: negates), !repair.prefix(mistake.count).contains(where: negates) { return false }
+        // "Morgen fahre ich nach Bern, nein, ich bleibe": a repeated pronoun starts a new clause unless the next word is
+        // repeated too ("I go to Bern, no, I go to Basel").
+        if mistake.count > 1, let first = repair.first, pronouns.contains(first.lower),
+           mistake.dropFirst().first?.lower != repair.dropFirst().first?.lower { return false }
         let said = Set(mistake.map(\.lower))
         let isNewClause = { (words: ArraySlice<Token>) in
             words.contains { clauseVerbs.contains($0.lower) && !said.contains($0.lower) }

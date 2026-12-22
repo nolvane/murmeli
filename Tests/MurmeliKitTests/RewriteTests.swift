@@ -696,6 +696,10 @@ private final class Flag: @unchecked Sendable {
     func negationTranslated() {
         #expect(RewriteCheck.failure(original: "Ich komme morgen nicht ins Büro.", rewritten: "I am coming to the office tomorrow.",
                                      language: "de", target: "en") == .negationLost)
+        #expect(RewriteCheck.failure(original: "Andiamo a piedi, a meno che non piova.", rewritten: "We walk, unless it rains.",
+                                     language: "it", target: "en") == nil)
+        #expect(RewriteCheck.failure(original: "Geh bitte ohne mich zum Treffen.", rewritten: "Please go to the meeting without me.",
+                                     language: "de", target: "en") == nil)
         #expect(RewriteCheck.failure(original: "Non ho visto niente ieri sera.", rewritten: "I saw nothing last night.",
                                      language: "it", target: "en") == nil)
     }
