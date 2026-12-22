@@ -614,6 +614,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         history.finishWriting()
         corrections?.finishWriting()
         rewriter?.unload(wait: true)
+        AppRelauncher.reopenAfterQuit()
     }
 
     /// Window state AppKit saves for Murmeli is only read back with secure coding.
@@ -638,12 +639,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
 
     /// Quitting with an unsaved note asks first (#147).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if notesList?.detail.mayLeave() == false { return .terminateCancel }
+        if notesList?.detail.mayLeave() == false {
+            AppRelauncher.cancel()
+            return .terminateCancel
+        }
         // A meeting under way is stopped and its last pieces written before quitting (#112, D-82).
-        if let meetings, meetings.isBusy {
+        // One that couldn't be saved is asked about first (#281, D-143).
+        if let meetings, meetings.isBusy || meetings.hasUnsavedTranscript {
             Task { @MainActor in
                 await meetings.stopForQuit()
-                NSApp.reply(toApplicationShouldTerminate: true)
+                let quits = await meetings.mayLetGo()
+                if !quits { AppRelauncher.cancel() }
+                NSApp.reply(toApplicationShouldTerminate: quits)
             }
             return .terminateLater
         }

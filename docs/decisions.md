@@ -2821,6 +2821,31 @@ The review of the whole app found three ways to lose stored data. Amends D-80, e
 - `demo check --only <steps>` runs single steps while trying a change; Local CI runs all of them.
 - Checked: `demo check` (sync with different times, an older file with the setting, a copied installation, an unreadable file).
 
+## D-143: A meeting that loses a side, its microphone or its file goes on or asks (#281)
+Amends D-82 and D-135.
+- Every five seconds both sources are looked at: one that should record but can't is started again, the microphone through the
+  choice a dictation makes (D-26: the chosen one, else the default input). A notice says which side is missing until it is
+  back. Meanwhile its silence neither asks "Stop recording?" nor stops the meeting; the call's end and the app quitting do.
+- Resume without a microphone stays paused, says why and can be pressed again; before, it ended the meeting.
+- A transcript that couldn't be written after Stop exists only in memory: Record meeting…, Close and Quit ask first (Save
+  again, Cancel, Don't keep), and the bar has "Save again", which writes the meeting's file or a new one, never over another.
+- Quitting waits for the last pieces or 15 s, whichever comes first, and not for telling the speakers apart; before, a piece
+  that never finished held it for good. The question above may take longer.
+- The transcript's title has the time the meeting started at every write: the time of the write changed the first line, and
+  the live note lost its place. A failed write is logged with its error's kind, never its text, which can hold a file's name.
+- Checked: `demo check` (`DemoCheckMeetingRecovery.swift`) with stand-in sources that go and come back.
+
+## D-144: One clock for both sides of a meeting, a voice is no pause, a restart that waits (#282)
+- A piece's time was what its source had delivered, so a source that started late or restarted was too early from then on. Each
+  half second its position is compared with the meeting's clock (`MeetingTiming`): half a second behind at a cut, or two
+  seconds at once, it is moved on. The sound kept for telling speakers apart gets silence of that length.
+- The early cut of D-139 compared a moment with the whole piece so far, so a quiet voice after a loud one was cut mid-word. Now
+  a quiet moment also has to be a quarter as loud as the second before and after it, or as steady as only a room's noise is
+  (its loudest 50 ms at most twice as loud as its quietest). Silence under -54 dBFS still cuts at once.
+- "Restart now" opened Murmeli after one second, while a meeting was still being saved, so it stayed closed. The helper now
+  starts when Murmeli really quits and waits for its process to end; a cancelled quit forgets it.
+- Checked: unit tests of the cut and the clock, `demo check` with sources that start late, `scripts/meeting-test/`.
+
 ## D-146: No release of a published version, none with the wrong update key (#288)
 - `make-release.sh` stops before it builds when `v<version>` is a tag on this Mac or on `origin`, and when `origin` can't be
   asked: a second disk image and appcast named like a published version could reach installed copies by mistake. So the next

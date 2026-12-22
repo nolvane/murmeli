@@ -49,22 +49,35 @@ enum LaunchAtLogin {
 }
 
 /// Quits and opens the app again, for example to switch the interface language.
+@MainActor
 enum AppRelauncher {
-    @MainActor
+    private static var reopens = false
+
     static func relaunch() {
-        // A short-lived shell reopens the app once this process has quit, so the two instances
-        // never compete for the shortcuts.
+        reopens = true
+        NSApp.terminate(nil)
+    }
+
+    /// The quit was cancelled (a note or a meeting that isn't saved): a later quit doesn't open Murmeli again (#282).
+    static func cancel() { reopens = false }
+
+    /// While quitting for real: a short-lived shell opens the app once this process has ended, however long that takes, so
+    /// two copies never compete for the shortcuts and a meeting has time to be saved (#282, D-144).
+    static func reopenAfterQuit() {
+        guard reopens else { return }
+        let process = reopener(after: ProcessInfo.processInfo.processIdentifier, open: Bundle.main.bundlePath)
+        do { try process.run() } catch {
+            Log.app.error("Relaunch failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    static func reopener(after pid: pid_t, open path: String, with tool: String = "/usr/bin/open") -> Process {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         // Full paths and an empty environment: nothing inherited from whoever started Murmeli
         // (PATH, shell options) changes what the shell runs.
-        process.arguments = ["-c", "/bin/sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        process.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.2; done; \"$2\" \"$0\"", path, "\(pid)", tool]
         process.environment = [:]
-        do {
-            try process.run()
-            NSApp.terminate(nil)
-        } catch {
-            Log.app.error("Relaunch failed: \(error.localizedDescription, privacy: .public)")
-        }
+        return process
     }
 }

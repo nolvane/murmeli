@@ -865,6 +865,62 @@
         }
       }
     },
+    "It could not be written into the notes folder. If you go on without saving it, it is lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es liess sich nicht in den Notizordner schreiben. Machst du weiter, ohne es zu sichern, ist es verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo escribir en la carpeta de notas. Si sigues sin guardarla, se pierde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle n'a pas pu être écrite dans le dossier des notes. Si vous continuez sans l'enregistrer, elle est perdue."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile scriverla nella cartella delle note. Se continui senza salvarla, va persa."
+          }
+        }
+      }
+    },
+    "Save again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar de nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer à nouveau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva di nuovo"
+          }
+        }
+      }
+    },
     "Sound was heard, but no words could be made out.": {
       "localizations": {
         "de": {
@@ -5206,6 +5262,34 @@
         }
       }
     },
+    "The meeting stays paused. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Besprechung bleibt pausiert. %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reunión sigue en pausa. %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réunion reste en pause. %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riunione resta in pausa. %@"
+          }
+        }
+      }
+    },
     "The meetings you record are listed here.": {
       "localizations": {
         "de": {
@@ -5234,6 +5318,34 @@
         }
       }
     },
+    "The sound of %@ can't be recorded right now. Murmeli keeps trying.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton von %@ lässt sich gerade nicht aufnehmen. Murmeli versucht es weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sonido de %@ no se puede grabar por ahora. Murmeli sigue intentándolo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le son de %@ ne peut pas être enregistré pour l'instant. Murmeli réessaie sans cesse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al momento l'audio di %@ non può essere registrato. Murmeli continua a provare."
+          }
+        }
+      }
+    },
     "These notes couldn't be put back. They are in the Trash.": {
       "localizations": {
         "de": {
@@ -5258,6 +5370,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non è stato possibile rimettere a posto queste note. Sono nel cestino."
+          }
+        }
+      }
+    },
+    "This meeting's transcript isn't saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Transkript dieser Besprechung ist nicht gesichert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcripción de esta reunión no está guardada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcription de cette réunion n'est pas enregistrée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La trascrizione di questa riunione non è salvata"
           }
         }
       }
@@ -13426,6 +13566,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayer"
+          }
+        }
+      }
+    },
+    "Your microphone went away, so your side isn't recorded right now. Murmeli keeps trying.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mikrofon ist weg, darum wird deine Seite gerade nicht aufgenommen. Murmeli versucht es weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu micrófono ya no está, así que tu parte no se graba por ahora. Murmeli sigue intentándolo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre micro n'est plus là, votre voix n'est donc pas enregistrée pour l'instant. Murmeli réessaie sans cesse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo microfono non c'è più, quindi la tua voce al momento non viene registrata. Murmeli continua a provare."
           }
         }
       }

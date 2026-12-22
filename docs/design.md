@@ -322,7 +322,8 @@ red), the clock in tabular figures, the dictation pill's listening wave, as smoo
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards, as wide as their text up to 340 pt, where they wrap; a failure's or an empty meeting's message wraps at 280 pt in the capsule, which grows for it (`WrapWidth`, #265).
 After Stop the capsule says it is saving, then "Transcript saved in Meetings." with Open, which shows the meeting in the main
 window's Meetings page (#240), and Close, and hides
-after 20 s; a failure says why, with Copy transcript and Close. A meeting without a transcript says why in the capsule
+after 20 s; a failure says why, with Close and, while the transcript isn't saved, Save again (blue)
+and Copy transcript, one above the other (#281). A meeting without a transcript says why in the capsule
 (#262, D-133), wrapped at 280 pt: "Your microphone sent no sound." with Open System Settings (Sound), "Sound was heard, but
 no words could be made out.", or "Nothing was said."; a microphone that sent only silence for 30 s gets a notice card.
 A notice's button sits below its text, so neither is cut in a longer language. When a call starts in another app the same reminder card

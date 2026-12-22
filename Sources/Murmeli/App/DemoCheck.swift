@@ -61,6 +61,7 @@ enum DemoCheck {
             await step("checkMurmeliFolder") { await checkMurmeliFolder() }
             await step("checkFileTranscription") { await checkFileTranscription() }
             await step("checkMeetings") { await checkMeetings(settings: settings) }
+            await step("checkMeetingRecovery") { await checkMeetingRecovery(settings: settings) }
             Unseen.report()
             finish()
         }
@@ -3971,7 +3972,7 @@ enum DemoCheck {
                     return (samples.map(abs).max() ?? 0) > 0.4 ? "My words." : "Their words."
                 },
                 writer: writer ?? MeetingNoteWriter(folder: folder, createFolder: true), names: names,
-                heading: { MeetingController.heading(appName: $0, date: Date()) }, fileTitle: MeetingController.fileTitle,
+                heading: MeetingController.heading, fileTitle: MeetingController.fileTitle,
                 maximumSeconds: maximum, silenceHintSeconds: hint, separate: separate, stopsAtCallEnd: stops)
             return (session, mic)
         }
@@ -4432,7 +4433,7 @@ enum DemoCheck {
         let failedSession = MeetingSession(
             appName: nil, appBundleID: nil, microphone: Source(), app: nil,
             transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: true),
-            names: names, heading: { _ in "" }, fileTitle: { _ in "" })
+            names: names, heading: { _, _ in "" }, fileTitle: { _ in "" })
         failedSession.showFailedForPreview()
         if case .failed(let message) = failedSession.phase {
             let text = NSHostingView(rootView: Text(message).font(.look(.help)).frame(width: 280).fixedSize(horizontal: false, vertical: true))

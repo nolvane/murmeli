@@ -452,7 +452,7 @@ enum PreviewRenderer {
             appName: "Calls", appBundleID: "com.example.calls", microphone: Silent(), app: nil,
             microphoneOnlyReason: AppAudioTapError.unsupportedSystem.localizedDescription,
             transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
-            names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+            names: MeetingController.sourceNames, heading: { _, _ in "" }, fileTitle: { _ in "" })
         // Speech in the wave, as the dictation pill's previews have it (#274).
         for step in 0..<40 { session.meter.push(Float(0.55 + 0.4 * sin(Double(step) * 0.8))) }
         for (name, paused) in [("meeting-recording", false), ("meeting-paused", true)] {
@@ -470,7 +470,7 @@ enum PreviewRenderer {
         let told = MeetingSession(
             appName: "Calls", appBundleID: "com.example.calls", microphone: Silent(), app: Silent(),
             transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
-            names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+            names: MeetingController.sourceNames, heading: { _, _ in "" }, fileTitle: { _ in "" })
         told.showFinishedForPreview(others: [.init(source: .others, start: 0, text: "Hello.", speaker: 1),
                                              .init(source: .others, start: 4, text: "Hi.", speaker: 2)],
                                     file: folder.appendingPathComponent("meeting.md"))
@@ -488,7 +488,7 @@ enum PreviewRenderer {
             let empty = MeetingSession(
                 appName: nil, appBundleID: nil, microphone: Silent(), app: nil,
                 transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
-                names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+                names: MeetingController.sourceNames, heading: { _, _ in "" }, fileTitle: { _ in "" })
             empty.showEmptyForPreview(reason, notice: reason == .noMicrophoneSound ? .noMicrophoneSound : nil)
             let bar = MeetingSessionBar(session: empty, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
@@ -498,7 +498,7 @@ enum PreviewRenderer {
         let failed = MeetingSession(
             appName: nil, appBundleID: nil, microphone: Silent(), app: nil,
             transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
-            names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+            names: MeetingController.sourceNames, heading: { _, _ in "" }, fileTitle: { _ in "" })
         failed.showFailedForPreview()
         let failedBar = MeetingSessionBar(session: failed, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
         render(failedBar, size: NSHostingView(rootView: failedBar).fittingSize, to: folder.appendingPathComponent("meeting-failed.png"))
@@ -508,7 +508,7 @@ enum PreviewRenderer {
             let asking = MeetingSession(
                 appName: nil, appBundleID: nil, microphone: Silent(), app: nil,
                 transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),
-                names: MeetingController.sourceNames, heading: { _ in "" }, fileTitle: { _ in "" })
+                names: MeetingController.sourceNames, heading: { _, _ in "" }, fileTitle: { _ in "" })
             asking.showQuestionForPreview(kind)
             let bar = MeetingSessionBar(session: asking, controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))

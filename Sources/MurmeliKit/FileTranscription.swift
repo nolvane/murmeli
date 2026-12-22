@@ -46,8 +46,9 @@ public enum FileTranscription {
 
 /// Cuts a stream of samples into pieces of at most `pieceSeconds`, each ending in the quietest tenth of a second of
 /// its last `searchSeconds`. With `earliestSeconds` (a meeting, #275, D-139), a piece already ends at the first pause
-/// after that: 0.3 s quieter than a quarter of the piece's speech so far and than silence (-54 dBFS). Holds at most one
-/// piece and the chunk being added, never the whole file.
+/// after that: 0.3 s of silence (-54 dBFS), or 0.3 s quieter than a quarter of the piece's speech so far that is also a
+/// quarter of the sound right around it or a steady noise, so a quiet voice after a loud one is no pause (#282, D-144).
+/// Holds at most one piece and the chunk being added, never the whole file.
 public struct PieceCutter {
     private let pieceLength: Int
     private let searchLength: Int
@@ -57,6 +58,8 @@ public struct PieceCutter {
     private let earliestLength: Int?
     private let pauseLength: Int
     private let pauseStep: Int
+    /// How far around a possible pause the sound is compared.
+    private let around: Int
     private var searched = 0
     private var energySearched = 0.0
     /// About -54 dBFS, the meeting's silence gate (`MeetingSilence`), as a mean square.
@@ -72,7 +75,11 @@ public struct PieceCutter {
         earliestLength = earliestSeconds.map { min(piece, max(1, Int($0 * sampleRate))) }
         pauseLength = max(1, Int(0.3 * sampleRate))
         pauseStep = max(1, Int(0.05 * sampleRate))
+        around = max(1, Int(sampleRate))
     }
+
+    /// Samples added and not yet in a piece.
+    public var waiting: Int { buffer.count }
 
     /// Adds samples and returns the pieces that are complete.
     public mutating func add(_ samples: [Float]) -> [[Float]] {
@@ -115,8 +122,12 @@ public struct PieceCutter {
                 energy += sample * sample
             }
             let speech = searched > 0 ? energySearched / Double(searched) : 0
-            if energy / Double(pauseLength) < max(Self.silence, speech / 16) {
-                return position + pauseLength / 2
+            let level = energy / Double(pauseLength)
+            if level < Self.silence { return position + pauseLength / 2 }
+            if level < speech / 16 {
+                // The second after it decides; wait for it, unless the piece is as long as it gets.
+                if position + pauseLength + around > buffer.count, buffer.count < pieceLength { return nil }
+                if isPause(at: position, level: level) { return position + pauseLength / 2 }
             }
             for index in position..<(position + pauseStep) {
                 let sample = Double(buffer[index])
@@ -126,6 +137,29 @@ public struct PieceCutter {
             position += pauseStep
         }
         return nil
+    }
+
+    /// Whether the quiet window at `position` is a pause: clearly quieter than the second before and after it, or a noise as
+    /// steady as only a room is. A voice, however quiet, rises and falls with every syllable.
+    private func isPause(at position: Int, level: Double) -> Bool {
+        let end = min(buffer.count, position + pauseLength + around)
+        let before = meanSquare(max(0, position - around)..<position)
+        let after = meanSquare(min(end, position + pauseLength)..<end)
+        if level < before / 16, level < after / 16 { return true }
+        var quietest = Double.infinity, loudest = 0.0
+        for start in stride(from: position, to: end - pauseStep + 1, by: pauseStep) {
+            let frame = meanSquare(start..<(start + pauseStep))
+            quietest = min(quietest, frame)
+            loudest = max(loudest, frame)
+        }
+        return loudest < quietest * 4
+    }
+
+    private func meanSquare(_ range: Range<Int>) -> Double {
+        guard !range.isEmpty else { return 0 }
+        var energy = 0.0
+        for index in range { energy += Double(buffer[index]) * Double(buffer[index]) }
+        return energy / Double(range.count)
     }
 
     /// The rest after the last complete piece, or nil when nothing is left.

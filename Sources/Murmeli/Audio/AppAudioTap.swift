@@ -97,8 +97,12 @@ final class AppAudioTap: @unchecked Sendable {
         return heardSound
     }
 
+    /// Started and not stopped since: a tap that failed is tried again.
+    private var wanted = false
+
     func start() throws {
         guard #available(macOS 14.2, *) else { throw AppAudioTapError.unsupportedSystem }
+        wanted = true
         let description = CATapDescription(stereoMixdownOfProcesses: processes)
         description.uuid = UUID()
         description.muteBehavior = mutesApp ? .muted : .unmuted
@@ -113,7 +117,7 @@ final class AppAudioTap: @unchecked Sendable {
         status = AudioObjectGetPropertyData(tapID, &address, 0, nil, &size, &format)
         guard status == noErr, let source = AVAudioFormat(streamDescription: &format),
               let converter = AVAudioConverter(from: source, to: targetFormat) else {
-            stop()
+            tearDown()
             throw AppAudioTapError.tapFailed(status)
         }
         converter.downmix = true
@@ -131,7 +135,7 @@ final class AppAudioTap: @unchecked Sendable {
         ]
         status = AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &aggregateID)
         guard status == noErr else {
-            stop()
+            tearDown()
             throw AppAudioTapError.tapFailed(status)
         }
         // The IO proc delivers the aggregate device's stream: when its rate differs from the tap's, convert from
@@ -153,18 +157,26 @@ final class AppAudioTap: @unchecked Sendable {
             self?.process(input)
         }
         guard status == noErr else {
-            stop()
+            tearDown()
             throw AppAudioTapError.tapFailed(status)
         }
         status = AudioDeviceStart(aggregateID, procID)
         guard status == noErr else {
-            stop()
+            tearDown()
             throw AppAudioTapError.tapFailed(status)
         }
         Log.audio.info("App sound tap started: \(self.processes.count, privacy: .public) processes, \(source.sampleRate, privacy: .public) Hz")
     }
 
     func stop() {
+        wanted = false
+        tearDown()
+    }
+
+    /// Should record but doesn't: a renewed tap failed (#281, D-143).
+    var isDown: Bool { wanted && aggregateID == kAudioObjectUnknown }
+
+    private func tearDown() {
         lock.lock(); lastLevel = 0; lock.unlock()
         if aggregateID != kAudioObjectUnknown {
             if let procID {
@@ -182,12 +194,12 @@ final class AppAudioTap: @unchecked Sendable {
     }
 
     /// Taps the app's processes again when it started new ones (a browser's audio helper restarting, a call moved
-    /// to another helper), so "Others" doesn't fall silent. Captured samples stay.
+    /// to another helper) and when the last tap failed, so "Others" doesn't fall silent. Captured samples stay.
     func refresh() {
-        guard let bundleID, aggregateID != kAudioObjectUnknown else { return }
+        guard let bundleID, wanted else { return }
         let now = Self.processes(bundleID: bundleID)
-        guard !now.isEmpty, Set(now) != Set(processes) else { return }
-        stop()
+        guard !now.isEmpty, isDown || Set(now) != Set(processes) else { return }
+        tearDown()
         processes = now
         do {
             try start()

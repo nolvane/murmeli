@@ -386,7 +386,7 @@ speakers out of "Me". The meeting is transcribed in pieces of up to 30 seconds w
 as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), listed under
 Meetings in the main window (Open in the bar shows it there), so Stop
 takes only seconds and a crash loses at most what wasn't transcribed yet (when the file can't be written, the bar
-says so and offers Copy transcript). Locking the screen or two hours stop and save the
+says so, offers Save again and Copy transcript, and asks before an unsaved one goes). Locking the screen or two hours stop and save the
 meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's
 calls can't be told apart from other apps' web views, so record a browser call in another browser or the call's app. Dictation waits while a meeting records. The sound is never written to
 disk or sent anywhere, and the transcript does not go to the history or the statistics. If your microphone sends no
