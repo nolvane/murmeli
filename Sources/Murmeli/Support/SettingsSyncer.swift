@@ -237,10 +237,12 @@ final class SettingsSyncer: ObservableObject {
             }
             guard let id = SettingsSync.device(fromFileName: name), id != device else { continue }
             let url = folder.appendingPathComponent(name)
+            // Before asking for a download, which would follow a link (D-154).
+            guard PlainFile.isRegular(url) else { read.unreadable += 1; continue }
             if DictionaryLocation.startDownloadIfNeeded(url) { read.pending += 1; continue }
             var data: Data?
             var coordinationError: NSError?
-            NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { data = try? Data(contentsOf: $0) }
+            NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { data = try? PlainFile.contents(of: $0) }
             // Damaged or half written: ignored, never read as empty settings (AC12).
             guard let data, let file = SettingsSync.decode(data), file.device == id else { read.unreadable += 1; continue }
             read.others.append(file)

@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -173,3 +174,4 @@ extension DemoCheck {
         await pause(0.6)
     }
 }
+#endif

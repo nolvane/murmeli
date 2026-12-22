@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import Foundation
 import MurmeliKit
 
@@ -52,3 +53,4 @@ enum FileTool {
         FileHandle.standardError.write(Data((message + "\n").utf8))
     }
 }
+#endif

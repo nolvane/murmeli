@@ -93,6 +93,8 @@ def main():
     results_path = os.path.join(out, "results.json")
     results = json.load(open(results_path)) if os.path.exists(results_path) else {}
 
+    if murmeli and subprocess.run([murmeli, "tools"], capture_output=True, text=True).stdout.strip() != "MURMELI_TOOLS_ACTIVE":
+        sys.exit(f"{murmeli} has no command-line tools: build it with TOOLS=1 scripts/build-app.sh")
     names = sorted(f[:-4] for f in os.listdir(audio) if f.endswith(".wav"))
     for name in names:
         if only and name not in only:

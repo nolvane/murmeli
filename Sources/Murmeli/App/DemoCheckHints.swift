@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import Combine
 import MurmeliKit
@@ -242,3 +243,4 @@ extension DemoCheck {
         if names[2] != "\(AppInfo.name), \(String(localized: "Ready"))" { fail("menu", "icon", "ready, its name is \"\(names[2])\"") }
     }
 }
+#endif

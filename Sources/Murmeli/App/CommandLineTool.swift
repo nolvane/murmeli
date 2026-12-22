@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import FluidAudio
 import Foundation
 import MurmeliKit
@@ -131,3 +132,4 @@ enum CommandLineTool {
         FileHandle.standardError.write(Data((message + "\n").utf8))
     }
 }
+#endif

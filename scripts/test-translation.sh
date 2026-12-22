@@ -8,7 +8,7 @@
 # pair, no fewer translations pasted. Every result that differs from the baseline is printed, for reading.
 # `--record` writes a new baseline, only when nothing got worse.
 # Also checks that the app links the Translation framework weakly, so Murmeli still starts on macOS 14.
-# Needs build/Murmeli.app (scripts/build-app.sh), macOS 26 or later and the language pairs installed (System
+# Needs build/tools/Murmeli.app (TOOLS=1 scripts/build-app.sh), macOS 26 or later and the language pairs installed (System
 # Settings → General → Language & Region → Translation Languages, or "Download…" in Settings → Languages).
 set -euo pipefail
 
@@ -20,9 +20,9 @@ case "${1:-}" in
 esac
 
 cd "$(dirname "$0")/.."
-BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
+BIN="build/tools/Murmeli.app/Contents/MacOS/Murmeli"
 BASELINE="scripts/model-test/translation-baseline.json"
-[ -x "$BIN" ] || { echo "missing $BIN: run scripts/build-app.sh first" >&2; exit 1; }
+[ -x "$BIN" ] || { echo "missing $BIN: run TOOLS=1 scripts/build-app.sh first" >&2; exit 1; }
 
 if ! otool -l "$BIN" | grep -B3 "Translation.framework" | grep -q LC_LOAD_WEAK_DYLIB; then
   echo "FAIL the app links Translation.framework strongly; it would not start on macOS before 14.4" >&2

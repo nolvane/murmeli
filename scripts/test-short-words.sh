@@ -4,12 +4,12 @@
 # the way the app works now (a clip of three words or more without the context sentence) and the way it worked before
 # (`--context-only`, always the sentence, D-13). Prints every miss and the counts. A measurement, not in Local CI;
 # Local CI checks "Ja" and "Nein" (scripts/test-transcription.sh).
-# Needs build/Murmeli.app (scripts/build-app.sh), the voices Anna and Eddy (German) and the speech model.
+# Needs build/tools/Murmeli.app (TOOLS=1 scripts/build-app.sh), the voices Anna and Eddy (German) and the speech model.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
-[ -x "$BIN" ] || { echo "Missing $BIN, run scripts/build-app.sh first" >&2; exit 1; }
+BIN="build/tools/Murmeli.app/Contents/MacOS/Murmeli"
+[ -x "$BIN" ] || { echo "Missing $BIN, run TOOLS=1 scripts/build-app.sh first" >&2; exit 1; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

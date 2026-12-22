@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 
@@ -98,3 +99,4 @@ extension DemoCheck {
         if hotkeys.isPaused { fail("settings", "shortcuts", "leaving the page while a field records left the shortcuts paused") }
     }
 }
+#endif

@@ -131,10 +131,10 @@ Against the 15 s of the table, en, fr and it are better, and de-10 and es-8 have
 
 ```bash
 python3 scripts/meeting-test/make-meeting.py scripts/meeting-test/meetings/en.json <audio folder> [--repeat 6]
-python3 scripts/meeting-test/measure.py --audio <audio folder> --out <out folder> --fluidaudio <fluidaudiocli> --murmeli .build/release/Murmeli
+python3 scripts/meeting-test/measure.py --audio <audio folder> --out <out folder> --fluidaudio <fluidaudiocli> --murmeli build/tools/Murmeli.app/Contents/MacOS/Murmeli
 python3 scripts/meeting-test/render.py <out folder>/results.json
 ```
 
-`fluidaudiocli` is built from the FluidAudio checkout Murmeli resolves (`swift build -c release --product
+Murmeli is the tools build (`TOOLS=1 scripts/build-app.sh`, D-154). `fluidaudiocli` is built from the FluidAudio checkout Murmeli resolves (`swift build -c release --product
 fluidaudiocli` in a copy of it, with its default traits). The audio stays in the folder you give, outside the
 repository; `scripts/meeting-test/results.json` holds the numbers above.

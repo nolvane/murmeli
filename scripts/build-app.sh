@@ -15,6 +15,9 @@
 # signature (Apple Development or Developer ID); ad hoc would lose the Accessibility grant on every rebuild.
 # Next to it, "Murmeli Test Keys.app" sends the test's keystrokes.
 #
+# TOOLS=1 builds the same app with the command-line tools and UI checks (D-154) into build/tools/, for the scripts that test
+# with them; the app that ships has none, which every build checks in its binary.
+#
 # UPDATE_TEST=1 builds "Murmeli Update Test" for the update check (#97, D-43) into OUTPUT_DIR: the test build's
 # binary, bundle identifier io.github.nolvane.murmeli.updatetest, VERSION and BUILD_NUMBER, the feed
 # UPDATE_FEED_URL (only http://127.0.0.1:<port>/…) and the public key in the file UPDATE_PUBLIC_KEY, which must not
@@ -28,6 +31,16 @@ CONFIGURATION="${CONFIGURATION:-release}"
 RELEASE="${RELEASE:-0}"
 TEST_HOOKS="${TEST_HOOKS:-0}"
 UPDATE_TEST="${UPDATE_TEST:-0}"
+TOOLS="${TOOLS:-0}"
+if [ "$TOOLS" = 1 ]; then
+  if [ "$RELEASE" = 1 ] || [ "$TEST_HOOKS" = 1 ] || [ "$UPDATE_TEST" = 1 ]; then
+    echo "TOOLS=1 is a build of its own: never with RELEASE=1, TEST_HOOKS=1 or UPDATE_TEST=1." >&2
+    exit 1
+  fi
+  BUILD_DIR="build/tools"
+fi
+# Read by Package.swift, and set here so one left in the shell never reaches the app that ships.
+export MURMELI_TOOLS="$TOOLS"
 if [ "$UPDATE_TEST" = 1 ]; then
   if [ "$RELEASE" = 1 ]; then
     echo "UPDATE_TEST=1 and RELEASE=1 together: the update test build never ships." >&2
@@ -91,6 +104,8 @@ echo "==> Compiling ($CONFIGURATION)"
 swift build -c "$CONFIGURATION" --arch arm64 --product "$APP_NAME" ${swift_flags[@]+"${swift_flags[@]}"}
 BIN_DIR="$(swift build -c "$CONFIGURATION" --arch arm64 --show-bin-path ${swift_flags[@]+"${swift_flags[@]}"})"
 
+scripts/check-tools-marker.sh "$BIN_DIR/$APP_NAME" "$TOOLS"
+
 echo "==> Assembling $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
@@ -139,8 +154,8 @@ elif [ "$TEST_HOOKS" = 1 ]; then
   /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$APP/Contents/Info.plist" 2>/dev/null || true
   /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Murmeli Test" "$APP/Contents/Info.plist"
 fi
-if [ "$UPDATE_TEST" = 1 ] || [ "$TEST_HOOKS" = 1 ]; then
-  # Test builds offer no Finder entry and no Open With, so Finder never hands them a file (#117, D-78).
+if [ "$UPDATE_TEST" = 1 ] || [ "$TEST_HOOKS" = 1 ] || [ "$TOOLS" = 1 ]; then
+  # Test and tools builds offer no Finder entry and no Open With, so Finder never hands them a file (#117, D-78).
   /usr/libexec/PlistBuddy -c "Delete :NSServices" "$APP/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Delete :CFBundleDocumentTypes" "$APP/Contents/Info.plist"
 fi

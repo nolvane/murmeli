@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import Foundation
 import MurmeliKit
 
@@ -166,3 +167,4 @@ enum RewriteTool {
         FileHandle.standardError.write(Data((message + "\n").utf8))
     }
 }
+#endif

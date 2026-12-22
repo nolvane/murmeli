@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import MurmeliKit
 import SwiftUI
 
@@ -165,3 +166,4 @@ struct LookSheet: View {
         }
     }
 }
+#endif

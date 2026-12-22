@@ -38,16 +38,22 @@ public enum MurmeliFolder {
         public var failed: [String] = []
     }
 
-    /// Moves Murmeli's notes and meetings of `source`, by their names (`VoiceNote.isListed`), into `target`, never over a
+    /// The file names of Murmeli's notes and meetings in a folder, as the notes list shows them: by their names
+    /// (`VoiceNote.isListed`), regular files only (D-154).
+    public static func notes(in folder: URL) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { VoiceNote.isListed($0) && PlainFile.isRegular(folder.appendingPathComponent($0)) }.sorted()
+    }
+
+    /// Moves Murmeli's notes and meetings of `source` (`notes(in:)`) into `target`, never over a
     /// file: a taken name gets ` 2`, ` 3`. Every other file stays, other Markdown files included (#285, D-148). A note that can't be moved (not downloaded, no space, no access) stays where it was and is
     /// named. Same folder or no source: nothing moves.
     public static func moveNotes(from source: URL, to target: URL,
                                  trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) })
         -> Moved {
         var moved = Moved()
-        guard !sameFolder(source, target),
-              let names = try? FileManager.default.contentsOfDirectory(atPath: source.path) else { return moved }
-        for name in names.sorted() where VoiceNote.isListed(name) {
+        guard !sameFolder(source, target) else { return moved }
+        for name in notes(in: source) {
             do {
                 _ = try move(source.appendingPathComponent(name), into: target, trash: trash)
                 moved.count += 1
@@ -56,6 +62,19 @@ public enum MurmeliFolder {
             }
         }
         return moved
+    }
+
+    /// Moves one named file, this Mac's settings file, when it is a regular file (D-154) and its name is free in `target`.
+    /// Returns false when nothing moved.
+    @discardableResult
+    public static func moveFile(named name: String, from source: URL, to target: URL,
+                                trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) })
+        throws -> Bool {
+        let file = source.appendingPathComponent(name)
+        guard !sameFolder(source, target), PlainFile.isRegular(file),
+              !FileManager.default.fileExists(atPath: target.appendingPathComponent(name).path) else { return false }
+        _ = try move(file, into: target, trash: trash)
+        return true
     }
 
     /// Moves one file into `folder` under a free name: renamed on the same disk; across disks copied, checked byte

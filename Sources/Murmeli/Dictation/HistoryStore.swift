@@ -43,7 +43,7 @@ final class HistoryStore: ObservableObject {
 
     var isOn: Bool { retention != .off }
 
-    /// Told which entries were removed by hand, `nil` when the history was cleared (#76).
+    /// Told which entries are gone, by hand or because their time was up, `nil` when the history was cleared (#76, D-154).
     var onRemove: ((Set<DictationHistory.Entry.ID>?) -> Void)?
 
     /// Returns the new entry's ID, `nil` when the history is off.
@@ -51,8 +51,10 @@ final class HistoryStore: ObservableObject {
     func add(_ text: String, appName: String?, appBundleID: String? = nil, verbatim: Bool = false)
         -> DictationHistory.Entry.ID? {
         guard isOn else { return nil }
+        let before = history.entries
         let id = history.add(text, appName: appName, appBundleID: appBundleID, verbatim: verbatim, retention: retention)
         save()
+        tellRemoved(since: before)
         return id
     }
 
@@ -66,8 +68,10 @@ final class HistoryStore: ObservableObject {
     /// unless its time is up or the history is off. Returns whether it is back.
     @discardableResult
     func restore(_ entry: DictationHistory.Entry) -> Bool {
+        let before = history.entries
         guard history.restore(entry, retention: retention) else { return false }
         save()
+        tellRemoved(since: before)
         return true
     }
 
@@ -86,7 +90,15 @@ final class HistoryStore: ObservableObject {
     }
 
     private func pruneAndSave() {
+        let before = history.entries
         if history.prune(retention: retention) || retention == .off { save() }
+        tellRemoved(since: before)
+    }
+
+    /// A dictation whose time is up is gone everywhere, also from "Copy last dictation" and "Paste last dictation".
+    private func tellRemoved(since before: [DictationHistory.Entry]) {
+        let removed = Set(before.map(\.id)).subtracting(history.entries.map(\.id))
+        if !removed.isEmpty { onRemove?(removed) }
     }
 
     private func save() {

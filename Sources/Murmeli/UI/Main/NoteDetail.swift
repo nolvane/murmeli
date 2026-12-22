@@ -185,7 +185,7 @@ final class NoteDetailModel: ObservableObject {
         var url = url
         url.removeAllCachedResourceValues()
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else { return nil }
+        guard let data = try? PlainFile.contents(of: url), let text = String(data: data, encoding: .utf8) else { return nil }
         return Loaded(url: url, text: text, modified: modified)
     }
 
@@ -195,7 +195,7 @@ final class NoteDetailModel: ObservableObject {
         url.removeAllCachedResourceValues()
         let now = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if let before = loaded.modified, let now, now != before { return true }
-        guard let data = try? Data(contentsOf: url) else { return false }
+        guard let data = try? PlainFile.contents(of: url) else { return PlainFile.isLink(url) }
         return String(data: data, encoding: .utf8) != loaded.text
     }
 

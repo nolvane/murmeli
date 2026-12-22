@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 
@@ -156,8 +157,9 @@ extension DemoCheck {
         async let escape: Void = checkEscape()
         async let limit: Void = checkLimit()
         async let messages: Void = checkMessages()
+        async let gone: Void = checkGoneFromHistory()
         checkCombinationAfterLock()
-        _ = await (busy, input, again, escape, limit, messages)
+        _ = await (busy, input, again, escape, limit, messages, gone)
         await checkDisplays()
     }
 
@@ -176,6 +178,30 @@ extension DemoCheck {
         hotkeys.resetHolds()
         hotkeys.pushToTalkCombination(pressed: false)
         if actions.last != .pushToTalkUp { fail("dictation", "combination", "a release after a wake leaves the recording on") }
+    }
+
+    /// A dictation deleted by its time or by a shorter "Keep dictations" is gone from Copy and Paste last dictation too, and one
+    /// that stays in the history stays there (D-154).
+    private static func checkGoneFromHistory() async {
+        func fail(_ part: String, _ detail: String) { DemoCheck.fail("dictation", part, detail) }
+        for (name, change) in [("not kept", { $0.retention = .off }), ("time up", { (history: HistoryStore) in
+            // The same dictation, two days old.
+            history.showForPreview(DictationHistory(entries: history.history.entries.map {
+                .init(id: $0.id, date: Date(timeIntervalSinceNow: -2 * 86_400), text: $0.text, appName: nil)
+            }))
+            history.retention = .day
+        })] as [(String, (HistoryStore) -> Void)] {
+            let flow = Flow()
+            await flow.dictate()
+            flow.model.say("Only for now.")
+            await flow.idle()
+            _ = await waitUntil(timeout: 3) { !flow.history.history.entries.isEmpty }
+            flow.history.retention = .month
+            if flow.dictation.lastDictationText != "Only for now." { fail(name, "forgotten although it is in the history") }
+            change(flow.history)
+            if !flow.history.history.entries.isEmpty { fail(name, "still in the history") }
+            if flow.dictation.lastDictationText != nil { fail(name, "Copy last dictation still has it") }
+        }
     }
 
     /// #283 AC1 to AC6, AC10.
@@ -566,3 +592,4 @@ extension DemoCheck {
         }
     }
 }
+#endif

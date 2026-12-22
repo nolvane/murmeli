@@ -51,14 +51,15 @@ step "Build with warnings as errors"
 # It must be absolute: the compiler does not run in the package folder.
 strings_dir="$PWD/.build/localized-strings"
 mkdir -p "$strings_dir"
-swift build -Xswiftc -warnings-as-errors \
+# With the command-line tools and UI checks (D-154), so their code is checked too; the app bundle below is built without them.
+MURMELI_TOOLS=1 swift build -Xswiftc -warnings-as-errors \
   -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings_dir"
 
 step "Translations (DE, FR, IT, ES)"
 swift scripts/check-translations.swift Resources/Localizable.xcstrings "$strings_dir"
 
 step "Unit tests"
-swift test
+MURMELI_TOOLS=1 swift test
 
 step "Notarization check of the release script"
 ./scripts/test-notary.sh
@@ -73,9 +74,19 @@ step "Installed Murmeli check (stand-in apps)"
 ./scripts/test-owner-app.sh
 
 step "App bundle"
-./scripts/build-app.sh
+# TOOLS=0, so one left in the shell doesn't leave an older build here.
+TOOLS=0 ./scripts/build-app.sh
+# The app takes no commands (D-154). In a throwaway home and stopped after 10 s: if it did start, it would not be with your data.
+home="$(mktemp -d)"
+status=0
+CFFIXED_USER_HOME="$home" perl -e 'alarm 10; exec @ARGV' build/Murmeli.app/Contents/MacOS/Murmeli transcribe none.wav 2>/dev/null || status=$?
+rm -r "$home"
+[ "$status" = 64 ] || { echo "The app ended a command with status $status instead of refusing it (64)." >&2; exit 1; }
 
 if at_least merge; then
+  step "Tools build (the app with its command-line tools and UI checks)"
+  TOOLS=1 ./scripts/build-app.sh
+
   step "End-to-end transcription (EN, DE, FR, IT, ES, dictionary, screen words)"
   ./scripts/test-transcription.sh
 
@@ -177,7 +188,7 @@ if at_least release; then
   # The Dock's restore of a minimized window may make Murmeli the active app, so it is checked here, where the
   # keyboard may be taken, and not in the unseen UI checks (#260, D-132).
   step "Window restore from the Dock (stage and display)"
-  build/Murmeli.app/Contents/MacOS/Murmeli demo restore-check
+  build/tools/Murmeli.app/Contents/MacOS/Murmeli demo restore-check
 
   step "End-to-end first start from a local model mirror"
   ./scripts/test-first-start.sh

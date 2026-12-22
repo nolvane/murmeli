@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # End-to-end test of the speech pipeline: generates speech with macOS voices in English, German,
 # French, Italian and Spanish, runs it through the built app (`Murmeli transcribe`) and checks the words.
-# Needs build/Murmeli.app (scripts/build-app.sh) and, on the first run, internet access to
+# Needs build/tools/Murmeli.app (TOOLS=1 scripts/build-app.sh) and, on the first run, internet access to
 # download the speech model (~600 MB).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
-[ -x "$BIN" ] || { echo "Missing $BIN, run scripts/build-app.sh first" >&2; exit 1; }
+BIN="build/tools/Murmeli.app/Contents/MacOS/Murmeli"
+[ -x "$BIN" ] || { echo "Missing $BIN, run TOOLS=1 scripts/build-app.sh first" >&2; exit 1; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

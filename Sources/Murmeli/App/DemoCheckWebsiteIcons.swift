@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -193,3 +194,4 @@ extension DemoCheck {
         return png
     }
 }
+#endif

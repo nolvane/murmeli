@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -116,3 +117,4 @@ extension DemoCheck {
         if !area.contains(window.frame) { fail("window", "fit", "\(window.frame) is not inside \(area)") }
     }
 }
+#endif

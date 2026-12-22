@@ -52,6 +52,39 @@ struct MurmeliFolderTests {
         #expect(read("2026-12-07 14.32 Plan.md", in: source) == nil)
     }
 
+    /// D-154: what the notes list doesn't show stays: a link and a folder with a note's name.
+    @Test func onlyRegularFilesMove() throws {
+        let source = folder(), target = folder(), manager = FileManager.default
+        write("Plan\n", "2026-12-07 14.32 Plan.md", in: source)
+        write("Elsewhere\n", "other.txt", in: source)
+        let link = source.appendingPathComponent("2026-12-07 15.00 Call.md"), sub = source.appendingPathComponent("2026-12-07 16.00 Folder.md")
+        try manager.createSymbolicLink(at: link, withDestinationURL: source.appendingPathComponent("other.txt"))
+        try manager.createDirectory(at: sub, withIntermediateDirectories: false)
+        #expect(MurmeliFolder.notes(in: source) == ["2026-12-07 14.32 Plan.md"])
+        #expect(MurmeliFolder.moveNotes(from: source, to: target) == MurmeliFolder.Moved(count: 1, failed: []))
+        #expect(try manager.contentsOfDirectory(atPath: target.path) == ["2026-12-07 14.32 Plan.md"])
+        #expect(PlainFile.isLink(link) && manager.fileExists(atPath: sub.path))
+    }
+
+    /// The settings file: moved once, never over one there, and not when a link has its name (D-154).
+    @Test func movesOneNamedFile() throws {
+        let source = folder(), target = folder(), name = "Murmeli Settings A.json"
+        write("mine", name, in: source)
+        #expect(try !MurmeliFolder.moveFile(named: name, from: source, to: source))
+        #expect(try MurmeliFolder.moveFile(named: name, from: source, to: target))
+        #expect(read(name, in: target) == "mine" && read(name, in: source) == nil)
+        #expect(try !MurmeliFolder.moveFile(named: name, from: source, to: target))
+        write("newer", name, in: source)
+        #expect(try !MurmeliFolder.moveFile(named: name, from: source, to: target))
+        #expect(read(name, in: target) == "mine" && read(name, in: source) == "newer")
+        write("other", "other.json", in: source)
+        let link = source.appendingPathComponent("Murmeli Settings B.json"), empty = folder()
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: source.appendingPathComponent("other.json"))
+        #expect(try !MurmeliFolder.moveFile(named: "Murmeli Settings B.json", from: source, to: empty))
+        #expect(PlainFile.isLink(link))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: empty.path).isEmpty)
+    }
+
     @Test func sameFolderOrNoSourceMovesNothing() {
         let source = folder()
         write("Garage\n", "2026-12-07 14.40 Garage.md", in: source)

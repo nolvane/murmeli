@@ -161,6 +161,11 @@ struct DictionaryPane: View {
                           systemImage: "exclamationmark.triangle")
                         .fixedSize(horizontal: false, vertical: true)
                         .uiProbe("dictionary.unreachable")
+                } else if dictionaryStore.isLinked {
+                    Label("The dictionary file in this folder is a link to another file, which Murmeli doesn't follow. Put the file itself there; until then Murmeli keeps the words it has.",
+                          systemImage: "exclamationmark.triangle")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .uiProbe("dictionary.linked")
                 } else if dictionaryStore.isUnreadable {
                     Label("The dictionary file can't be read. Murmeli keeps using the words it loaded last.",
                           systemImage: "exclamationmark.triangle")
@@ -525,6 +530,8 @@ struct DictionaryPane: View {
             return String(localized: "The dictionary file changed in the meantime. Try again.")
         case DictionaryLocation.Failure.unreachable:
             return String(localized: "This folder can't be reached.")
+        case DictionaryLocation.Failure.linked:
+            return String(localized: "The dictionary file in this folder is a link to another file, which Murmeli doesn't follow. Put the file itself there.")
         case DictionaryLocation.Failure.notDownloaded:
             return String(localized: "The dictionary is still downloading from iCloud. Try again in a moment.")
         case DictionaryStore.EditFailure.notWritable:

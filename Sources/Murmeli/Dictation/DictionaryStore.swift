@@ -17,6 +17,8 @@ final class DictionaryStore: ObservableObject {
     /// The file is there but can't be read (another encoding, no permission): the dictionary loaded last stays in use, and
     /// every reload tries again (#280, D-142).
     @Published private(set) var isUnreadable = false
+    /// It can't be read because a link stands in its place in a chosen folder (D-154).
+    @Published private(set) var isLinked = false
     /// Whether entries can be changed now.
     var isEditable: Bool { isReachable && !isReadOnly && !isUnreadable }
     /// Copies of the dictionary a sync tool kept next to it when two Macs changed it while apart (#121, AC15).
@@ -35,6 +37,9 @@ final class DictionaryStore: ObservableObject {
     private var readFrom: URL?
     /// Whether the dictionary in use was read from the file in use (not a fallback kept while a folder is gone).
     var hasReadFileInUse: Bool { readFrom == fileURL }
+
+    /// Opens the file in its app; replaced in `demo check`.
+    var openFile: (URL) -> Void = { NSWorkspace.shared.open($0) }
 
     private var watchers: [DispatchSourceFileSystemObject] = []
     private var lastModified: Date?
@@ -55,7 +60,7 @@ final class DictionaryStore: ObservableObject {
 
     /// Uses `Dictionary.txt` in the chosen folder: its own when it has one, else a copy of the current one.
     func chooseFolder(_ folder: URL) throws -> DictionaryLocation.Adoption {
-        let result = try DictionaryLocation.adopt(folder: folder, current: fileURL)
+        let result = try DictionaryLocation.adopt(folder: folder, current: fileURL, defaultFile: defaultFileURL)
         relocate(to: DictionaryLocation.fileURL(folder: folder, defaultFile: defaultFileURL))
         return result
     }
@@ -85,6 +90,7 @@ final class DictionaryStore: ObservableObject {
     func useDefaultFolder() throws {
         defer { relocate(to: defaultFileURL) }
         guard usesCustomFolder else { return }
+        guard !isLinked else { throw DictionaryLocation.Failure.linked }
         guard isReachable else { throw DictionaryLocation.Failure.unreachable }
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
         try DictionaryLocation.copyBack(from: fileURL, to: defaultFileURL)
@@ -101,7 +107,9 @@ final class DictionaryStore: ObservableObject {
 
     func open() {
         createIfMissing()
-        NSWorkspace.shared.open(fileURL)
+        // macOS opens a link as what it points to, an app included, so in a chosen folder only the file itself is opened.
+        guard !usesCustomFolder || PlainFile.isRegular(fileURL) else { return reloadNow() }
+        openFile(fileURL)
     }
 
     func revealInFinder() {
@@ -156,7 +164,7 @@ final class DictionaryStore: ObservableObject {
     private func edit(_ change: (inout DictionaryFile) throws -> Void) throws {
         createIfMissing()
         defer { reloadNow() }
-        try Self.apply(to: fileURL) { file -> Bool in
+        try Self.apply(to: fileURL, defaultFile: defaultFileURL) { file -> Bool in
             try change(&file)
             return true
         }
@@ -177,13 +185,15 @@ final class DictionaryStore: ObservableObject {
 
     /// Reads the chosen file and merges it into a copy of the dictionary, off the main thread (D-31).
     func previewImport(from source: URL) async throws -> ImportPreview {
+        try await preview { try Self.importText(from: source) }
+    }
+
+    private func preview(_ source: @escaping @Sendable () throws -> String) async throws -> ImportPreview {
         createIfMissing()
-        let fileURL = fileURL
+        let fileURL = fileURL, defaultFile = defaultFileURL
         return try await Task.detached {
-            let text = try Self.importText(from: source)
-            guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
-            if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
-            var file = DictionaryFile(text: try DictionaryLocation.read(fileURL))
+            let text = try source()
+            var file = DictionaryFile(text: try Self.text(of: fileURL, defaultFile: defaultFile))
             let result = file.add(contentsOf: text)
             if result.isEmpty { throw ImportFailure.noEntries }
             return ImportPreview(text: text, result: result)
@@ -195,11 +205,11 @@ final class DictionaryStore: ObservableObject {
     func importEntries(_ preview: ImportPreview) async throws -> DictionaryFile.ImportResult {
         createIfMissing()
         defer { reloadNow() }
-        let fileURL = fileURL
+        let fileURL = fileURL, defaultFile = defaultFileURL
         let text = preview.text
         return try await Task.detached {
             var result = DictionaryFile.ImportResult(added: 0, duplicates: 0, invalid: 0)
-            try Self.apply(to: fileURL) { file -> Bool in
+            try Self.apply(to: fileURL, defaultFile: defaultFile) { file -> Bool in
                 result = file.add(contentsOf: text)
                 return result.added > 0 || result.packs > 0
             }
@@ -231,7 +241,11 @@ final class DictionaryStore: ObservableObject {
         let copy = fileURL.deletingLastPathComponent().appendingPathComponent(name)
         var added = 0
         do {
-            let preview = try await previewImport(from: copy)
+            // Only a regular file: a link would bring another file's lines into a dictionary others read (D-154).
+            let preview = try await preview {
+                guard let text = try? PlainFile.text(of: copy), !text.contains("\0") else { throw ImportFailure.notText }
+                return text
+            }
             added = try await importEntries(preview).added
         } catch ImportFailure.noEntries {
             // Nothing new in it: only the copy goes.
@@ -256,28 +270,32 @@ final class DictionaryStore: ObservableObject {
     /// Writes the file in use as it is, comments and order included, to `destination` (#110, D-57).
     func export(to destination: URL) async throws {
         createIfMissing()
-        let fileURL = fileURL
+        let fileURL = fileURL, defaultFile = defaultFileURL
         try await Task.detached {
-            guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
-            if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
-            let text = try DictionaryLocation.read(fileURL)
+            let text = try Self.text(of: fileURL, defaultFile: defaultFile)
             try text.write(to: destination, atomically: true, encoding: .utf8)
         }.value
     }
 
     /// Reads the file, changes it, and writes it back when `change` says it changed something. The file is read
     /// right before, so changes made meanwhile in a text editor stay.
-    nonisolated private static func apply(to fileURL: URL, _ change: (inout DictionaryFile) throws -> Bool) throws {
-        guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
-        if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
-        var file = DictionaryFile(text: try DictionaryLocation.read(fileURL))
+    nonisolated private static func apply(to fileURL: URL, defaultFile: URL, _ change: (inout DictionaryFile) throws -> Bool) throws {
+        var file = DictionaryFile(text: try text(of: fileURL, defaultFile: defaultFile))
         guard try change(&file) else { return }
         // An atomic write would replace a read-only file, so ask first.
         guard FileManager.default.isWritableFile(atPath: fileURL.resolvingSymlinksInPath().path) else {
             throw EditFailure.notWritable
         }
-        // Through a symlink to the file it points to, so a linked (synced) file stays linked.
-        try DictionaryLocation.write(file.text, to: fileURL)
+        // In Murmeli's own folder through a symlink to the file it points to, so a linked (synced) file stays linked.
+        try DictionaryLocation.write(file.text, to: fileURL, followsLink: fileURL == defaultFile)
+    }
+
+    /// The text of the file in use, or why it can't be read now.
+    nonisolated private static func text(of fileURL: URL, defaultFile: URL) throws -> String {
+        guard !DictionaryLocation.isRefusedLink(fileURL, defaultFile: defaultFile) else { throw DictionaryLocation.Failure.linked }
+        guard DictionaryLocation.isReachable(fileURL) else { throw DictionaryLocation.Failure.unreachable }
+        if DictionaryLocation.startDownloadIfNeeded(fileURL) { throw DictionaryLocation.Failure.notDownloaded }
+        return try DictionaryLocation.read(fileURL, followsLink: fileURL == defaultFile)
     }
 
     /// Reloads even when the file's date looks unchanged.
@@ -287,7 +305,14 @@ final class DictionaryStore: ObservableObject {
     }
 
     func reload() {
-        let reachable = DictionaryLocation.isReachable(fileURL)
+        let linked = DictionaryLocation.isRefusedLink(fileURL, defaultFile: defaultFileURL)
+        if linked != isLinked {
+            isLinked = linked
+            // What stands there now is read below, or once iCloud has loaded it.
+            if !linked { isUnreadable = false }
+        }
+        // Behind a link the folder is there: the file in it is what can't be used.
+        let reachable = linked || DictionaryLocation.isReachable(fileURL)
         if reachable != isReachable {
             isReachable = reachable
             // A folder that comes back (iCloud Drive on again, a drive plugged in) is watched again.
@@ -298,12 +323,20 @@ final class DictionaryStore: ObservableObject {
         }
         // Gone: keep the dictionary loaded last.
         guard reachable else { return }
+        let folder = fileURL.deletingLastPathComponent()
         let found = usesCustomFolder
-            ? SettingsSync.dictionaryCopies(in: (try? FileManager.default.contentsOfDirectory(
-                atPath: fileURL.deletingLastPathComponent().path)) ?? [], dictionary: fileURL.lastPathComponent)
+            ? SettingsSync.dictionaryCopies(in: (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [],
+                                            dictionary: fileURL.lastPathComponent)
+                .filter { PlainFile.isRegular(folder.appendingPathComponent($0)) }
             : []
         if found != copies { copies = found }
         folderEvents.send()
+        guard !linked else {
+            if !isUnreadable { isUnreadable = true }
+            lastModified = nil
+            Log.app.error("A link stands in the dictionary's place in the chosen folder, keeping the words loaded last")
+            return
+        }
         // Not downloaded from iCloud yet: reading would wait for it, so load it on a later reload.
         if DictionaryLocation.startDownloadIfNeeded(fileURL) {
             lastModified = nil
@@ -316,7 +349,7 @@ final class DictionaryStore: ObservableObject {
         let modified = DictionaryLocation.modificationDate(of: fileURL)
         guard modified == nil || modified != lastModified else { return }
         lastModified = modified
-        let text = try? DictionaryLocation.read(fileURL)
+        let text = try? DictionaryLocation.read(fileURL, followsLink: !usesCustomFolder)
         let unreadable = text == nil && FileManager.default.fileExists(atPath: fileURL.path)
         if unreadable != isUnreadable { isUnreadable = unreadable }
         guard !unreadable else {
@@ -336,10 +369,11 @@ final class DictionaryStore: ObservableObject {
 
     /// Writes the template only into a folder that is there, never creating the folder.
     private func createIfMissing() {
-        guard DictionaryLocation.isReachable(fileURL), !FileManager.default.fileExists(atPath: fileURL.path)
+        guard !DictionaryLocation.isRefusedLink(fileURL, defaultFile: defaultFileURL),
+              DictionaryLocation.isReachable(fileURL), !FileManager.default.fileExists(atPath: fileURL.path)
         else { return }
         do {
-            try DictionaryLocation.write(UserDictionary.template, to: fileURL)
+            try DictionaryLocation.write(UserDictionary.template, to: fileURL, followsLink: !usesCustomFolder)
         } catch {
             Log.app.error("Could not create dictionary: \(error.localizedDescription, privacy: .public)")
         }
@@ -349,7 +383,8 @@ final class DictionaryStore: ObservableObject {
     /// file also the folder of the file it points to.
     private func watch() {
         watchers.forEach { $0.cancel() }
-        let folders = [fileURL.deletingLastPathComponent(), fileURL.resolvingSymlinksInPath().deletingLastPathComponent()]
+        let folders = [fileURL.deletingLastPathComponent()]
+            + (usesCustomFolder ? [] : [fileURL.resolvingSymlinksInPath().deletingLastPathComponent()])
         watchers = folders.reduce(into: [URL]()) { if !$0.contains($1) { $0.append($1) } }.compactMap(watcher(for:))
     }
 

@@ -83,8 +83,7 @@ final class MurmeliFolderModel: ObservableObject {
     func notesToMove() async -> Int {
         let folder = notesFolder
         return await Task.detached {
-            ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
-                .filter { VoiceNote.isListed($0) }.count
+            MurmeliFolder.notes(in: folder).count
         }.value
     }
 
@@ -102,6 +101,11 @@ final class MurmeliFolderModel: ObservableObject {
         }
         if Self.isTooBroad(root) {
             failure = String(localized: "Choose or make a folder of its own for Murmeli, not your home, Documents or Desktop folder.")
+            return false
+        }
+        // A link in the dictionary's place takes nothing along (D-154), and says so instead of "can't be reached".
+        if dictionaryStore.isLinked {
+            failure = DictionaryPane.message(for: DictionaryLocation.Failure.linked)
             return false
         }
         // What moves must be there: a dictionary folder that can't be reached would leave its words behind and a
@@ -149,13 +153,9 @@ final class MurmeliFolderModel: ObservableObject {
             let notes = MurmeliFolder.moveNotes(from: oldNotes, to: layout.notes, trash: trash)
             // This Mac's sync file, never over one already there (another copy of its own).
             var syncFailed: String?
-            if let oldSync, !MurmeliFolder.sameFolder(oldSync, layout.settings) {
+            if let oldSync {
                 let name = SettingsSync.fileName(device: device)
-                let file = oldSync.appendingPathComponent(name)
-                let target = layout.settings.appendingPathComponent(name)
-                if FileManager.default.fileExists(atPath: file.path), !FileManager.default.fileExists(atPath: target.path) {
-                    do { _ = try MurmeliFolder.move(file, into: layout.settings, trash: trash) } catch { syncFailed = name }
-                }
+                do { try MurmeliFolder.moveFile(named: name, from: oldSync, to: layout.settings, trash: trash) } catch { syncFailed = name }
             }
             return (notes, syncFailed)
         }.value

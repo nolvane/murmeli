@@ -352,7 +352,8 @@ class TextInserter {
               let rangeValue, CFGetTypeID(rangeValue) == AXValueGetTypeID()
         else { return nil }
         var selection = CFRange()
-        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection), selection.location >= 0 else { return nil }
+        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection),
+              FieldPosition.isPlausible(location: selection.location, length: selection.length) else { return nil }
         guard selection.location > 0 else { return .known("") }
 
         let length = min(selection.location, 3)
@@ -374,10 +375,11 @@ class TextInserter {
               let rangeValue, CFGetTypeID(rangeValue) == AXValueGetTypeID()
         else { return nil }
         var selection = CFRange()
-        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection), selection.location >= 0 else { return nil }
+        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection),
+              FieldPosition.isPlausible(location: selection.location, length: selection.length) else { return nil }
         var countValue: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXNumberOfCharactersAttribute as CFString, &countValue) == .success,
-              let count = countValue as? Int
+              let count = countValue as? Int, FieldPosition.isPlausible(count)
         else { return nil }
         let end = selection.location + selection.length
         guard end < count else { return .known("") }

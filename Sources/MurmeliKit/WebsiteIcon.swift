@@ -146,7 +146,9 @@ public enum WebsiteIcon {
     private static func rank(sizes: String?) -> Int {
         let sides = (sizes ?? "").lowercased().split(whereSeparator: \.isWhitespace).compactMap { size -> Int? in
             let parts = size.split(separator: "x")
-            guard parts.count == 2, let width = Int(parts[0]), let height = Int(parts[1]) else { return nil }
+            // The page writes these: anything but an icon's size counts as none.
+            guard parts.count == 2, let width = Int(parts[0]), let height = Int(parts[1]),
+                  (1...10_000).contains(width), (1...10_000).contains(height) else { return nil }
             return min(width, height)
         }
         guard let side = sides.filter({ $0 >= 48 }).min() ?? sides.max() else { return 2_000_000 }

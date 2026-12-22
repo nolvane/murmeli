@@ -288,6 +288,7 @@ sync; a file iCloud has not downloaded yet is asked for and loaded on a later re
 the menu bar waits. A folder that can't be reached keeps the last loaded dictionary (at launch the local
 one) and gets no template. The file's date is read from the file a link points to, so a symlinked
 dictionary also reloads when its target changes (D-18).
+→ D-154: a link is followed in Murmeli's own folder only.
 → D-86: the folder is chosen in Settings → General → Sync between Macs since the dictionary moved to the main window.
 
 ## D-26: Check for a microphone before a dictation starts
@@ -2947,3 +2948,25 @@ A new installation downloads the speech model and the word model at a fixed comm
 it was whatever the repository's `main` held that day, untested with that Murmeli. A model that is already there keeps the version it
 has: FluidAudio would otherwise check it against the server at the next start, which fails offline. A newer version is tried with
 `Murmeli transcribe` and the tests, then the commit is changed here.
+
+## D-154: Regular files in chosen folders, and a build of its own for the tools (2026-12-22)
+Amends D-25 and D-107 (the chosen folders), D-42 and D-54 (the notes), D-10 (the history) and D-28 (the builds).
+- **Regular files**: the dictionary's chosen folder and the notes folder can be shared or synced, so Murmeli lists, reads, writes and
+  opens only regular files there (`PlainFile`), never a link, an alias or a folder in a file's place, and decides that again right
+  before each use; a move into the Murmeli folder leaves everything else where it is. A link in the dictionary's place counts as unreadable: the words loaded last stay (after a restart
+  those of Murmeli's own folder), nothing can be edited, moved along or exported, and the Dictionary page says why. Not even a link to a file in the same folder: one rule that is easy to say. Your own link in Murmeli's
+  folder stays followed (D-18), since only you write there. Folders are shown with Finder and never "opened".
+- **Tools**: `transcribe`, `transcribe-file`, `translate`, `rewrite`, `meeting-speakers`, `website-icon`, `sounds`, `render-previews`
+  and `demo` with the UI checks are compiled only with `MURMELI_TOOLS=1` (`Package.swift`), which `TOOLS=1 scripts/build-app.sh` sets,
+  into `build/tools/Murmeli.app`: the app as it ships plus the tools, with the same identifier, so it uses the same models. The app
+  people install needs none of them. `scripts/check-tools-marker.sh` looks into the binary of every build, a release included, before
+  it is signed. A word as the first argument ends the shipped app with a hint and status 64 instead of starting a second Murmeli.
+  - Not the test build (D-28): it has its own identifier, permissions and model folder, and hooks that change what is tested.
+  - A flag for the Murmeli target only and not `-Xswiftc -D`, so switching between the two compiles that one module again and not
+    the libraries.
+  - The price: transcription, rewriting, translation and the UI checks run on a build that differs from the shipped one by the
+    tools' code. What the shipped code itself does is the same source, and the release stage checks the shipped bundle.
+- **History**: a dictation deleted by its time or by a shorter "Keep dictations" is forgotten by "Copy last dictation" and "Paste last
+  dictation" too, as one deleted by hand is (#76).
+- **Numbers from outside**: an icon size from a web page (1 to 10,000 px) and a cursor, selection or length from another app (0 to
+  1,000,000,000) outside what is possible count as not told.
