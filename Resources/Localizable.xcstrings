@@ -17798,7 +17798,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Transkript der Besprechung konnte nicht im Notizordner gespeichert werden. Kopiere es, bevor du das schliesst."
+            "value": "Das Transkript der Besprechung konnte nicht im Notizordner gesichert werden. Kopiere es, bevor du das schliesst."
           }
         },
         "fr": {
@@ -17882,7 +17882,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Transkript kann gerade nicht im Notizordner gespeichert werden. Murmeli versucht es weiter."
+            "value": "Das Transkript kann gerade nicht im Notizordner gesichert werden. Murmeli versucht es weiter."
           }
         },
         "fr": {
