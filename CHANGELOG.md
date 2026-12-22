@@ -208,6 +208,7 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- The third-party notices credit VBx, compiled in for telling the speakers of a meeting apart (#288).
 - Settings sync no longer takes over how long dictations are kept, which could delete this Mac's history; a new Mac set up from
   another one syncs with it; a dictionary file that can't be read keeps the words loaded last (#280).
 - The clean-up no longer deletes words you meant: a clause before "sorry" or "wait", "um" of a German separable verb, units

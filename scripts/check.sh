@@ -4,7 +4,7 @@
 # check-weight: light
 #
 #   quick    secret scan, build with warnings as errors, translations, unit tests, the release script's
-#            notarization check (fake notarytool), the time limit on `say` (stand-in say), the installed
+#            notarization check (fake notarytool), its version and update key stops (stand-ins), the time limit on `say` (stand-in say), the installed
 #            Murmeli check (stand-in apps), app bundle
 #   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
 #            UI checks of settings, history and menu in five languages, the test build compiles
@@ -62,6 +62,9 @@ swift test
 
 step "Notarization check of the release script"
 ./scripts/test-notary.sh
+
+step "Version and update key stops of the release script (stand-ins)"
+./scripts/test-release-guards.sh
 
 step "Time limit on say (stand-in say)"
 ./scripts/test-voices.sh

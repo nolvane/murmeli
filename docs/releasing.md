@@ -86,7 +86,8 @@ nothing; publishing is done by hand, as below.
 
 ## Each release
 
-1. Set the version in `Resources/Info.plist` (`CFBundleShortVersionString`), add its section to
+1. Set the version in `Resources/Info.plist` (`CFBundleShortVersionString`): before the first notarized test build after a
+   release, since `make-release.sh` refuses a version that already has a tag on this Mac or on GitHub (#288). Add its section to
    `CHANGELOG.md`, write the release notes to `packaging/release-notes/<version>.md` (Markdown, shown
    in the update window), commit everything, and run Local CI with the release stage.
 2. Build:
@@ -97,7 +98,10 @@ nothing; publishing is done by hand, as below.
 
    It builds and signs the app, has Apple notarize it, puts it in a disk image with a link to
    Applications, signs and notarizes the disk image, checks both with Gatekeeper, writes
-   `dist/updates/appcast.xml` (signed, only the newest version) and `dist/murmeli.rb`.
+   `dist/updates/appcast.xml` (signed, only the newest version) and `dist/murmeli.rb`. It stops before anything is
+   built when `v1.0.0` is already a tag or GitHub can't be asked, and before anything goes to Apple when the keychain's
+   update key isn't the one in the app: installed copies would refuse the update. Restore the right key then
+   (`generate_keys -f <file>` with your backup). macOS may ask once whether the key tool may read the key.
 3. Install that disk image and try it. Copy "What the checks cover" (below) from the commit the test build was
    built from into the release issue, next to "What to try". Then tag the commit it was built from and push the tag. Publish
    as a draft first, so the feed never points at a release without its files:
@@ -115,7 +119,8 @@ nothing; publishing is done by hand, as below.
    cask by itself.
 
 `scripts/make-release.sh --test 1.0.0` builds a disk image with the development signature and no
-notarization, to check the packaging on a Mac without a Developer ID.
+notarization, to check the packaging on a Mac without a Developer ID. It also builds a version that is already
+published.
 
 ## What the checks cover
 
@@ -133,6 +138,7 @@ to every user.
 | Translations | `scripts/check-translations.swift` | every string is translated into German, French, Italian and Spanish, and no English text uses a British spelling (#153) |
 | Unit tests | `swift test` | MurmeliKit's pure logic: the design system's colors (4.5:1 for every text and ground pair, also with each of macOS's accent colors) and that no view uses a control look, text style or color of macOS's outside the shared styles (#213), a slider included, whose knob edge and filled part reach 3:1 (#231); the slider's steps: a value's step, a click's nearest step and the arrow keys stopping at the ends (#231); Murmeli's own sounds (start and stop clicks of at most 0.1 s, no louder than the system sounds they replace, start above stop, the error two clicks below both, each fading in and out, #150); dictionary, clean-up, shortcuts, statistics, history (with the app's bundle identifier kept, an older file read, and the identifier never searched or exported, #162), rewriting prompts and checks; the clean-up's tuning and held-out sets against their baseline (#123, `scripts/test-disfluencies.sh`); every vocabulary pack word checked against the spell checker in five languages (#110); file references for AI editors: which apps get `@` or `#`, file names and paths with the sign, none inside a command or on library names (#140); read aloud: what is read, password fields and apps refused, a concealed copy never used, the voice language per text (#132); a meeting's transcript in time order, one turn per source, the clock and which helper processes belong to an app, when a call is offered (microphone and sound together for four seconds, once per call, withdrawn after two reads without the microphone, never while busy or for Murmeli itself, #226), when a meeting ends by itself (armed only after the app had the microphone, a stop only after the microphone and the sound were let go for 15 s, a question when the sound stays open or after five quiet minutes, Keep recording holding it, two minutes without an answer, paused, a failed read, #264), the pill's places (the nearest edge centre, the panel 8 pt inside the visible area, other displays and a side Dock, an unknown stored value read as the bottom, #263), and the speakers' turns: numbered by who spoke first, joined across short pauses, overlaps clipped, long turns cut at a pause and padded, too few words falling back, names cleaned (#112) |
 | Notarization check | `scripts/test-notary.sh` against a fake `notarytool` | the release script stops with the reason when notarization fails |
+| Release stops | `scripts/test-release-guards.sh` with a throwaway `origin`, a stand-in key tool and stand-ins for everything the release script builds, signs or sends (#288) | a version tagged on this Mac, on `origin` or on both is refused before anything is built, and so is one whose tag can't be asked for; `--test` still builds it; a missing or different update key stops the release before anything goes to Apple, with no appcast; a new version with the right key goes through |
 | Time limit on say | `scripts/test-voices.sh` against a stand-in `say` with a 2 s limit (#254) | every test script's `say` (through `scripts/voices.sh`) keeps a normal call's file, output and exit status and a failure's status without a retry; a hang is stopped at the limit, its part file removed, tried once more with one note naming the script, line and voice; a second hang fails with 124 naming the call and leaves no process; also under `set -E` with an ERR trap; a hanging voice list fails with its own line |
 | Installed Murmeli check | `scripts/test-owner-app.sh` against stand-in apps with made-up bundle identifiers (#258) | an app with the installed Murmeli's identifier counts as running and the test build's, the key app's and the update test's never do; the owner's data check names a Murmeli started during the run and stays quiet when nothing changed; also under `set -E` with an ERR trap |
 | App bundle | `scripts/build-app.sh` | `build/Murmeli.app` assembles and signs |

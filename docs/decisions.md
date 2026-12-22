@@ -155,7 +155,8 @@ instead of an alert over the app you are using. Homebrew starts with our own tap
 (`nolvane/homebrew-tap`), because the main cask repository wants a project with some users first.
 
 ## D-17: Outside code, models, data and services
-- Compiled in: FluidAudio (Apache License 2.0) and fastcluster inside it (BSD 2-Clause). Embedded:
+- Compiled in: FluidAudio (Apache License 2.0) and, inside it, fastcluster (BSD 2-Clause) and VBx
+  (Apache License 2.0, since D-83, credited since #288). Embedded:
   Sparkle (MIT, with parts under their own permissive licenses). Their license texts ship in `LICENSES/`
   and are named in `THIRD_PARTY_NOTICES.md`, as the licenses ask.
 - The speech models (Parakeet Ultra and Parakeet CTC 110M, CC BY 4.0) are downloaded from Hugging Face
@@ -1573,7 +1574,7 @@ through a main menu.
 
 ## D-83: Telling the others in a meeting apart (#112, part 3)
 - Speaker separation is FluidAudio's offline pipeline (pyannote community-1 segmentation and embeddings, VBx
-  clustering), chosen in D-81 by its worst case. FluidAudio is built with `traits: ["Diarizer"]`; the model (about
+  clustering, credited in `THIRD_PARTY_NOTICES.md` since #288), chosen in D-81 by its worst case. FluidAudio is built with `traits: ["Diarizer"]`; the model (about
   35 MB, CC BY 4.0, credited in `THIRD_PARTY_NOTICES.md` as D-17 asks) downloads into Murmeli's Models folder only after
   the reminder's "Tell the other speakers apart" is turned on; the caption names the size first, so turning it on is
   the confirmation. The setting stays on this Mac and is not synced (each Mac downloads its own model).
@@ -2819,3 +2820,14 @@ The review of the whole app found three ways to lose stored data. Amends D-80, e
   editing off and is named above the table. Marks of words from corrections go only when the file in use was really read.
 - `demo check --only <steps>` runs single steps while trying a change; Local CI runs all of them.
 - Checked: `demo check` (sync with different times, an older file with the setting, a copied installation, an unreadable file).
+
+## D-146: No release of a published version, none with the wrong update key (#288)
+- `make-release.sh` stops before it builds when `v<version>` is a tag on this Mac or on `origin`, and when `origin` can't be
+  asked: a second disk image and appcast named like a published version could reach installed copies by mistake. So the next
+  version is set in `Resources/Info.plist` before the first notarized test build after a release. `--test` still builds a
+  published version: it isn't notarized and writes no appcast. Rejected: a notarized test build without an appcast, a third
+  kind of build to keep apart.
+- It stops before anything goes to Apple when the keychain has no update key or another one than the app was built with (D-16):
+  Sparkle's tool only prints a warning. Only public keys are read (`generate_keys -p`).
+- VBx, compiled in with speaker separation (D-83), is credited in `THIRD_PARTY_NOTICES.md`.
+- Checked: `scripts/test-release-guards.sh`, in Local CI's quick stage; it fails when either stop is taken out.
