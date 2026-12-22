@@ -2,7 +2,7 @@
 
 # Build build/Murmeli.app
 app:
-	./scripts/build-app.sh
+	TOOLS=0 ./scripts/build-app.sh
 
 # Build build/tools/Murmeli.app, with the command-line tools (D-154)
 tools:

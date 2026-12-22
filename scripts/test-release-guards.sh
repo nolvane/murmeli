@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/release-guards.sh, the two stops of make-release.sh (#288), with a throwaway repository as `origin` and a
 # stand-in key tool, and that make-release.sh itself asks them before it builds anything or sends anything to Apple. Nothing
-# here reads the keychain or talks to GitHub or Apple.
+# here reads the keychain or talks to GitHub or Apple. Also that a build's command-line tools are noticed (D-154).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
@@ -127,6 +127,28 @@ FAKE_KEY=public-key-of-the-app
 release 1.3.0
 expect "make-release of a new version" 0 "Release 1.3.0 is ready"
 if ! grep -q "^appcast$" "$LOG"; then fail "make-release of a new version wrote no appcast"; fi
+
+# The command-line tools are only in the tools build (D-154): what build-app.sh asks of every binary, with text files as binaries.
+cd "$root"
+marker() { status=0; text="$(scripts/check-tools-marker.sh "$@" 2>&1)" || status=$?; }
+echo "This Murmeli has no commands." > "$work/shipping"
+{ cat "$work/shipping"; for tool in transcribe translate rewrite sounds demo; do echo "Usage: Murmeli $tool <file>"; done; } > "$work/tools"
+echo "something else" > "$work/other"
+marker "$work/shipping" 0
+expect "an app without tools" 0
+marker "$work/tools" 0
+expect "an app with tools" 1 "only the tools build may have"
+marker "$work/tools" 1
+expect "the tools build" 0
+marker "$work/shipping" 1
+expect "a tools build without tools" 1 "prove nothing"
+marker "$work/other" 0
+expect "no Murmeli" 1 "nothing can be said"
+marker "$work/gone" 0
+if [ "$status" = 0 ]; then fail "a missing binary passed"; fi
+status=0
+text="$(TOOLS=1 RELEASE=1 bash scripts/build-app.sh 2>&1)" || status=$?
+expect "a release with tools" 1 "a build of its own"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures release guard test(s) failed." >&2

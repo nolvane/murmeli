@@ -3081,6 +3081,18 @@ enum DemoCheck {
         }
         c.sync.stop()
 
+        // A link with a settings file's name is no other Mac (D-154): what it points to is never taken.
+        var planted = SyncFile(device: "LINK1")
+        if let key = a.settings.syncedValues().first(where: { $0.value == "101" })?.key { planted.set(key, "77", at: Date(timeIntervalSinceNow: 60)) }
+        let elsewhere = root.appendingPathComponent("Elsewhere.json"), link = shared.appendingPathComponent(SettingsSync.fileName(device: "LINK1"))
+        try? SettingsSync.encode(planted).write(to: elsewhere)
+        try? FileManager.default.createSymbolicLink(at: link, withDestinationURL: elsewhere)
+        await settle(a)
+        if planted.values.isEmpty || a.settings.typingWordsPerMinute != 101 {
+            fail("sync", "link", "settings through a link: speed \(a.settings.typingWordsPerMinute), \(planted.values.count) planted")
+        }
+        try? FileManager.default.removeItem(at: link)
+
         // A copy of the dictionary a sync tool kept: shown, merged on request, gone afterwards (AC15).
         let dictionary = shared.appendingPathComponent("Dictionary.txt")
         try? "Kubernetes\n".write(to: dictionary, atomically: true, encoding: .utf8)
@@ -3136,6 +3148,9 @@ enum DemoCheck {
         try? FileManager.default.createDirectory(at: root.appendingPathComponent("Notes"), withIntermediateDirectories: true)
         write("Theirs\n", root.appendingPathComponent("Notes/2026-12-07 14.40 Garage.md"))
         let sharedDictionary = read(shared.appendingPathComponent("Dictionary.txt"))
+        // Nor is a link with a note's name (D-154).
+        try? FileManager.default.createSymbolicLink(at: oldNotes.appendingPathComponent("2026-12-07 15.00 Call.md"),
+                                                    withDestinationURL: oldNotes.appendingPathComponent("README.md"))
         if await model.notesToMove() != 2 { fail("folder", "move", "counted \(await model.notesToMove()) notes, expected 2") }
 
         // A meeting holds the move.

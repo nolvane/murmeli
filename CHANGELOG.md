@@ -132,7 +132,8 @@ All notable changes to Murmeli are listed here. The format follows
 - Shortcuts that other apps need, such as ⌘V, ⌘Q or ⇧A, are refused; one you set before stays until you change it (#290).
 - A new installation downloads the speech models at a fixed version; installed models stay as they are.
 - In a folder you choose, the dictionary, the notes and the settings files are only used when they are regular files, not links
-  to files elsewhere; the Dictionary page says so. A linked dictionary in Murmeli's own folder works as before.
+  to files elsewhere. If your dictionary there is a link, put the file itself in its place; the Dictionary page says so. A linked
+  dictionary in Murmeli's own folder works as before.
 - The app no longer has command-line tools (`Murmeli transcribe` and others); they are in a build of their own for development.
 - At the left or right edge of the screen the pill stands upright, with what you say shown beside it (#273).
 - The meeting bar's waveform moves as smoothly as the dictation pill's, with the same wave (#274).

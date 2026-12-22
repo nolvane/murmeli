@@ -83,8 +83,7 @@ final class MurmeliFolderModel: ObservableObject {
     func notesToMove() async -> Int {
         let folder = notesFolder
         return await Task.detached {
-            ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
-                .filter { VoiceNote.isListed($0) }.count
+            MurmeliFolder.notes(in: folder).count
         }.value
     }
 
@@ -102,6 +101,11 @@ final class MurmeliFolderModel: ObservableObject {
         }
         if Self.isTooBroad(root) {
             failure = String(localized: "Choose or make a folder of its own for Murmeli, not your home, Documents or Desktop folder.")
+            return false
+        }
+        // A link in the dictionary's place takes nothing along (D-154), and says so instead of "can't be reached".
+        if dictionaryStore.isLinked {
+            failure = DictionaryPane.message(for: DictionaryLocation.Failure.linked)
             return false
         }
         // What moves must be there: a dictionary folder that can't be reached would leave its words behind and a

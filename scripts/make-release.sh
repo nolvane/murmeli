@@ -60,7 +60,7 @@ if [ "$test_build" = 1 ]; then
   UPDATES="$DIST/test"
   mkdir -p "$UPDATES"
   echo "==> Test build $version ($build_number), not for publishing"
-  VERSION="$version" BUILD_NUMBER="$build_number" scripts/build-app.sh
+  TOOLS=0 VERSION="$version" BUILD_NUMBER="$build_number" scripts/build-app.sh
 else
   check_version_is_new "$version" || exit 1
   # shellcheck source=scripts/signing.sh

@@ -162,7 +162,7 @@ struct DictionaryPane: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .uiProbe("dictionary.unreachable")
                 } else if dictionaryStore.isLinked {
-                    Label("The dictionary file in this folder is a link to another file, which Murmeli doesn't follow. It keeps using the words it loaded last.",
+                    Label("The dictionary file in this folder is a link to another file, which Murmeli doesn't follow. Put the file itself there; until then Murmeli keeps the words it has.",
                           systemImage: "exclamationmark.triangle")
                         .fixedSize(horizontal: false, vertical: true)
                         .uiProbe("dictionary.linked")

@@ -306,7 +306,11 @@ final class DictionaryStore: ObservableObject {
 
     func reload() {
         let linked = DictionaryLocation.isRefusedLink(fileURL, defaultFile: defaultFileURL)
-        if linked != isLinked { isLinked = linked }
+        if linked != isLinked {
+            isLinked = linked
+            // What stands there now is read below, or once iCloud has loaded it.
+            if !linked { isUnreadable = false }
+        }
         // Behind a link the folder is there: the file in it is what can't be used.
         let reachable = linked || DictionaryLocation.isReachable(fileURL)
         if reachable != isReachable {

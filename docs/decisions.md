@@ -288,6 +288,7 @@ sync; a file iCloud has not downloaded yet is asked for and loaded on a later re
 the menu bar waits. A folder that can't be reached keeps the last loaded dictionary (at launch the local
 one) and gets no template. The file's date is read from the file a link points to, so a symlinked
 dictionary also reloads when its target changes (D-18).
+→ D-154: a link is followed in Murmeli's own folder only.
 → D-86: the folder is chosen in Settings → General → Sync between Macs since the dictionary moved to the main window.
 
 ## D-26: Check for a microphone before a dictation starts
@@ -2952,8 +2953,8 @@ has: FluidAudio would otherwise check it against the server at the next start, w
 Amends D-25 and D-107 (the chosen folders), D-42 and D-54 (the notes), D-10 (the history) and D-28 (the builds).
 - **Regular files**: the dictionary's chosen folder and the notes folder can be shared or synced, so Murmeli lists, reads, writes and
   opens only regular files there (`PlainFile`), never a link, an alias or a folder in a file's place, and decides that again right
-  before each use. A link in the dictionary's place counts as unreadable: the words loaded last stay, nothing can be edited, and the
-  Dictionary page says why. Not even a link to a file in the same folder: one rule that is easy to say. Your own link in Murmeli's
+  before each use; a move into the Murmeli folder leaves everything else where it is. A link in the dictionary's place counts as unreadable: the words loaded last stay (after a restart
+  those of Murmeli's own folder), nothing can be edited, moved along or exported, and the Dictionary page says why. Not even a link to a file in the same folder: one rule that is easy to say. Your own link in Murmeli's
   folder stays followed (D-18), since only you write there. Folders are shown with Finder and never "opened".
 - **Tools**: `transcribe`, `transcribe-file`, `translate`, `rewrite`, `meeting-speakers`, `website-icon`, `sounds`, `render-previews`
   and `demo` with the UI checks are compiled only with `MURMELI_TOOLS=1` (`Package.swift`), which `TOOLS=1 scripts/build-app.sh` sets,

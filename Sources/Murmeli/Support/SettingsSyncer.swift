@@ -237,6 +237,8 @@ final class SettingsSyncer: ObservableObject {
             }
             guard let id = SettingsSync.device(fromFileName: name), id != device else { continue }
             let url = folder.appendingPathComponent(name)
+            // Before asking for a download, which would follow a link (D-154).
+            guard PlainFile.isRegular(url) else { read.unreadable += 1; continue }
             if DictionaryLocation.startDownloadIfNeeded(url) { read.pending += 1; continue }
             var data: Data?
             var coordinationError: NSError?

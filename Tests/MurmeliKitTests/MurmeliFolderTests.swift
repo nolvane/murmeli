@@ -52,6 +52,20 @@ struct MurmeliFolderTests {
         #expect(read("2026-12-07 14.32 Plan.md", in: source) == nil)
     }
 
+    /// D-154: what the notes list doesn't show stays: a link and a folder with a note's name.
+    @Test func onlyRegularFilesMove() throws {
+        let source = folder(), target = folder(), manager = FileManager.default
+        write("Plan\n", "2026-12-07 14.32 Plan.md", in: source)
+        write("Elsewhere\n", "other.txt", in: source)
+        let link = source.appendingPathComponent("2026-12-07 15.00 Call.md"), sub = source.appendingPathComponent("2026-12-07 16.00 Folder.md")
+        try manager.createSymbolicLink(at: link, withDestinationURL: source.appendingPathComponent("other.txt"))
+        try manager.createDirectory(at: sub, withIntermediateDirectories: false)
+        #expect(MurmeliFolder.notes(in: source) == ["2026-12-07 14.32 Plan.md"])
+        #expect(MurmeliFolder.moveNotes(from: source, to: target) == MurmeliFolder.Moved(count: 1, failed: []))
+        #expect(try manager.contentsOfDirectory(atPath: target.path) == ["2026-12-07 14.32 Plan.md"])
+        #expect(PlainFile.isLink(link) && manager.fileExists(atPath: sub.path))
+    }
+
     @Test func sameFolderOrNoSourceMovesNothing() {
         let source = folder()
         write("Garage\n", "2026-12-07 14.40 Garage.md", in: source)

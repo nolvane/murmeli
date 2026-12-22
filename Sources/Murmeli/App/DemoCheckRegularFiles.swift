@@ -125,6 +125,16 @@ extension DemoCheck {
         _ = await waitUntil(timeout: 3) { UIProbe.count("dictionary.linked") > before }
         if UIProbe.count("dictionary.linked") <= before { fail("files", "dictionary", "the page doesn't say that the file is a link") }
         controller.window?.close()
+        // Started with the link there: this Mac's own words, not told as read from there, and a move says why it can't.
+        let fresh = DictionaryStore(fileURL: own, folder: shared)
+        settings.dictionaryFolder = shared.path
+        let folders = MurmeliFolderModel(settings: settings, dictionaryStore: fresh)
+        DemoMode.keepAlive.append(contentsOf: [fresh, folders] as [AnyObject])
+        if !fresh.isLinked || fresh.hasReadFileInUse || fresh.dictionary.terms != ["Kubernetes"] {
+            fail("files", "start", "linked \(fresh.isLinked), words \(fresh.dictionary.terms)")
+        }
+        let moved = await folders.use(base.appendingPathComponent("Murmeli", isDirectory: true))
+        if moved || folders.failure != DictionaryPane.message(for: DictionaryLocation.Failure.linked) { fail("files", "start", "moved \(moved), said \(folders.failure ?? "nothing")") }
         // The file itself again: used at the next look, opened and editable.
         try? FileManager.default.removeItem(at: file)
         try? "Raclette\nZüri\n".write(to: file, atomically: true, encoding: .utf8)
