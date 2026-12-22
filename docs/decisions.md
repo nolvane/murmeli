@@ -2788,3 +2788,21 @@ they expected it to turn upright there. Their decision on #273: the text goes be
   `render-previews` (`overlay-<state>-<place>.png` for listening, rewriting, a note, done and a message).
 - Rejected: the text above or below the upright pill (it would leave the edge's centre and cover more of the window
   beside it), a separate vertical wave view (two waves to keep alike).
+
+## D-141: The clean-up and the rewrite check lean towards what was said (#278, #279)
+A review of the whole app ran everyday sentences through the clean-up: it deleted clauses, units and real words. Deleting
+a meant word is worse than leaving a filler, so every rule that could do it got narrower. Amends D-66, D-63, D-64, D-30.
+- Corrections: a stretch with a negation is never deleted; after an apology or "wait" ("sorry", "pardon", "warte" …) what
+  follows must be at most three words or put one number in the place of another; a verb where a corrected word would stand
+  ("den Schlüssel, nein, den habe ich") means a new clause, which stays.
+- Fillers: outside English "um" is one only at a sentence start ("Wir ziehen um, weil …" keeps it). "mm", "hm" and "heu"
+  only between pauses, never after a number; "M." is a letter or a title, "M," a hum.
+- Repeated words: "ihr", "zu", "it", "ton" and "son" are doubled in real sentences, so only three in a row are a stutter.
+- Spoken signs: "colon" next to a body part, Spanish "coma" before "por favor" and Italian "secondo me" are words.
+- The rewrite check keeps the decimal mark ("2,5" is "2.5", never "25"; three digits after a mark are thousands) and sends
+  a result back that says fewer negations than the dictation, or, translated, none at all (`negationLost`). A false alarm
+  only costs the rewrite. An edit and a reply are left out: they may change the meaning on purpose.
+- Swiss spelling leaves four groups of at most 255 alone, an IP address.
+- Checked: `DisfluenciesTests`, `FormattingCommandsTests`, `RewriteTests`, `SpokenLanguagesTests`; the tuning and held-out
+  sets score as before (106 and 104 of 110), without a new baseline.
+- Known gaps: "Ich nehme das Auto, sorry, das Velo brennt" (three words with a verb the list doesn't know) is still cut.

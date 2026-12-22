@@ -145,4 +145,11 @@ struct SpokenLanguagesTests {
         #expect(!SpeechContext.keepsPlain(""))
         #expect(!SpeechContext.keepsPlain("Ja . ."))
     }
+
+    @Test("An IP address is no number with thousands (#279)")
+    func ipAddress() {
+        #expect(SwissSpelling.apply("Der Server ist 192.168.100.200.") == "Der Server ist 192.168.100.200.")
+        #expect(SwissSpelling.apply("Es sind 1.234.567.890 Franken.") == "Es sind 1'234'567'890 Franken.")
+        #expect(SwissSpelling.apply("Es sind 30.000 Franken.") == "Es sind 30'000 Franken.")
+    }
 }

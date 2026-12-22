@@ -476,6 +476,9 @@ struct RewriteTests {
     func leavesAlone() {
         #expect(RewriteCheck.numbers(in: "30'000 und 30 000 und 30.000 und 30’000") == ["30000": 4])
         #expect(RewriteCheck.numbers(in: "am 15. Januar um 9:30") == ["15": 1, "9": 1, "30": 1])
+        // A decimal mark stays a decimal mark (#279, D-141), written either way.
+        #expect(RewriteCheck.numbers(in: "2.5 und 2,5 und 25") == ["2.5": 2, "25": 1])
+        #expect(RewriteCheck.numbers(in: "1.234.567,50 und 1'234'567.50 und 0.125 und 5.10") == ["1234567.50": 2, "0.125": 1, "5.10": 1])
         #expect(RewriteCheck.failure(original: "Leider kann ich morgen nicht kommen.",
                                      rewritten: "Leider kann ich morgen nicht kommen, es tut mir leid.",
                                      language: "de") == .refusal)
@@ -652,4 +655,48 @@ private final class Flag: @unchecked Sendable {
     private var value = false
     var isSet: Bool { lock.withLock { value } }
     func set() { lock.withLock { value = true } }
+
+    @Test("A decimal that lost its mark sends the original back; another way to write it does not (#279)")
+    func decimals() {
+        func check(_ a: String, _ b: String, _ language: String) -> RewriteCheck.Failure? {
+            RewriteCheck.failure(original: a, rewritten: b, language: language)
+        }
+        #expect(check("Take 2.5 mg twice a day.", "Please take 25 mg twice a day.", "en") == .numberChanged)
+        #expect(check("Der Zins liegt bei 3,5 Prozent.", "Der Zins beträgt 35 Prozent.", "de") == .numberChanged)
+        #expect(check("Der Zins liegt bei 3,5 Prozent.", "Der Zins beträgt 3.5 Prozent.", "de") == nil)
+        #expect(check("Das kostet 30.000 Franken.", "Es kostet 30'000 Franken.", "de") == nil)
+    }
+
+    @Test("A lost negation sends the original back (#279)", arguments: [
+        ("Ich komme morgen nicht ins Büro.", "Ich komme morgen ins Büro.", "de"),
+        ("Ich habe morgen keine Zeit für das Treffen.", "Ich habe morgen Zeit für das Treffen.", "de"),
+        ("Please don't send the contract yet.", "Please send the contract.", "en"),
+        ("There is no meeting on Monday.", "There is a meeting on Monday.", "en"),
+        ("Je ne viens pas demain au bureau.", "Je viens demain au bureau.", "fr"),
+        ("Domani non vengo in ufficio.", "Domani vengo in ufficio.", "it"),
+        ("Mañana no voy a la oficina.", "Mañana voy a la oficina.", "es"),
+    ])
+    func negationLost(original: String, rewritten: String, language: String) {
+        #expect(RewriteCheck.failure(original: original, rewritten: rewritten, language: language) == .negationLost)
+    }
+
+    @Test("A negation worded another way passes, and so does a dropped No at the start (#279)", arguments: [
+        ("Ich komme morgen nicht ins Büro.", "Ich werde morgen nicht im Büro sein.", "de"),
+        ("Es ist nicht möglich, das heute zu machen.", "Das ist heute keine Möglichkeit.", "de"),
+        ("I won't come tomorrow.", "I will not attend tomorrow.", "en"),
+        ("No, that works for me.", "That works for me.", "en"),
+        ("Nein, das passt mir gut.", "Das passt mir gut.", "de"),
+        ("J'ai pas le temps demain.", "Je n'ai pas le temps demain.", "fr"),
+    ])
+    func negationKept(original: String, rewritten: String, language: String) {
+        #expect(RewriteCheck.failure(original: original, rewritten: rewritten, language: language) == nil)
+    }
+
+    @Test("A translation without any negation left sends the original back; a double negation may become one (#279)")
+    func negationTranslated() {
+        #expect(RewriteCheck.failure(original: "Ich komme morgen nicht ins Büro.", rewritten: "I am coming to the office tomorrow.",
+                                     language: "de", target: "en") == .negationLost)
+        #expect(RewriteCheck.failure(original: "Non ho visto niente ieri sera.", rewritten: "I saw nothing last night.",
+                                     language: "it", target: "en") == nil)
+    }
 }

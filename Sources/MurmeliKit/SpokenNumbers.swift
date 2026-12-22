@@ -2,7 +2,7 @@ import Foundation
 
 /// Numbers a dictation says in words, for the developer style (#80, D-47): "Swift sechs" may come back as
 /// "Swift 6", "Python drei Punkt neun" as "Python 3.9". Values are written the way `RewriteCheck.numbers(in:)`
-/// counts digits, decimal marks taken out ("3.9" counts as "39").
+/// counts digits ("3.9").
 enum SpokenNumbers {
 
     /// Words before a number that make it a time ("halb zehn" is 9:30), never a plain number.
@@ -52,7 +52,7 @@ enum SpokenNumbers {
             // "fünf Punkt zehn": one number, as "5.10" counts.
             while next + 1 < tokens.count, decimalWords.contains(tokens[next]),
                   let (part, after) = cardinal(tokens, at: next + 1, words: words, language: language) {
-                digits += String(part)
+                digits += "." + String(part)
                 next = after
                 value = part
             }

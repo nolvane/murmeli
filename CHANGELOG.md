@@ -208,6 +208,11 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- The clean-up no longer deletes words you meant: a clause before "sorry" or "wait", "um" of a German separable verb, units
+  such as "18 mm", "Heu", "M. Dupont", doubled words that are right ("ab und zu zu spät"), and "colon" or "coma" as
+  ordinary words (#278).
+- Rewriting and translation keep the original when the result moved a decimal mark ("2.5" became "25") or lost a "not"; Swiss
+  spelling leaves IP addresses alone (#279).
 - The UI checks' presence check waits for the Dock's minimize and restore and names each step, after a failure no rerun
   could show again (#245).
 - Delete and Remove in the lists' menus can be read under the pointer: they are no longer red. The Dictionary's … menu

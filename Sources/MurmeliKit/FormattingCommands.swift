@@ -72,7 +72,11 @@ public enum FormattingCommands {
 
     /// The items of a list body, split at ordinals that start a part; nil when it doesn't start with one.
     private static func listItems(_ body: String) -> [String]? {
-        let words = ordinals.flatMap { $0 }.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:))
+        // Italian "secondo me" is an opinion, not the second item (#278).
+        let words = ordinals.flatMap { $0 }.sorted { $0.count > $1.count }.map {
+            NSRegularExpression.escapedPattern(for: $0)
+                + ($0 == "secondo" ? "(?![ \\t]+(?:me|te|lui|lei|noi|voi|loro)(?![\\p{L}]))" : "")
+        }
         let marker = "(?:^|(?<=[.,;:])[ \\t]+)(?:" + words.joined(separator: "|") + "|\\d{1,2}\\.)(?![\\p{L}\\p{N}])[ \\t]*[,:]?[ \\t]*"
         guard let regex = try? NSRegularExpression(pattern: marker, options: [.caseInsensitive]) else { return nil }
         let ns = body as NSString
@@ -136,6 +140,7 @@ public enum FormattingCommands {
             guard let entry = signs.first(where: { $0.phrase.lowercased() == spoken }) else { continue }
             // French "point" is an English word too ("Point, set, match.").
             if spoken == "point", language == .english { continue }
+            if isOrdinaryWord(spoken, before: text[..<range.lowerBound], after: text[range.upperBound...]) { continue }
             if isWord(before: match.range.location, in: text) || followsAsWord(after: range.upperBound, in: text,
                                                                              sign: entry.sign) { continue }
             let spaceBefore = Range(match.range(at: 1), in: text).map { String(text[$0]) } ?? ""
@@ -197,6 +202,27 @@ public enum FormattingCommands {
         "csv", "rb", "go", "rs", "java", "kt", "xml", "pdf", "env", "lock", "sql", "c", "h", "cpp", "ini", "log",
         "png", "jpg", "jpeg", "gif", "svg", "php", "vue", "conf", "cfg", "zip", "dart", "cs",
     ]
+
+    /// Body parts next to which "colon" is one too ("the skin, colon, liver and lungs", #278, D-141).
+    static let organs: Set<String> = [
+        "abdomen", "bladder", "bowel", "duodenum", "esophagus", "gallbladder", "intestine", "intestines", "kidney", "kidneys",
+        "liver", "lung", "lungs", "pancreas", "prostate", "rectum", "skin", "spleen", "stomach",
+    ]
+
+    /// Whether a sign word is an ordinary word by its neighbours: "colon" next to a body part, Spanish "coma" (eat) with
+    /// "por favor".
+    static func isOrdinaryWord(_ spoken: String, before: Substring, after: Substring) -> Bool {
+        let next = after.drop { !$0.isLetter }
+        switch spoken {
+        case "colon":
+            let last = before.split(whereSeparator: { !$0.isLetter }).last.map { $0.lowercased() } ?? ""
+            return organs.contains(last) || organs.contains(next.prefix { $0.isLetter }.lowercased())
+        case "coma":
+            return next.lowercased().hasPrefix("por favor")
+        default:
+            return false
+        }
+    }
 
     /// Whether the word before the anchor is itself a sign word ("Punkt, Punkt, Komma, Strich").
     static func isWord(before location: Int, in text: String) -> Bool {
