@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -264,3 +265,4 @@ extension DemoCheck {
         (window as? PagedWindow)?.actsInFront = false
     }
 }
+#endif

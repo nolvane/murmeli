@@ -131,6 +131,9 @@ All notable changes to Murmeli are listed here. The format follows
 - History: a shorter "Keep dictations" asks before it deletes dictations and says how many (#290).
 - Shortcuts that other apps need, such as ⌘V, ⌘Q or ⇧A, are refused; one you set before stays until you change it (#290).
 - A new installation downloads the speech models at a fixed version; installed models stay as they are.
+- In a folder you choose, the dictionary, the notes and the settings files are only used when they are regular files, not links
+  to files elsewhere; the Dictionary page says so. A linked dictionary in Murmeli's own folder works as before.
+- The app no longer has command-line tools (`Murmeli transcribe` and others); they are in a build of their own for development.
 - At the left or right edge of the screen the pill stands upright, with what you say shown beside it (#273).
 - The meeting bar's waveform moves as smoothly as the dictation pill's, with the same wave (#274).
 - While a meeting records, its note on the Meetings page shows what was said at the first pause after 15 seconds instead
@@ -217,6 +220,7 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- History: a dictation whose time is up is also gone from "Copy last dictation" and "Paste last dictation".
 - Dictation: push-to-talk pressed while the last dictation is still being written starts as soon as it is done; connecting
   headphones no longer ends a dictation; the pill no longer stays when something else was copied; push-to-talk on a key
   combination works at the first press after unlocking; the word boost comes back by itself after a failed download (#283).

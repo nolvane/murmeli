@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import SwiftUI
 
@@ -91,3 +92,4 @@ extension DemoCheck {
         if switches != [true, false] { fail("restore", part, "switches \(switches), expected [true, false] after both closed") }
     }
 }
+#endif

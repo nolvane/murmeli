@@ -290,7 +290,7 @@ final class MeetingSession: ObservableObject {
     /// (opened and edited meanwhile) is left alone and the bar says so, so no edit is lost.
     func rename(_ typed: [Int: String]) {
         guard case .finished = phase, let fileURL else { return }
-        let onDisk = try? String(contentsOf: fileURL, encoding: .utf8)
+        let onDisk = try? PlainFile.text(of: fileURL)
         guard onDisk == lastWritten else {
             if !notices.contains(.namesNotSaved) { notices.append(.namesNotSaved) }
             return
@@ -465,7 +465,7 @@ final class MeetingSession: ObservableObject {
 
     /// Whether the file still holds what the meeting wrote last; off the main thread, since the folder may not answer.
     nonisolated private static func holds(_ url: URL, _ text: String?) async -> Bool {
-        await Task.detached { (try? String(contentsOf: url, encoding: .utf8)).map { $0 == text } ?? false }.value
+        await Task.detached { (try? PlainFile.text(of: url)).map { $0 == text } ?? false }.value
     }
 
     /// An error's kind for the log, never its text: that can name the file, and the file the call's app.

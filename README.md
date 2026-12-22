@@ -537,6 +537,7 @@ translate  ─▶ the same recording and clean-up ─▶ translated and checked 
 ```bash
 make test       # unit tests
 make app        # build/Murmeli.app
+make tools      # build/tools/Murmeli.app, the app with the command-line tools below
 make run        # build and open
 make check      # all checks, including end-to-end tests in five languages (see docs/releasing.md, "What the checks cover")
 ```
@@ -553,10 +554,11 @@ French, Italian and Spanish. To see the app in one language without changing you
 build/Murmeli.app/Contents/MacOS/Murmeli -AppleLanguages "(de)"
 ```
 
-Transcribe a file with the same pipeline as the app, useful for testing and benchmarking:
+Transcribe a file with the same pipeline as the app, useful for testing and benchmarking (the tools are only in the build
+`make tools` makes, not in the app itself):
 
 ```bash
-build/Murmeli.app/Contents/MacOS/Murmeli transcribe recording.wav --dictionary my-dictionary.txt --runs 3
+build/tools/Murmeli.app/Contents/MacOS/Murmeli transcribe recording.wav --dictionary my-dictionary.txt --runs 3
 ```
 
 Test the whole dictation flow (shortcut, recording, paste) with a test build that records from a spoken
@@ -571,7 +573,7 @@ scripts/test-first-start.sh   # first start with no models, from a local mirror
 Render the overlay states, the settings pages and the main window to PNG files:
 
 ```bash
-build/Murmeli.app/Contents/MacOS/Murmeli render-previews previews/
+build/tools/Murmeli.app/Contents/MacOS/Murmeli render-previews previews/
 ```
 
 `scripts/build-app.sh` signs with your first "Apple Development" identity if you have one (set

@@ -40,7 +40,8 @@ struct FieldSnapshot: @unchecked Sendable {
               let value, CFGetTypeID(value) == AXValueGetTypeID()
         else { return nil }
         var range = CFRange()
-        guard AXValueGetValue(value as! AXValue, .cfRange, &range), range.location >= 0 else { return nil }
+        guard AXValueGetValue(value as! AXValue, .cfRange, &range),
+              FieldPosition.isPlausible(location: range.location, length: range.length) else { return nil }
         return range
     }
 
@@ -48,7 +49,7 @@ struct FieldSnapshot: @unchecked Sendable {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXNumberOfCharactersAttribute as CFString, &value) == .success
         else { return nil }
-        return value as? Int
+        return (value as? Int).flatMap { FieldPosition.isPlausible($0) ? $0 : nil }
     }
 
     static func string(of element: AXUIElement, from start: Int, length: Int) -> String? {

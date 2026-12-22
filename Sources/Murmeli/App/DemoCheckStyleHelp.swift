@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -46,3 +47,4 @@ extension DemoCheck {
     /// belongs to.
     static let tallestPopover: CGFloat = 640
 }
+#endif

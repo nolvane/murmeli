@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -118,3 +119,4 @@ extension DemoCheck {
         model.failure = nil
     }
 }
+#endif

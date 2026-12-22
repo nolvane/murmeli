@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 
@@ -169,3 +170,4 @@ extension DemoCheck {
         if handed != [none] { fail("meeting", "auto stop", "with offering off the meeting got \(handed)") }
     }
 }
+#endif

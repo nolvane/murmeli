@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -503,3 +504,4 @@ enum DemoMode {
         ])
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -616,3 +617,4 @@ enum PreviewRenderer {
         return stats
     }
 }
+#endif

@@ -13,6 +13,11 @@ final class NoteStore: ObservableObject {
     /// while it records (#240, AC9).
     let changes = PassthroughSubject<URL, Never>()
 
+    /// Opens a note in its app and shows the folder in Finder; replaced in `demo check`. The folder is shown whatever stands
+    /// there: "opening" one would start it when it is an app (D-154).
+    var openNote: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    var showInFinder: (URL) -> Void = { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: $0.path) }
+
     private let settings: AppSettings
     private let defaultFolder: URL
 
@@ -80,26 +85,28 @@ final class NoteStore: ObservableObject {
         let folder = folder
         Task.detached {
             if Self.isUsableDefault(folder) { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
-            await MainActor.run { _ = NSWorkspace.shared.open(folder) }
+            await MainActor.run { self.showInFinder(folder) }
         }
     }
 
     /// The note saved last; after a restart the newest one in the folder, listed off the main thread.
     func openLast() {
-        if let lastNote, FileManager.default.fileExists(atPath: lastNote.path) {
-            NSWorkspace.shared.open(lastNote)
+        if let lastNote, PlainFile.isRegular(lastNote) {
+            openNote(lastNote)
             return
         }
         let folder = folder
         Task.detached {
             let urls = (try? FileManager.default.contentsOfDirectory(
                 at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
-            let files = urls.map { url in
+            let files = urls.filter { VoiceNote.isListed($0.lastPathComponent) && PlainFile.isRegular($0) }.map { url in
                 (name: url.lastPathComponent,
                  created: (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast)
             }
             let url = VoiceNote.newest(files).map { folder.appendingPathComponent($0) }
-            await MainActor.run { _ = NSWorkspace.shared.open(url ?? folder) }
+            await MainActor.run {
+                if let url, PlainFile.isRegular(url) { self.openNote(url) } else { self.showInFinder(folder) }
+            }
         }
     }
 

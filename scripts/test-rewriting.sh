@@ -16,7 +16,7 @@
 # `--dictations <file.json>` after it (#80) takes the dictations from that file instead of the style file's own,
 # such as the held-out ones (`developer-holdout.json`). Every candidate dictation is scored: its expected terms
 # must all be in the pasted text.
-# Needs build/Murmeli.app (scripts/build-app.sh) and the rewriting model; the first run downloads it
+# Needs build/tools/Murmeli.app (TOOLS=1 scripts/build-app.sh) and the rewriting model; the first run downloads it
 # (2.7 GB) into Murmeli's folder, as turning the feature on does. MURMELI_REWRITE_MODEL=<file.gguf> uses
 # another copy of the same file instead.
 set -euo pipefail
@@ -41,9 +41,9 @@ case "${1:-}" in
   *) echo "$usage" >&2; exit 2 ;;
 esac
 cd "$(dirname "$0")/.."
-BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
+BIN="build/tools/Murmeli.app/Contents/MacOS/Murmeli"
 BASELINE="scripts/model-test/baseline.json"
-[ -x "$BIN" ] || { echo "Missing $BIN, run scripts/build-app.sh first" >&2; exit 1; }
+[ -x "$BIN" ] || { echo "Missing $BIN, run TOOLS=1 scripts/build-app.sh first" >&2; exit 1; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

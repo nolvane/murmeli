@@ -1,6 +1,9 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
+// The command-line tools and UI checks (D-154): only with MURMELI_TOOLS=1, so any build without it is the app people install.
+let tools: [SwiftSetting] = Context.environment["MURMELI_TOOLS"] == "1" ? [.define("MURMELI_TOOLS")] : []
+
 let package = Package(
     name: "Murmeli",
     platforms: [
@@ -31,6 +34,7 @@ let package = Package(
                 "llama",
             ],
             path: "Sources/Murmeli",
+            swiftSettings: tools,
             linkerSettings: [
                 .linkedFramework("Carbon"),
                 .linkedFramework("ServiceManagement"),

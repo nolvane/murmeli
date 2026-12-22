@@ -12040,6 +12040,62 @@
         }
       }
     },
+    "The dictionary file in this folder is a link to another file, which Murmeli doesn't follow. It keeps using the words it loaded last.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wörterbuch-Datei in diesem Ordner ist eine Verknüpfung zu einer anderen Datei, der Murmeli nicht folgt. Es verwendet weiter die zuletzt geladenen Wörter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier du dictionnaire de ce dossier est un lien vers un autre fichier, que Murmeli ne suit pas. Il continue avec les mots chargés en dernier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file del dizionario in questa cartella è un collegamento a un altro file, che Murmeli non segue. Continua a usare le ultime parole caricate."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo del diccionario de esta carpeta es un enlace a otro archivo, que Murmeli no sigue. Sigue usando las últimas palabras cargadas."
+          }
+        }
+      }
+    },
+    "The dictionary file in this folder is a link to another file, which Murmeli doesn't follow. Put the file itself there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wörterbuch-Datei in diesem Ordner ist eine Verknüpfung zu einer anderen Datei, der Murmeli nicht folgt. Lege die Datei selbst dorthin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier du dictionnaire de ce dossier est un lien vers un autre fichier, que Murmeli ne suit pas. Placez-y le fichier lui-même."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file del dizionario in questa cartella è un collegamento a un altro file, che Murmeli non segue. Metti lì il file stesso."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo del diccionario de esta carpeta es un enlace a otro archivo, que Murmeli no sigue. Pon ahí el archivo mismo."
+          }
+        }
+      }
+    },
     "The dictionary file could not be saved: %@": {
       "localizations": {
         "de": {

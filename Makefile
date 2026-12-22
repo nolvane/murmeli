@@ -1,8 +1,12 @@
-.PHONY: app install run test check icon clean
+.PHONY: app tools install run test check icon clean
 
 # Build build/Murmeli.app
 app:
 	./scripts/build-app.sh
+
+# Build build/tools/Murmeli.app, with the command-line tools (D-154)
+tools:
+	TOOLS=1 ./scripts/build-app.sh
 
 # Build and copy to /Applications
 install: app

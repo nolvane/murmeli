@@ -400,7 +400,7 @@ final class MeetingController: ObservableObject {
 
     func openFile() {
         guard case .session(let session) = stage, let url = session.fileURL else { return }
-        if let showInApp { showInApp(url) } else { NSWorkspace.shared.open(url) }
+        if let showInApp { showInApp(url) } else if PlainFile.isRegular(url) { NSWorkspace.shared.open(url) }
     }
 
     /// System Settings at the system audio recording permission.

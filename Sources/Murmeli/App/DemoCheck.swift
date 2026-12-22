@@ -1,3 +1,4 @@
+#if MURMELI_TOOLS
 import AppKit
 import MurmeliKit
 import SwiftUI
@@ -62,6 +63,7 @@ enum DemoCheck {
             await step("checkSettingsMenus") { await checkSettingsMenus(settings: settings, defaults: defaults) }
             await step("checkScreenText") { await checkScreenText() }
             await step("checkNoteDetail") { await checkNoteDetail(settings: settings) }
+            await step("checkRegularFiles") { await checkRegularFiles() }
             await step("checkMurmeliFolder") { await checkMurmeliFolder() }
             await step("checkFileTranscription") { await checkFileTranscription() }
             await step("checkMeetings") { await checkMeetings(settings: settings) }
@@ -4697,3 +4699,4 @@ final class StagedWindow: NSWindow {
         WindowStage.area == nil ? super.constrainFrameRect(frameRect, to: screen) : frameRect
     }
 }
+#endif

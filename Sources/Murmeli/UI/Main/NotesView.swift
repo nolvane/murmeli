@@ -99,7 +99,13 @@ final class NotesList: ObservableObject {
 
     func url(of note: VoiceNote.Listed) -> URL { folder.appendingPathComponent(note.fileName) }
 
-    func open(_ note: VoiceNote.Listed) { open(url(of: note)) }
+    /// Opens the note in its app. macOS opens a link as what it points to, an app included, so one put in the note's place since
+    /// it was listed is not opened; the list then leaves it out (D-154).
+    func open(_ note: VoiceNote.Listed) {
+        let url = url(of: note)
+        guard PlainFile.isRegular(url) else { return reload() }
+        open(url)
+    }
 
     func reveal(_ note: VoiceNote.Listed) { reveal(url(of: note)) }
 
@@ -186,7 +192,8 @@ final class NotesList: ObservableObject {
         }
         let urls = (try? FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: [.creationDateKey], options: [.skipsHiddenFiles])) ?? []
-        let files = urls.map { url in
+        // A link or a folder with a note's name is none.
+        let files = urls.filter { VoiceNote.isListed($0.lastPathComponent) && PlainFile.isRegular($0) }.map { url in
             (name: url.lastPathComponent,
              created: (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast)
         }
@@ -196,7 +203,7 @@ final class NotesList: ObservableObject {
 
     /// The first line and the start of the text, from the file's first kilobyte.
     nonisolated static func head(of url: URL, modified: Date?) -> Head? {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        guard let handle = try? PlainFile.open(url) else { return nil }
         defer { try? handle.close() }
         guard var data = try? handle.read(upToCount: 1024) else { return nil }
         // A character cut at the end of the kilobyte is dropped, not the whole start.
@@ -225,7 +232,7 @@ final class NotesList: ObservableObject {
             let found = Set(notes.compactMap { note -> String? in
                 let url = folder.appendingPathComponent(note.fileName)
                 // One that isn't downloaded is found by its title only, without waiting for it.
-                guard !isAway(url), let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
+                guard !isAway(url), let data = try? PlainFile.contents(of: url), let text = String(data: data, encoding: .utf8) else {
                     return note.title.localizedStandardContains(query) ? note.fileName : nil
                 }
                 return text.localizedStandardContains(query) || note.title.localizedStandardContains(query)
@@ -266,7 +273,7 @@ final class NotesList: ObservableObject {
             let values = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey, .isUbiquitousItemKey,
                                                            .ubiquitousItemDownloadingStatusKey])
             let onThisMac = values?.isUbiquitousItem != true || values?.ubiquitousItemDownloadingStatus == .current
-            let data = onThisMac ? try? Data(contentsOf: url) : nil
+            let data = onThisMac ? try? PlainFile.contents(of: url) : nil
             do {
                 trashed.append(Trashed(url: url, place: try trash(url), data: data, created: values?.creationDate,
                                        modified: values?.contentModificationDate))
@@ -656,7 +663,7 @@ struct NotesView: View {
             return
         }
         Task {
-            let text = await Task.detached { try? String(contentsOf: url, encoding: .utf8) }.value
+            let text = await Task.detached { try? PlainFile.text(of: url) }.value
             guard let text, !text.isEmpty, view.window != nil else { return }
             NSSharingServicePicker(items: [text]).show(relativeTo: rect, of: view, preferredEdge: .maxY)
         }

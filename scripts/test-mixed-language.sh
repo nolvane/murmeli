@@ -10,12 +10,12 @@
 # owner, kept to measure the rule of D-88 again.
 # MIXED_CLIPS=<folder> runs the owner's own recordings in place of Anna's clips, <id>.m4a (or .wav, .aiff) named by
 # the set's ids, so a run with and one without it compare the two; they stay in that folder, never in the repository.
-# Needs build/Murmeli.app (scripts/build-app.sh), the voice Anna (German) and the speech and keyword models.
+# Needs build/tools/Murmeli.app (TOOLS=1 scripts/build-app.sh), the voice Anna (German) and the speech and keyword models.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-BIN="build/Murmeli.app/Contents/MacOS/Murmeli"
-[ -x "$BIN" ] || { echo "Missing $BIN, run scripts/build-app.sh first" >&2; exit 1; }
+BIN="build/tools/Murmeli.app/Contents/MacOS/Murmeli"
+[ -x "$BIN" ] || { echo "Missing $BIN, run TOOLS=1 scripts/build-app.sh first" >&2; exit 1; }
 SET=scripts/model-test/mixed-de-en.json
 
 work="$(mktemp -d)"

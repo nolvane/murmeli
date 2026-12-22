@@ -86,7 +86,8 @@ Do not open a public issue for security problems.
 - The dictionary is a plain text file in `~/Library/Application Support/Murmeli/`, or in a folder you
   choose in Settings, for example in iCloud Drive; Murmeli itself never sends it anywhere. Its snippets can
   hold texts such as your email address, a postal address or a signature, stored there as you write them,
-  pasted only when you say their phrase, and never logged (step logs count them only).
+  pasted only when you say their phrase, and never logged (step logs count them only). In a folder you choose, Murmeli
+  uses only regular files: a link in place of the dictionary, a copy of it or a settings file is not followed.
 - Settings sync between Macs (#121, off until you turn it on in Settings → General, only with a dictionary
   folder you chose): each Mac writes its own file, `Murmeli Settings <random ID>.json`, into that folder and
   reads the other Macs' files there. It holds only setting values (spoken languages, the settings under Writing
@@ -120,7 +121,8 @@ Do not open a public issue for security problems.
   synced settings files, each in its own folder; history, statistics, corrections and models stay in
   `~/Library/Application Support/Murmeli`. macOS asks for access to Documents in the setup assistant or when you move
   into the folder. Nothing moves on its own: "Move into the Murmeli folder…" copies the dictionary (the old file stays),
-  moves the notes and this Mac's settings file, never over another file, and logs only counts.
+  moves the notes and this Mac's settings file, never over another file, and logs only counts. In `Notes`, too, only
+  regular files count: a link with a note's name is not listed, read, opened or written through.
 - Voice notes (shortcut ⌥⇧N in a new installation; an older one keeps it off until you set it): a note is saved as a plain Markdown file in
   `Notes` in the Murmeli folder (`Documents/Murmeli Notes` in an installation from before), holding only the note's title and text (what you said, or its
   rewrite when you set a style for notes), and stays there until
@@ -151,7 +153,8 @@ Do not open a public issue for security problems.
   `~/Library/Application Support/Murmeli/History/History.json`, readable only by you, on this Mac only and out of
   Time Machine. Search
   and "Export history…" leave the bundle identifier out. Delete takes a dictation out of the file at once; its text stays in
-  memory for Undo until you leave History, close the window or quit, and "Clear history" drops that too.
+  memory for Undo until you leave History, close the window or quit, and "Clear history" drops that too. A dictation whose
+  time is up, or that a shorter "Keep dictations" deletes, is gone from "Copy last dictation" and "Paste last dictation" as well.
 - Export history (only when you choose it): "Export history…" writes every kept dictation, with its date,
   time and app, into one Markdown file where you save it, readable only by your user account. That file is
   a copy: the history's retention and "Clear history" never delete it, and iCloud and Time Machine treat it

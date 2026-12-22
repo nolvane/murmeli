@@ -51,14 +51,15 @@ step "Build with warnings as errors"
 # It must be absolute: the compiler does not run in the package folder.
 strings_dir="$PWD/.build/localized-strings"
 mkdir -p "$strings_dir"
-swift build -Xswiftc -warnings-as-errors \
+# With the command-line tools and UI checks (D-154), so their code is checked too; the app bundle below is built without them.
+MURMELI_TOOLS=1 swift build -Xswiftc -warnings-as-errors \
   -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings_dir"
 
 step "Translations (DE, FR, IT, ES)"
 swift scripts/check-translations.swift Resources/Localizable.xcstrings "$strings_dir"
 
 step "Unit tests"
-swift test
+MURMELI_TOOLS=1 swift test
 
 step "Notarization check of the release script"
 ./scripts/test-notary.sh
@@ -76,6 +77,9 @@ step "App bundle"
 ./scripts/build-app.sh
 
 if at_least merge; then
+  step "Tools build (the app with its command-line tools and UI checks)"
+  TOOLS=1 ./scripts/build-app.sh
+
   step "End-to-end transcription (EN, DE, FR, IT, ES, dictionary, screen words)"
   ./scripts/test-transcription.sh
 
@@ -177,7 +181,7 @@ if at_least release; then
   # The Dock's restore of a minimized window may make Murmeli the active app, so it is checked here, where the
   # keyboard may be taken, and not in the unseen UI checks (#260, D-132).
   step "Window restore from the Dock (stage and display)"
-  build/Murmeli.app/Contents/MacOS/Murmeli demo restore-check
+  build/tools/Murmeli.app/Contents/MacOS/Murmeli demo restore-check
 
   step "End-to-end first start from a local model mirror"
   ./scripts/test-first-start.sh

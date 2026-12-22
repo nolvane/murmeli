@@ -16,6 +16,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   (`RewritePrompt`, `RewriteCheck`, `RewriteFlow`); the original is pasted whenever a check fails.
   llama.cpp's log stays off and no dictated or rewritten text is logged. Website rules (#79, D-40) read the
   page's host in browsers only, for one dictation, never logged or stored.
+- Command-line tools and UI checks (every `Murmeli <command>` below) are only in the tools build, `TOOLS=1 scripts/build-app.sh` →
+  `build/tools/Murmeli.app` (D-154); compile with `MURMELI_TOOLS=1 swift build`. Their files are inside `#if MURMELI_TOOLS`.
 - `scripts/build-app.sh` assembles and signs `build/Murmeli.app` (Info.plist and entitlements in `Resources/`),
   with Sparkle embedded. `scripts/make-release.sh` makes the notarized disk image, the appcast and the
   Homebrew cask (template in `packaging/homebrew/`) into `dist/`; see `docs/releasing.md`.
@@ -33,6 +35,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   D-123: https, no cookies, never another site, an IP address, a local name or a name resolving to a local network address;
   `demo check`, `render-previews` and the test build never load one).
   `Murmeli website-icon <host> <file.png>` runs that loader once, by hand.
+- Files in the dictionary's chosen folder and the notes folder go through `PlainFile` (D-154): regular files only, never a link,
+  checked again right before each read, write and open; folders are shown in Finder, never opened.
 - Voice notes (#85, D-42): saved as `.md` files in the Murmeli folder's `Notes` (#200, D-107: `Documents/Murmeli` with
   `Dictionary`, `Notes`, `Settings`; an installation from before keeps its folders until it moves), never pasted,
   never in the history; files are created with `.withoutOverwriting`, off the main thread. With rewriting on,
@@ -114,7 +118,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     key stops, #288, D-146), `scripts/test-voices.sh` (the time limit on
     `say` against a stand-in, #254, D-130), `scripts/test-owner-app.sh` (the installed Murmeli check against stand-in
     apps, #258, D-131), app bundle.
-  - merge: adds `scripts/test-transcription.sh`, an end-to-end test that speaks English, German,
+  - merge: builds the tools build (D-154) and adds `scripts/test-transcription.sh`, an end-to-end test that speaks English, German,
     French, Italian and Spanish with macOS voices and checks the transcripts, the dictionary and the
     screen words. Needs the voices Daniel (English, UK), Anna (German), Flo (French, France), Alice
     (Italian), Eddy (German) and Mónica (Spanish, Spain),
