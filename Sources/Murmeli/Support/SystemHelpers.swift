@@ -36,10 +36,15 @@ enum Sounds {
 }
 
 /// Launch at login through `SMAppService` (macOS 13+). Works for apps in /Applications.
+@MainActor
 enum LaunchAtLogin {
-    static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+    /// Stand-ins on `demo check`, which never changes the login items.
+    static var standIn: (isEnabled: () -> Bool, set: (Bool) throws -> Void)?
+
+    static var isEnabled: Bool { standIn?.isEnabled() ?? (SMAppService.mainApp.status == .enabled) }
 
     static func set(_ enabled: Bool) throws {
+        if let standIn { return try standIn.set(enabled) }
         if enabled {
             try SMAppService.mainApp.register()
         } else {

@@ -837,6 +837,62 @@
         }
       }
     },
+    "%@ (not connected)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (nicht verbunden)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (no conectado)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (non connecté)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (non collegato)"
+          }
+        }
+      }
+    },
+    "Chosen microphone (not connected)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewähltes Mikrofon (nicht verbunden)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrófono elegido (no conectado)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micro choisi (non connecté)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microfono scelto (non collegato)"
+          }
+        }
+      }
+    },
     "Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.": {
       "localizations": {
         "de": {
@@ -1514,7 +1570,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prüfen ging nicht. Versuch es nochmals, wenn du online bist."
+            "value": "Prüfen ging nicht. Versuche es nochmals, wenn du online bist."
           }
         },
         "es": {
@@ -2382,7 +2438,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Meeting wird aufgenommen. Verschiebe den Ordner danach."
+            "value": "Eine Besprechung wird aufgenommen. Verschiebe den Ordner danach."
           }
         },
         "es": {
@@ -3642,7 +3698,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird nach dem Sprechen auf den Text angewendet, nur auf ganze Wörter. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator. „Neue Zeile“, „neuer Absatz“ und gesprochene Zeichen wie „Komma“ als eigener Satz funktionieren ohne Eintrag. Lässt du «Stattdessen schreiben» leer, werden die Wörter entfernt."
+            "value": "Wird nach dem Sprechen auf den Text angewendet, nur auf ganze Wörter. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator. „Neue Zeile“, „neuer Absatz“ und gesprochene Zeichen wie „Komma“ als eigener Satz funktionieren ohne Eintrag. Lässt du „Stattdessen schreiben“ leer, werden die Wörter entfernt."
           }
         },
         "fr": {
@@ -3894,7 +3950,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicke auf «Neue Notiz», um eine zu schreiben."
+            "value": "Klicke auf „Neue Notiz“, um eine zu schreiben."
           }
         },
         "es": {
@@ -4287,7 +4343,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exportieren…"
+            "value": "Exportieren …"
           }
         },
         "es": {
@@ -4483,7 +4539,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importieren…"
+            "value": "Importieren …"
           }
         },
         "es": {
@@ -4539,7 +4595,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz, präzise oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Sprachmodell auf deinem Mac; kein Text wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
+            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz, präzise oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Umschreibmodell auf deinem Mac; kein Text wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
           }
         },
         "es": {
@@ -4707,7 +4763,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird geprüft…"
+            "value": "Wird geprüft …"
           }
         },
         "fr": {
@@ -4735,7 +4791,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordner wählen…"
+            "value": "Ordner wählen …"
           }
         },
         "fr": {
@@ -5183,7 +5239,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teilen…"
+            "value": "Teilen …"
           }
         },
         "es": {
@@ -5631,7 +5687,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachmodell laden?"
+            "value": "Umschreibmodell laden?"
           }
         },
         "fr": {
@@ -5687,7 +5743,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laden…"
+            "value": "Laden …"
           }
         },
         "fr": {
@@ -6481,7 +6537,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modell entfernen…"
+            "value": "Modell entfernen …"
           }
         },
         "es": {
@@ -6509,7 +6565,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachmodell entfernen?"
+            "value": "Umschreibmodell entfernen?"
           }
         },
         "es": {
@@ -6677,7 +6733,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktualisieren…"
+            "value": "Aktualisieren …"
           }
         },
         "es": {
@@ -6873,7 +6929,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücke %@, um eine zu diktieren, oder klicke auf «Neue Notiz», um eine zu schreiben."
+            "value": "Drücke %@, um eine zu diktieren, oder klicke auf „Neue Notiz“, um eine zu schreiben."
           }
         },
         "es": {
@@ -7041,7 +7097,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oder klicke auf «Neue Notiz», um eine zu schreiben."
+            "value": "Oder klicke auf „Neue Notiz“, um eine zu schreiben."
           }
         },
         "es": {
@@ -7685,7 +7741,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachmodell"
+            "value": "Umschreibmodell"
           }
         },
         "fr": {
@@ -9291,7 +9347,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andere App…"
+            "value": "Andere App …"
           }
         },
         "fr": {
@@ -10271,7 +10327,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Umschreiben braucht Murmeli ein Sprachmodell von %@ von Hugging Face. Es bleibt auf deinem Mac und belegt etwa 3 GB Arbeitsspeicher, während du in eine App unten diktierst."
+            "value": "Zum Umschreiben braucht Murmeli ein Umschreibmodell von %@ von Hugging Face. Es bleibt auf deinem Mac und belegt etwa 3 GB Arbeitsspeicher, während du in eine App unten diktierst."
           }
         },
         "fr": {
@@ -11475,7 +11531,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Wörterbuch-Datei wurde inzwischen geändert. Versuch es nochmals."
+            "value": "Die Wörterbuch-Datei wurde inzwischen geändert. Versuche es nochmals."
           }
         },
         "fr": {
@@ -11587,7 +11643,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Wörterbuch wird noch aus iCloud geladen. Versuch es gleich noch einmal."
+            "value": "Das Wörterbuch wird noch aus iCloud geladen. Versuche es gleich noch einmal."
           }
         },
         "fr": {
@@ -13183,7 +13239,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Während du sprichst, liest Murmeli die Fenster auf deinem Bildschirm, zuerst das, in das du diktierst, und wählt bis zu 100 Wörter, die wie Namen oder Begriffe aussehen: ein Grossbuchstabe im Wort, nur Grossbuchstaben, Buchstaben mit Ziffern, ein Name, den macOS erkennt, ein grossgeschriebenes Wort, das die Rechtschreibprüfung nicht kennt, oder ein Wort direkt vor einer Versionsnummer, etwa Haiku in «Haiku 5.5». Sie korrigieren nur ein Wort, das die Rechtschreibprüfung ebenfalls nicht kennt. Passwortfelder, minimierte Fenster und die Apps Passwörter, Schlüsselbundverwaltung, 1Password, Bitwarden und KeePassXC werden nie gelesen, und nichts Gelesenes wird gespeichert, protokolliert oder gesendet."
+            "value": "Während du sprichst, liest Murmeli die Fenster auf deinem Bildschirm, zuerst das, in das du diktierst, und wählt bis zu 100 Wörter, die wie Namen oder Begriffe aussehen: ein Grossbuchstabe im Wort, nur Grossbuchstaben, Buchstaben mit Ziffern, ein Name, den macOS erkennt, ein grossgeschriebenes Wort, das die Rechtschreibprüfung nicht kennt, oder ein Wort direkt vor einer Versionsnummer, etwa Haiku in „Haiku 5.5“. Sie korrigieren nur ein Wort, das die Rechtschreibprüfung ebenfalls nicht kennt. Passwortfelder, minimierte Fenster und die Apps Passwörter, Schlüsselbundverwaltung, 1Password, Bitwarden und KeePassXC werden nie gelesen, und nichts Gelesenes wird gespeichert, protokolliert oder gesendet."
           }
         },
         "es": {
@@ -13687,7 +13743,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen sind in diesem Ordner, jedes in einem eigenen Ordner. Einstellungen gleichen sich zwischen Macs nur ab, wenn der Ordner abgeglichen wird, durch iCloud Drive oder ein anderes Sync-Programm. Mit Abgleich: deine gesprochenen Sprachen, die Einstellungen unter «Schreiben» und «Während du diktierst», die Tippgeschwindigkeit, das Stummschalten, die Wörter auf dem Bildschirm und aus deinen Korrekturen, das Umschreiben mit seinen App- und Website-Regeln, der Stil für Sprachnotizen, die Übersetzungssprache, die Vorlesestimmen und das Tempo, das Angebot, einen Anruf aufzunehmen, und ihn zu beenden, wenn der Anruf endet, und die Sprache der App (nach einem Neustart). Kurzbefehle, das Mikrofon und wie lange Diktate behalten werden, bleiben auf jedem Mac. Verlauf, Statistik und Modelle bleiben in Murmelis eigenem Ordner."
+            "value": "Dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen sind in diesem Ordner, jedes in einem eigenen Ordner. Einstellungen gleichen sich zwischen Macs nur ab, wenn der Ordner abgeglichen wird, durch iCloud Drive oder ein anderes Sync-Programm. Mit Abgleich: deine gesprochenen Sprachen, die Einstellungen unter „Schreiben“ und „Während du diktierst“, die Tippgeschwindigkeit, das Stummschalten, die Wörter auf dem Bildschirm und aus deinen Korrekturen, das Umschreiben mit seinen App- und Website-Regeln, der Stil für Sprachnotizen, die Übersetzungssprache, die Vorlesestimmen und das Tempo, das Angebot, einen Anruf aufzunehmen, und ihn zu beenden, wenn der Anruf endet, und die Sprache der App (nach einem Neustart). Tastenkürzel, das Mikrofon und wie lange Diktate behalten werden, bleiben auf jedem Mac. Verlauf, Statistik und Modelle bleiben in Murmelis eigenem Ordner."
           }
         },
         "es": {
@@ -13939,7 +13995,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Mikrofon war noch nicht bereit. Versuch es nochmals"
+            "value": "Das Mikrofon war noch nicht bereit. Versuche es nochmals"
           }
         },
         "fr": {
@@ -14415,7 +14471,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drück %@, um freihändig zu diktieren, und nochmals, um aufzuhören."
+            "value": "Drücke %@, um freihändig zu diktieren, und nochmals, um aufzuhören."
           }
         },
         "fr": {
@@ -14779,7 +14835,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktate mit dem Übersetzen-Kurzbefehl werden auf diesem Mac übersetzt, mit Sprachen, die macOS einmal lädt, und geprüft: Eine Übersetzung, die eine Zahl, einen Namen, eine Uhrzeit, eine Warnung oder eine Bedingung ändert, wird so eingefügt, wie du es gesagt hast. Nichts wird irgendwohin gesendet."
+            "value": "Diktate mit dem Tastenkürzel zum Übersetzen werden auf diesem Mac übersetzt, mit Sprachen, die macOS einmal lädt, und geprüft: Eine Übersetzung, die eine Zahl, einen Namen, eine Uhrzeit, eine Warnung oder eine Bedingung ändert, wird so eingefügt, wie du es gesagt hast. Nichts wird irgendwohin gesendet."
           }
         },
         "fr": {
@@ -16176,28 +16232,94 @@
     },
     "Menu, %lld items": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menü, %lld Objekte"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld items"
+                }
+              }
+            }
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menú, %lld elementos"
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menü, %lld Objekt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menü, %lld Objekte"
+                }
+              }
+            }
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menu, %lld éléments"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld élément"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld éléments"
+                }
+              }
+            }
           }
         },
         "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menu, %lld elementi"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld elemento"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld elementi"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menú, %lld elemento"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menú, %lld elementos"
+                }
+              }
+            }
           }
         }
       }
@@ -16359,7 +16481,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Consenti a Murmeli di usare il microfono, poi riavvia."
+            "value": "Consenti a Murmeli di usare il microfono, poi riprova."
           }
         },
         "es": {
@@ -17106,7 +17228,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkript in «Besprechungen» gesichert."
+            "value": "Transkript in „Besprechungen“ gesichert."
           }
         },
         "es": {

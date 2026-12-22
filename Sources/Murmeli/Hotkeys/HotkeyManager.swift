@@ -72,6 +72,8 @@ final class HotkeyManager: ObservableObject {
         case readAloud = 7
     }
 
+    private var leavingObservers: [NSObjectProtocol] = []
+
     private static let signature: OSType = 0x4D52_4D4C // "MRML"
     private var handlerRef: EventHandlerRef?
     private var hotKeyRefs: [HotKeyID: EventHotKeyRef] = [:]
@@ -94,6 +96,26 @@ final class HotkeyManager: ObservableObject {
     init() {
         installCarbonHandler()
         observeWake()
+        observeLeaving()
+    }
+
+    /// A field stops waiting for a shortcut when you go to another app or its window closes: the field would never hear the
+    /// keys there, while every shortcut stayed off (#286, D-145).
+    private func observeLeaving() {
+        let center = NotificationCenter.default
+        let end: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.recording != nil else { return }
+                self.recording = nil
+            }
+        }
+        leavingObservers = [
+            center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main, using: end),
+            center.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+                // Not a tooltip's or menu's panel: only a window that can hold the field.
+                if (note.object as? NSWindow)?.styleMask.contains(.titled) == true { end(note) }
+            },
+        ]
     }
 
     /// A release that happened while the Mac slept or the screen was locked never reaches the monitors.

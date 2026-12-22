@@ -117,8 +117,9 @@ final class HostingWindowController<Content: View> {
 
 extension HostingWindowController {
     /// D-50: a window is never taller or wider than the screen it is on; it moves inside the screen's visible part.
+    /// In full screen it keeps the whole screen (#286).
     static func fit(_ window: NSWindow) {
-        guard let visible = WindowStage.visibleFrame(for: window) else { return }
+        guard !window.styleMask.contains(.fullScreen), let visible = WindowStage.visibleFrame(for: window) else { return }
         var frame = window.frame
         frame.size.width = min(frame.width, visible.width)
         frame.size.height = min(frame.height, visible.height)

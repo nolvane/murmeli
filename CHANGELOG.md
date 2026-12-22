@@ -208,6 +208,10 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- German texts use one spelling and one word for each thing; an Italian one no longer asks for a restart (#287).
+- Settings: shortcuts work again when you leave Murmeli while a field waits for keys; a typing speed out of range stays
+  corrected; "Open at login" keeps its error on screen; a chosen microphone that isn't connected is named; full screen
+  stays full screen (#286).
 - Meetings: a microphone or an app's sound that goes away is said and recorded again once it is back; Resume without a
   microphone stays paused; a transcript that couldn't be saved is asked about before it goes and can be saved again;
   quitting never hangs; the title keeps the time the meeting started (#281).

@@ -51,6 +51,7 @@ enum DemoCheck {
             await step("checkMainWindow") { await checkMainWindow(settings: settings) }
             await step("checkPresence") { await checkPresence(defaults: defaults, makePane: panes) }
             await step("checkDictionaryTable") { await checkDictionaryTable(settings: settings) }
+            await step("checkSettingValues") { await checkSettingValues() }
             await step("checkSnippetEditor") { await checkSnippetEditor() }
             await step("checkSettingsSync") { await checkSettingsSync() }
             await step("checkMenu") { await checkMenu(settings: settings, defaults: defaults) }

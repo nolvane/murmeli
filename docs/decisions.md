@@ -2846,6 +2846,16 @@ Amends D-82 and D-135.
   starts when Murmeli really quits and waits for its process to end; a cancelled quit forgets it.
 - Checked: unit tests of the cut and the clock, `demo check` with sources that start late, `scripts/meeting-test/`.
 
+## D-145: Settings show and keep what is true (#286)
+- A shortcut field that waits for keys stops when you go to another app or its window closes: the shortcuts are off meanwhile
+  and the field hears nothing there. One place, `HotkeyManager`, since only one field records at a time (extends D-113, #224).
+- The chosen microphone's name is kept on this Mac next to its ID, so the menu names it while it isn't connected ("… (not
+  connected)"). Neither syncs (D-80) nor is logged (D-26); dictation uses the system default meanwhile, as before.
+- "Open at login" changes the login item only by a click. Before, showing that a try had failed was taken for a second try,
+  which took Murmeli out of the login items and the message away.
+- A window in full screen is not fitted to the screen's visible part, the one exception to D-50.
+- Checked: `demo check` (`DemoCheckSettingValues.swift`, `DemoCheckShortcuts.swift`); real full screen is tried by hand.
+
 ## D-146: No release of a published version, none with the wrong update key (#288)
 - `make-release.sh` stops before it builds when `v<version>` is a tag on this Mac or on `origin`, and when `origin` can't be
   asked: a second disk image and appcast named like a published version could reach installed copies by mistake. So the next
@@ -2856,3 +2866,9 @@ Amends D-82 and D-135.
   Sparkle's tool only prints a warning. Only public keys are read (`generate_keys -p`).
 - VBx, compiled in with speaker separation (D-83), is credited in `THIRD_PARTY_NOTICES.md`.
 - Checked: `scripts/test-release-guards.sh`, in Local CI's quick stage; it fails when either stop is taken out.
+
+## D-147: One German spelling and one word for each thing (#287)
+- A space before "…" ("Exportieren …"), „…“ for quotes, "Tastenkürzel" (short "Kürzel"), "Besprechung", and requests with -e
+  ("Drücke", "Versuche"): each the form most texts already had. "Sprachmodell" is the speech model only; the model that
+  rewrites is the "Umschreibmodell".
+- `scripts/check-translations.swift` (D-8) fails on the retired forms and names the text.
