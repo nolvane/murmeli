@@ -66,6 +66,25 @@ struct MurmeliFolderTests {
         #expect(PlainFile.isLink(link) && manager.fileExists(atPath: sub.path))
     }
 
+    /// The settings file: moved once, never over one there, and not when a link has its name (D-154).
+    @Test func movesOneNamedFile() throws {
+        let source = folder(), target = folder(), name = "Murmeli Settings A.json"
+        write("mine", name, in: source)
+        #expect(try !MurmeliFolder.moveFile(named: name, from: source, to: source))
+        #expect(try MurmeliFolder.moveFile(named: name, from: source, to: target))
+        #expect(read(name, in: target) == "mine" && read(name, in: source) == nil)
+        #expect(try !MurmeliFolder.moveFile(named: name, from: source, to: target))
+        write("newer", name, in: source)
+        #expect(try !MurmeliFolder.moveFile(named: name, from: source, to: target))
+        #expect(read(name, in: target) == "mine" && read(name, in: source) == "newer")
+        write("other", "other.json", in: source)
+        let link = source.appendingPathComponent("Murmeli Settings B.json"), empty = folder()
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: source.appendingPathComponent("other.json"))
+        #expect(try !MurmeliFolder.moveFile(named: "Murmeli Settings B.json", from: source, to: empty))
+        #expect(PlainFile.isLink(link))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: empty.path).isEmpty)
+    }
+
     @Test func sameFolderOrNoSourceMovesNothing() {
         let source = folder()
         write("Garage\n", "2026-12-07 14.40 Garage.md", in: source)

@@ -64,6 +64,19 @@ public enum MurmeliFolder {
         return moved
     }
 
+    /// Moves one named file, this Mac's settings file, when it is a regular file (D-154) and its name is free in `target`.
+    /// Returns false when nothing moved.
+    @discardableResult
+    public static func moveFile(named name: String, from source: URL, to target: URL,
+                                trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) })
+        throws -> Bool {
+        let file = source.appendingPathComponent(name)
+        guard !sameFolder(source, target), PlainFile.isRegular(file),
+              !FileManager.default.fileExists(atPath: target.appendingPathComponent(name).path) else { return false }
+        _ = try move(file, into: target, trash: trash)
+        return true
+    }
+
     /// Moves one file into `folder` under a free name: renamed on the same disk; across disks copied, checked byte
     /// for byte and the original moved to the Trash. Returns the new file.
     public static func move(_ file: URL, into folder: URL,
