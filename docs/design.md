@@ -67,11 +67,14 @@ app, style or language name, and the waveform keeps its full 124 pt. A soft ring
 75 %) turns once around the pill every 3 s, at the pill's edge so the see-through glass stays calm; it fades in and
 out with the state and stands still with Reduce Motion.
 3.3. Text: 14 pt medium for the live text, at most two lines, cut at the start so the newest words show; 13 pt
-for labels.
+for labels. A message takes one line up to 380 pt and a second one when it is longer, never "…"; the pill stays 44 pt high, or
+grows a little, and a two-line message stays for 4 s (#284, D-150). The live text's bubble also says that a recording is
+about to reach its 10 minutes, and that it did, with live text on or off (#289, D-151).
 3.4. Motion: springs for changes of state; with Reduce Motion a fade of 0.2 s instead, and no shimmer, moving
 waveform, turning glow or growing halo (`model.reduceMotion`).
 3.5. Reading aloud (#132, D-72) uses the message state with a speaker symbol and "Reading aloud · Esc to stop", shown
-until the reading ends; no new color.
+until the reading ends; no new color. "Still writing the last dictation" (`hourglass`) covers the running state for 1.6 s, which
+then shows again (#283, D-149).
 3.6. Sounds: Murmeli's own sounds, made in code (`MarmotSounds`, #150, D-77): a short, soft click (1.2 kHz, 0.04 s) when a
 dictation starts, a lower click (800 Hz, 0.04 s) when it stops, and two low clicks (500 Hz, 0.17 s in all) on an error,
 so start and error are never confused (#13). Clicks, chosen by the owner by ear, because they go unnoticed in everyday
@@ -84,13 +87,16 @@ the note symbol) turns into a stop square (`stop.fill`) in the same pink, at onc
 takes clicks only while a pill shows, from listening until it is gone, and drops every click that isn't a stop, so none
 reaches the app below, also the second click of a double click; around it and above it, where the live text is, every
 click goes to the app below. It never stops reading aloud. VoiceOver reads the listening pill as a button, "Stop
-dictation". The stop comes at the release, as a macOS button acts (#263, D-136).
+dictation". The stop comes at the release, as a macOS button acts (#263, D-136). One message can be clicked too:
+"Transcription failed. Click to try again" (`arrow.clockwise`, 6 s), a button for VoiceOver (#289, D-151).
 
 3.7.1. Places (#263, D-136): the pill shows at the centre of one of the four edges of the display's visible area,
 8 pt inside it (beside the Dock, below the menu bar and the notch): at the bottom (the default), the top, the left or the
 right. Dragging it (a move of 4 pt or more) moves it with the pointer, and the release snaps it to the nearest place of the
 display under the pointer, eased over a quarter second, at once with Reduce Motion; that place is kept for the next
-recordings on this Mac and shows on the display the pointer is on. Settings → General → "Pill position" chooses it too.
+recordings on this Mac and shows on the display the pointer is on. When that display goes away, or its size or the Dock changes,
+the pill moves to its place on it or on the nearest one, and the meeting bar does the same, staying where you moved it as far as
+it fits (#284, D-150). Settings → General → "Pill position" chooses it too.
 The live text sits above the pill, below it at the top. At the left and right the pill stands upright (#273, D-140): 44 pt
 wide, the light at the top and the wave turned along it; the live text sits beside it, towards the screen's middle, in a
 bubble as wide as its text (at most 560 pt), and a message keeps only its symbol in the pill with its text in that bubble.

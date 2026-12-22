@@ -27,6 +27,8 @@ final class DictationController: ObservableObject {
             if phase == .idle, oldValue != .idle {
                 addWordsFromCorrections()
                 intoNote = nil
+                // On every way out Esc is the other apps' again (#289, D-151).
+                hotkeys.setEscapeActive(false)
                 startWaitingHold()
             }
         }
@@ -58,13 +60,39 @@ final class DictationController: ObservableObject {
     private let history: HistoryStore
     private let languageUsage: LanguageUsageStore
     private let recorder: AudioCapturing
-    private let inserter = TextInserter()
+    private let inserter: TextInserter
     /// Words from corrections (#77, D-41): the store, and the watch of the field after a paste.
     private let corrections: CorrectionStore?
     private let correctionWatcher = CorrectionWatcher()
     /// Voice notes (#85, D-42): where they go, and the session of the note being recorded, if any.
     private let notes: NoteStore?
     private var noteSession: Int?
+    /// The session Esc ended while its text was being written: a note is then dropped, while a screen lock keeps it (D-42, #289).
+    private var escapedSession: Int?
+    /// What a recording was for, so a failed transcription can be tried again the same way (#289, D-151).
+    private enum Purpose {
+        case dictation, note, translation
+        case intoNote((String) -> Void)
+    }
+    /// A recording from its end until its text is written, in memory only.
+    private struct Recording {
+        let samples: [Float]
+        let speakingSeconds: Double
+        let purpose: Purpose
+        /// When it started: a note's date.
+        let started: Date
+        /// Why it ended by itself, if it did.
+        let endNotice: (text: String, symbol: String)?
+    }
+    /// The recording whose transcription failed, kept for `failedKept` or until something replaces it.
+    private var failed: (recording: Recording, until: Date)?
+    private var failedEnds: Task<Void, Never>?
+    /// The menu offers "Transcribe again" (#289, D-151).
+    var canTryAgain: Bool { failed != nil && phase == .idle }
+    /// The transcription; a stand-in on `demo check`.
+    var transcription: (([Float]) async throws -> String)?
+    /// The notice before the limit was shown for this recording.
+    private var limitNoticeShown = false
     /// The session the translate shortcut started (#65, D-52).
     private var translateSession: Int?
     /// Shown in place of the checkmark once the paste lands: a translated dictation pasted untranslated (#65).
@@ -139,7 +167,11 @@ final class DictationController: ObservableObject {
 
     /// Holds shorter than this are treated as accidental taps.
     private let minimumDuration: TimeInterval = 0.3
-    private let maximumDuration: TimeInterval = 10 * 60
+    var maximumDuration: TimeInterval = 10 * 60
+    /// How long before that the pill says so (#289, D-151).
+    var limitNotice: TimeInterval = 30
+    /// How long a recording whose transcription failed is kept in memory to try again (#289, D-151).
+    var failedKept: TimeInterval = 5 * 60
     /// After the release the microphone keeps listening this long, so a last word still being spoken isn't
     /// cut off (#74, D-37). The pill shows "transcribing" at once.
     static let releaseTail: TimeInterval = 0.25
@@ -150,15 +182,19 @@ final class DictationController: ObservableObject {
     /// How long an input that changed is tried again: headphones need a moment to connect (#283, D-149).
     private static let inputWait: TimeInterval = 2
     private static let inputPause: TimeInterval = 0.25
+    /// The symbol of a dictation that ended because no microphone was left.
+    private static let microphoneGone = "mic.slash"
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
          history: HistoryStore, languageUsage: LanguageUsageStore, rewriting: Rewriting? = nil,
          muter: OutputMuter? = nil, corrections: CorrectionStore? = nil, notes: NoteStore? = nil,
          recorder: AudioCapturing = AudioRecorder(),
+         inserter: TextInserter? = nil,
          checksMicrophone: Bool = true,
          inputChoice: @escaping (String?) -> InputDeviceChoice.Result = AudioDevices.inputChoice) {
         self.recorder = recorder
+        self.inserter = inserter ?? TextInserter()
         self.inputChoice = inputChoice
         self.checksMicrophone = checksMicrophone
         self.settings = settings
@@ -181,6 +217,7 @@ final class DictationController: ObservableObject {
         recorder.onInterrupted = { [weak self] in
             MainActor.assumeIsolated { self?.inputChanged() }
         }
+        self.inserter.onRestored = { [weak self] ms in self?.onStep?("main thread clipboard \(Int(ms.rounded())) ms") }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
         overlay.model.onStop = { [weak self] in self?.stopFromPill() }
         speaker.onEnd = { [weak self] in self?.readingEnded() }
@@ -213,10 +250,12 @@ final class DictationController: ObservableObject {
         ]
     }
 
-    private func cancelForScreenLock() {
+    /// Also called by `demo check`, for one flow alone.
+    func cancelForScreenLock() {
         // A lock also ends a reading, and gives Esc back (#132).
         speaker.stop()
         waitingHold.forget()
+        forgetFailed()
         switch phase {
         case .idle:
             return
@@ -269,6 +308,8 @@ final class DictationController: ObservableObject {
         case .cancel:
             if isListening {
                 cancel(silently: false)
+            } else if phase == .transcribing {
+                cancelWriting()
             } else if speaker.isReading {
                 speaker.stop()
             }
@@ -407,7 +448,7 @@ final class DictationController: ObservableObject {
             guard Date() < deadline else {
                 Log.audio.error("No input left: \(error.localizedDescription, privacy: .public)")
                 onStep?("microphone gone")
-                endNotice = (String(localized: "The microphone is gone. What you said before is written"), "mic.slash")
+                endNotice = (String(localized: "The microphone is gone. What you said before is written"), Self.microphoneGone)
                 finish(tail: false)
                 return
             }
@@ -478,6 +519,8 @@ final class DictationController: ObservableObject {
         endNotice = nil
         inputRetry?.cancel()
         waitingHold.forget()
+        forgetFailed()
+        limitNoticeShown = false
         phase = .recording(hold: mode == .hold)
         // A paste still waiting for its app must not replace the listening pill (D-38).
         latestPaste += 1
@@ -593,7 +636,6 @@ final class DictationController: ObservableObject {
         let samples = recorder.stop()
         // Unmuted before any sound plays (#74).
         muter?.restore()
-        hotkeys.setEscapeActive(false)
         // Only what is ready at the release: reading the screen never delays the result (#37).
         let screenBooster = self.screenBooster.take(session: session)
         let screenWordsWanted = screenTask != nil
@@ -606,8 +648,8 @@ final class DictationController: ObservableObject {
         }
         guard min(releasedSamples, samples.count) >= Int(AudioRecorder.sampleRate * minimumDuration) else {
             phase = .idle
-            if endNotice != nil {
-                overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
+            if endNotice?.symbol == Self.microphoneGone {
+                overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: Self.microphoneGone)
                 return
             }
             // Held long enough, but the microphone was slow to start and delivered (almost) nothing: say so
@@ -632,69 +674,164 @@ final class DictationController: ObservableObject {
         if settings.playSounds { Sounds.playStop() }
         reportMainThread("stop", since: released)
 
+        let purpose: Purpose = if let intoNote { .intoNote(intoNote) } else if noteSession == session { .note }
+            else if translateSession == session { .translation } else { .dictation }
+        // Up to the release: the tail is not speaking time (#74).
+        process(Recording(samples: samples, speakingSeconds: Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate,
+                          purpose: purpose, started: recordingStarted, endNotice: endNotice),
+                screen: screenBooster, screenWordsWanted: screenWordsWanted)
+    }
+
+    /// Transcribes a recording and puts its text where it belongs. When the transcription fails, the recording is kept and
+    /// offered again (#289, D-151).
+    private func process(_ recording: Recording, screen screenBooster: TranscriptionEngine.ScreenBoost? = nil,
+                         screenWordsWanted: Bool = false) {
         let currentSession = session
+        let samples = recording.samples
         Task {
             let started = Date()
+            let raw: String
             do {
                 let context = SpeechContext.language(among: settings.spokenLanguages, usage: languageUsage.usage)
                 if screenWordsWanted {
                     Log.engine.info("Screen words \(screenBooster == nil ? "not ready" : "used", privacy: .public)")
                 }
-                let raw = try await engine.transcribe(samples, boost: true, script: spokenScript, context: context,
+                if let transcription {
+                    raw = try await transcription(samples)
+                } else {
+                    raw = try await engine.transcribe(samples, boost: true, script: spokenScript, context: context,
                                                       plainFirst: SpeechContext.plainFirst(
                                                           among: settings.spokenLanguages, context: context),
                                                       screen: screenBooster)
-                guard currentSession == session else { return }
-                let cleaned = clean(raw, learnLanguage: true)
-                Log.engine.info(
-                    "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
-                onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
-                let speakingSeconds = Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate
-                // The trigger phrase said on its own pastes its snippet as written: no rewriting or translation,
-                // never for a voice note (#108, D-56).
-                if let snippet = Snippets.paste(for: cleaned.text, in: dictionaryStore.dictionary,
-                                                swissSpelling: cleaned.swiss, isNote: noteSession == currentSession) {
-                    onStep?("snippet")
-                    pastedNotice = nil
-                    await deliver(snippet, dictated: cleaned, speakingSeconds: speakingSeconds, session: currentSession,
-                                  verbatim: true)
-                    if currentSession == session { phase = .idle }
-                    return
                 }
-                if noteSession == currentSession, let insert = intoNote {
-                    putIntoNote(cleaned, speakingSeconds: speakingSeconds, insert: insert)
-                    phase = .idle
-                    return
-                }
-                if noteSession == currentSession {
-                    await saveNote(cleaned, speakingSeconds: speakingSeconds, session: currentSession)
-                    if currentSession == session { phase = .idle }
-                    return
-                }
-                if translateSession == currentSession {
-                    let translation = await translate(cleaned, session: currentSession)
-                    guard currentSession == session else { return }
-                    // You asked for a translation: when the text goes in as dictated, the pill says so once it is
-                    // pasted, instead of the checkmark.
-                    pastedNotice = translation.untranslated
-                        ? (String(localized: "Not translated. Pasted as you said it"), "character.bubble") : nil
-                    await deliver(translation.text, dictated: cleaned, speakingSeconds: speakingSeconds,
-                                  session: currentSession)
-                    if currentSession == session { phase = .idle }
-                    return
-                }
-                let pasted = await rewrite(cleaned, session: currentSession)
-                guard currentSession == session else { return }
-                // Up to the release: the tail is not speaking time (#74).
-                await deliver(pasted, dictated: cleaned, speakingSeconds: Double(min(releasedSamples, samples.count)) / AudioRecorder.sampleRate,
-                              session: currentSession)
             } catch {
                 Log.engine.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
                 guard currentSession == session else { return }
-                overlay.showMessage(String(localized: "Transcription failed"), symbol: "exclamationmark.triangle")
+                keepFailed(recording)
+                return
             }
+            guard currentSession == session else { return }
+            let (cleaned, learned) = await clean(raw)
+            guard currentSession == session else { return }
+            if let learned { languageUsage.record(learned) }
+            // A retry that worked needs the recording no longer.
+            forgetFailed()
+            Log.engine.info(
+                "Transcribed \(Double(samples.count) / AudioRecorder.sampleRate, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started) * 1000, format: .fixed(precision: 0)) ms")
+            onStep?("transcribed \(cleaned.text.split(separator: " ").count) words")
+            await write(cleaned, of: recording, session: currentSession)
             if currentSession == session { phase = .idle }
         }
+    }
+
+    private func write(_ cleaned: Cleaned, of recording: Recording, session currentSession: Int) async {
+        let speakingSeconds = recording.speakingSeconds
+        let isNote = switch recording.purpose {
+        case .note, .intoNote: true
+        case .dictation, .translation: false
+        }
+        // The trigger phrase said on its own pastes its snippet as written: no rewriting or translation, never for a voice
+        // note (#108, D-56).
+        if let snippet = Snippets.paste(for: cleaned.text, in: dictionaryStore.dictionary, swissSpelling: cleaned.swiss,
+                                        isNote: isNote) {
+            onStep?("snippet")
+            pastedNotice = nil
+            await deliver(snippet, dictated: cleaned, speakingSeconds: speakingSeconds, session: currentSession, verbatim: true)
+            return
+        }
+        switch recording.purpose {
+        case .intoNote(let insert):
+            putIntoNote(cleaned, speakingSeconds: speakingSeconds, insert: insert)
+        case .note:
+            await saveNote(cleaned, speakingSeconds: speakingSeconds, started: recording.started, session: currentSession)
+        case .translation:
+            let translation = await translate(cleaned, session: currentSession)
+            guard currentSession == session else { return }
+            // You asked for a translation: when the text goes in as dictated, the pill says so once it is pasted, instead of
+            // the checkmark.
+            pastedNotice = translation.untranslated
+                ? (String(localized: "Not translated. Pasted as you said it"), "character.bubble") : nil
+            await deliver(translation.text, dictated: cleaned, speakingSeconds: speakingSeconds, session: currentSession)
+        case .dictation:
+            let pasted = await rewrite(cleaned, session: currentSession)
+            guard currentSession == session else { return }
+            await deliver(pasted, dictated: cleaned, speakingSeconds: speakingSeconds, session: currentSession)
+        }
+    }
+
+    // MARK: - Trying again, Esc and the limit (#289, D-151)
+
+    /// The transcription failed: the recording stays in memory for a few minutes, and the pill and the menu offer to try again.
+    /// A retry that fails again keeps the first try's time.
+    private func keepFailed(_ recording: Recording) {
+        let until = failed?.until ?? Date().addingTimeInterval(failedKept)
+        // A press that waited would start a recording at once and drop this one before you saw that it failed.
+        waitingHold.forget()
+        phase = .idle
+        guard until > Date() else {
+            forgetFailed()
+            overlay.showMessage(String(localized: "Transcription failed"), symbol: "exclamationmark.triangle")
+            return
+        }
+        failed = (recording, until)
+        failedEnds?.cancel()
+        failedEnds = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(until.timeIntervalSinceNow))
+            guard !Task.isCancelled else { return }
+            self?.forgetFailed()
+        }
+        onStep?("transcription failed")
+        overlay.showMessage(String(localized: "Transcription failed. Click to try again"), symbol: "arrow.clockwise", duration: 6) {
+            [weak self] in self?.tryAgain()
+        }
+    }
+
+    private func forgetFailed() {
+        failedEnds?.cancel()
+        failedEnds = nil
+        failed = nil
+    }
+
+    /// The same recording once more: the text goes where the cursor is now, with the rule of the app in front, as for a new
+    /// dictation; a note or a translation stays one.
+    func tryAgain() {
+        guard phase == .idle, let failed, engine.isReady else { return }
+        let recording = failed.recording
+        if speaker.isReading { speaker.stop() }
+        session += 1
+        latestPaste += 1
+        correctionWatcher.finish()
+        pastedNotice = nil
+        endNotice = recording.endNotice
+        noteSession = nil
+        translateSession = nil
+        rewriteTarget = nil
+        phase = .transcribing
+        switch recording.purpose {
+        case .dictation: prepareRewriting()
+        case .note:
+            noteSession = session
+            prepareNote()
+        case .intoNote(let insert): intoNote = insert
+        case .translation: translateSession = session
+        }
+        overlay.showTranscribing()
+        hotkeys.setEscapeActive(true)
+        onStep?("trying again")
+        process(recording)
+    }
+
+    /// Esc while the text is being written: nothing is pasted or saved, and the recording isn't kept.
+    private func cancelWriting() {
+        escapedSession = session
+        session += 1
+        forgetFailed()
+        stopScreenWords()
+        cancelRewrite?()
+        cancelRewrite = nil
+        phase = .idle
+        onStep?("cancelled")
+        overlay.showMessage(String(localized: "Canceled"), symbol: "xmark", duration: 0.9)
     }
 
     // MARK: - Rewriting by app (#38)
@@ -1016,7 +1153,7 @@ final class DictationController: ObservableObject {
             let started = Date()
             /// The focused window's walk, or `nil` when a secure field has the focus (nothing is read then).
             let read: AccessibilityReader.ScreenText? = await withCheckedContinuation { continuation in
-                ScreenWords.queue.async {
+                ScreenWords.windowQueue.async {
                     _ = AccessibilityReader.requestAccessibilityOnce(of: processID)
                     guard !AccessibilityReader.hasSecureFocus(processID: processID) else {
                         continuation.resume(returning: nil)
@@ -1046,14 +1183,17 @@ final class DictationController: ObservableObject {
                 screenBooster.deliver(booster, session: session)
             }
             guard !Task.isCancelled else { return }
-            let all: (words: [String], elements: Int, characters: Int) = await withCheckedContinuation { continuation in
-                ScreenWords.queue.async {
-                    guard let others = AccessibilityReader.otherWindowsText(
+            let others: AccessibilityReader.ScreenText? = await withCheckedContinuation { continuation in
+                ScreenWords.windowQueue.async {
+                    let others = AccessibilityReader.otherWindowsText(
                         focusedWindow: focusedWindow.element, mayRead: AccessibilityReader.mayReadScreenText(of:))
-                    else {
-                        continuation.resume(returning: (focusedWords, 0, 0))
-                        return
-                    }
+                    continuation.resume(returning: others)
+                }
+            }
+            guard !Task.isCancelled else { return }
+            let all: (words: [String], elements: Int, characters: Int) = await withCheckedContinuation { continuation in
+                guard let others else { return continuation.resume(returning: (focusedWords, 0, 0)) }
+                ScreenWords.queue.async {
                     let words = ScreenWords.candidates(focused: focusedWords, others: others.text,
                                                        spokenLanguages: languages, dictionary: dictionary.boostTerms)
                     continuation.resume(returning: (words, others.elements, others.text.count))
@@ -1070,7 +1210,7 @@ final class DictationController: ObservableObject {
         }
     }
 
-    /// The focused window found in the first phase of `startScreenWords`, used only on `ScreenWords.queue`.
+    /// The focused window found in the first phase of `startScreenWords`, used only on `ScreenWords.windowQueue`.
     private final class FocusedWindow: @unchecked Sendable {
         var element: AXUIElement?
     }
@@ -1089,7 +1229,7 @@ final class DictationController: ObservableObject {
     }
 
     /// A cleaned transcript with the language it was taken to be in and whether Swiss spelling ran.
-    struct Cleaned {
+    struct Cleaned: Sendable {
         let text: String
         let language: String?
         let swiss: Bool
@@ -1097,19 +1237,21 @@ final class DictationController: ObservableObject {
         let hits: DictionaryHits
     }
 
-    /// Cleans up a transcript for the language it was spoken in. A single word counts as the language
-    /// you use most; `learnLanguage` adds this dictation to that count when the text itself was clear.
-    private func clean(_ raw: String, learnLanguage: Bool) -> Cleaned {
-        let languages = settings.spokenLanguages
-        let guess = LanguageGuess.detect(raw, among: languages, usage: languageUsage.usage)
-        if learnLanguage, guess.fromText, let language = guess.language {
-            languageUsage.record(language)
-        }
-        let swiss = guess.language == "de" && languages.contains(SpeechLanguages.swissGerman)
+    /// Cleans up a transcript for the language it was spoken in, off the main thread: with a large dictionary it takes a while
+    /// (#284, D-150). A single word counts as the language you use most; `learned` is the language to add to that count, when
+    /// the text itself was clear.
+    private func clean(_ raw: String) async -> (cleaned: Cleaned, learned: String?) {
+        let setup = FileTranscriber.Cleanup(dictionary: dictionaryStore.dictionary, languages: settings.spokenLanguages,
+                                            removeDisfluencies: settings.removeDisfluencies, usage: languageUsage.usage)
+        return await Task.detached(priority: .userInitiated) { Self.clean(raw, setup) }.value
+    }
+
+    nonisolated static func clean(_ raw: String, _ setup: FileTranscriber.Cleanup) -> (cleaned: Cleaned, learned: String?) {
+        let guess = LanguageGuess.detect(raw, among: setup.languages, usage: setup.usage)
+        let swiss = guess.language == "de" && setup.languages.contains(SpeechLanguages.swissGerman)
         let (text, hits) = TextPostProcessor.processCounting(
-            raw, dictionary: dictionaryStore.dictionary, removeDisfluencies: settings.removeDisfluencies,
-            swissSpelling: swiss)
-        return Cleaned(text: text, language: guess.language, swiss: swiss, hits: hits)
+            raw, dictionary: setup.dictionary, removeDisfluencies: setup.removeDisfluencies, swissSpelling: swiss)
+        return (Cleaned(text: text, language: guess.language, swiss: swiss, hits: hits), guess.fromText ? guess.language : nil)
     }
 
     /// Pastes `text`; the statistics count the words you `dictated` and what the dictionary did in it (before any
@@ -1123,8 +1265,11 @@ final class DictationController: ObservableObject {
             return
         }
         // The focused field is read off the main thread, so the pill keeps moving meanwhile (#56).
-        let target = await inserter.target(readField: settings.learnFromCorrections && corrections != nil)
+        let target = await inserter.target(readField: settings.learnFromCorrections && corrections != nil,
+                                           savesClipboard: settings.restoreClipboard)
         guard currentSession == session else { return }
+        // From here on it is pasted: Esc is the app's again.
+        hotkeys.setEscapeActive(false)
         lastTranscript = text
         lastTranscriptVerbatim = verbatim
         lastTranscriptEntry = nil
@@ -1158,8 +1303,8 @@ final class DictationController: ObservableObject {
     }
 
     private func showNothingToWrite() {
-        if endNotice != nil {
-            overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
+        if endNotice?.symbol == Self.microphoneGone {
+            overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: Self.microphoneGone)
         } else {
             overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
         }
@@ -1176,7 +1321,7 @@ final class DictationController: ObservableObject {
 
     /// Saves a voice note (#85, D-42): a new file in the notes folder, counted in the statistics, never pasted,
     /// never in the history or "Paste last dictation". When it can't be saved, the text goes to the clipboard.
-    private func saveNote(_ cleaned: Cleaned, speakingSeconds: Double, session currentSession: Int) async {
+    private func saveNote(_ cleaned: Cleaned, speakingSeconds: Double, started: Date, session currentSession: Int) async {
         guard let notes else { return }
         guard !cleaned.text.isEmpty else {
             showNothingToWrite()
@@ -1184,9 +1329,10 @@ final class DictationController: ObservableObject {
         }
         // Esc or a screen lock after the transcript drops the note.
         guard currentSession == session else { return }
-        let started = recordingStarted
-        // A screen lock while the model works still saves the note, as spoken (D-42).
+        // A screen lock while the model works still saves the note, as spoken (D-42); Esc drops it (#289, D-151).
         let (text, modelTitle) = await rewriteNote(cleaned, session: currentSession)
+        guard escapedSession != currentSession else { return }
+        if currentSession == session { hotkeys.setEscapeActive(false) }
         do {
             // The model's title is the note's first line too, so the list and Finder agree (#199, D-106); without one
             // the first words name the file and the text starts the note as it is.
@@ -1203,7 +1349,7 @@ final class DictationController: ObservableObject {
         } catch {
             Log.app.error("Note not saved: \(String(describing: type(of: error)), privacy: .public)")
             onStep?("note not saved")
-            inserter.copyToClipboard(text)
+            inserter.keepOnClipboard(text)
             overlay.showMessage(String(localized: "Note not saved. It is on the clipboard"), symbol: "exclamationmark.triangle",
                                 duration: 3.5)
             if settings.playSounds { Sounds.playError() }
@@ -1221,7 +1367,7 @@ final class DictationController: ObservableObject {
         }
         let verbatim = LastDictation.isVerbatim(memory: lastTranscript, memoryVerbatim: lastTranscriptVerbatim,
                                                 history: history.history)
-        let target = await inserter.target()
+        let target = await inserter.target(savesClipboard: settings.restoreClipboard)
         guard phase == .idle else { return }
         onStep?("paste last")
         paste(text, into: target, verbatim: verbatim)
@@ -1394,9 +1540,18 @@ final class DictationController: ObservableObject {
 
     private func updatePreview() {
         guard isRecording else { return }
-        if Date().timeIntervalSince(recordingStarted) > maximumDuration {
+        let recorded = Date().timeIntervalSince(recordingStarted)
+        if recorded > maximumDuration {
+            endNotice = (String(localized: "Recording ended after 10 minutes"), "timer")
+            onStep?("limit reached")
             finish(tail: false)
+            overlay.showNotice(String(localized: "10 minutes are reached. Your text is being written"))
             return
+        }
+        if recorded > maximumDuration - limitNotice, !limitNoticeShown {
+            limitNoticeShown = true
+            onStep?("limit announced")
+            overlay.showNotice(String(localized: "Recording ends in 30 seconds"), seconds: 5)
         }
         guard settings.livePreview, !previewInFlight,
               recorder.sampleCount > Int(AudioRecorder.sampleRate * 0.8)
@@ -1410,7 +1565,9 @@ final class DictationController: ObservableObject {
             guard let raw = try? await engine.transcribe(samples, boost: false, script: spokenScript),
                   currentSession == session, isRecording
             else { return }
-            overlay.setPreview(clean(raw, learnLanguage: false).text)
+            let text = await clean(raw).cleaned.text
+            guard currentSession == session, isRecording else { return }
+            overlay.setPreview(text)
         }
     }
 }

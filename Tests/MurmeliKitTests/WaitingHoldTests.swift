@@ -7,20 +7,27 @@ struct WaitingHoldTests {
     @Test("Still held when the last dictation is done: recording starts, once")
     func startsWhenStillHeld() {
         var hold = WaitingHold()
-        #expect(!hold.take(), "nothing waits")
+        let answer1 = hold.take()
+        #expect(!answer1, "nothing waits")
         hold.pressed()
-        #expect(hold.take())
-        #expect(!hold.take())
-        #expect(!hold.released(), "the release of the recording that started says nothing")
+        let answer2 = hold.take()
+        #expect(answer2)
+        let answer3 = hold.take()
+        #expect(!answer3)
+        let answer4 = hold.released()
+        #expect(!answer4, "the release of the recording that started says nothing")
     }
 
     @Test("Released earlier: said once, and nothing starts")
     func releasedEarlier() {
         var hold = WaitingHold()
         hold.pressed()
-        #expect(hold.released())
-        #expect(!hold.released())
-        #expect(!hold.take())
+        let answer5 = hold.released()
+        #expect(answer5)
+        let answer6 = hold.released()
+        #expect(!answer6)
+        let answer7 = hold.take()
+        #expect(!answer7)
     }
 
     @Test("A lock or another shortcut forgets the press without a word")
@@ -28,8 +35,10 @@ struct WaitingHoldTests {
         var hold = WaitingHold()
         hold.pressed()
         hold.forget()
-        #expect(!hold.released())
-        #expect(!hold.take())
+        let answer8 = hold.released()
+        #expect(!answer8)
+        let answer9 = hold.take()
+        #expect(!answer9)
     }
 
     @Test("The word boost is tried again only after a failure and a minute", arguments: [

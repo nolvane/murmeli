@@ -72,6 +72,9 @@ final class HotkeyManager: ObservableObject {
         case readAloud = 7
     }
 
+    private let registers: Bool
+    /// Esc is claimed now, for `demo check`.
+    private(set) var claimsEscape = false
     private var leavingObservers: [NSObjectProtocol] = []
 
     private static let signature: OSType = 0x4D52_4D4C // "MRML"
@@ -93,7 +96,10 @@ final class HotkeyManager: ObservableObject {
     private var readAloudHold = ModifierHoldTracker(role: .toggle)
     private var wakeObservers: [NSObjectProtocol] = []
 
-    init() {
+    /// `registers: false` for `demo check`: no key of yours is ever claimed.
+    init(registers: Bool = true) {
+        self.registers = registers
+        guard registers else { return }
         installCarbonHandler()
         observeWake()
         observeLeaving()
@@ -191,8 +197,9 @@ final class HotkeyManager: ObservableObject {
 
     /// Escape cancels a dictation; it is only claimed while recording.
     func setEscapeActive(_ active: Bool) {
+        claimsEscape = active
         unregister(.escape)
-        if active {
+        if active, registers {
             _ = register(Shortcut.combo(keyCode: UInt16(kVK_Escape), modifiers: []), as: .escape)
         }
     }

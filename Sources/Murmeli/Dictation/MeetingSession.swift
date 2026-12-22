@@ -92,7 +92,12 @@ final class MeetingSession: ObservableObject {
         case askStop(MeetingEnd.Ask)
     }
 
-    @Published private(set) var phase: Phase = .recording
+    @Published private(set) var phase: Phase = .recording {
+        didSet { keepsDisplayOn(phase == .recording) }
+    }
+    /// Keeps the display on while the meeting records, so it isn't ended by the lock that follows (#289, D-151); a pause and
+    /// every end let it sleep again. A stand-in on `demo check`.
+    var keepsDisplayOn: (Bool) -> Void = { DisplayAwake.shared.set($0) }
     /// After each write of the file, with its place (#240): the Meetings page reads the folder again.
     var onWrite: ((URL) -> Void)?
     /// Seconds recorded, pauses left out, by the clock.
@@ -214,6 +219,7 @@ final class MeetingSession: ObservableObject {
         }
         if stopsAtCallEnd { end = MeetingEnd(recordsApp: recordedApp, at: clock()) }
         runningSince = begun
+        keepsDisplayOn(true)
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -756,5 +762,22 @@ final class MeetingSession: ObservableObject {
         self.phase = phase
         finishWaiters.forEach { $0.resume() }
         finishWaiters = []
+    }
+}
+
+/// Asks macOS to leave the display on, once at a time (#289, D-151).
+@MainActor
+final class DisplayAwake {
+    static let shared = DisplayAwake()
+    private var activity: NSObjectProtocol?
+
+    func set(_ on: Bool) {
+        if on, activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .userInitiated],
+                                                             reason: "Recording a meeting")
+        } else if !on, let current = activity {
+            ProcessInfo.processInfo.endActivity(current)
+            activity = nil
+        }
     }
 }

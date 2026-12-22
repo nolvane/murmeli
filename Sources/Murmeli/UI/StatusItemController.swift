@@ -277,6 +277,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         dictate.isEnabled = engine.isReady && dictation.phase != .transcribing
         menu.addItem(dictate)
 
+        // For a few minutes after a transcription failed (#289, D-151).
+        if dictation.canTryAgain {
+            let again = NSMenuItem(title: String(localized: "Transcribe again"), action: #selector(transcribeAgain), keyEquivalent: "")
+            again.target = self
+            menu.addItem(again)
+        }
+
         let copy = NSMenuItem(title: String(localized: "Copy last dictation"), action: #selector(copyLast), keyEquivalent: "")
         copy.target = self
         copy.isEnabled = dictation.lastDictationText != nil
@@ -398,6 +405,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             string: title,
             attributes: [.font: font, .foregroundColor: bold ? NSColor.labelColor : NSColor.secondaryLabelColor])
         return item
+    }
+
+    @objc private func transcribeAgain() {
+        // After the menu closed, so the app in front has its focus back.
+        DispatchQueue.main.async { [weak self] in self?.dictation.tryAgain() }
     }
 
     @objc private func toggleDictation() { dictation.toggle() }

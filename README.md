@@ -120,7 +120,7 @@ On first launch Murmeli:
 | --- | --- |
 | Push to talk | Hold **right ⌥**, speak, release |
 | Hands-free | Press **⌥⇧Space** to start, press again or click the pill to stop |
-| Cancel | **Esc** while dictating, or lock the screen |
+| Cancel | **Esc** while dictating or while the text is still being written, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 | Paste the last dictation again | Press ⌥⇧V where the text should go (**Paste last dictation** in Settings → Dictation; an older installation sets it there first) |
 | Voice note | ⌥⇧N (set in Settings → Dictation), press it to start and again to save; see [Voice notes](#voice-notes) |
@@ -140,6 +140,11 @@ into what you write, Murmeli reads up to three characters before and after the c
 only, and never stores or logs them. With [Words from corrections](#words-from-corrections) on, it also
 reads the text around the cursor before the paste and once more when you leave the field, to find a
 word you corrected; that text stays in memory and only the word pair is kept.
+
+Pressing push-to-talk while the last dictation is still being written waits: keep it held and the recording starts as soon as
+Murmeli is done. If you connect headphones while dictating, the recording goes on with the new input. When a transcription
+fails, click the pill or choose Transcribe again in the menu bar menu within five minutes to try the same recording again. A
+dictation ends at 10 minutes; the pill says so 30 seconds before.
 
 The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn). Click a shortcut to change it, right-click
@@ -386,7 +391,8 @@ speakers out of "Me". The meeting is transcribed in pieces of up to 30 seconds w
 as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), listed under
 Meetings in the main window (Open in the bar shows it there), so Stop
 takes only seconds and a crash loses at most what wasn't transcribed yet (when the file can't be written, the bar
-says so, offers Save again and Copy transcript, and asks before an unsaved one goes). Locking the screen or two hours stop and save the
+says so, offers Save again and Copy transcript, and asks before an unsaved one goes). The display stays on while a meeting
+records. Locking the screen or two hours stop and save the
 meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's
 calls can't be told apart from other apps' web views, so record a browser call in another browser or the call's app. Dictation waits while a meeting records. The sound is never written to
 disk or sent anywhere, and the transcript does not go to the history or the statistics. If your microphone sends no

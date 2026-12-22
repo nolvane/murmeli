@@ -57,11 +57,19 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         let front = NSWorkspace.shared.frontmostApplication
         let bundleID = front?.bundleIdentifier
         let own = Bundle.main.bundleIdentifier
-        // The protected cases first, before anything is read or copied (AC11).
-        let (secure, selected) = await Task.detached { () -> (Bool, String?) in
+        // The protected cases first, before anything is read or copied (AC11): the app by its name, then the field.
+        func refusal(secureField: Bool) -> ReadAloud.Refusal? {
+            guard case .failure(let why) = ReadAloud.check(selection: nil, bundleID: bundleID, ownBundleID: own,
+                                                           secureField: secureField), why != .nothingSelected else { return nil }
+            return why
+        }
+        if let why = refusal(secureField: false) { return .failure(why) }
+        let secure = await Task.detached {
             if let pid = front?.processIdentifier { _ = AccessibilityReader.requestAccessibilityOnce(of: pid) }
-            return (AccessibilityReader.secureFieldHasFocus(), Self.selectedText())
+            return AccessibilityReader.secureFieldHasFocus()
         }.value
+        if let why = refusal(secureField: secure) { return .failure(why) }
+        let selected = await Task.detached { Self.selectedText() }.value
         let checked = ReadAloud.check(selection: selected, bundleID: bundleID, ownBundleID: own, secureField: secure)
         // Only an app that exposes no selection at all gets ⌘C (AC4, AC5); one that says "nothing selected" doesn't,
         // since some editors copy the whole line then.

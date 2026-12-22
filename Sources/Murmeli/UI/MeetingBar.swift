@@ -61,6 +61,10 @@ final class MeetingController: ObservableObject {
     /// The panel's top centre: kept when its content grows or shrinks, moved only by a drag (#225).
     private var anchor: NSPoint?
     private var placing = false
+    /// The bar was moved with the mouse: it stays there as far as the displays allow (#284, D-150).
+    private var dragged = false
+    /// The displays when the bar was last placed: a move after they changed is macOS's, not yours.
+    private var displays: [NSRect] = []
     private var panelObservers: [NSObjectProtocol] = []
     /// The shown session's subscriptions, replaced with each meeting so an earlier one never acts on the bar.
     private var cancellables: Set<AnyCancellable> = []
@@ -486,9 +490,14 @@ final class MeetingController: ObservableObject {
             },
             center.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, !self.placing, let panel = self.panel else { return }
+                    guard let self, !self.placing, let panel = self.panel, NSScreen.screens.map(\.frame) == self.displays
+                    else { return }
                     self.anchor = NSPoint(x: panel.frame.midX, y: panel.frame.maxY)
+                    self.dragged = true
                 }
+            },
+            center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.displaysChanged() }
             },
         ]
         return panel
@@ -510,6 +519,25 @@ final class MeetingController: ObservableObject {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         guard let frame = WindowStage.area ?? screen?.visibleFrame else { return }
+        place(panel, in: frame)
+    }
+
+    /// The displays or the Dock changed (#284, D-150): a bar you moved stays where it is as far as it fits, any other goes to
+    /// its usual place on the display it is on, or on the nearest one when that is gone.
+    func displaysChanged() {
+        defer { displays = NSScreen.screens.map(\.frame) }
+        guard let panel, panel.isVisible, let anchor else { return }
+        // A point of the bar itself, just under its top.
+        let point = NSPoint(x: anchor.x, y: anchor.y - 10)
+        let areas = WindowStage.area.map { [$0] } ?? NSScreen.screens.map(\.frame)
+        if dragged, areas.contains(where: { NSMouseInRect(point, $0, false) }) { return keepAnchor() }
+        let area = WindowStage.area ?? OverlayController.visibleFrame(nearest: point)
+        place(panel, in: area)
+    }
+
+    private func place(_ panel: NSPanel, in frame: NSRect) {
+        dragged = false
+        displays = NSScreen.screens.map(\.frame)
         // The capsule's or card's top `gap` below the menu bar: the panel's top padding is part of it (#265).
         anchor = NSPoint(x: frame.midX, y: frame.maxY - (MeetingBarLayout.gap - MeetingBarLayout.topPadding))
         keepAnchor()

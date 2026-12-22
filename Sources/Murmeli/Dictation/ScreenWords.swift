@@ -3,11 +3,13 @@ import MurmeliKit
 import NaturalLanguage
 
 /// The special words of a text for one dictation (#37, D-27): `ScreenVocabulary` with macOS's spell
-/// checker and name tagger. Runs on one background queue; nothing it sees is kept or logged.
+/// checker and name tagger. Nothing it sees is kept or logged.
 enum ScreenWords {
 
     /// The spell checker is used from this one queue only.
     static let queue = DispatchQueue(label: "Murmeli.ScreenWords", qos: .userInitiated)
+    /// The windows are read on a queue of their own, so a word looked up in the spell checker never waits for one (#284, D-150).
+    static let windowQueue = DispatchQueue(label: "Murmeli.ScreenWords.windows", qos: .userInitiated)
 
     /// Spell-checker languages for the spoken languages (on `queue`, like every spell-checker call): their base language (`de-CH` → `de`), all five
     /// app languages when any language is allowed, always with English.
@@ -49,9 +51,7 @@ enum ScreenWords {
     }
 
     /// Whether the spell checker knows a word in one of the spoken languages, for undoing a screen word that
-    /// replaced a known word. Runs on `queue`, which is idle by then: a screen booster exists only once its
-    /// own block there has finished (after any earlier one), and no new dictation starts while one is
-    /// transcribed.
+    /// replaced a known word. Waits for `queue`: call it off the main thread (#284, D-150).
     static func knownWordCheck(spokenLanguages: [String]) -> @Sendable (String) -> Bool {
         return { word in
             queue.sync {

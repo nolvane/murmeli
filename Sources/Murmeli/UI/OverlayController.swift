@@ -10,6 +10,19 @@ import MurmeliKit
 final class OverlayController {
     let model = OverlayModel()
 
+    init() {
+        // On the next turn, so the meeting bar has moved first and the pill at the top goes below it (#284, D-150).
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.displaysChanged() } }
+        }
+    }
+
+    deinit { screenObserver.map(NotificationCenter.default.removeObserver) }
+
+    private nonisolated(unsafe) var screenObserver: NSObjectProtocol?
+
     private(set) var panel: PillPanel?
     private var hideTask: Task<Void, Never>?
     /// Tall enough for the upright pill at the left and right and its glow (#273, D-140).
@@ -78,10 +91,39 @@ final class OverlayController {
         show(.done, hideAfter: delay)
     }
 
-    func showMessage(_ text: String, symbol: String = "info.circle", duration: TimeInterval = 2.6) {
+    /// `onClick`: a click on the pill, or VoiceOver's press, does this instead of nothing (#289, D-151).
+    func showMessage(_ text: String, symbol: String = "info.circle", duration: TimeInterval = 2.6, onClick: (() -> Void)? = nil) {
         model.previewText = ""
-        show(.message(text, symbol: symbol), hideAfter: duration)
+        show(.message(text, symbol: symbol), hideAfter: Self.readingTime(text, atLeast: duration))
+        model.onMessageClick = onClick
+        announce(text)
     }
+
+    /// The widest a message's line gets in the pill at the bottom and top; a longer one takes two lines (#284, D-150).
+    static let messageWidth: CGFloat = 380
+    static let messageFont = NSFont.systemFont(ofSize: 13, weight: .medium)
+
+    /// A message on two lines stays about 4 s, so it can be read.
+    static func readingTime(_ text: String, atLeast duration: TimeInterval) -> TimeInterval {
+        (text as NSString).size(withAttributes: [.font: messageFont]).width > messageWidth ? max(duration, 4) : duration
+    }
+
+    /// VoiceOver reads the pill's messages, also while another app is in front (#290, D-152); `demo check` counts them.
+    var announce: (String) -> Void = { text in
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
+    /// A line in the bubble beside the pill, which keeps its wave and its stop click (#289, D-151): for `seconds`, or until
+    /// the text is written. Not read out while the microphone listens, which would record it.
+    func showNotice(_ text: String, seconds: TimeInterval? = nil) {
+        noticeTask?.cancel()
+        model.notice = text
+        noticeTask = seconds.map { after($0) { [weak self] in self?.model.notice = nil } }
+    }
+
+    private var noticeTask: Task<Void, Never>?
 
     /// The state a short message covers, shown again after it (#283, D-149).
     private var covered: (phase: OverlayModel.Phase, preview: String)?
@@ -92,8 +134,9 @@ final class OverlayController {
         guard below.phase == .transcribing || below.phase.isRewriting else { return showMessage(text, symbol: symbol, duration: duration) }
         model.previewText = ""
         show(.message(text, symbol: symbol))
+        announce(text)
         covered = below
-        hideTask = after(duration) { [weak self] in
+        hideTask = after(Self.readingTime(text, atLeast: duration)) { [weak self] in
             guard let self, let below = self.covered else { return }
             self.model.previewText = below.preview
             self.show(below.phase)
@@ -128,6 +171,8 @@ final class OverlayController {
         }
         model.phase = .hidden
         model.previewText = ""
+        model.onMessageClick = nil
+        endNotice()
         // Let the collapse animation come to rest before the panel goes away (#56), and a double click's second click
         // land on the panel (#230).
         let clickRoom = clickedPill.map { $0.until.timeIntervalSinceNow } ?? 0
@@ -250,7 +295,7 @@ final class OverlayController {
     }
 
     /// The visible frame of the display under a point, else of the nearest display.
-    private static func visibleFrame(nearest point: NSPoint) -> NSRect {
+    static func visibleFrame(nearest point: NSPoint) -> NSRect {
         let screens = NSScreen.screens
         if let under = screens.first(where: { NSMouseInRect(point, $0.frame, false) }) { return under.visibleFrame }
         func distance(_ frame: NSRect) -> CGFloat {
@@ -269,9 +314,29 @@ final class OverlayController {
         return origin
     }
 
-    /// A click on the pill: stops a recording while listening, and does nothing else.
+    private func endNotice() {
+        noticeTask?.cancel()
+        noticeTask = nil
+        model.notice = nil
+    }
+
+    /// The displays or the Dock changed (#284, D-150): a pill that shows moves to its place on the display it is on, or on the
+    /// nearest one when that is gone. A held pill goes to its place at the release.
+    func displaysChanged() {
+        guard let panel, panel.isVisible, !held else { return }
+        let center = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+        snap(panel, to: origin(for: place, in: WindowStage.area ?? Self.visibleFrame(nearest: center)))
+    }
+
+    /// A click on the pill: stops a recording while listening, does what a message offers, and nothing else.
     private func clicked(at point: NSPoint) {
-        guard model.phase == .listening, let pill = pillOnScreen, pillContains(point) else { return }
+        guard let pill = pillOnScreen, pillContains(point) else { return }
+        if case .message = model.phase, let action = model.onMessageClick {
+            clickedPill = (pill, Date().addingTimeInterval(NSEvent.doubleClickInterval))
+            model.onMessageClick = nil
+            return action()
+        }
+        guard model.phase == .listening else { return }
         clickedPill = (pill, Date().addingTimeInterval(NSEvent.doubleClickInterval))
         model.pointerOver = false
         model.onStop?()
@@ -312,6 +377,9 @@ final class OverlayController {
         }
         if !panel.isVisible { panel.orderFrontRegardless() }
         if phase == .listening { clickedPill = nil }
+        model.onMessageClick = nil
+        // The notice stays while the text is written and goes with the result.
+        if phase != .transcribing, !phase.isRewriting { endNotice() }
         model.phase = phase
         startTracking()
 

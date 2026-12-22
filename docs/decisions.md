@@ -2886,3 +2886,39 @@ Amends D-107, extends D-106 and D-122.
 - Moving the Murmeli folder takes only files the notes list shows (`VoiceNote.isListed`), no longer every Markdown file; the
   question says that others stay.
 - Checked: unit tests, `demo check` with stand-ins for files not downloaded; real iCloud Drive on two Macs is tried by hand.
+
+## D-149: A press while the last dictation is written, another input, and the word boost again (#283)
+Amends D-37 (a lost microphone ended the dictation), D-38 (a paste without an outcome) and D-26 (when the input is chosen).
+- Push-to-talk pressed while Murmeli still writes the last dictation waits: still held when that is done, recording starts then.
+  Released earlier, or with any other shortcut, the pill says "Still writing the last dictation" and shows the work again.
+  Recording a second dictation at the same time would need two flows and two places in the text; the wait is short.
+  Murmeli's own ⌘V is not counted as a key you typed, since it would end the waiting hold.
+- When the input changes (headphones connect, a microphone is unplugged), recording goes on with the chosen microphone if it can
+  record, else with the default one, and keeps what was said (`AudioRecorder.goOn`, also used by a meeting's microphone). It is
+  tried for two seconds. With none left the dictation ends, what was said is written, and the pill says why.
+- When something else is copied before an app took the paste, the pill still says nothing and now goes away.
+- A combination used for push-to-talk forgets its hold after a lock, as a single key does (#11).
+- A word boost that failed to load is tried again at a key press, at most once a minute, in the background; no timer and no new
+  address.
+
+## D-150: The pill's messages whole, places after a display change, and work off the main thread (#284)
+Amends D-38 (when the old clipboard is read) and D-27 (which queue reads the windows), extends D-136 and D-117, applies D-31.
+- A message longer than 380 pt takes a second line and stays 4 s. Making the texts shorter would have dropped what to do next.
+- When the displays or the Dock change, the pill and the meeting bar go to their place on the display they are on, or on the nearest
+  one; a bar you moved stays as far as it fits. macOS moves windows itself then, which doesn't count as moved by you.
+- The clean-up of a transcript, undoing a screen word and reading the clipboard before a paste run off the main thread. The windows
+  are read on a queue of their own, so the undo waits only for the spell checker. A paste right after another takes over the
+  clipboard the first one kept, so a slow app never finds the old contents.
+- Putting the clipboard back stays on the main thread: 200 MB took 34 ms on the owner's Mac (2026-12-22).
+
+## D-151: Esc while writing, trying again, and the limit (#289)
+Amends D-37 (Esc only until the tail ends), D-42 (what Esc does to a note), D-82 (the screen lock) and D-124 (what a click on the pill does).
+- Esc cancels until the text is pasted or saved, also while it is transcribed, rewritten or translated. A note being rewritten is
+  dropped by Esc and kept as spoken at a screen lock.
+- When a transcription fails, the recording stays in memory for five minutes: the pill offers it for six seconds (a click), the menu
+  bar menu as "Transcribe again" for the rest. It is dropped by a retry that works, the next dictation, Esc, a screen lock and
+  quitting, and never written. Five minutes are enough to notice it, and short enough for what was said not to linger.
+- 30 seconds before the 10 minutes, and when they are reached, the bubble says so, also with live text off. It is not read out by
+  VoiceOver, which the microphone would record.
+- The display stays on while a meeting records, since the lock after it ends the meeting. Locking by hand still ends it.
+- A retry for a note that was left goes to the end of that note's file, as a dictation into it does.

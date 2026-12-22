@@ -20,7 +20,7 @@ struct OverlayView: View {
                         .glassSurface(Capsule(), id: "pill", in: glass)
                         // Where a click stops the recording (#230).
                         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { model.pillFrame = $0 }
-                        .modifier(StopButton(listening: model.phase == .listening) { model.onStop?() })
+                        .modifier(PillButton(label: buttonLabel, press: press))
                         // While rewriting, a soft glow in the waveform colours turns around the pill (#161).
                         .background {
                             if model.phase.isRewriting {
@@ -41,6 +41,23 @@ struct OverlayView: View {
                    value: showsSideText)
     }
 
+    /// What the pill is for VoiceOver while a click on it does something: the stop button of a recording (#230), or the message
+    /// that offers something, such as trying again (#289).
+    private var buttonLabel: String? {
+        if model.phase == .listening { return String(localized: "Stop dictation") }
+        if case .message(let text, _) = model.phase, model.onMessageClick != nil { return text }
+        return nil
+    }
+
+    private func press() {
+        if model.phase == .listening {
+            model.onStop?()
+        } else if let action = model.onMessageClick {
+            model.onMessageClick = nil
+            action()
+        }
+    }
+
     /// The pill stands upright at the left and right (#273, D-140).
     private var upright: Bool { model.place == .left || model.place == .right }
 
@@ -58,8 +75,9 @@ struct OverlayView: View {
     private var showsSideText: Bool { showsPreview || sideMessage != nil }
 
     private var preview: some View {
-        PreviewBubble(text: sideMessage ?? model.previewText, shimmer: model.phase.isRewriting && !model.reduceMotion,
-                      hugs: upright, truncation: sideMessage == nil ? .head : .tail)
+        PreviewBubble(text: sideMessage ?? model.notice ?? model.previewText,
+                      shimmer: model.phase.isRewriting && model.notice == nil && !model.reduceMotion,
+                      hugs: upright, truncation: sideMessage == nil && model.notice == nil ? .head : .tail)
             .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), id: "preview", in: glass)
             .transition(.blurReplace.combined(with: .move(edge: previewEdge)))
     }
@@ -102,7 +120,7 @@ struct OverlayView: View {
     }
 
     private var showsPreview: Bool {
-        guard !model.previewText.isEmpty else { return false }
+        guard !model.previewText.isEmpty || model.notice != nil else { return false }
         return model.phase == .listening || model.phase == .transcribing || model.phase.isRewriting
     }
 }
@@ -164,19 +182,19 @@ private extension View {
     }
 }
 
-/// While listening, the pill is one button for VoiceOver, "Stop dictation", which stops the recording as a click does (#230).
-private struct StopButton: ViewModifier {
-    let listening: Bool
-    let stop: () -> Void
+/// While a click on it does something, the pill is one button for VoiceOver with that name (#230, #289).
+private struct PillButton: ViewModifier {
+    let label: String?
+    let press: () -> Void
 
-    // One structure for every state, only the values change: an `if listening` here would give the pill a new identity at
+    // One structure for every state, only the values change: an `if` here would give the pill a new identity at
     // each change of state, and its symbols and glass would no longer animate from one state to the next.
     func body(content: Content) -> some View {
         content
-            .accessibilityElement(children: listening ? .ignore : .contain)
-            .accessibilityLabel(listening ? Text("Stop dictation") : Text(verbatim: ""))
-            .accessibilityAddTraits(listening ? .isButton : [])
-            .accessibilityAction { if listening { stop() } }
+            .accessibilityElement(children: label != nil ? .ignore : .contain)
+            .accessibilityLabel(Text(verbatim: label ?? ""))
+            .accessibilityAddTraits(label != nil ? .isButton : [])
+            .accessibilityAction { if label != nil { press() } }
     }
 }
 
@@ -202,7 +220,8 @@ private struct Pill: View {
             }
             .padding(upright ? .top : .leading, 7)
             .padding(upright ? .bottom : .trailing, isCompact || sideSymbolOnly ? 7 : 16)
-            .frame(width: upright ? 44 : nil, height: upright ? nil : 44)
+            .frame(width: upright ? 44 : nil)
+            .frame(minHeight: upright ? nil : 44)
         }
         .fixedSize()
     }
@@ -243,12 +262,16 @@ private struct Pill: View {
         case .message where upright:
             EmptyView()
         case .message(let text, _):
-            Text(text)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .frame(maxWidth: 380)
-                .transition(.blurReplace)
+            // One line as before; a longer message takes a second one instead of being cut (#284, D-150).
+            WrapWidth(maxWidth: OverlayController.messageWidth) {
+                Text(text)
+                    .font(Font(OverlayController.messageFont))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+            .padding(.vertical, 6)
+            .transition(.blurReplace)
         case .done, .hidden:
             EmptyView()
         case .listening where model.isNote && upright:

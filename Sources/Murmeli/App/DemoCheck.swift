@@ -43,6 +43,7 @@ enum DemoCheck {
             await step("checkStyleHelp") { await checkStyleHelp() }
             await step("checkWebsiteIcons") { await checkWebsiteIcons(settings: settings, makePane: panes) }
             await step("checkPillClick") { await checkPillClick() }
+            await step("checkDictationFlow") { await checkDictationFlow() }
             await step("checkSwitching") { await checkSwitching(settings: settings, defaults: defaults, makePane: panes) }
             await step("checkSmallScreen") { await checkSmallScreen(defaults: defaults, makePane: panes) }
             await step("checkPermissions") { await checkPermissions(settings: settings, defaults: defaults) }
@@ -4541,6 +4542,9 @@ enum DemoCheck {
         shown.onWrite = { written.append($0) }
         try? shown.start()
         shownMic.speak(seconds: 2, amplitude: 0.6)
+        // #289 (D-151): the display is kept on while it records, never while it is paused or after its end.
+        var keepsOn: [Bool] = []
+        shown.keepsDisplayOn = { keepsOn.append($0) }
         controller.present(shown)
         let bar = NSHostingView(rootView: MeetingBarView(controller: controller))
         if bar.fittingSize.width > 520 || bar.fittingSize.width < 200 { fail("meeting", "bar", "size \(bar.fittingSize)") }
@@ -4566,7 +4570,35 @@ enum DemoCheck {
         shown.pause()
         await pause(0.3)
         checkCapsule("paused bar")
+        if keepsOn != [false] { fail("meeting", "display", "paused, the display is kept on: \(keepsOn)") }
         shown.resume()
+        if keepsOn != [false, true] { fail("meeting", "display", "after Resume the display may sleep: \(keepsOn)") }
+        // #284 (D-150): the displays change. A bar in its usual place takes it there; one that was moved stays, whole.
+        if let stage = WindowStage.area, let panel = controller.panelForChecks {
+            WindowStage.area = NSRect(x: stage.minX + 80, y: stage.minY + 60, width: stage.width - 300, height: stage.height - 140)
+            controller.displaysChanged()
+            await pause(0.2)
+            checkCapsule("bar after the display changed")
+            panel.setFrameOrigin(NSPoint(x: panel.frame.minX - 90, y: panel.frame.minY - 120))
+            let moved = panel.frame
+            await pause(0.1)
+            WindowStage.area = stage
+            controller.displaysChanged()
+            await pause(0.2)
+            if abs(panel.frame.midX - moved.midX) > 1 || abs(panel.frame.maxY - moved.maxY) > 1 {
+                fail("meeting", "displays", "a bar that was moved went from \(moved) to \(panel.frame)")
+            }
+            // Its display is gone: back to the usual place on one that is there.
+            WindowStage.area = NSRect(x: stage.minX, y: stage.minY, width: 700, height: 300)
+            controller.displaysChanged()
+            await pause(0.2)
+            checkCapsule("bar after its display went")
+            WindowStage.area = stage
+            controller.displaysChanged()
+            await pause(0.2)
+        } else {
+            fail("meeting", "displays", "no stage or panel")
+        }
         if !controller.isRecording { fail("meeting", "bar", "the controller doesn't report the meeting") }
         // The Meetings page's button says Stop meeting while one records or saves (#240, AC8).
         if !controller.busy { fail("meeting", "bar", "a recording meeting isn't busy for the Meetings page") }
@@ -4574,6 +4606,7 @@ enum DemoCheck {
         if !controller.isBusy || !controller.busy { fail("meeting", "bar", "a saving meeting isn't busy, so quitting wouldn't wait") }
         await shown.finished()
         if controller.busy { fail("meeting", "bar", "a saved meeting is still busy for the Meetings page") }
+        if keepsOn.last != false { fail("meeting", "display", "kept on after the meeting ended: \(keepsOn)") }
         if written.isEmpty || written.contains(where: { $0 != shown.fileURL }) {
             fail("meeting", "file", "the writes told \(written.map(\.lastPathComponent)), file \(shown.fileURL?.lastPathComponent ?? "none")")
         }

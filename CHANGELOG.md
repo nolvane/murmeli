@@ -7,6 +7,9 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Esc cancels a dictation also while it is transcribed, rewritten or translated; when a transcription fails, a click on the pill or
+  "Transcribe again" in the menu bar menu tries the same recording again for five minutes; the pill says 30 seconds before a
+  recording reaches 10 minutes that it will end; the display stays on while a meeting records (#289).
 - The pill can be at the bottom, the top, the left or the right of the screen: drag it there and it snaps to that
   edge's centre, or choose "Pill position" in Settings → General. Each Mac keeps its own place; at the top the live text
   shows below the pill (#263).
@@ -208,6 +211,12 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- Dictation: push-to-talk pressed while the last dictation is still being written starts as soon as it is done; connecting
+  headphones no longer ends a dictation; the pill no longer stays when something else was copied; push-to-talk on a key
+  combination works at the first press after unlocking; the word boost comes back by itself after a failed download (#283).
+- Pill: long messages take two lines instead of being cut; the pill and the meeting bar move when a display goes away; a large
+  dictionary, a large picture on the clipboard or many open windows no longer make the pill stop (#284).
+- A dictation that is put on the clipboard because it couldn't be pasted or saved stays on this Mac, as pasted ones do.
 - Notes: saving a note or a meeting keeps its Finder tags and other attributes; a title changed only in upper and lower case no
   longer gets a " 2"; notes iCloud Drive hasn't downloaded yet no longer hold up the list; Delete works right after a title
   changed; moving the Murmeli folder leaves files that aren't Murmeli's notes where they are (#285).

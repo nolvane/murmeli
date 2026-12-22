@@ -418,11 +418,14 @@ final class TranscriptionEngine: ObservableObject {
             guard let rescored = await booster.rescore(text: text, tokenTimings: timings, audioSamples: samples)
             else { return text }
             guard let screen, rescored.wasModified else { return rescored.text }
-            return ScreenVocabulary.keepingKnownWords(
-                in: rescored.text,
-                replacements: rescored.replacements.filter(\.shouldReplace)
-                    .map { ($0.originalWord, $0.replacementWord ?? $0.originalWord) },
-                screenWords: screen.words, dictionary: screen.dictionaryTerms, isKnownWord: screen.isKnownWord)
+            // Off the main thread: it waits for the spell checker (#284, D-150).
+            let replacements = rescored.replacements.filter(\.shouldReplace)
+                .map { ($0.originalWord, $0.replacementWord ?? $0.originalWord) }
+            let written = rescored.text
+            return await Task.detached(priority: .userInitiated) {
+                ScreenVocabulary.keepingKnownWords(in: written, replacements: replacements, screenWords: screen.words,
+                                                   dictionary: screen.dictionaryTerms, isKnownWord: screen.isKnownWord)
+            }.value
         }
     }
 
