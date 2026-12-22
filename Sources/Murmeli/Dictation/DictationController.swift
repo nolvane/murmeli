@@ -797,7 +797,9 @@ final class DictationController: ObservableObject {
     /// The same recording once more: the text goes where the cursor is now, with the rule of the app in front, as for a new
     /// dictation; a note or a translation stays one.
     func tryAgain() {
-        guard phase == .idle, let failed, engine.isReady else { return }
+        guard phase == .idle, let failed else { return }
+        // The recording stays, and the menu bar menu still offers it.
+        guard engine.isReady else { return showModelNotReady() }
         let recording = failed.recording
         if speaker.isReading { speaker.stop() }
         session += 1

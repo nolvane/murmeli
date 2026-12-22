@@ -94,6 +94,7 @@ extension DemoCheck {
         let model = Model()
         let history = HistoryStore(retention: .week, directory: nil)
         let stats: StatsStore
+        let engine = TranscriptionEngine()
         let notes: URL
         var steps: [String] = []
         var said: [String] = []
@@ -112,7 +113,7 @@ extension DemoCheck {
             notes = FileManager.default.temporaryDirectory.appendingPathComponent("murmeli-check-flow-\(UUID().uuidString)", isDirectory: true)
             try? FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
             settings.notesFolder = notes.path
-            let engine = TranscriptionEngine()
+            let engine = engine
             engine.showStateForPreview(.ready)
             weak var flow: Flow?
             dictation = DictationController(
@@ -320,6 +321,13 @@ extension DemoCheck {
         flow.model.fail()
         await flow.idle()
         if flow.message != offer { fail("try again", "a second failure doesn't offer it again") }
+        // While the speech model isn't ready the pill says so, and the recording stays for the next try.
+        flow.engine.showStateForPreview(.loading)
+        dictation.tryAgain()
+        if flow.message != String(localized: "Getting the speech model ready…") || !dictation.canTryAgain || flow.model.isWorking {
+            fail("try again", "without the model: pill \(flow.overlay.model.phase), still offered \(dictation.canTryAgain)")
+        }
+        flow.engine.showStateForPreview(.ready)
         dictation.tryAgain()
         _ = await waitUntil(timeout: 2) { flow.model.isWorking }
         flow.model.say("At last.")
