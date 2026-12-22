@@ -67,6 +67,10 @@ public enum VoiceNote {
         return (date, String(title))
     }
 
+    /// Whether the notes list shows a file of this name: the one rule for what is a note of Murmeli's, also for what a move of
+    /// the folder takes along (#285, D-148).
+    public static func isListed(_ name: String) -> Bool { parse(fileName: name) != nil }
+
     /// The notes among `files`, newest first: by the time in the name, then the file created last, then by name.
     public static func listed(_ files: [(name: String, created: Date)], calendar: Calendar = .current) -> [Listed] {
         files.compactMap { file -> (Listed, Date)? in

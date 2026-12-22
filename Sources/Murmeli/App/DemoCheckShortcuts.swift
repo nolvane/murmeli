@@ -72,6 +72,23 @@ extension DemoCheck {
         stopHands()
         await pause(0.3)
         if hotkeys.isPaused { fail("settings", "shortcuts", "the shortcuts stayed paused after the last field stopped") }
+        // #286: going to another app while a field records ends it: its keys are let go and the shortcuts work again.
+        changeHands()
+        await pause(0.3)
+        NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
+        await pause(0.3)
+        if hotkeys.isPaused || UIProbe.values["shortcut.listening.\(hands)"] != "no" {
+            fail("settings", "shortcuts", "leaving Murmeli while a field records left the shortcuts paused")
+        }
+        // Closing a window does too, and nothing else about the row changed.
+        changeHands()
+        await pause(0.3)
+        let other = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
+        other.isReleasedWhenClosed = false
+        NotificationCenter.default.post(name: NSWindow.willCloseNotification, object: other)
+        await pause(0.3)
+        if hotkeys.isPaused { fail("settings", "shortcuts", "closing the window while a field records left the shortcuts paused") }
+        if settings.toggle != nil { fail("settings", "shortcuts", "leaving changed the shortcut") }
         // Leaving the page while a field records lets the shortcuts work again.
         changeHands()
         await pause(0.3)

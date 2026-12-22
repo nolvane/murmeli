@@ -81,6 +81,16 @@ public struct DictationHistory: Codable, Equatable, Sendable {
         return added
     }
 
+    /// How many of the entries kept now a new retention would delete (#290, D-152): entries whose time is up under the old
+    /// one don't count, they go without a question.
+    public func countLost(from old: HistoryRetention, to new: HistoryRetention, now: Date = Date()) -> Int {
+        var kept = self
+        kept.prune(retention: old, now: now)
+        let count = kept.entries.count
+        kept.prune(retention: new, now: now)
+        return count - kept.entries.count
+    }
+
     /// Removes entries older than the retention allows. Returns whether anything was removed.
     @discardableResult
     public mutating func prune(retention: HistoryRetention, now: Date = Date()) -> Bool {

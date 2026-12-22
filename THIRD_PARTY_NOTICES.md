@@ -14,6 +14,11 @@ Hierarchical clustering routines, compiled as part of FluidAudio.
 Copyright © 2011 Daniel Müllner, © Google Inc. (changes from version 1.1.24 on).
 Licensed under the BSD 2-Clause License, see `LICENSES/fastcluster-BSD-2-Clause.txt`.
 
+### VBx
+Clustering of a meeting's voices by speaker, compiled as part of FluidAudio, which rewrote it in Swift.
+https://github.com/BUTSpeechFIT/VBx
+Copyright 2021-2024 BUT Speech@FIT. Licensed under the Apache License 2.0, see `LICENSES/Apache-2.0.txt`.
+
 ## Frameworks in the app bundle
 
 ### Sparkle

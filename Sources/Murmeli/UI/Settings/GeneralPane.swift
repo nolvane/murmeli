@@ -9,9 +9,6 @@ struct GeneralPane: View {
     /// Settings sync between Macs (#121, D-80); nil where a picture or check leaves it out.
     var sync: SettingsSyncer?
 
-    @State private var launchAtLogin = LaunchAtLogin.isEnabled
-    @State private var launchError: String?
-
     var body: some View {
         SettingsPane {
             // The Murmeli folder first (#200, AC1).
@@ -94,12 +91,8 @@ struct GeneralPane: View {
                     DetailLabel(title: "Your typing speed", detail: "Statistics use it to work out the time you saved.")
                 }
                 .settingsItem(.typingSpeed)
-                Toggle("Open at login", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
+                OpenAtLoginRows()
                     .settingsItem(.openAtLogin)
-                if let launchError {
-                    Text(launchError).font(.look(.help)).foregroundStyle(.look(.danger))
-                }
             } header: {
                 Text("App")
             }
@@ -128,7 +121,6 @@ struct GeneralPane: View {
             }
         }
         .onAppear {
-            launchAtLogin = LaunchAtLogin.isEnabled
             permissions.refresh()
         }
     }
@@ -143,15 +135,34 @@ struct GeneralPane: View {
             Text("Permissions")
         }
     }
+}
 
-    private func setLaunchAtLogin(_ enabled: Bool) {
+/// "Open at login" and, when macOS refused the change, why. Only your click changes the login item: showing what macOS has
+/// afterwards is no second change, so the reason stays until the next try (#286).
+struct OpenAtLoginRows: View {
+    @State private var isOn = LaunchAtLogin.isEnabled
+    @State private var error: String?
+
+    var body: some View {
+        Group {
+            Toggle("Open at login", isOn: Binding(get: { isOn }, set: { change(to: $0) }))
+                .uiProbeFrame("general.openAtLogin", item: "")
+                .uiProbeValue("general.openAtLogin", value: "\(isOn ? "on" : "off"), \(error == nil ? "no error" : "error")")
+            if let error {
+                Text(error).font(.look(.help)).foregroundStyle(.look(.danger))
+            }
+        }
+        .onAppear { isOn = LaunchAtLogin.isEnabled }
+    }
+
+    private func change(to enabled: Bool) {
         do {
             try LaunchAtLogin.set(enabled)
-            launchError = nil
+            error = nil
         } catch {
-            launchError = String(localized: "Could not change this: \(error.localizedDescription)")
-            launchAtLogin = LaunchAtLogin.isEnabled
+            self.error = String(localized: "Could not change this: \(error.localizedDescription)")
         }
+        isOn = LaunchAtLogin.isEnabled
     }
 }
 
@@ -294,7 +305,8 @@ struct SyncSection: View {
         let dictionary = existingDictionary
             ? String(localized: "That folder already has a dictionary: Murmeli uses it, and yours stays where it is.")
             : String(localized: "Your dictionary is copied there.")
-        return [String(localized: "Your voice notes (\(notes)) and this Mac's synced settings are moved to \(place)."), dictionary,
+        return [String(localized: "Your voice notes (\(notes)) and this Mac's synced settings are moved to \(place)."),
+                String(localized: "Other files in your notes folder stay where they are."), dictionary,
                 String(localized: "Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.")]
             .joined(separator: " ")
     }

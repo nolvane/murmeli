@@ -38,6 +38,8 @@ final class HotkeyManager: ObservableObject {
         case readAloud
     }
 
+    /// The holds were forgotten: after a wake, an unlock or other shortcuts.
+    var onReset: (() -> Void)?
     var onAction: ((Action) -> Void)?
 
     /// Shortcuts that another app already owns.
@@ -72,6 +74,11 @@ final class HotkeyManager: ObservableObject {
         case readAloud = 7
     }
 
+    private let registers: Bool
+    /// Esc is claimed now, for `demo check`.
+    private(set) var claimsEscape = false
+    private var leavingObservers: [NSObjectProtocol] = []
+
     private static let signature: OSType = 0x4D52_4D4C // "MRML"
     private var handlerRef: EventHandlerRef?
     private var hotKeyRefs: [HotKeyID: EventHotKeyRef] = [:]
@@ -91,9 +98,32 @@ final class HotkeyManager: ObservableObject {
     private var readAloudHold = ModifierHoldTracker(role: .toggle)
     private var wakeObservers: [NSObjectProtocol] = []
 
-    init() {
+    /// `registers: false` for `demo check`: no key of yours is ever claimed.
+    init(registers: Bool = true) {
+        self.registers = registers
+        guard registers else { return }
         installCarbonHandler()
         observeWake()
+        observeLeaving()
+    }
+
+    /// A field stops waiting for a shortcut when you go to another app or its window closes: the field would never hear the
+    /// keys there, while every shortcut stayed off (#286, D-145).
+    private func observeLeaving() {
+        let center = NotificationCenter.default
+        let end: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.recording != nil else { return }
+                self.recording = nil
+            }
+        }
+        leavingObservers = [
+            center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main, using: end),
+            center.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+                // Not a tooltip's or menu's panel: only a window that can hold the field.
+                if (note.object as? NSWindow)?.styleMask.contains(.titled) == true { end(note) }
+            },
+        ]
     }
 
     /// A release that happened while the Mac slept or the screen was locked never reaches the monitors.
@@ -112,13 +142,17 @@ final class HotkeyManager: ObservableObject {
         ]
     }
 
-    private func resetHolds() {
+    /// After a wake or an unlock. Also called by `demo check`.
+    func resetHolds() {
         pushToTalkHold.reset()
         toggleHold.reset()
         pasteLastHold.reset()
         noteHold.reset()
         translateHold.reset()
         readAloudHold.reset()
+        // A combination's release is lost to a lock as well (#283).
+        comboPushToTalkDown = false
+        onReset?()
     }
 
     func configure(pushToTalk: Shortcut?, toggle: Shortcut?, pasteLast: Shortcut? = nil, note: Shortcut? = nil,
@@ -135,7 +169,6 @@ final class HotkeyManager: ObservableObject {
 
     private func applyRegistrations() {
         resetHolds()
-        comboPushToTalkDown = false
         unregister(.pushToTalk)
         unregister(.toggle)
         unregister(.pasteLast)
@@ -168,8 +201,9 @@ final class HotkeyManager: ObservableObject {
 
     /// Escape cancels a dictation; it is only claimed while recording.
     func setEscapeActive(_ active: Bool) {
+        claimsEscape = active
         unregister(.escape)
-        if active {
+        if active, registers {
             _ = register(Shortcut.combo(keyCode: UInt16(kVK_Escape), modifiers: []), as: .escape)
         }
     }
@@ -232,17 +266,23 @@ final class HotkeyManager: ObservableObject {
         if let ref = hotKeyRefs.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
     }
 
+    /// Push-to-talk on a key combination, pressed and let go. Also called by `demo check`.
+    func pushToTalkCombination(pressed: Bool) {
+        if pressed, !comboPushToTalkDown {
+            comboPushToTalkDown = true
+            onAction?(.pushToTalkDown)
+        } else if !pressed {
+            // Also when the hold was forgotten meanwhile (a wake): a recording must never go on without its key.
+            comboPushToTalkDown = false
+            onAction?(.pushToTalkUp)
+        }
+    }
+
     private func handleHotKey(_ rawID: UInt32, pressed: Bool) {
         guard !isPaused, let id = HotKeyID(rawValue: rawID) else { return }
         switch id {
         case .pushToTalk:
-            if pressed, !comboPushToTalkDown {
-                comboPushToTalkDown = true
-                onAction?(.pushToTalkDown)
-            } else if !pressed, comboPushToTalkDown {
-                comboPushToTalkDown = false
-                onAction?(.pushToTalkUp)
-            }
+            pushToTalkCombination(pressed: pressed)
         case .toggle:
             if pressed { onAction?(.toggle) }
         case .escape:
@@ -271,6 +311,9 @@ final class HotkeyManager: ObservableObject {
 
     private func handle(_ event: NSEvent) {
         guard !isPaused else { return }
+        // Murmeli's own ⌘V is no key you typed: it must not end a hold that waits for that paste (#283).
+        if event.type == .keyDown,
+           event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid()) { return }
         // Work on the trackers first and emit actions only after both are updated,
         // so an action handler can never observe or overlap a half-updated hold.
         var actions: [ModifierHoldTracker.Action] = []

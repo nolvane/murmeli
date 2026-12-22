@@ -90,6 +90,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private func updateIcon() {
         guard let button = statusItem.button else { return }
         button.image = Self.iconImage(for: StatusIcon.look(for: iconPhase))
+        button.setAccessibilityLabel(accessibilityName)
+    }
+
+    /// What the button tells VoiceOver now, for `demo check`.
+    var shownAccessibilityName: String? { statusItem.button?.accessibilityLabel() }
+
+    /// What VoiceOver calls the icon: the app and what it does now, in the words of the menu's status line (#290, D-152).
+    var accessibilityName: String {
+        "\(AppInfo.name), \(statusLine.replacingOccurrences(of: "…", with: "").trimmingCharacters(in: .whitespaces))"
     }
 
     /// The dictation wins over the model's state; while the model is not ready, downloading gets its own
@@ -277,6 +286,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         dictate.isEnabled = engine.isReady && dictation.phase != .transcribing
         menu.addItem(dictate)
 
+        // For a few minutes after a transcription failed (#289, D-151).
+        if dictation.canTryAgain {
+            let again = NSMenuItem(title: String(localized: "Transcribe again"), action: #selector(transcribeAgain), keyEquivalent: "")
+            again.target = self
+            menu.addItem(again)
+        }
+
         let copy = NSMenuItem(title: String(localized: "Copy last dictation"), action: #selector(copyLast), keyEquivalent: "")
         copy.target = self
         copy.isEnabled = dictation.lastDictationText != nil
@@ -398,6 +414,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             string: title,
             attributes: [.font: font, .foregroundColor: bold ? NSColor.labelColor : NSColor.secondaryLabelColor])
         return item
+    }
+
+    @objc private func transcribeAgain() {
+        // After the menu closed, so the app in front has its focus back.
+        DispatchQueue.main.async { [weak self] in self?.dictation.tryAgain() }
     }
 
     @objc private func toggleDictation() { dictation.toggle() }

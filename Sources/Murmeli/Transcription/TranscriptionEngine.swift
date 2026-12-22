@@ -74,6 +74,18 @@ final class TranscriptionEngine: ObservableObject {
             CtcModels.defaultCacheDirectory(for: .ctc110m).lastPathComponent, isDirectory: true)
     }
 
+    /// The versions a new installation downloads, commits on Hugging Face (D-153). The speaker model's is FluidAudio's own.
+    static let speechModelRevision = "95eaa59a39d4394f047a4dc5cce480388a60d1b6"
+    static let keywordModelRevision = "accdafd8cf8a2ff1cabe3c11e54416b405d409aa"
+
+    /// Before every load, since a model may have been deleted meanwhile.
+    private static func fixRevisions() {
+        ModelRegistry.revisionOverrides = [
+            Repo.parakeetUltra.remotePath: ModelRevision.revision(pinned: speechModelRevision, in: modelDirectory),
+            Repo.parakeetCtc110m.remotePath: ModelRevision.revision(pinned: keywordModelRevision, in: keywordModelDirectory),
+        ]
+    }
+
     static var isModelDownloaded: Bool {
         AsrModels.modelsExist(at: modelDirectory, version: modelVersion)
     }
@@ -136,6 +148,7 @@ final class TranscriptionEngine: ObservableObject {
             if let registry = TestSession.registry { ModelRegistry.baseURL = registry } else { ModelHub.offlineMode = true }
         }
         #endif
+        Self.fixRevisions()
         modelOnDisk = Self.isModelDownloaded
         state = modelOnDisk ? .loading : .downloading(0)
 
@@ -239,6 +252,7 @@ final class TranscriptionEngine: ObservableObject {
         }
 
         vocabularyState = .loading
+        lastVocabularyTry = Date()
         vocabularyTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -262,6 +276,17 @@ final class TranscriptionEngine: ObservableObject {
         }
     }
 
+    /// When the word boost was last tried.
+    private var lastVocabularyTry = Date.distantPast
+
+    /// At a key press: a word boost that failed, for example without a connection, is tried again in the background, at most
+    /// once a minute, so it comes back without a restart (#283, D-149).
+    func retryVocabulary(_ dictionary: UserDictionary) {
+        guard case .failed = vocabularyState,
+              WordBoostRetry.isDue(failed: true, lastTry: lastVocabularyTry, now: Date()) else { return }
+        updateVocabulary(dictionary)
+    }
+
     /// Whether the keyword model is loaded, for the word boost line's status with screen words (Settings → Dictation).
     @Published private(set) var keywordModelReady = false
 
@@ -282,6 +307,7 @@ final class TranscriptionEngine: ObservableObject {
         if let keywordModelTask {
             task = keywordModelTask
         } else {
+            Self.fixRevisions()
             task = Task { try await CtcModels.downloadAndLoad(to: Self.keywordModelDirectory, variant: .ctc110m) }
             keywordModelTask = task
         }
@@ -406,11 +432,14 @@ final class TranscriptionEngine: ObservableObject {
             guard let rescored = await booster.rescore(text: text, tokenTimings: timings, audioSamples: samples)
             else { return text }
             guard let screen, rescored.wasModified else { return rescored.text }
-            return ScreenVocabulary.keepingKnownWords(
-                in: rescored.text,
-                replacements: rescored.replacements.filter(\.shouldReplace)
-                    .map { ($0.originalWord, $0.replacementWord ?? $0.originalWord) },
-                screenWords: screen.words, dictionary: screen.dictionaryTerms, isKnownWord: screen.isKnownWord)
+            // Off the main thread: it waits for the spell checker (#284, D-150).
+            let replacements = rescored.replacements.filter(\.shouldReplace)
+                .map { ($0.originalWord, $0.replacementWord ?? $0.originalWord) }
+            let written = rescored.text
+            return await Task.detached(priority: .userInitiated) {
+                ScreenVocabulary.keepingKnownWords(in: written, replacements: replacements, screenWords: screen.words,
+                                                   dictionary: screen.dictionaryTerms, isKnownWord: screen.isKnownWord)
+            }.value
         }
     }
 

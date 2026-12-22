@@ -25,6 +25,7 @@ final class AppSettings: ObservableObject {
         static let smartSpacing = "smartSpacing"
         static let capitalizeSentenceStart = "capitalizeSentenceStart"
         static let microphoneUID = "microphoneUID"
+        static let microphoneName = "microphoneName"
         static let removeDisfluencies = "removeDisfluencies"
         static let typingWordsPerMinute = "typingWordsPerMinute"
         static let historyRetention = "historyRetention"
@@ -61,6 +62,7 @@ final class AppSettings: ObservableObject {
     ]
 
     private let defaults: UserDefaults
+    private let perMac: PerMacSettings
 
     /// `nil` means the shortcut is switched off.
     @Published var pushToTalk: Shortcut? { didSet { store(pushToTalk, forKey: Key.pushToTalk) } }
@@ -101,7 +103,16 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(capitalizeSentenceStart, forKey: Key.capitalizeSentenceStart) }
     }
     /// `nil` means the system default input.
-    @Published var microphoneUID: String? { didSet { defaults.set(microphoneUID, forKey: Key.microphoneUID) } }
+    @Published var microphoneUID: String? {
+        didSet {
+            defaults.set(microphoneUID, forKey: Key.microphoneUID)
+            // The name belongs to the microphone chosen before; the page that chose this one knows its own.
+            if microphoneUID != oldValue { microphoneName = nil }
+        }
+    }
+    /// The chosen microphone's name, so Settings can name it while it isn't connected (#286, D-145). Stays on this Mac, like
+    /// the choice itself, and is never logged.
+    @Published var microphoneName: String? { didSet { defaults.set(microphoneName, forKey: Key.microphoneName) } }
     @Published var removeDisfluencies: Bool {
         didSet { defaults.set(removeDisfluencies, forKey: Key.removeDisfluencies) }
     }
@@ -110,11 +121,9 @@ final class AppSettings: ObservableObject {
         didSet {
             let range = DictationStats.typingWordsPerMinuteRange
             let clamped = min(max(typingWordsPerMinute, range.lowerBound), range.upperBound)
-            if clamped != typingWordsPerMinute {
-                typingWordsPerMinute = clamped
-            } else {
-                defaults.set(typingWordsPerMinute, forKey: Key.typingWordsPerMinute)
-            }
+            // Stored also when corrected: setting it here doesn't run this again (#286).
+            if clamped != typingWordsPerMinute { typingWordsPerMinute = clamped }
+            defaults.set(clamped, forKey: Key.typingWordsPerMinute)
         }
     }
     /// The languages you dictate in (codes from `SpeechLanguages.all`). Empty means any language.
@@ -180,11 +189,15 @@ final class AppSettings: ObservableObject {
     /// into, while an installation from before keeps its folders.
     @Published var murmeliFolder: String? { didSet { defaults.set(murmeliFolder, forKey: Key.murmeliFolder) } }
 
-    /// A random ID for this Mac's settings file in the sync folder, made once; never the Mac's name.
+    /// A random ID for this Mac's settings file in the sync folder, made once; never the Mac's name. Settings copied to a
+    /// new Mac (Migration Assistant) get a new ID there, or both Macs would write one file and never sync (#280, D-142):
+    /// the ID counts only while the settings macOS keeps per Mac hold it too, which copied settings don't bring along.
     var syncDevice: String {
-        if let id = defaults.string(forKey: Key.syncDevice), !id.isEmpty { return id }
+        let saved = defaults.string(forKey: Key.syncDevice)
+        if let saved, !saved.isEmpty, saved == perMac.string(Key.syncDevice) { return saved }
         let id = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))
         defaults.set(id, forKey: Key.syncDevice)
+        perMac.set(id, Key.syncDevice)
         return id
     }
 
@@ -193,8 +206,10 @@ final class AppSettings: ObservableObject {
 
     var languageNeedsRestart: Bool { appLanguage != languageAtLaunch }
 
-    init(defaults: UserDefaults = .standard) {
+    /// - Parameter perMac: settings of this Mac only; a throwaway store (UI checks, previews) keeps them in itself.
+    init(defaults: UserDefaults = .standard, perMac: PerMacSettings? = nil) {
         self.defaults = defaults
+        self.perMac = perMac ?? (defaults === UserDefaults.standard ? .system : .inside(defaults))
         let firstLaunch = !defaults.bool(forKey: Key.hasLaunchedBefore)
         pushToTalk = Self.loadShortcut(defaults, Key.pushToTalk, fallback: .defaultPushToTalk)
         toggle = Self.loadShortcut(defaults, Key.toggle, fallback: .defaultToggle)
@@ -218,6 +233,7 @@ final class AppSettings: ObservableObject {
         smartSpacing = defaults.object(forKey: Key.smartSpacing) as? Bool ?? true
         capitalizeSentenceStart = defaults.object(forKey: Key.capitalizeSentenceStart) as? Bool ?? true
         microphoneUID = defaults.string(forKey: Key.microphoneUID)
+        microphoneName = defaults.string(forKey: Key.microphoneName)
         removeDisfluencies = defaults.object(forKey: Key.removeDisfluencies) as? Bool ?? true
         // D-20: a new installation starts at 60 words per minute; an installation of 1.0.0 that never set it
         // keeps the 40 it showed then. D-24: the languages start as the Mac's, saved once.
@@ -295,11 +311,12 @@ extension AppSettings {
     }
 
     /// Every setting that syncs, by its key in the sync file. Shortcuts, the microphone, the folders and the sync
-    /// switch itself stay on each Mac (the owner's "build everything", triage option A).
+    /// switch itself stay on each Mac (the owner's "build everything", triage option A), and so does how long dictations
+    /// are kept: a shorter time from another Mac would delete this Mac's history without a question (#280, D-142).
     static let syncedKeys = [
         "spokenLanguages", "removeDisfluencies", "smartSpacing", "capitalizeSentenceStart", "livePreview",
         "playSounds", "muteWhileDictating", "restoreClipboard", "typingWordsPerMinute", "useScreenWords",
-        "learnFromCorrections", "rewriteByApp", "noteStyle", "historyRetention", "appLanguage", "translationTarget",
+        "learnFromCorrections", "rewriteByApp", "noteStyle", "appLanguage", "translationTarget",
         "readAloudVoices", "readAloudRate", "offerMeetings", "stopMeetingsAtCallEnd",
     ]
 
@@ -329,7 +346,6 @@ extension AppSettings {
             "learnFromCorrections": Self.json(learnFromCorrections),
             "rewriteByApp": Self.json(rewriteByApp),
             "noteStyle": Self.json(noteStyle?.rawValue),
-            "historyRetention": Self.json(historyRetention.rawValue),
             "appLanguage": Self.json(appLanguage),
             "translationTarget": Self.json(translationTarget),
             "readAloudVoices": Self.json(readAloudVoices),
@@ -373,9 +389,6 @@ extension AppSettings {
             guard let raw else { if noteStyle != nil { noteStyle = nil }; return true }
             guard let style = RewriteStyle(rawValue: raw) else { return false }
             if noteStyle != style { noteStyle = style }
-        case "historyRetention":
-            guard let raw = Self.value(json, as: String.self), let value = HistoryRetention(rawValue: raw) else { return false }
-            if historyRetention != value { historyRetention = value }
         case "appLanguage":
             // Applies at the next start, as when it is changed here.
             guard let raw = Self.value(json, as: String?.self) else { return false }

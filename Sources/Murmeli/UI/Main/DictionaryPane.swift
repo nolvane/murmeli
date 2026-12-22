@@ -72,7 +72,10 @@ struct DictionaryPane: View {
                     .uiProbe("dictionary.table", item: kind.rawValue)
                     .uiProbeFrame("dictionary.table", item: "")
                     .opacity(isEmpty ? 0 : 1)
-                if isEmpty {
+                if isEmpty, dictionaryStore.isUnreadable {
+                    // Nothing was read yet: the notice above says why, not "No words yet" (#280).
+                    EmptyView()
+                } else if isEmpty {
                     emptyState
                 } else if shown.isEmpty, !query.trimmingCharacters(in: .whitespaces).isEmpty {
                     NothingFound()
@@ -158,6 +161,11 @@ struct DictionaryPane: View {
                           systemImage: "exclamationmark.triangle")
                         .fixedSize(horizontal: false, vertical: true)
                         .uiProbe("dictionary.unreachable")
+                } else if dictionaryStore.isUnreadable {
+                    Label("The dictionary file can't be read. Murmeli keeps using the words it loaded last.",
+                          systemImage: "exclamationmark.triangle")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .uiProbe("dictionary.unreadable")
                 } else if dictionaryStore.isReadOnly {
                     Label("The dictionary file is read-only, so it can't be changed here.", systemImage: "lock")
                         .fixedSize(horizontal: false, vertical: true)
@@ -291,9 +299,25 @@ struct DictionaryPane: View {
             }
             // The entry as the file holds it (trimmed), to select it once it shows.
             changedEntry = Self.stored(new, in: dictionaryStore.dictionary)
+            if new != old, case .term(let term)? = changedEntry { hintIfOrdinary(term) }
             return nil
         } catch {
             return Self.message(for: error)
+        }
+    }
+
+    /// Says that a word just saved is also an ordinary one, which will always be written this way (#290, D-152). Looked up off the
+    /// main thread, so the next word can be typed meanwhile.
+    private func hintIfOrdinary(_ term: String) {
+        guard let word = OrdinaryWord.lookUp(term) else { return }
+        let isKnown = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
+        Task {
+            let ordinary = await Task.detached { isKnown(word) }.value
+            UIProbe.saw("dictionary.lookedUp", item: term)
+            guard ordinary, dictionaryStore.dictionary.terms.contains(term) else { return }
+            UIProbe.saw("dictionary.ordinary", item: term)
+            undo.say(String(localized: "“\(term)” is also an ordinary word. Murmeli now always writes it this way."),
+                     seconds: UndoMessageClock.withUndo)
         }
     }
 

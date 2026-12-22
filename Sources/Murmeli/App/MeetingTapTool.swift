@@ -1,9 +1,10 @@
+#if MURMELI_TEST_HOOKS
 import Foundation
 import MurmeliKit
 
 /// `Murmeli meeting-tap <bundle ID or pid:N> <seconds> [--languages en] [--out <file>]`: records the sound an app plays for a few seconds
 /// through the same process tap a meeting uses (#112, D-82), then prints what was heard as text. For checking the
-/// tap on this Mac (`scripts/test-meeting.sh`); the sound stays in memory and is never written.
+/// tap on this Mac (`scripts/test-meeting.sh`), in the test build only; the sound stays in memory and is never written.
 enum MeetingTapTool {
     @MainActor
     static func run(_ arguments: [String]) async -> Int32 {
@@ -28,16 +29,12 @@ enum MeetingTapTool {
         var tap: AppAudioTap?
         while tap == nil {
             do {
-                // "pid:<n>" taps one command-line player, muted, as the check does with `afplay`: test builds only.
-                #if MURMELI_TEST_HOOKS
+                // "pid:<n>" taps one command-line player, muted, as the check does with `afplay`.
                 if bundleID.hasPrefix("pid:"), let pid = pid_t(bundleID.dropFirst(4)) {
                     tap = try AppAudioTap(pid: pid, muted: true)
                 } else {
                     tap = try AppAudioTap(bundleID: bundleID)
                 }
-                #else
-                tap = try AppAudioTap(bundleID: bundleID)
-                #endif
             } catch AppAudioTapError.appNotPlaying where Date() < deadline {
                 try? await Task.sleep(for: .milliseconds(200))
             } catch {
@@ -100,3 +97,4 @@ enum MeetingTapTool {
         }
     }
 }
+#endif

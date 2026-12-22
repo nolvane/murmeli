@@ -6,6 +6,99 @@ struct DisfluenciesTests {
 
     private func clean(_ text: String) -> String { Disfluencies.clean(text) }
 
+    // MARK: - Words that were meant (#278, D-141)
+
+    @Test("An apology or an explanation between two clauses deletes nothing", arguments: [
+        "Leider kann ich nicht kommen, sorry, ich bin krank.",
+        "Today I can't come, sorry, I am ill.",
+        "Demain je ne viens pas, pardon, je suis malade.",
+        "Domani la riunione salta, scusa, la spostiamo a giovedì.",
+        "Hoy no puedo ir, perdón, no puedo salir.",
+        "Wir nehmen das Auto, sorry, das Velo ist kaputt.",
+        "Wir nehmen das Auto, sorry, das ist kaputt.",
+        "Heute komme ich später, sorry, ich bin krank.",
+        "Hast du den Schlüssel, nein, den habe ich.",
+        "Das kann ich dir nicht sagen, warte, ich frage kurz nach.",
+        "We take the car, wait, the bike is broken.",
+        "Morgen habe ich keine Zeit, nein, ich habe Schule.",
+        "Heute kommt sie nicht, nein, sie ist krank.",
+        "Leider fällt der Termin aus, sorry, der Kunde ist krank.",
+        "Leider streikt die Bahn, sorry, die Strasse ist zu.",
+        "Morgen fahre ich nach Bern, nein, ich bleibe.",
+        "She is in the ER.",
+    ])
+    func keepsClauses(input: String) {
+        #expect(clean(input) == input)
+    }
+
+    @Test("A short correction after an apology still replaces the mistake", arguments: [
+        ("Wir treffen uns um drei, sorry, um vier.", "Wir treffen uns um vier."),
+        ("Wir treffen uns um 15, sorry, um 16 Uhr am Bahnhof.", "Wir treffen uns um 16 Uhr am Bahnhof."),
+        ("Wir nehmen das Auto, sorry, das Velo.", "Wir nehmen das Velo."),
+        ("Let's meet at three, wait, at four.", "Let's meet at four."),
+        ("Ich will keinen Kaffee, nein, keinen Tee.", "Ich will keinen Tee."),
+        ("Nos vemos el lunes, perdón, el martes.", "Nos vemos el martes."),
+        ("Schick es an Peter, sorry, Paul.", "Schick es an Paul."),
+        ("Wir treffen uns um 3, nein, warte, um 4 Uhr.", "Wir treffen uns um 4 Uhr."),
+        ("Er hat gesagt, dass er kommt, nein, dass er nicht kommt.", "Er hat gesagt, dass er nicht kommt."),
+        ("Könnt ihr ihr ihr helfen?", "Könnt ihr helfen?"),
+        ("On se voit à midi, pardon, à deux heures.", "On se voit à deux heures."),
+        ("Das Treffen ist am Montag, nein, am Dienstag ist es besser.", "Das Treffen ist am Dienstag ist es besser."),
+    ])
+    func shortCorrectionAfterApology(input: String, expected: String) {
+        #expect(clean(input) == expected)
+    }
+
+    @Test("German um of a separable verb stays before a comma", arguments: [
+        "Wir ziehen im März um, weil die Wohnung zu klein ist.",
+        "Stell den Termin bitte um, wenn es dir nicht passt.",
+        "Dreh um, wenn du die Kirche siehst.",
+        "Er drehte sich um, sah mich und lachte.",
+    ])
+    func keepsSeparableUm(input: String) {
+        #expect(clean(input) == input)
+    }
+
+    @Test("Units and words that look like a hum stay", arguments: [
+        "Das Brett ist 18 mm dick.",
+        "Die Schraube ist 18 mm, nicht 20 mm, lang.",
+        "The board is 18 mm thick.",
+        "La planche fait 18 mm d'épaisseur.",
+        "Bitte alle Masse in mm, nicht in cm, angeben.",
+        "Die Wanderung hat 800 hm und dauert 4 Stunden.",
+        "Die Pferde brauchen Heu.",
+        "Stroh, Heu, Hafer und Wasser sind da.",
+        "M. Dupont viendra demain.",
+        "Bonjour. M. Dupont viendra demain.",
+        "Welche Grösse? M.",
+    ])
+    func keepsUnitsAndWords(input: String) {
+        #expect(clean(input) == input)
+    }
+
+    @Test("Hums between pauses still go", arguments: [
+        ("Ich glaube, hm, das geht.", "Ich glaube das geht."),
+        ("Hm, das geht.", "Das geht."),
+        ("Mm, das geht.", "Das geht."),
+        ("Das geht, hm.", "Das geht."),
+        ("Je crois que, heu, ça va.", "Je crois que ça va."),
+        ("Das ist hmm schwierig.", "Das ist schwierig."),
+    ])
+    func humsBetweenPauses(input: String, expected: String) {
+        #expect(clean(input) == expected)
+    }
+
+    @Test("Doubled words that are right stay", arguments: [
+        "Könnt ihr ihr helfen?",
+        "Ich komme ab und zu zu spät.",
+        "Je n'aime pas ton ton.",
+        "L'image est belle mais son son est mauvais.",
+        "If you need it it is in the drawer.",
+    ])
+    func keepsRealDoubles(input: String) {
+        #expect(clean(input) == input)
+    }
+
     // MARK: - Fillers
 
     @Test("A filler at the start goes, and the next word is capitalised", arguments: [

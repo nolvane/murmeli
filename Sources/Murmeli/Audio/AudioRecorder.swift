@@ -22,6 +22,8 @@ protocol AudioCapturing: AnyObject {
     var isRecording: Bool { get }
     var sampleCount: Int { get }
     func start(deviceUID: String?) throws
+    /// Goes on with this input after the one in use changed or went away, keeping what was recorded (#283, D-149).
+    func goOn(deviceUID: String?) throws
     @discardableResult func stop() -> [Float]
     func snapshot() -> [Float]
 }
@@ -68,6 +70,15 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     }
 
     func start(deviceUID: String?) throws {
+        lock.lock()
+        heard = false
+        samples.removeAll(keepingCapacity: true)
+        samples.reserveCapacity(Int(Self.sampleRate) * 60)
+        lock.unlock()
+        try goOn(deviceUID: deviceUID)
+    }
+
+    func goOn(deviceUID: String?) throws {
         do {
             try begin(deviceUID: deviceUID, echo: cancelsEcho)
         } catch RecorderError.noInputDevice {
@@ -80,7 +91,7 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     }
 
     private func begin(deviceUID: String?, echo: Bool) throws {
-        _ = stop()
+        halt()
 
         let engine = AVAudioEngine()
         let input = engine.inputNode
@@ -118,11 +129,6 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
         self.converter = converter
 
         inputChannels = Int(format.channelCount)
-        lock.lock()
-        heard = false
-        samples.removeAll(keepingCapacity: true)
-        samples.reserveCapacity(Int(Self.sampleRate) * 60)
-        lock.unlock()
 
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             self?.process(buffer)
@@ -145,9 +151,15 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
         Log.audio.info("Recording from \(format.sampleRate, privacy: .public) Hz, \(format.channelCount) ch")
     }
 
-    /// Stops recording and returns everything captured.
+    /// Stops recording and returns everything captured, also after an input that didn't come back. Nothing stays here.
     @discardableResult
     func stop() -> [Float] {
+        halt()
+        return drain()
+    }
+
+    /// Stops the microphone and keeps what was recorded, for `goOn` or `drain`.
+    func halt() {
         if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
         configObserver = nil
         if let engine {
@@ -156,7 +168,6 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
         }
         engine = nil
         converter = nil
-        return snapshot()
     }
 
     /// The audio captured since the last call, removed from here, so a long meeting never holds more than a few
@@ -164,7 +175,7 @@ final class AudioRecorder: AudioCapturing, @unchecked Sendable {
     func drain() -> [Float] {
         lock.lock(); defer { lock.unlock() }
         let out = samples
-        samples.removeAll(keepingCapacity: true)
+        samples = []
         return out
     }
 

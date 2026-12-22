@@ -69,12 +69,16 @@ public enum Disfluencies {
     /// ("ähhm", "hmmm") count too. Words that are also real words somewhere ("eh" is German for
     /// "anyway", "er" is German for "he") are not in this list.
     private static let universalFiller = try! NSRegularExpression(
-        pattern: "^(ä+h+m*|ä+m+|ö+h+m*|e+h+m+|e+h{2,}|u+h+m*|u+m{2,}|e+r+m+|e+u+h+|h+e+u+|h+m+|m{2,})$",
+        pattern: "^(ä+h+m*|ä+m+|ö+h+m*|e+h+m+|e+h{2,}|u+h+m*|u+m{2,}|e+r+m+|e+u+h+|h+e+u{2,}|h+m{2,}|m{3,})$",
         options: [.caseInsensitive])
 
     /// Short hums that are only fillers at the start of a sentence ("M, ich glaube"), never in
     /// the middle ("Grösse M").
-    private static let sentenceStartFillers: Set<String> = ["m", "mh", "mmh"]
+    private static let sentenceStartFillers: Set<String> = ["mh", "mmh"]
+
+    /// Hums that are also a unit or a word ("18 mm", "800 hm", "Heu"): fillers only between pauses, never after a number
+    /// and, inside a sentence, never with a capital (#278, D-141).
+    private static let humsOrWords: Set<String> = ["mm", "hm", "heu"]
 
     /// Words after which a comma is required, so the comma before a removed filler stays
     /// ("fragen, äh, ob du" becomes "fragen, ob du").
@@ -83,7 +87,8 @@ public enum Disfluencies {
         "sondern", "aber", "denn", "wobei", "sobald", "solange", "but", "mais", "ma", "pero",
     ]
 
-    static func isFiller(_ token: Token, atSentenceStart: Bool, isOnlyToken: Bool, english: Bool) -> Bool {
+    /// - Parameter previous: the word before, as said; `nil` at the start of the text.
+    static func isFiller(_ token: Token, previous: Token?, atSentenceStart: Bool, isOnlyToken: Bool, english: Bool) -> Bool {
         let word = token.lower
         guard !word.isEmpty, token.leading.isEmpty else { return false }
         if universalFiller.firstMatch(in: word, range: NSRange(word.startIndex..., in: word)) != nil {
@@ -91,16 +96,26 @@ public enum Disfluencies {
         }
         switch word {
         case "um":
-            // German "um" is a preposition ("um 3 Uhr"), but never followed by a comma and never
-            // a sentence of its own.
-            return english || token.hasComma || isOnlyToken || (atSentenceStart && token.endsSentence)
+            // German "um" is a preposition ("um 3 Uhr") and the end of a separable verb ("Wir ziehen im März um, weil …",
+            // #278), so outside English it is a filler only at a sentence start, before a pause.
+            return english || isOnlyToken || (atSentenceStart && (token.hasComma || token.endsSentence))
         case "er":
-            return english
+            // Not "the ER" (#278).
+            return english && token.word != "ER"
         case "so", "also":
             // "So, can you send it?" and, not in English, "Also, kannst du …" (#123, D-66); "Also gut" and a lone
             // "So." stay.
             return atSentenceStart && token.trailing == "," && !isOnlyToken && (word == "so" || !english)
+        case "m":
+            // Not "M. Dupont" (#278). Alone it is what the model writes for a hum.
+            return isOnlyToken || (atSentenceStart && token.hasComma)
         default:
+            if humsOrWords.contains(word) {
+                if isOnlyToken { return true }
+                if atSentenceStart { return !token.trailing.isEmpty }
+                guard let previous, !previous.isNumeric, !token.isCapitalized else { return false }
+                return previous.hasComma && !token.trailing.isEmpty
+            }
             if sentenceStartFillers.contains(word) {
                 return isOnlyToken || (atSentenceStart && !token.trailing.isEmpty)
             }
@@ -141,8 +156,8 @@ public enum Disfluencies {
         for index in tokens.indices {
             var token = tokens[index]
             let atSentenceStart = output.isEmpty || output[output.count - 1].endsSentence
-            let filler = discourse.contains(index) || isFiller(token, atSentenceStart: atSentenceStart,
-                                                               isOnlyToken: tokens.count == 1, english: english)
+            let filler = discourse.contains(index) || isFiller(token, previous: index > 0 ? tokens[index - 1] : nil,
+                                                               atSentenceStart: atSentenceStart, isOnlyToken: tokens.count == 1, english: english)
             guard filler else {
                 if capitalizeNext {
                     token.word = token.word.prefix(1).uppercased() + token.word.dropFirst()
@@ -188,16 +203,17 @@ public enum Disfluencies {
     /// out because the double is real: German articles and relative pronouns ("die die Rechnung", "dass das das"),
     /// "that that", "had had", "is is", "nous nous", "vous vous", "che che", "que que", and words that are doubled in
     /// real sentences ("I told you you were right", "what it was was odd", "log in in the app", "turn it on on Monday",
-    /// "ob es es schafft", "wer das sagt, hat hat", "ce qui est est", "Will will", "no no"); content words are never
+    /// "ob es es schafft", "wer das sagt, hat hat", "ce qui est est", "Will will", "no no", and since #278 "Könnt ihr ihr
+    /// helfen", "ab und zu zu spät", "ton ton", "son son", "if you need it it is there"); content words are never
     /// here ("very very", "sehr sehr").
     static let repeatable: Set<String> = [
         "the", "a", "an", "to", "of", "at", "for", "with", "and", "or", "but", "we", "he", "she",
-        "it", "they", "my", "our", "your", "be", "would", "this",
-        "ist", "ich", "du", "er", "wir", "ihr", "und", "oder", "aber", "ein", "eine", "einen", "einem", "einer",
-        "zu", "im", "an", "am", "auf", "von", "vom", "für", "bei", "nicht", "wird", "habe", "bin", "sind",
+        "they", "my", "our", "your", "be", "would", "this",
+        "ist", "ich", "du", "er", "wir", "und", "oder", "aber", "ein", "eine", "einen", "einem", "einer",
+        "im", "an", "am", "auf", "von", "vom", "für", "bei", "nicht", "wird", "habe", "bin", "sind",
         "war", "auch",
         "le", "la", "les", "un", "une", "de", "du", "des", "et", "je", "il", "elle", "à", "en", "au", "pour",
-        "pas", "ce", "ça", "c'est", "j'ai", "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa", "ses", "notre", "votre",
+        "pas", "ce", "ça", "c'est", "j'ai", "mon", "ma", "mes", "ta", "tes", "sa", "ses", "notre", "votre",
         "lo", "i", "gli", "uno", "di", "da", "e", "è", "per", "con", "mi", "ho",
         "el", "los", "las", "del", "y", "por", "para", "me",
     ]
@@ -208,7 +224,7 @@ public enum Disfluencies {
     /// sehr", "nein nein nein", "4 4 4").
     static let doubledInRealSentences: Set<String> = [
         "you", "was", "in", "on", "mit", "hat", "es", "est", "will", "can", "no", "non", "are", "is", "that", "had",
-        "der", "die", "das", "den", "dem", "des", "nous", "vous", "che", "que", "se",
+        "der", "die", "das", "den", "dem", "des", "ihr", "zu", "it", "ton", "son", "nous", "vous", "che", "que", "se",
     ]
 
     /// Writes a repeated function word once: the same word with nothing between (no comma), the repeats in small
@@ -274,6 +290,60 @@ public enum Disfluencies {
     private static let negations: Set<String> = [
         "nicht", "kein", "keine", "not", "no", "never", "non", "ne", "pas", "jamais", "nessun", "nunca", "nada",
     ]
+
+    /// More words that negate. A stretch that holds one is never deleted as a mistake: "Leider kann ich nicht kommen,
+    /// sorry, ich bin krank" lost its "nicht" (#278, D-141).
+    private static let moreNegations: Set<String> = [
+        "keinen", "keinem", "keiner", "keines", "nichts", "nie", "niemals", "niemand", "niemanden", "niemandem",
+        "cannot", "nothing", "nobody", "none", "rien", "aucun", "aucune",
+        "niente", "nulla", "mai", "nessuno", "nessuna", "nadie", "ningún", "ninguno", "ninguna", "tampoco",
+    ]
+
+    private static func negates(_ token: Token) -> Bool {
+        let word = token.lower.replacingOccurrences(of: "’", with: "'")
+        return negations.contains(word) || moreNegations.contains(word) || word.hasSuffix("n't") || word.hasPrefix("n'")
+    }
+
+    /// Markers that are as often an apology or a request to wait as a correction ("…, sorry, ich bin krank"): what follows
+    /// must be short, or put one number in the place of another (#278, D-141).
+    private static let softMarkers: Set<String> = [
+        "sorry", "entschuldigung", "pardon", "warte", "wait", "attends", "scusa", "scusate", "aspetta", "perdón", "espera",
+    ]
+
+    /// Verbs that show a new clause instead of a corrected phrase ("den Schlüssel, nein, den habe ich").
+    private static let clauseVerbs: Set<String> = [
+        "ist", "sind", "war", "waren", "bin", "bist", "habe", "hast", "hat", "haben", "hatte", "kann", "muss", "wird",
+        "is", "are", "was", "were", "am", "have", "has", "had", "can", "will", "must",
+        "est", "suis", "sont", "était", "ai", "a", "ont", "è", "sono", "era", "ho", "ha", "es", "está", "estoy", "son", "he",
+    ]
+
+    private static let pronouns: Set<String> = [
+        "ich", "du", "er", "sie", "es", "wir", "ihr", "man", "i", "you", "he", "she", "it", "we", "they",
+        "je", "j'ai", "tu", "il", "elle", "on", "nous", "vous", "io", "lui", "lei", "noi", "yo", "tú", "él", "ella",
+    ]
+
+    /// Whether what follows a marker takes the place of `mistake` rather than starting a clause of its own.
+    private static func replaces(_ mistake: ArraySlice<Token>, with repair: ArraySlice<Token>, softly: Bool) -> Bool {
+        // "keinen Kaffee, nein, keinen Tee" corrects a negation with one.
+        if mistake.contains(where: negates), !repair.prefix(mistake.count).contains(where: negates) { return false }
+        // "Morgen fahre ich nach Bern, nein, ich bleibe": a repeated pronoun starts a new clause unless the next word is
+        // repeated too ("I go to Bern, no, I go to Basel").
+        if mistake.count > 1, let first = repair.first, pronouns.contains(first.lower),
+           mistake.dropFirst().first?.lower != repair.dropFirst().first?.lower { return false }
+        let said = Set(mistake.map(\.lower))
+        let isNewClause = { (words: ArraySlice<Token>) in
+            words.contains { clauseVerbs.contains($0.lower) && !said.contains($0.lower) }
+        }
+        // "am Montag, nein, am Dienstag ist es besser" may go on; a verb in the place of a corrected word may not.
+        if isNewClause(repair.prefix(mistake.count)) { return false }
+        guard softly else { return true }
+        if let last = mistake.last, last.isNumeric, let swapped = repair.dropFirst(mistake.count - 1).first, swapped.isNumeric {
+            return true
+        }
+        let end = repair.firstIndex { $0.hasComma || $0.endsSentence } ?? repair.endIndex - 1
+        let phrase = repair[repair.startIndex...end]
+        return phrase.count <= maximumFragment && !isNewClause(phrase)
+    }
 
     /// How far back the corrected words may start, in words before the marker.
     private static let maximumReparandum = 4
@@ -342,6 +412,8 @@ public enum Disfluencies {
             // The first word of a sentence is never part of the mistake: "The plan is fine, I mean,
             // the budget is tight" is an explanation, not a correction.
             guard let start, !isSentenceStart(start, in: tokens) else { continue }
+            let softly = markerLength == 1 && softMarkers.contains(tokens[markerStart].lower)
+            guard replaces(tokens[start..<markerStart], with: tokens[repairStart...], softly: softly) else { continue }
             return start..<repairStart
         }
         return nil

@@ -37,7 +37,10 @@ final class SettingsSyncer: ObservableObject {
         self.dictionaryStore = dictionaryStore
         self.defaults = defaults
         let saved = defaults.data(forKey: Self.stateKey).flatMap(SettingsSync.decode)
-        mine = saved?.device == settings.syncDevice ? saved! : SyncFile(device: settings.syncDevice)
+        // An ID made new for a copied installation (#280) goes on with the saved state, so nothing counts as changed and a
+        // removed rule stays removed; the other Mac's file is left alone.
+        mine = saved ?? SyncFile(device: settings.syncDevice)
+        mine.device = settings.syncDevice
         syncedFolder = defaults.string(forKey: Self.folderKey).map { URL(fileURLWithPath: $0, isDirectory: true) }
         snapshot()
     }

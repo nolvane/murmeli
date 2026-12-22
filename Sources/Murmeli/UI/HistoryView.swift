@@ -13,6 +13,8 @@ struct HistoryView: View {
     @State private var query: String
     @State private var copiedID: DictationHistory.Entry.ID?
     @State private var confirmingClear = false
+    /// A shorter time that would delete dictations, waiting for your answer (#290, D-152).
+    @State private var asked: ShorterTime?
     /// Dictations are beneath the header.
     @State private var scrolled = false
     @StateObject private var undo = UndoMessages()
@@ -44,7 +46,11 @@ struct HistoryView: View {
         .onChange(of: settings.historyRetention) { _, now in if now == .off { undo.clear() } }
         .onAppear {
             // The UI checks can't open a menu unseen (D-98), so they take its Export… here.
-            if UIProbe.isRecording { HistoryViewHooks.export = { export(history.history.entries) } }
+            if UIProbe.isRecording {
+                HistoryViewHooks.export = { export(history.history.entries) }
+                HistoryViewHooks.keep = { keep($0) }
+                HistoryViewHooks.answer = { answer(delete: $0) }
+            }
         }
         .confirmationDialog("Clear the history?", isPresented: $confirmingClear) {
             Button("Clear history", role: .destructive) {
@@ -56,16 +62,50 @@ struct HistoryView: View {
         }
     }
 
+    private struct ShorterTime: Equatable {
+        let retention: HistoryRetention
+        let count: Int
+    }
+
+    /// The chosen time: set at once when it deletes nothing, else after your yes. The setting stays until then, so Cancel has
+    /// nothing to undo.
+    private func keep(_ retention: HistoryRetention) {
+        let count = history.history.countLost(from: settings.historyRetention, to: retention)
+        guard count > 0 else {
+            settings.historyRetention = retention
+            return
+        }
+        asked = ShorterTime(retention: retention, count: count)
+        UIProbe.saw("history.asked", item: "\(count)")
+    }
+
+    private func answer(delete: Bool) {
+        if delete, let asked { settings.historyRetention = asked.retention }
+        asked = nil
+    }
+
     private var header: some View {
         PageHeader(String(localized: "History"), scrolled: scrolled) {
             LookSearchField(prompt: "Search", text: $query).inHeader()
         } secondLine: {
             // How long dictations are kept, here rather than in Settings (#182, D-90).
             Text("Keep dictations")
-            LookPopUp(String(localized: "Keep dictations"), selection: $settings.historyRetention,
+            LookPopUp(String(localized: "Keep dictations"), selection: Binding(get: { settings.historyRetention }, set: { keep($0) }),
                       choices: HistoryRetention.allCases.map { .init($0.label, $0) })
                 .fixedSize()
-                .help("A shorter time deletes older dictations right away.")
+                // `demo check` reads the question and answers it: macOS shows the dialog on a display, never on the unseen stage.
+                .uiProbeValue("history.question", value: asked.map { String(localized: "Delete \($0.count) dictations?") } ?? "")
+                .help("A shorter time deletes older dictations, after asking you.")
+                .confirmationDialog(Text("Delete \(asked?.count ?? 0) dictations?"),
+                                    isPresented: Binding(get: { asked != nil && !UIProbe.isRecording }, set: { if !$0 { asked = nil } })) {
+                    Button("Delete", role: .destructive) { answer(delete: true) }
+                } message: {
+                    if asked?.retention == .off {
+                        Text("Murmeli stops keeping dictations, and the saved ones are deleted from this Mac for good.")
+                    } else {
+                        Text("They are older than the time you chose and are deleted from this Mac for good.")
+                    }
+                }
                 .uiProbe(Self.retentionIdentifier, item: settings.historyRetention.rawValue)
             Spacer(minLength: 0)
             moreMenu
@@ -347,4 +387,7 @@ private struct HistoryRow: View {
 @MainActor
 enum HistoryViewHooks {
     static var export: (() -> Void)?
+    /// A choice in "Keep dictations", and the answer to its question (#290).
+    static var keep: ((HistoryRetention) -> Void)?
+    static var answer: ((Bool) -> Void)?
 }

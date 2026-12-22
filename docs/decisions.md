@@ -71,7 +71,7 @@ for copying text, and writing your own text is slower.
 ## D-10: History as a local JSON file with a chosen retention
 Recent dictations are kept so text that went to the wrong window can be copied again. The history is
 the only place Murmeli stores what you said, so you choose how long it is kept (off, 1, 7 or 30 days,
-or until deleted; 7 days by default) and a shorter time deletes older entries at once. It lives in
+or until deleted; 7 days by default) and a shorter time deletes older entries at once (since D-152 after asking). It lives in
 `~/Library/Application Support/Murmeli/History/History.json`, readable only by you, in a folder left
 out of Time Machine so a dictation is really gone once its time is up. Entries are removed when you
 dictate, when the setting changes and every five minutes. The menu shows the latest eight; the window
@@ -155,7 +155,8 @@ instead of an alert over the app you are using. Homebrew starts with our own tap
 (`nolvane/homebrew-tap`), because the main cask repository wants a project with some users first.
 
 ## D-17: Outside code, models, data and services
-- Compiled in: FluidAudio (Apache License 2.0) and fastcluster inside it (BSD 2-Clause). Embedded:
+- Compiled in: FluidAudio (Apache License 2.0) and, inside it, fastcluster (BSD 2-Clause) and VBx
+  (Apache License 2.0, since D-83, credited since #288). Embedded:
   Sparkle (MIT, with parts under their own permissive licenses). Their license texts ship in `LICENSES/`
   and are named in `THIRD_PARTY_NOTICES.md`, as the licenses ask.
 - The speech models (Parakeet Ultra and Parakeet CTC 110M, CC BY 4.0) are downloaded from Hugging Face
@@ -1573,7 +1574,7 @@ through a main menu.
 
 ## D-83: Telling the others in a meeting apart (#112, part 3)
 - Speaker separation is FluidAudio's offline pipeline (pyannote community-1 segmentation and embeddings, VBx
-  clustering), chosen in D-81 by its worst case. FluidAudio is built with `traits: ["Diarizer"]`; the model (about
+  clustering, credited in `THIRD_PARTY_NOTICES.md` since #288), chosen in D-81 by its worst case. FluidAudio is built with `traits: ["Diarizer"]`; the model (about
   35 MB, CC BY 4.0, credited in `THIRD_PARTY_NOTICES.md` as D-17 asks) downloads into Murmeli's Models folder only after
   the reminder's "Tell the other speakers apart" is turned on; the caption names the size first, so turning it on is
   the confirmation. The setting stays on this Mac and is not synced (each Mac downloads its own model).
@@ -2788,3 +2789,161 @@ they expected it to turn upright there. Their decision on #273: the text goes be
   `render-previews` (`overlay-<state>-<place>.png` for listening, rewriting, a note, done and a message).
 - Rejected: the text above or below the upright pill (it would leave the edge's centre and cover more of the window
   beside it), a separate vertical wave view (two waves to keep alike).
+
+## D-141: The clean-up and the rewrite check lean towards what was said (#278, #279)
+A review of the whole app ran everyday sentences through the clean-up: it deleted clauses, units and real words. Deleting
+a meant word is worse than leaving a filler, so every rule that could do it got narrower. Amends D-66, D-63, D-64, D-30.
+- Corrections: a stretch with a negation is deleted only when the repair is negated too ("keinen Kaffee, nein, keinen Tee"); after an apology or "wait" ("sorry", "pardon", "warte" …) what
+  follows must be at most three words or put one number in the place of another; a verb where a corrected word would stand
+  ("den Schlüssel, nein, den habe ich") means a new clause, which stays.
+- Fillers: outside English "um" is one only at a sentence start ("Wir ziehen um, weil …" keeps it). "mm", "hm" and "heu"
+  only between pauses, never after a number; "M." is a letter or a title, "M," a hum.
+- Repeated words: "ihr", "zu", "it", "ton" and "son" are doubled in real sentences, so only three in a row are a stutter.
+- Spoken signs: "colon" next to a body part, Spanish "coma" before "por favor" and Italian "secondo me" are words.
+- The rewrite check keeps the decimal mark ("2,5" is "2.5", never "25"; three digits after a mark are thousands) and sends
+  a result back that says fewer negations than the dictation, or, translated, none at all (`negationLost`). A false alarm
+  only costs the rewrite. An edit and a reply are left out: they may change the meaning on purpose.
+- Swiss spelling leaves four groups of at most 255 alone, an IP address.
+- Checked: `DisfluenciesTests`, `FormattingCommandsTests`, `RewriteTests`, `SpokenLanguagesTests`; the tuning and held-out
+  sets score as before (106 and 104 of 110), without a new baseline.
+- Known gaps: "Ich nehme das Auto, sorry, das Velo brennt" (three words with a verb the list doesn't know) is still cut.
+
+## D-142: Sync never touches the history, a copied installation gets its own ID, an unreadable dictionary stays in use (#280)
+The review of the whole app found three ways to lose stored data. Amends D-80, extends D-25 and D-41.
+- How long dictations are kept no longer syncs: a Mac that joined a folder took over the other's shorter time and deleted its
+  older dictations at once, without a question. A value a test build left in a settings file is unknown now and ignored.
+- The random sync ID counts only while the settings macOS keeps per Mac (`ByHost`) hold it too. Settings copied to a new Mac
+  come without them, so that Mac makes its own ID, goes on with the saved state and leaves the first Mac's file alone;
+  before, both wrote one file and never synced. Every Mac takes a new ID once with this version; its old file stays, harmless.
+  Rejected: a hash of the Mac's hardware ID, which would be a new identifier to store and explain.
+- A dictionary file that is there but can't be read keeps the words loaded last, is tried again at every dictation, turns
+  editing off and is named above the table. Marks of words from corrections go only when the file in use was really read.
+- `demo check --only <steps>` runs single steps while trying a change; Local CI runs all of them.
+- Checked: `demo check` (sync with different times, an older file with the setting, a copied installation, an unreadable file).
+
+## D-143: A meeting that loses a side, its microphone or its file goes on or asks (#281)
+Amends D-82 and D-135.
+- Every five seconds both sources are looked at: one that should record but can't is started again, the microphone through the
+  choice a dictation makes (D-26: the chosen one, else the default input). A notice says which side is missing until it is
+  back. Meanwhile its silence neither asks "Stop recording?" nor stops the meeting; the call's end and the app quitting do.
+- Resume without a microphone stays paused, says why and can be pressed again; before, it ended the meeting.
+- A transcript that couldn't be written after Stop exists only in memory: Record meeting…, Close and Quit ask first (Save
+  again, Cancel, Don't keep), and the bar has "Save again", which writes the meeting's file or a new one, never over another.
+- Quitting waits for the last pieces or 15 s, whichever comes first, and not for telling the speakers apart; before, a piece
+  that never finished held it for good. The question above may take longer.
+- The transcript's title has the time the meeting started at every write: the time of the write changed the first line, and
+  the live note lost its place. A failed write is logged with its error's kind, never its text, which can hold a file's name.
+- Checked: `demo check` (`DemoCheckMeetingRecovery.swift`) with stand-in sources that go and come back.
+
+## D-144: One clock for both sides of a meeting, a voice is no pause, a restart that waits (#282)
+- A piece's time was what its source had delivered, so a source that started late or restarted was too early from then on. Each
+  half second its position is compared with the meeting's clock (`MeetingTiming`): half a second behind at a cut or with nothing
+  waiting, or two seconds at once, it is moved on. The clock stands still while the Mac sleeps, else a night would become hours
+  of silence in memory. The sound kept for telling speakers apart gets silence of that length.
+- The early cut of D-139 compared a moment with the whole piece so far, so a quiet voice after a loud one was cut mid-word. Now
+  a quiet moment also has to be a quarter as loud as the second before and after it, or as steady as only a room's noise is
+  (its loudest 50 ms at most 3 dB above its quietest). Silence under -54 dBFS still cuts at once.
+- "Restart now" opened Murmeli after one second, while a meeting was still being saved, so it stayed closed. The helper now
+  starts when Murmeli really quits and waits for its process to end; a cancelled quit forgets it.
+- Checked: unit tests of the cut and the clock, `demo check` with sources that start late, `scripts/meeting-test/`.
+
+## D-145: Settings show and keep what is true (#286)
+- A shortcut field that waits for keys stops when you go to another app or its window closes: the shortcuts are off meanwhile
+  and the field hears nothing there. One place, `HotkeyManager`, since only one field records at a time (extends D-113, #224).
+- The chosen microphone's name is kept on this Mac next to its ID, so the menu names it while it isn't connected ("… (not
+  connected)"). Neither syncs (D-80) nor is logged (D-26); dictation uses the system default meanwhile, as before.
+- "Open at login" changes the login item only by a click. Before, showing that a try had failed was taken for a second try,
+  which took Murmeli out of the login items and the message away.
+- A window in full screen is not fitted to the screen's visible part, the one exception to D-50.
+- Checked: `demo check` (`DemoCheckSettingValues.swift`, `DemoCheckShortcuts.swift`); real full screen is tried by hand.
+
+## D-146: No release of a published version, none with the wrong update key (#288)
+- `make-release.sh` stops before it builds when `v<version>` is a tag on this Mac or on `origin`, and when `origin` can't be
+  asked: a second disk image and appcast named like a published version could reach installed copies by mistake. So the next
+  version is set in `Resources/Info.plist` before the first notarized test build after a release. `--test` still builds a
+  published version: it isn't notarized and writes no appcast. Rejected: a notarized test build without an appcast, a third
+  kind of build to keep apart.
+- It stops before anything goes to Apple when the keychain has no update key or another one than the app was built with (D-16):
+  Sparkle's tool only prints a warning. Only public keys are read (`generate_keys -p`).
+- VBx, compiled in with speaker separation (D-83), is credited in `THIRD_PARTY_NOTICES.md`.
+- Checked: `scripts/test-release-guards.sh`, in Local CI's quick stage; it fails when either stop is taken out.
+
+## D-147: One German spelling and one word for each thing (#287)
+- A space before "…" ("Exportieren …"), „…“ for quotes, "Tastenkürzel" (short "Kürzel"), "Besprechung", and requests with -e
+  ("Drücke", "Versuche"): each the form most texts already had. "Sprachmodell" is the speech model only; the model that
+  rewrites is the "Umschreibmodell".
+- `scripts/check-translations.swift` (D-8) fails on the retired forms and names the text.
+
+## D-148: A note's file keeps what belongs to it, and only Murmeli's notes move (#285)
+Amends D-107, extends D-106 and D-122.
+- Notes and meetings are saved through `NoteFile.replace`: the new text is written next to the file and the two are exchanged,
+  which keeps Finder tags, other attributes, permissions and the creation date (D-114). Before, every save was a new file and
+  dropped the tags for good. A disk that can't exchange files gets the old way, since the text matters most.
+- A title that changes only its upper and lower case renames the file without " 2": the taken name is the note's own file.
+- A note in iCloud Drive that isn't on this Mac is asked for and not waited for. The list shows it by its file name and says so, a
+  search finds it by title, the editor says it isn't downloaded, and the folder is read again every four seconds while the
+  notes are on screen. Such a meeting is under Notes until its text is there (D-122 tells meetings by their text).
+- Leaving a note can rename its file; the selection and Delete go on with the new name.
+- Moving the Murmeli folder takes only files the notes list shows (`VoiceNote.isListed`), no longer every Markdown file; the
+  question says that others stay.
+- Checked: unit tests, `demo check` with stand-ins for files not downloaded; real iCloud Drive on two Macs is tried by hand.
+
+## D-149: A press while the last dictation is written, another input, and the word boost again (#283)
+Amends D-37 (a lost microphone ended the dictation), D-38 (a paste without an outcome) and D-26 (when the input is chosen).
+- Push-to-talk pressed while Murmeli still writes the last dictation waits: still held when that is done, recording starts then.
+  Released earlier, or with any other shortcut, the pill says "Still writing the last dictation" and shows the work again.
+  Recording a second dictation at the same time would need two flows and two places in the text; the wait is short.
+  Murmeli's own ⌘V is not counted as a key you typed, since it would end the waiting hold.
+- When the input changes (headphones connect, a microphone is unplugged), recording goes on with the chosen microphone if it can
+  record, else with the default one, and keeps what was said (`AudioRecorder.goOn`, also used by a meeting's microphone). It is
+  tried for two seconds. With none left the dictation ends, what was said is written, and the pill says why.
+- When something else is copied before an app took the paste, the pill still says nothing and now goes away.
+- A combination used for push-to-talk forgets its hold after a lock, as a single key does (#11).
+- A word boost that failed to load is tried again at a key press, at most once a minute, in the background; no timer and no new
+  address.
+
+## D-150: The pill's messages whole, places after a display change, and work off the main thread (#284)
+Amends D-38 (when the old clipboard is read) and D-27 (which queue reads the windows), extends D-136 and D-117, applies D-31.
+- A message longer than 380 pt takes a second line and stays 4 s. Making the texts shorter would have dropped what to do next.
+- When the displays or the Dock change, the pill and the meeting bar go to their place on the display they are on, or on the nearest
+  one; a bar you moved stays as far as it fits. macOS moves windows itself then, which doesn't count as moved by you.
+- The clean-up of a transcript, undoing a screen word and reading the clipboard before a paste run off the main thread. The windows
+  are read on a queue of their own, so the undo waits only for the spell checker. A paste right after another takes over the
+  clipboard the first one kept, so a slow app never finds the old contents.
+- A text Murmeli puts on the clipboard by itself, because it couldn't be pasted or saved, is for this Mac only and marked like a
+  paste, so clipboard managers skip it. A copy you ask for is an ordinary one.
+- Putting the clipboard back stays on the main thread: 200 MB took 34 ms on the owner's Mac (2026-12-22).
+
+## D-151: Esc while writing, trying again, and the limit (#289)
+Amends D-37 (Esc only until the tail ends), D-42 (what Esc does to a note), D-82 (the screen lock) and D-124 (what a click on the pill does).
+- Esc cancels until the text is pasted or saved, also while it is transcribed, rewritten or translated. A note being rewritten is
+  dropped by Esc and kept as spoken at a screen lock.
+- When a transcription fails, the recording stays in memory for five minutes: the pill offers it for six seconds (a click), the menu
+  bar menu as "Transcribe again" for the rest. It is dropped by a retry that works, the next dictation, Esc during a retry, a screen lock and
+  quitting, and never written. Five minutes are enough to notice it, and short enough for what was said not to linger.
+- 30 seconds before the 10 minutes, and when they are reached, the bubble says so, also with live text off. It is not read out by
+  VoiceOver, which the microphone would record.
+- The display stays on while a meeting records, since the lock after it ends the meeting. Locking by hand still ends it.
+- A retry for a note that was left goes to the end of that note's file, as a dictation into it does.
+
+## D-152: Everyday mistakes caught early, the chart's scale, and VoiceOver (#290)
+Amends D-10 (a shorter time deletes at once), D-113 and D-76 (which keys a shortcut field takes) and D-126 (the bars' height).
+- History: a shorter "Keep dictations" that would delete dictations asks first and says how many; the setting changes only after
+  Delete. A question and not an Undo, as for "Clear history": what goes is gone for good. Nothing to delete, no question.
+- Shortcuts: ⌘ alone or ⇧ alone with any key but an F key is refused, and so are ⇧⌘Z, ⇧⌘Q, ⇧⌘3 to 5, ⌃⌘Q and ⌥⌘Esc. Murmeli's
+  shortcuts work in every app and take the key away from it, so ⌘V would stop pasting everywhere. A rule and not a list, letters by
+  the current keyboard layout. One set before stays until you change it. ⌥ alone and ⌃ alone stay allowed.
+- Dictionary: after a word is saved that macOS's spell checker also knows in lowercase ("IT", "Will"), in your spoken languages or
+  English, a message says that Murmeli now always writes it this way. It only tells; the word is saved.
+- Chart: a scale with 0, a middle and a round top, a hairline at the last two, and the days under the bars: every weekday of 7 days,
+  every seventh date of 30, else the months, fewer when they don't fit. The bars are measured against the scale's top.
+- VoiceOver reads every message of the pill, also while another app is in front, but never while the microphone listens and not
+  "Reading aloud", which the reading itself follows. The menu bar icon's name says what Murmeli does now.
+- The two command-line checks that record sound (D-82, D-133) are in the test build only, as only `scripts/test-meeting.sh` needs them.
+
+## D-153: Speech models at a fixed version (2026-12-22)
+A new installation downloads the speech model and the word model at a fixed commit (`TranscriptionEngine.speechModelRevision`,
+`keywordModelRevision`), as the rewriting model is checked against its hash and FluidAudio fixes the speaker model itself. Until now
+it was whatever the repository's `main` held that day, untested with that Murmeli. A model that is already there keeps the version it
+has: FluidAudio would otherwise check it against the server at the next start, which fails offline. A newer version is tried with
+`Murmeli transcribe` and the tests, then the commit is changed here.

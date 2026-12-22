@@ -5,7 +5,7 @@
 // The .stringsdata files come from the compiler (`-emit-localized-strings`), so they list exactly the
 // keys the app looks up, with the right placeholders (%@, %lld). The check fails when a key used in the
 // code is missing from the catalog, when the catalog has a key the code no longer uses, or when a
-// string is not translated into every language.
+// string is not translated into every language, and when an English or German text breaks the app's spelling.
 import Foundation
 
 let languages = ["de", "fr", "it", "es"]
@@ -87,6 +87,29 @@ for key in usedKeys.keys.sorted() {
     let range = NSRange(key.startIndex..., in: key)
     if let match = british.firstMatch(in: key, range: range), let word = Range(match.range, in: key) {
         problems.append("British spelling \"\(key[word])\" (American English, #153): \"\(key)\"")
+    }
+}
+
+// German texts have one spelling and one word for each thing (#287, D-147), so a new text can't bring the old mix back.
+let german: [(pattern: String, use: String)] = [
+    (#"\p{L}…"#, "a space before \"…\""),
+    ("[«»]", "„…“"),
+    (#"Kurzbefehl|\bMeeting"#, "Tastenkürzel, Besprechung"),
+    (#"\b(Drück|Versuch) "#, "Drücke, Versuche"),
+]
+/// Every text of a localization, also its singular and plural.
+func values(_ part: Any?) -> [String] {
+    guard let part = part as? [String: Any] else { return [] }
+    if let value = part["value"] as? String { return [value] }
+    return part.keys.sorted().flatMap { values(part[$0]) }
+}
+for (key, entry) in strings.sorted(by: { $0.key < $1.key }) {
+    for text in values((entry["localizations"] as? [String: Any])?["de"]) {
+        for rule in german {
+            if let match = text.range(of: rule.pattern, options: .regularExpression) {
+                problems.append("German \"\(text[match])\", use \(rule.use) (#287): \"\(key)\"")
+            }
+        }
     }
 }
 

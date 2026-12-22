@@ -39,9 +39,10 @@ final class UndoMessages: ObservableObject {
 
     /// A message without a way back ("Copied"). Not over a message with Undo, whose button would go before its time; ⌘Z is
     /// there either way.
-    func say(_ text: String) {
+    /// - Parameter seconds: how long it stays, for one that takes longer to read.
+    func say(_ text: String, seconds: TimeInterval = UndoMessageClock.plain) {
         guard shown?.hasUndo != true else { return }
-        show(text, hasUndo: false)
+        show(text, hasUndo: false, seconds: seconds)
     }
 
     /// The message's button: the delete it names, also when ⌘Z would now undo something else.
@@ -92,11 +93,11 @@ final class UndoMessages: ObservableObject {
         if isLast { hide() }
     }
 
-    private func show(_ text: String, hasUndo: Bool) {
+    private func show(_ text: String, hasUndo: Bool, seconds: TimeInterval = UndoMessageClock.withUndo) {
         count += 1
         holders = []
         shown = Message(id: count, text: text, hasUndo: hasUndo)
-        clock = UndoMessageClock(hasUndo: hasUndo, now: Date())
+        clock = UndoMessageClock(seconds: seconds, now: Date())
         schedule()
         UIProbe.saw("undo.message", item: hasUndo ? "undo" : "plain")
         guard let window = NSApp.keyWindow ?? NSApp.mainWindow else { return }
@@ -171,8 +172,10 @@ struct UndoMessageView: View {
             if let message = messages.shown {
                 HStack(spacing: DesignScale.m) {
                     Text(verbatim: message.text)
-                        .lineLimit(1)
+                        // Two for a hint; what was deleted stays on one beside its button.
+                        .lineLimit(message.hasUndo ? 1 : 2)
                         .truncationMode(.middle)
+                        .padding(.vertical, message.hasUndo ? 0 : DesignScale.s)
                         .accessibilityFocused($voiceOver, equals: .text)
                         .uiProbeFrame("undo.text", item: "")
                     if message.hasUndo {

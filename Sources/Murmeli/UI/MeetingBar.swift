@@ -61,6 +61,10 @@ final class MeetingController: ObservableObject {
     /// The panel's top centre: kept when its content grows or shrinks, moved only by a drag (#225).
     private var anchor: NSPoint?
     private var placing = false
+    /// The bar was moved with the mouse: it stays there as far as the displays allow (#284, D-150).
+    private var dragged = false
+    /// The displays when the bar was last placed: a move after they changed is macOS's, not yours.
+    private var displays: [NSRect] = []
     private var panelObservers: [NSObjectProtocol] = []
     /// The shown session's subscriptions, replaced with each meeting so an earlier one never acts on the bar.
     private var cancellables: Set<AnyCancellable> = []
@@ -105,19 +109,92 @@ final class MeetingController: ObservableObject {
             if session.isActive { session.stop() }
             show()
         } else {
-            showReminder()
+            afterUnsaved { [weak self] in self?.showReminder() }
         }
     }
 
-    /// Quitting: stops the meeting and waits for its file, at most 15 s, so quitting never hangs.
+    /// Quitting: stops the meeting and waits for its file, at most 15 s, so quitting never hangs: whichever comes first,
+    /// without waiting for the other (#281, D-143).
     func stopForQuit() async {
         guard case .session(let session) = stage, session.isBusy else { return }
         session.stop(separating: false)
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await session.finished() }
-            group.addTask { try? await Task.sleep(for: .seconds(15)) }
-            await group.next()
-            group.cancelAll()
+        let limit = quitLimit
+        await withCheckedContinuation { continuation in
+            let once = Once(continuation)
+            Task { @MainActor in
+                await session.savedForQuit()
+                once.resume()
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(limit))
+                once.resume()
+            }
+        }
+    }
+
+    /// Shorter on `demo check`.
+    var quitLimit = 15.0
+
+    @MainActor
+    private final class Once {
+        private var continuation: CheckedContinuation<Void, Never>?
+        init(_ continuation: CheckedContinuation<Void, Never>) { self.continuation = continuation }
+        func resume() {
+            continuation?.resume()
+            continuation = nil
+        }
+    }
+
+    // MARK: - A transcript that couldn't be saved (#281, D-143)
+
+    enum UnsavedAnswer { case saveAgain, cancel, discard }
+
+    /// Asks before a transcript that is only in memory goes; a stand-in on `demo check`.
+    var askAboutUnsaved: () -> UnsavedAnswer = MeetingController.askWithAlert
+    private var askingAboutUnsaved = false
+
+    var hasUnsavedTranscript: Bool {
+        if case .session(let session) = stage { return session.hasUnsavedTranscript }
+        return false
+    }
+
+    /// Whether the transcript shown may go: saved, saved again now, or let go by you. False keeps it and the bar.
+    func mayLetGo() async -> Bool {
+        guard !askingAboutUnsaved else { return false }
+        askingAboutUnsaved = true
+        defer { askingAboutUnsaved = false }
+        while hasUnsavedTranscript {
+            switch askAboutUnsaved() {
+            case .cancel: return false
+            case .discard: return true
+            case .saveAgain: await saveAgain()
+            }
+        }
+        return true
+    }
+
+    private func afterUnsaved(_ action: @escaping () -> Void) {
+        guard hasUnsavedTranscript else { return action() }
+        Task { if await mayLetGo() { action() } }
+    }
+
+    /// "Save again" in the bar and in the question, into the notes folder in use now.
+    func saveAgain() async {
+        guard case .session(let session) = stage else { return }
+        _ = await session.saveAgain(with: MeetingNoteWriter(folder: notes.folder, createFolder: notes.usesDefaultFolder))
+    }
+
+    private static func askWithAlert() -> UnsavedAnswer {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "This meeting's transcript isn't saved")
+        alert.informativeText = String(localized: "It could not be written into the notes folder. If you go on without saving it, it is lost.")
+        alert.addButton(withTitle: String(localized: "Save again"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.addButton(withTitle: String(localized: "Don't keep"))
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return .saveAgain
+        case .alertThirdButtonReturn: return .discard
+        default: return .cancel
         }
     }
 
@@ -202,7 +279,7 @@ final class MeetingController: ObservableObject {
             microphone: MeetingMicrophone(deviceUID: settings.microphoneUID), app: app, microphoneOnlyReason: reason,
             transcribe: { samples in try await Self.transcribe(samples, engine: engine, cleanup: cleanup()) },
             writer: MeetingNoteWriter(folder: notes.folder, createFolder: notes.usesDefaultFolder),
-            names: Self.sourceNames, heading: { Self.heading(appName: $0, date: Date()) }, fileTitle: Self.fileTitle,
+            names: Self.sourceNames, heading: Self.heading, fileTitle: Self.fileTitle,
             separate: separate, stopsAtCallEnd: settings.stopMeetingsAtCallEnd)
         // The Meetings page lists the file as soon as it is made and shows it growing (#240, AC9).
         session.onWrite = { [weak notes] url in notes?.changed(url) }
@@ -251,7 +328,7 @@ final class MeetingController: ObservableObject {
 
     func close() {
         if case .session(let session) = stage, session.isBusy { return }
-        cancel()
+        afterUnsaved { [weak self] in self?.cancel() }
     }
 
     /// The reminder's switch: turning it on downloads the speaker model when it isn't there (the switch's caption
@@ -413,9 +490,14 @@ final class MeetingController: ObservableObject {
             },
             center.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, !self.placing, let panel = self.panel else { return }
+                    guard let self, !self.placing, let panel = self.panel, NSScreen.screens.map(\.frame) == self.displays
+                    else { return }
                     self.anchor = NSPoint(x: panel.frame.midX, y: panel.frame.maxY)
+                    self.dragged = true
                 }
+            },
+            center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.displaysChanged() }
             },
         ]
         return panel
@@ -437,6 +519,25 @@ final class MeetingController: ObservableObject {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         guard let frame = WindowStage.area ?? screen?.visibleFrame else { return }
+        place(panel, in: frame)
+    }
+
+    /// The displays or the Dock changed (#284, D-150): a bar you moved stays where it is as far as it fits, any other goes to
+    /// its usual place on the display it is on, or on the nearest one when that is gone.
+    func displaysChanged() {
+        defer { displays = NSScreen.screens.map(\.frame) }
+        guard let panel, panel.isVisible, let anchor else { return }
+        // A point of the bar itself, just under its top.
+        let point = NSPoint(x: anchor.x, y: anchor.y - 10)
+        let areas = WindowStage.area.map { [$0] } ?? NSScreen.screens.map(\.frame)
+        if dragged, areas.contains(where: { NSMouseInRect(point, $0, false) }) { return keepAnchor() }
+        let area = WindowStage.area ?? OverlayController.visibleFrame(nearest: point)
+        place(panel, in: area)
+    }
+
+    private func place(_ panel: NSPanel, in frame: NSRect) {
+        dragged = false
+        displays = NSScreen.screens.map(\.frame)
         // The capsule's or card's top `gap` below the menu bar: the panel's top padding is part of it (#265).
         anchor = NSPoint(x: frame.midX, y: frame.maxY - (MeetingBarLayout.gap - MeetingBarLayout.topPadding))
         keepAnchor()
@@ -706,7 +807,15 @@ struct MeetingSessionBar: View {
             WrapWidth(maxWidth: 280) {
                 Text(message).font(.look(.help)).fixedSize(horizontal: false, vertical: true)
             }
-            Button("Copy transcript") { controller.copyTranscript() }
+            // Nothing to save or copy when the speech model made nothing of the meeting.
+            if session.hasUnsavedTranscript {
+                VStack(spacing: 6) {
+                    Button("Save again") { Task { await controller.saveAgain() } }
+                        .buttonStyle(.look(.main))
+                        .uiProbe("meeting.saveAgain")
+                    Button("Copy transcript") { controller.copyTranscript() }
+                }
+            }
             roundButton("xmark", label: "Close") { controller.close() }
         }
     }
@@ -808,6 +917,12 @@ struct MeetingNoticeView: View {
             String(localized: "No sound from \(app) yet. If the call is running, allow Murmeli under Privacy & Security → Screen & System Audio Recording.")
         case .noMicrophoneSound:
             String(localized: "Your microphone sends no sound. Check its input in System Settings.")
+        case .microphoneDown:
+            String(localized: "Your microphone went away, so your side isn't recorded right now. Murmeli keeps trying.")
+        case .appSoundDown(let app):
+            String(localized: "The sound of \(app) can't be recorded right now. Murmeli keeps trying.")
+        case .notResumed(let reason):
+            String(localized: "The meeting stays paused. \(reason)")
         case .stopped(.limit):
             String(localized: "The meeting reached two hours, so it stopped and was saved.")
         case .stopped(.screenLocked):

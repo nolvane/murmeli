@@ -11,8 +11,11 @@ protocol MeetingAudioSource: AnyObject {
     func drain() -> [Float]
     /// False while only exact silence arrived: what macOS sends an app without the system audio permission.
     var hasHeardSound: Bool { get }
-    /// Picks up processes the app started since (a browser's new audio helper); a no-op for the microphone.
+    /// Every few seconds while recording: picks up processes the app started since (a browser's new audio helper) and starts
+    /// a source again that went away.
     func refresh()
+    /// Should record but can't right now (#281, D-143).
+    var isDown: Bool { get }
     /// The input's channels and whether echo cancellation is on, for the meeting's log line (#262, D-133).
     var inputChannels: Int { get }
     var cancelsEcho: Bool { get }
@@ -26,6 +29,7 @@ extension MeetingAudioSource {
     func onLevel(_ handler: ((Float) -> Void)?) {}
     var latestLevel: Float { 0 }
     func refresh() {}
+    var isDown: Bool { false }
     var inputChannels: Int { 0 }
     var cancelsEcho: Bool { false }
 }
@@ -68,6 +72,11 @@ final class MeetingSession: ObservableObject {
         case noAppSound(String)
         /// Nothing but silence from the microphone for a while (#262, D-133).
         case noMicrophoneSound
+        /// The microphone went away, or the app's sound can't be recorded right now; Murmeli keeps trying (#281, D-143).
+        case microphoneDown
+        case appSoundDown(String)
+        /// Resume found no microphone: the meeting stays paused, and why.
+        case notResumed(String)
         /// A piece could not be transcribed; the rest goes on.
         case piecesFailed
         /// The file could not be written yet; Murmeli keeps trying with every piece.
@@ -83,7 +92,12 @@ final class MeetingSession: ObservableObject {
         case askStop(MeetingEnd.Ask)
     }
 
-    @Published private(set) var phase: Phase = .recording
+    @Published private(set) var phase: Phase = .recording {
+        didSet { keepsDisplayOn(phase == .recording) }
+    }
+    /// Keeps the display on while the meeting records, so it isn't ended by the lock that follows (#289, D-151); a pause and
+    /// every end let it sleep again. A stand-in on `demo check`.
+    var keepsDisplayOn: (Bool) -> Void = { DisplayAwake.shared.set($0) }
     /// After each write of the file, with its place (#240): the Meetings page reads the folder again.
     var onWrite: ((URL) -> Void)?
     /// Seconds recorded, pauses left out, by the clock.
@@ -107,7 +121,8 @@ final class MeetingSession: ObservableObject {
     private let transcribe: ([Float]) async throws -> String
     private let writer: MeetingFileWriting
     private let names: [MeetingTranscript.Source: String]
-    private let heading: (String?) -> String
+    /// The transcript's first line, from the app's name and when the meeting started, the same at every write (#281).
+    private let heading: (String?, Date) -> String
     private let fileTitle: (String?) -> String
     private let maximumSeconds: Double
     private let silenceHintSeconds: Double
@@ -123,6 +138,9 @@ final class MeetingSession: ObservableObject {
     private var cutters: [MeetingTranscript.Source: PieceCutter]
     /// Seconds already cut into pieces per source, so each piece knows when it started.
     private var cutSeconds: [MeetingTranscript.Source: Double] = [.me: 0, .others: 0]
+    /// Seconds really delivered, for the log line; gaps are not in it.
+    private var delivered: [MeetingTranscript.Source: Double] = [:]
+    private var savingAgain = false
     private var queue: [(MeetingTranscript.Source, Double, [Float])] = []
     private var transcribing = false
     /// What happened to the sound, logged once at the end (#262, D-133).
@@ -135,7 +153,10 @@ final class MeetingSession: ObservableObject {
     private var lastWritten: String?
     private var timer: Timer?
     private var ticks = 0
-    private var runningSince: Date?
+    private var runningSince: TimeInterval?
+    /// The meeting's clock stands still while the Mac sleeps: nothing is captured then, and a clock that ran on would put the
+    /// whole sleep into the sound as silence (D-144). `demo check` sets another one.
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     private var recordedBefore: Double = 0
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var finishWaiters: [CheckedContinuation<Void, Never>] = []
@@ -154,7 +175,7 @@ final class MeetingSession: ObservableObject {
     init(appName: String?, appBundleID: String?, microphone: MeetingAudioSource, app: MeetingAudioSource?,
          microphoneOnlyReason: String? = nil, transcribe: @escaping ([Float]) async throws -> String,
          writer: MeetingFileWriting, names: [MeetingTranscript.Source: String],
-         heading: @escaping (String?) -> String, fileTitle: @escaping (String?) -> String,
+         heading: @escaping (String?, Date) -> String, fileTitle: @escaping (String?) -> String,
          started: Date = Date(), maximumSeconds: Double = MeetingTranscript.maximumSeconds,
          silenceHintSeconds: Double = 30, separate: (([Float]) async throws -> [MeetingSpeakers.Turn])? = nil,
          stopsAtCallEnd: Bool = false) {
@@ -182,19 +203,26 @@ final class MeetingSession: ObservableObject {
     /// Starts both sources. The microphone failing fails the meeting; the app's sound failing leaves the microphone.
     func start() throws {
         microphone.onLevel { [weak self] level in self?.heard(level) }
-        try microphone.start()
+        // The clock starts before the first source, so both are measured against it (#282, D-144).
+        let begun = uptime()
+        do { try microphone.start() } catch {
+            microphone.stop()
+            throw error
+        }
         if let app {
             do {
                 try app.start()
                 recordedApp = true
                 transcript.appName = appName
             } catch {
+                app.stop()
                 self.app = nil
                 notices.append(.microphoneOnly(error.localizedDescription))
             }
         }
         if stopsAtCallEnd { end = MeetingEnd(recordsApp: recordedApp, at: clock()) }
-        runningSince = Date()
+        runningSince = begun
+        keepsDisplayOn(true)
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -222,7 +250,7 @@ final class MeetingSession: ObservableObject {
     var isBusy: Bool { isActive || phase == .finishing }
     /// The transcript as it would be written, for Copy when the file can't be.
     var markdown: String {
-        transcript.markdown(names: names, heading: heading(recordedApp ? appName : nil), speakerName: speakerName)
+        transcript.markdown(names: names, heading: heading(recordedApp ? appName : nil, started), speakerName: speakerName)
     }
 
     /// The others' speakers found after the meeting, from 1.
@@ -241,6 +269,7 @@ final class MeetingSession: ObservableObject {
 
     /// For `render-previews` only: the bar after a transcript that couldn't be saved, its longest message (#265).
     func showFailedForPreview() {
+        transcript.add(.init(source: .me, start: 0, text: "Preview"))
         phase = .failed(String(localized: "The meeting's transcript could not be saved in the notes folder. Copy it before you close this."))
     }
 
@@ -275,8 +304,8 @@ final class MeetingSession: ObservableObject {
         guard phase == .recording else { return }
         microphone.stop()
         app?.stop()
-        take()
         updateClock()
+        take()
         runningSince = nil
         phase = .paused
         meter.reset()
@@ -294,18 +323,34 @@ final class MeetingSession: ObservableObject {
             try microphone.start()
         } catch {
             Log.app.error("Meeting microphone did not resume: \(error.localizedDescription, privacy: .public)")
-            stop()
+            // Still paused, so nothing said until now is lost, and Resume can be pressed again (#281, D-143).
+            microphone.stop()
+            removeNotResumed()
+            notices.append(.notResumed(error.localizedDescription))
             return
         }
+        removeNotResumed()
+        // The app's sound that doesn't come back is tried again while recording.
         if let app {
             do { try app.start() } catch {
-                appHeard = app.hasHeardSound
-                self.app = nil
-                notices.append(.microphoneOnly(error.localizedDescription))
+                Log.app.error("Meeting app sound did not resume: \(error.localizedDescription, privacy: .public)")
             }
         }
-        runningSince = Date()
+        runningSince = uptime()
         phase = .recording
+    }
+
+    private func removeNotResumed() {
+        notices.removeAll { if case .notResumed = $0 { true } else { false } }
+    }
+
+    /// Says which side can't be recorded right now, and takes it back once it is.
+    private func noteDownSides() {
+        func show(_ notice: Notice, _ down: Bool) {
+            if !down { notices.removeAll { $0 == notice } } else if !notices.contains(notice) { notices.append(notice) }
+        }
+        show(.microphoneDown, microphone.isDown)
+        show(.appSoundDown(appName ?? ""), app?.isDown ?? false)
     }
 
     /// Stops recording; the last pieces are transcribed and the file is written in the background.
@@ -313,13 +358,18 @@ final class MeetingSession: ObservableObject {
     func stop(_ reason: StopReason = .user, separating allowSeparation: Bool = true) {
         if !allowSeparation { separated = true; othersAudio = [] }
         guard isActive else { return }
-        notices.removeAll { if case .askStop = $0 { true } else { false } }
+        notices.removeAll {
+            switch $0 {
+            case .askStop, .notResumed, .microphoneDown, .appSoundDown: true
+            default: false
+            }
+        }
         // The sources stop first, so the last moment before Stop is drained too.
         microphone.onLevel(nil)
         microphone.stop()
         app?.stop()
-        take()
         updateClock()
+        take()
         runningSince = nil
         phase = .finishing
         timer?.invalidate()
@@ -346,6 +396,81 @@ final class MeetingSession: ObservableObject {
         }
     }
 
+    /// Quitting: until the last piece is in the file. Telling the speakers apart is not waited for, since the live
+    /// transcript is already written (D-83).
+    func savedForQuit() async {
+        if separating {
+            // A piece that came in meanwhile is written after the write under way.
+            while let write = writing { await write.value }
+            return
+        }
+        await finished()
+    }
+
+    /// A transcript that exists only here (#281, D-143): its file couldn't be written, or, while the meeting still finishes, isn't
+    /// yet, also when a write hangs. Asked about before it goes.
+    var hasUnsavedTranscript: Bool {
+        switch phase {
+        case .failed, .finishing: return !transcript.isEmpty && lastWritten != markdown
+        default: return false
+        }
+    }
+
+    /// "Save again" after a failed save: into the meeting's file, or a new one when that is gone or was changed. False when it
+    /// fails again or takes longer than `limit`; the transcript stays. It is a write like any other, so a piece that comes in
+    /// meanwhile is written after it, and this waits for that one too.
+    func saveAgain(with writer: MeetingFileWriting, limit: Double = 10) async -> Bool {
+        guard hasUnsavedTranscript, !savingAgain else { return false }
+        savingAgain = true
+        defer { savingAgain = false }
+        let deadline = ProcessInfo.processInfo.systemUptime + limit
+        guard await noWrite(until: deadline) else { return false }
+        let text = markdown, url = fileURL, known = lastWritten
+        let title = fileTitle(recordedApp ? appName : nil), started = started
+        writing = Task { @MainActor in
+            do {
+                if let url, await Self.holds(url, known) {
+                    try await writer.update(text, at: url)
+                } else {
+                    fileURL = try await writer.create(text, title: title, date: started)
+                }
+                lastWritten = text
+                notices.removeAll { $0 == .notSaved }
+                if let fileURL { onWrite?(fileURL) }
+                // A meeting that still finishes writes its last piece itself.
+                if phase != .finishing { phase = .finished(fileURL) }
+            } catch {
+                Log.app.error("Meeting file not written again: \(Self.reason(error), privacy: .public)")
+            }
+            writing = nil
+            if pendingWrite {
+                pendingWrite = false
+                write()
+            } else if phase == .finishing, !transcribing, queue.isEmpty {
+                finish()
+            }
+        }
+        guard await noWrite(until: deadline) else { return false }
+        return !hasUnsavedTranscript
+    }
+
+    /// Waits until no write is under way, at most until then: a folder that doesn't answer must not hold a quit for good.
+    private func noWrite(until deadline: TimeInterval) async -> Bool {
+        while writing != nil {
+            if ProcessInfo.processInfo.systemUptime >= deadline { return false }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return true
+    }
+
+    /// Whether the file still holds what the meeting wrote last; off the main thread, since the folder may not answer.
+    nonisolated private static func holds(_ url: URL, _ text: String?) async -> Bool {
+        await Task.detached { (try? String(contentsOf: url, encoding: .utf8)).map { $0 == text } ?? false }.value
+    }
+
+    /// An error's kind for the log, never its text: that can name the file, and the file the call's app.
+    private static func reason(_ error: Error) -> String { "\((error as NSError).domain) \((error as NSError).code)" }
+
     // MARK: - While recording
 
     private func tick() {
@@ -354,7 +479,11 @@ final class MeetingSession: ObservableObject {
             updateClock()
             take()
             ticks += 1
-            if ticks % 10 == 0 { app?.refresh() }
+            if ticks % 10 == 0 {
+                microphone.refresh()
+                app?.refresh()
+            }
+            noteDownSides()
             if elapsed >= maximumSeconds { stop(.limit) }
         }
         // Also while paused: a paused meeting whose call ends stops too (#264, AC8).
@@ -380,7 +509,8 @@ final class MeetingSession: ObservableObject {
         let watched = recordedApp && app != nil
         let read = MeetingEnd.Read(appInput: watched ? callInput : nil, appOutput: watched ? callOutput : nil,
                                    othersSound: othersHeard, meSpeech: meSpoke, paused: phase == .paused,
-                                   othersAudible: app?.hasHeardSound ?? appHeard)
+                                   othersAudible: app?.hasHeardSound ?? appHeard,
+                                   sideDown: microphone.isDown || app?.isDown ?? false)
         othersHeard = false
         meSpoke = false
         let action = end.update(read, at: clock())
@@ -418,9 +548,9 @@ final class MeetingSession: ObservableObject {
     }
 
     private func updateClock() {
-        if let runningSince { elapsed = recordedBefore + Date().timeIntervalSince(runningSince) }
+        if let runningSince { elapsed = recordedBefore + uptime() - runningSince }
         recordedBefore = elapsed
-        if runningSince != nil { runningSince = Date() }
+        if runningSince != nil { runningSince = uptime() }
     }
 
     /// Takes what the sources captured into the cutters and queues the pieces that are complete.
@@ -429,23 +559,40 @@ final class MeetingSession: ObservableObject {
         let theirs = app?.drain() ?? []
         // About -54 dBFS, MeetingSilence's gate: the others' sound as the end check hears it.
         if theirs.contains(where: { abs($0) > 0.002 }) { othersHeard = true }
-        for piece in cutters[.me, default: PieceCutter()].add(mine) { enqueue(.me, piece) }
-        if !microphone.hasHeardSound, elapsed >= silenceHintSeconds, !notices.contains(.noMicrophoneSound) {
+        cut(.me, mine)
+        if !microphone.hasHeardSound, !microphone.isDown, elapsed >= silenceHintSeconds, !notices.contains(.noMicrophoneSound) {
             notices.append(.noMicrophoneSound)
         }
         if app != nil {
             if separate != nil { keepOthers(theirs) }
-            for piece in cutters[.others, default: PieceCutter()].add(theirs) { enqueue(.others, piece) }
-            if let app, !app.hasHeardSound, elapsed >= silenceHintSeconds,
+            cut(.others, theirs)
+            if let app, !app.hasHeardSound, !app.isDown, elapsed >= silenceHintSeconds,
                !notices.contains(where: { if case .noAppSound = $0 { true } else { false } }) {
                 notices.append(.noAppSound(appName ?? ""))
             }
         }
     }
 
+    /// Queues the pieces that are complete, and moves the source on when it delivered less than the clock ran (#282, D-144).
+    private func cut(_ source: MeetingTranscript.Source, _ samples: [Float]) {
+        let pieces = cutters[source, default: PieceCutter()].add(samples)
+        for piece in pieces { enqueue(source, piece) }
+        let waiting = cutters[source]?.waiting ?? 0
+        guard let gap = MeetingTiming.gap(clock: elapsed, cut: cutSeconds[source] ?? 0, waiting: waiting, atCut: !pieces.isEmpty)
+        else { return }
+        if waiting > 0, pieces.isEmpty, let rest = cutters[source]?.finish() { enqueue(source, rest) }
+        cutSeconds[source, default: 0] += gap
+        // Told apart later by its place in the sound, so the gap is there too, before what came after it.
+        if source == .others, separate != nil {
+            othersAudio.insert(contentsOf: repeatElement(0, count: Int(gap * 16_000)),
+                               at: max(0, othersAudio.count - (cutters[source]?.waiting ?? 0)))
+        }
+    }
+
     private func enqueue(_ source: MeetingTranscript.Source, _ samples: [Float]) {
         let start = cutSeconds[source] ?? 0
         cutSeconds[source, default: 0] += Double(samples.count) / 16_000
+        delivered[source, default: 0] += Double(samples.count) / 16_000
         counts.pieces += 1
         // A piece without speech is not transcribed: the model would only guess at it (#262, D-133).
         guard MeetingSilence.hasSpeech(samples, steadyCounts: source == .others) else {
@@ -548,9 +695,13 @@ final class MeetingSession: ObservableObject {
         }
         app.stop()
         appHeard = app.hasHeardSound
-        if phase == .recording { take() }
+        if phase == .recording {
+            updateClock()
+            take()
+        }
         if let rest = cutters[.others]?.finish() { enqueue(.others, rest) }
         self.app = nil
+        notices.removeAll { if case .appSoundDown = $0 { true } else { false } }
         notices.append(.appQuit(appName ?? ""))
     }
 
@@ -580,8 +731,9 @@ final class MeetingSession: ObservableObject {
                 notices.removeAll { $0 == .notSaved }
                 if let fileURL { onWrite?(fileURL) }
             } catch {
-                Log.app.error("Meeting file not written: \(error.localizedDescription, privacy: .public)")
-                if phase == .finishing {
+                Log.app.error("Meeting file not written: \(Self.reason(error), privacy: .public)")
+                // With pieces still to come the next one tries again; only the last write decides (#281, D-143).
+                if phase == .finishing, !transcribing, queue.isEmpty {
                     writing = nil
                     pendingWrite = false
                     end(.failed(String(localized: "The meeting's transcript could not be saved in the notes folder. Copy it before you close this.")))
@@ -635,8 +787,8 @@ final class MeetingSession: ObservableObject {
         othersAudio = []
         if !logged {
             logged = true
-            counts.secondsMe = cutSeconds[.me] ?? 0
-            counts.secondsOthers = cutSeconds[.others] ?? 0
+            counts.secondsMe = delivered[.me] ?? 0
+            counts.secondsOthers = delivered[.others] ?? 0
             counts.microphoneChannels = microphone.inputChannels
             counts.echoCancellation = microphone.cancelsEcho
             // Counts only, at a level the Mac keeps, so an empty meeting can be explained (#262, D-133).
@@ -645,5 +797,22 @@ final class MeetingSession: ObservableObject {
         self.phase = phase
         finishWaiters.forEach { $0.resume() }
         finishWaiters = []
+    }
+}
+
+/// Asks macOS to leave the display on, once at a time (#289, D-151).
+@MainActor
+final class DisplayAwake {
+    static let shared = DisplayAwake()
+    private var activity: NSObjectProtocol?
+
+    func set(_ on: Bool) {
+        if on, activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .userInitiated],
+                                                             reason: "Recording a meeting")
+        } else if !on, let current = activity {
+            ProcessInfo.processInfo.endActivity(current)
+            activity = nil
+        }
     }
 }

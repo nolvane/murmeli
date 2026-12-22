@@ -84,7 +84,7 @@ final class MurmeliFolderModel: ObservableObject {
         let folder = notesFolder
         return await Task.detached {
             ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
-                .filter { $0.lowercased().hasSuffix(".md") && !$0.hasPrefix(".") }.count
+                .filter { VoiceNote.isListed($0) }.count
         }.value
     }
 

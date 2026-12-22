@@ -75,7 +75,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - `Murmeli sounds <folder>` writes Murmeli's own sounds as WAV files to listen to (#150, D-77).
 - `scripts/meeting-test/` speaks synthetic meetings with macOS voices and measures transcription and speaker
   separation on them (#112, D-81, `docs/meeting-test.md`); a measurement, not in Local CI.
-- `Murmeli meeting-tap <bundle ID or pid:N> <seconds>` records an app's sound through the meeting's process tap and
+- In the test build only (D-152): `Murmeli meeting-tap <bundle ID or pid:N> <seconds>` records an app's sound through the meeting's process tap and
   prints it transcribed (#112, D-82, `scripts/test-meeting.sh` in Local CI release). `Murmeli meeting-microphone <seconds>
   [--no-echo]` records the microphone as a meeting does and prints its channels, level and whether it holds speech (#262,
   D-133, also in `scripts/test-meeting.sh`).
@@ -110,7 +110,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - `scripts/check.sh` (stages quick, merge, release; light, no simulator).
   - quick: gitleaks, `swift build -Xswiftc -warnings-as-errors` (also emits the localizable strings),
     `scripts/check-translations.swift` (every string translated), `swift test`, `scripts/test-notary.sh` (the
-    release script's notarization check against a fake `notarytool`), `scripts/test-voices.sh` (the time limit on
+    release script's notarization check against a fake `notarytool`), `scripts/test-release-guards.sh` (its version and update
+    key stops, #288, D-146), `scripts/test-voices.sh` (the time limit on
     `say` against a stand-in, #254, D-130), `scripts/test-owner-app.sh` (the installed Murmeli check against stand-in
     apps, #258, D-131), app bundle.
   - merge: adds `scripts/test-transcription.sh`, an end-to-end test that speaks English, German,
@@ -154,7 +155,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 
 ## Releasing
 - Version: `CFBundleShortVersionString` in `Resources/Info.plist`, semantic versions. The build number is
-  the commit count, set by `scripts/make-release.sh`, which refuses a version that differs from Info.plist.
+  the commit count, set by `scripts/make-release.sh`, which refuses a version that differs from Info.plist or already
+  has a tag (#288, D-146): set the next version before the first test build after a release.
 - The release issue gets "What the checks cover" from `docs/releasing.md`, copied from the commit the test build was
   built from, next to "What to try" (#99, D-46); never in the release notes.
 - `CHANGELOG.md` (Keep a Changelog). Release notes: `packaging/release-notes/<version>.md`, in English,

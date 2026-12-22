@@ -15,6 +15,8 @@ final class NoteDetailModel: ObservableObject {
         /// A note in the editor: one on disk, or a new one with no file yet.
         case note
         case unreadable
+        /// In iCloud Drive and not on this Mac yet; it was asked for and shows once it is there (#285, D-148).
+        case notDownloaded
         case gone
     }
 
@@ -92,6 +94,12 @@ final class NoteDetailModel: ObservableObject {
         if isRecording != now { isRecording = now }
     }
     private var loadingText = false
+    /// Whether a file is in iCloud Drive and not on this Mac yet, which also asks for it; a stand-in on `demo check`.
+    var isAway: @Sendable (URL) -> Bool = { DictionaryLocation.startDownloadIfNeeded($0) }
+    /// The selected note that isn't downloaded yet.
+    private var awaited: URL?
+    /// The last file renamed after its first line, so a selection made with the old name still finds it (#285).
+    private(set) var lastRename: (from: String, to: String)?
     private var generation = 0
     private var saveTask: Task<Void, Never>?
     /// You typed in the shown note: only then is its file renamed after its first line, so browsing older notes never
@@ -138,7 +146,18 @@ final class NoteDetailModel: ObservableObject {
     private func load(_ url: URL) {
         let current = generation
         content = .loading
+        awaited = nil
+        let isAway = isAway
         Task.detached {
+            // Reading it now would wait for the download, offline for good.
+            if isAway(url) {
+                await MainActor.run { [weak self] in
+                    guard let self, current == self.generation else { return }
+                    self.awaited = url
+                    self.content = .notDownloaded
+                }
+                return
+            }
             let result = Self.read(url)
             await MainActor.run { [weak self] in
                 guard let self, current == self.generation else { return }
@@ -184,11 +203,14 @@ final class NoteDetailModel: ObservableObject {
     /// one whose file is gone says so, or keeps your text when you typed (AC11, AC12).
     func refreshFromDisk() {
         updateRecording()
+        if content == .notDownloaded, let awaited, !isAway(awaited) { return load(awaited) }
         guard case .note = content, !isNew, let loaded else { return }
         guard FileManager.default.fileExists(atPath: loaded.url.path) else {
             if hasUnsavedChanges { status = .gone } else { content = .gone; setText("") }
             return
         }
+        // Taken off this Mac by iCloud since it was opened: reading it would wait for the download (D-148).
+        guard !isAway(loaded.url) else { return }
         guard !hasUnsavedChanges, saveTask == nil, Self.changed(since: loaded), let fresh = Self.read(loaded.url) else { return }
         self.loaded = fresh
         setText(fresh.text)
@@ -342,9 +364,11 @@ final class NoteDetailModel: ObservableObject {
             guard let name = VoiceNote.fileName(keepingDateOf: loaded.url.lastPathComponent, title: loaded.text,
                                                 number: number) else { return }
             let target = folder.appendingPathComponent(name)
-            guard !FileManager.default.fileExists(atPath: target.path) else { continue }
+            // The note's own file under another spelling (upper and lower case) isn't taken (#285).
+            guard !FileManager.default.fileExists(atPath: target.path) || NoteFile.isSame(target, loaded.url) else { continue }
             if (try? Self.move(loaded.url, to: target)) != nil {
                 self.loaded = Loaded(url: target, text: loaded.text, modified: loaded.modified)
+                lastRename = (loaded.url.lastPathComponent, name)
                 onFilesChanged(target)
             }
             return
@@ -368,13 +392,8 @@ final class NoteDetailModel: ObservableObject {
         var coordinationError: NSError?
         var writeError: Error?
         NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in
-            // An atomic write is a new file: the note keeps the date it was created (#216, D-114), read from a URL that caches
-            // nothing.
-            let created = try? URL(fileURLWithPath: target.path).resourceValues(forKeys: [.creationDateKey]).creationDate
-            do {
-                try Data(text.utf8).write(to: target, options: .atomic)
-                if let created { try? FileManager.default.setAttributes([.creationDate: created], ofItemAtPath: target.path) }
-            } catch { writeError = error }
+            // Its tags, permissions and creation date stay (#216, D-114; #285, D-148).
+            do { try NoteFile.replace(text, at: target) } catch { writeError = error }
         }
         if let error = coordinationError ?? writeError { throw error }
     }
@@ -452,6 +471,9 @@ struct NoteDetailView: View {
             case .unreadable:
                 EmptyPage("This note can't be read", symbol: "exclamationmark.triangle", text: "Its file isn't plain text.")
                     .uiProbe("notes.unreadable")
+            case .notDownloaded:
+                EmptyPage("This note isn't downloaded yet", symbol: "icloud.and.arrow.down", text: "It appears here once iCloud Drive has loaded it.")
+                    .uiProbe("notes.notDownloaded")
             case .gone:
                 EmptyPage("This note is gone", symbol: "questionmark.folder", text: "Its file was moved or deleted.")
                     .uiProbe("notes.gone")

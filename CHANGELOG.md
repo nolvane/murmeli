@@ -7,6 +7,12 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Statistics: the words per day chart has a scale and the days under its bars (#290).
+- VoiceOver reads the pill's messages, and the menu bar icon's name says what Murmeli does now (#290).
+- Adding a dictionary word that is also an ordinary word, such as "IT", says that Murmeli now always writes it this way (#290).
+- Esc cancels a dictation also while it is transcribed, rewritten or translated; when a transcription fails, a click on the pill or
+  "Transcribe again" in the menu bar menu tries the same recording again for five minutes; the pill says 30 seconds before a
+  recording reaches 10 minutes that it will end; the display stays on while a meeting records (#289).
 - The pill can be at the bottom, the top, the left or the right of the screen: drag it there and it snaps to that
   edge's centre, or choose "Pill position" in Settings → General. Each Mac keeps its own place; at the top the live text
   shows below the pill (#263).
@@ -122,6 +128,9 @@ All notable changes to Murmeli are listed here. The format follows
   read, to pick the rule, and never kept (#79).
 
 ### Changed
+- History: a shorter "Keep dictations" asks before it deletes dictations and says how many (#290).
+- Shortcuts that other apps need, such as ⌘V, ⌘Q or ⇧A, are refused; one you set before stays until you change it (#290).
+- A new installation downloads the speech models at a fixed version; installed models stay as they are.
 - At the left or right edge of the screen the pill stands upright, with what you say shown beside it (#273).
 - The meeting bar's waveform moves as smoothly as the dictation pill's, with the same wave (#274).
 - While a meeting records, its note on the Meetings page shows what was said at the first pause after 15 seconds instead
@@ -208,6 +217,32 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- Dictation: push-to-talk pressed while the last dictation is still being written starts as soon as it is done; connecting
+  headphones no longer ends a dictation; the pill no longer stays when something else was copied; push-to-talk on a key
+  combination works at the first press after unlocking; the word boost comes back by itself after a failed download (#283).
+- Pill: long messages take two lines instead of being cut; the pill and the meeting bar move when a display goes away; a large
+  dictionary, a large picture on the clipboard or many open windows no longer make the pill stop (#284).
+- A dictation that is put on the clipboard because it couldn't be pasted or saved stays on this Mac, as pasted ones do.
+- Notes: saving a note or a meeting keeps its Finder tags and other attributes; a title changed only in upper and lower case no
+  longer gets a " 2"; notes iCloud Drive hasn't downloaded yet no longer hold up the list; Delete works right after a title
+  changed; moving the Murmeli folder leaves files that aren't Murmeli's notes where they are (#285).
+- German texts use one spelling and one word for each thing; an Italian one no longer asks for a restart (#287).
+- Settings: shortcuts work again when you leave Murmeli while a field waits for keys; a typing speed out of range stays
+  corrected; "Open at login" keeps its error on screen; a chosen microphone that isn't connected is named; full screen
+  stays full screen (#286).
+- Meetings: a microphone or an app's sound that goes away is said and recorded again once it is back; Resume without a
+  microphone stays paused; a transcript that couldn't be saved is asked about before it goes and can be saved again;
+  quitting never hangs; the title keeps the time the meeting started (#281).
+- Meetings: both sides keep the right times when one of them started late or restarted, a quiet voice after a loud one is no
+  longer cut mid-word, and "Restart now" during a meeting opens Murmeli again (#282).
+- The third-party notices credit VBx, compiled in for telling the speakers of a meeting apart (#288).
+- Settings sync no longer takes over how long dictations are kept, which could delete this Mac's history; a new Mac set up from
+  another one syncs with it; a dictionary file that can't be read keeps the words loaded last (#280).
+- The clean-up no longer deletes words you meant: a clause before "sorry" or "wait", "um" of a German separable verb, units
+  such as "18 mm", "Heu", "M. Dupont", doubled words that are right ("ab und zu zu spät"), and "colon" or "coma" as
+  ordinary words (#278).
+- Rewriting and translation keep the original when the result moved a decimal mark ("2.5" became "25") or lost a "not"; Swiss
+  spelling leaves IP addresses alone (#279).
 - The UI checks' presence check waits for the Dock's minimize and restore and names each step, after a failure no rerun
   could show again (#245).
 - Delete and Remove in the lists' menus can be read under the pointer: they are no longer red. The Dictionary's … menu

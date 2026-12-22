@@ -183,4 +183,26 @@ struct DictationHistoryTests {
         #expect(withID == without)
         #expect(!withID.contains("com.apple"))
     }
+
+    // MARK: - A shorter time (#290, D-152)
+
+    @Test("Counts what a new time would delete, and exactly that goes", arguments: [
+        (HistoryRetention.week, HistoryRetention.day, 2), (.week, .off, 3), (.week, .week, 0), (.week, .month, 0), (.week, .forever, 0),
+        (.forever, .week, 1), (.forever, .off, 4),
+    ])
+    func countLost(old: HistoryRetention, new: HistoryRetention, lost: Int) {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // The last one's time is already up with a week: it goes without a question.
+        var history = DictationHistory(entries: [1, 30, 100, 400].map {
+            .init(date: now.addingTimeInterval(-Double($0) * 3_600), text: "Words", appName: nil)
+        })
+        #expect(history.countLost(from: old, to: new, now: now) == lost)
+        history.prune(retention: old, now: now)
+        let before = history.entries.count
+        history.prune(retention: new, now: now)
+        #expect(before - history.entries.count == lost)
+    }
+
+    @Test("An empty history has nothing to ask about")
+    func countLostEmpty() { #expect(DictationHistory().countLost(from: .week, to: .off) == 0) }
 }

@@ -3,7 +3,9 @@
 # notifications inside the test build only (never the system-wide ones other apps react to).
 #   1. a lock during a push-to-talk hold cancels it: nothing transcribed or pasted, field and clipboard unchanged;
 #   2. a lock that swallowed the release, then a wake: the next hold records and pastes, no second press needed;
-#   3. started with `--test-no-microphone`, the real microphone check (D-26) finds no device: two holds each say
+#   3. the input changes in the middle of a hold (the `input` command, #283): the recording goes on and every word is
+#      pasted; with no input left, what was said before is pasted;
+#   4. started with `--test-no-microphone`, the real microphone check (D-26) finds no device: two holds each say
 #      "No microphone found." with the pill on screen, and nothing records or pastes. macOS is never asked for
 #      microphone access.
 # Release stage; needs what scripts/test-dictation.sh needs.
@@ -83,6 +85,48 @@ for word in "${expected[@]}"; do
 done
 "$helper" clipboard-wait "murmeli-test-marker" 3 || fail "see above"
 echo "ok   wake after a lost release: the first hold records and pastes"
+
+step="another input during a hold"
+rm -f "$session/field.txt"
+sleep 0.6
+recordings="$(steps "recording started")"
+pastes="$(steps "pasted\|copied only")"
+"$helper" frontmost "$TARGET_ID" || fail "see above"
+keys hold "$(echo "$clip_seconds + 0.6" | bc)" &
+hold_pid=$!
+wait_step "recording started" 5 "$recordings" || fail "the shortcut did not start a recording within 5 s"
+sleep 1.5
+send_command input
+wait "$hold_pid" || fail "the key helper failed"
+hold_pid=""
+wait_step "pasted\|copied only" 20 "$pastes" || fail "nothing was pasted within 20 s after the input changed"
+[ "$(steps "recording started")" = "$((recordings + 1))" ] || fail "the changed input started another recording"
+sleep 0.5
+text="$(tr '[:upper:]' '[:lower:]' <"$session/field.txt")"
+for word in "${expected[@]}"; do
+  [[ " $text " =~ [^a-z]$word[^a-z] ]] || fail "missing $word after the input changed: $(cat "$session/field.txt")"
+done
+echo "ok   another input during a hold: every word pasted"
+
+step="input gone during a hold"
+rm -f "$session/field.txt"
+sleep 0.6
+recordings="$(steps "recording started")"
+pastes="$(steps "pasted\|copied only")"
+"$helper" frontmost "$TARGET_ID" || fail "see above"
+keys hold 7 &
+hold_pid=$!
+wait_step "recording started" 5 "$recordings" || fail "the shortcut did not start a recording within 5 s"
+sleep 2.2
+send_command input gone
+wait_step "pasted\|copied only" 20 "$pastes" || fail "what was said before the input went was not pasted within 20 s"
+wait "$hold_pid" || fail "the key helper failed"
+hold_pid=""
+send_command input back
+sleep 0.5
+text="$(tr '[:upper:]' '[:lower:]' <"$session/field.txt")"
+[[ " $text " =~ [^a-z]quarterly[^a-z] ]] || fail "missing quarterly, said before the input went: $(cat "$session/field.txt")"
+echo "ok   input gone during a hold: what was said is pasted"
 
 step="no microphone"
 send_command quit

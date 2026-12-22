@@ -6,10 +6,8 @@ import MurmeliKit
 final class MeetingMicrophone: MeetingAudioSource {
     private let recorder = AudioRecorder()
     private let deviceUID: String?
-    /// What was captured before a restart, handed out with the next drain.
-    private var carried: [Float] = []
-    /// Sound heard before a restart or a pause, which start the recorder afresh (#262, D-133).
-    private var heardBefore = false
+    /// Started and not stopped since: a restart that failed is tried again (#281, D-143).
+    private var wanted = false
 
     /// `cancelsEcho: false` only for `Murmeli meeting-microphone --no-echo`, to compare (#262, D-133).
     init(deviceUID: String?, cancelsEcho: Bool = true) {
@@ -20,18 +18,45 @@ final class MeetingMicrophone: MeetingAudioSource {
         recorder.onInterrupted = { [weak self] in self?.restart() }
     }
 
-    func start() throws { try recorder.start(deviceUID: deviceUID) }
+    func start() throws {
+        wanted = true
+        try begin()
+    }
+
+    /// The chosen microphone if it can record, else the default input, as a dictation does (D-26). What was recorded before
+    /// a restart or a pause stays until the next drain (#283, D-149).
+    private func begin() throws {
+        switch AudioDevices.inputChoice(preferredUID: deviceUID) {
+        case .preferred(let uid):
+            do { try recorder.goOn(deviceUID: uid) } catch {
+                Log.audio.error("The chosen microphone did not start, using the default input: \(error.localizedDescription, privacy: .public)")
+                try recorder.goOn(deviceUID: nil)
+            }
+        case .systemDefault: try recorder.goOn(deviceUID: nil)
+        case .none: throw RecorderError.noInputDevice
+        }
+    }
+
+    var isDown: Bool { wanted && !recorder.isRecording }
+
+    /// Every few seconds: a microphone that went away is started again once one is there.
+    func refresh() {
+        guard isDown else { return }
+        do {
+            try begin()
+            Log.audio.info("Meeting microphone is back")
+        } catch {
+            Log.audio.info("Meeting microphone is still away")
+        }
+    }
+
     func stop() {
-        carried += recorder.drain()
-        heardBefore = hasHeardSound
-        recorder.stop()
+        wanted = false
+        recorder.halt()
     }
-    func drain() -> [Float] {
-        defer { carried = [] }
-        return carried + recorder.drain()
-    }
+    func drain() -> [Float] { recorder.drain() }
     /// False while only exact silence came from the microphone since the meeting started (#262, D-133).
-    var hasHeardSound: Bool { heardBefore || recorder.hasHeardSound }
+    var hasHeardSound: Bool { recorder.hasHeardSound }
     /// The microphone's level per buffer, on the main thread (#274): it sets the pace of the meeting bar's wave.
     func onLevel(_ handler: ((Float) -> Void)?) { recorder.onLevel = handler }
     /// The microphone's channels and whether echo cancellation is on, for the meeting's log line.
@@ -40,17 +65,12 @@ final class MeetingMicrophone: MeetingAudioSource {
 
     private func restart() {
         guard recorder.isRecording else { return }
-        carried += recorder.drain()
-        heardBefore = hasHeardSound
         do {
-            try recorder.start(deviceUID: deviceUID)
+            try begin()
         } catch {
-            Log.audio.error("Meeting microphone restart failed, using the default input: \(error.localizedDescription, privacy: .public)")
-            do {
-                try recorder.start(deviceUID: nil)
-            } catch {
-                Log.audio.error("Meeting microphone did not restart: \(error.localizedDescription, privacy: .public)")
-            }
+            // The engine stopped with the device: `refresh` tries again.
+            recorder.halt()
+            Log.audio.error("Meeting microphone did not restart: \(error.localizedDescription, privacy: .public)")
         }
     }
 }
@@ -76,7 +96,7 @@ struct MeetingNoteWriter: MeetingFileWriting {
             var coordinationError: NSError?
             var writeError: Error?
             NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in
-                do { try Data(text.utf8).write(to: target, options: .atomic) } catch { writeError = error }
+                do { try NoteFile.replace(text, at: target) } catch { writeError = error }
             }
             if let error = coordinationError ?? writeError { throw error }
         }.value

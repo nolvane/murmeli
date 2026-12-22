@@ -123,6 +123,10 @@ whole file (`Murmeli transcribe-file --piece-seconds 30 --search-seconds 6 [--ea
 
 Only 15 s is better than 30 s in every language; meetings use it.
 
+Measured again on 2026-12-22 with the stricter pause of #282 (D-144), same files, 30 s and then 15 s: de-10 3.95 % and 3.63 %, en
+5.75 % and 5.45 %, es 4.43 % and 4.10 %, fr 8.93 % and 7.97 %, it 4.08 % and 3.16 %. Still better than 30 s in every language.
+Against the 15 s of the table, en, fr and it are better, and de-10 and es-8 have one wrong word more each (of about 1,250).
+
 ## 7. How to run it again
 
 ```bash

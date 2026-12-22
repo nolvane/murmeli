@@ -7,9 +7,9 @@ struct SpokenNumbersTests {
     @Test("Versions said in words are found in every language")
     func versions() {
         #expect(SpokenNumbers.values(in: "Läuft es mit Swift sechs oder Swift fünf Punkt zehn?", language: "de")
-                == ["6": 1, "510": 1])
-        #expect(SpokenNumbers.values(in: "Est-ce qu'on passe à PHP huit point trois ?", language: "fr") == ["83": 1])
-        #expect(SpokenNumbers.values(in: "Sai se usa ancora Python tre punto nove?", language: "it") == ["39": 1])
+                == ["6": 1, "5.10": 1])
+        #expect(SpokenNumbers.values(in: "Est-ce qu'on passe à PHP huit point trois ?", language: "fr") == ["8.3": 1])
+        #expect(SpokenNumbers.values(in: "Sai se usa ancora Python tre punto nove?", language: "it") == ["3.9": 1])
         #expect(SpokenNumbers.values(in: "Do we support node eighteen or node twenty?", language: "en")
                 == ["18": 1, "20": 1])
     }
@@ -20,7 +20,7 @@ struct SpokenNumbersTests {
         #expect(SpokenNumbers.values(in: "Java vingt et un", language: "fr") == ["21": 1])
         #expect(SpokenNumbers.values(in: "Java dix-sept", language: "fr") == ["17": 1])
         #expect(SpokenNumbers.values(in: "Java ventuno e ventotto", language: "it") == ["21": 1, "28": 1])
-        #expect(SpokenNumbers.values(in: "Ruby three point one", language: "en") == ["31": 1])
+        #expect(SpokenNumbers.values(in: "Ruby three point one", language: "en") == ["3.1": 1])
         #expect(SpokenNumbers.values(in: "twenty one pilots", language: "en") == ["21": 1])
         // Punctuation ends a number, and "ten fifteen" is two numbers outside French.
         #expect(SpokenNumbers.values(in: "Node twenty, one more thing", language: "en") == ["20": 1])

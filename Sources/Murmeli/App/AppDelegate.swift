@@ -278,7 +278,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         dictionaryStore.$dictionary
             .sink { [unowned self] dictionary in
                 engine.updateVocabulary(dictionary)
-                corrections.dictionaryChanged(dictionary)
+                // Only a file that was really read says which words are gone; a fallback or a failed read keeps the marks.
+                if dictionaryStore.hasReadFileInUse { corrections.dictionaryChanged(dictionary) }
             }
             .store(in: &cancellables)
 
@@ -534,6 +535,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             "wake": { _ in
                 NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
             },
+            // The input changes while recording, as when headphones connect; "gone" also takes the last one away, "back"
+            // brings it back (#283).
+            "input": { arguments in
+                if let state = arguments.first { clip.isGone = state == "gone" }
+                clip.onInterrupted?()
+            },
             // Chooses a dictionary folder as Settings → General does, without the panel (#96): the rest of the
             // line is the path, so a space works. Logs the outcome as a state.
             "dictionary-folder": { [unowned self] arguments in
@@ -613,6 +620,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         history.finishWriting()
         corrections?.finishWriting()
         rewriter?.unload(wait: true)
+        AppRelauncher.reopenAfterQuit()
     }
 
     /// Window state AppKit saves for Murmeli is only read back with secure coding.
@@ -637,12 +645,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
 
     /// Quitting with an unsaved note asks first (#147).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if notesList?.detail.mayLeave() == false { return .terminateCancel }
+        if notesList?.detail.mayLeave() == false {
+            AppRelauncher.cancel()
+            return .terminateCancel
+        }
         // A meeting under way is stopped and its last pieces written before quitting (#112, D-82).
-        if let meetings, meetings.isBusy {
+        // One that couldn't be saved is asked about first (#281, D-143).
+        if let meetings, meetings.isBusy || meetings.hasUnsavedTranscript {
             Task { @MainActor in
                 await meetings.stopForQuit()
-                NSApp.reply(toApplicationShouldTerminate: true)
+                let quits = await meetings.mayLetGo()
+                if !quits { AppRelauncher.cancel() }
+                NSApp.reply(toApplicationShouldTerminate: quits)
             }
             return .terminateLater
         }

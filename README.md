@@ -120,7 +120,7 @@ On first launch Murmeli:
 | --- | --- |
 | Push to talk | Hold **right ⌥**, speak, release |
 | Hands-free | Press **⌥⇧Space** to start, press again or click the pill to stop |
-| Cancel | **Esc** while dictating, or lock the screen |
+| Cancel | **Esc** while dictating or while the text is still being written, or lock the screen |
 | Copy the last dictation again | Menu bar icon → Copy last dictation |
 | Paste the last dictation again | Press ⌥⇧V where the text should go (**Paste last dictation** in Settings → Dictation; an older installation sets it there first) |
 | Voice note | ⌥⇧N (set in Settings → Dictation), press it to start and again to save; see [Voice notes](#voice-notes) |
@@ -141,9 +141,15 @@ only, and never stores or logs them. With [Words from corrections](#words-from-c
 reads the text around the cursor before the paste and once more when you leave the field, to find a
 word you corrected; that text stays in memory and only the word pair is kept.
 
+Pressing push-to-talk while the last dictation is still being written waits: keep it held and the recording starts as soon as
+Murmeli is done. If you connect headphones while dictating, the recording goes on with the new input. When a transcription
+fails, click the pill or choose Transcribe again in the menu bar menu within five minutes to try the same recording again. A
+dictation ends at 10 minutes; the pill says so 30 seconds before.
+
 The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn). Click a shortcut to change it, right-click
-it for the standard shortcut or to remove it.
+it for the standard shortcut or to remove it. Combinations that other apps need (⌘ or ⇧ with a letter, such as ⌘V, and macOS's own
+such as ⇧⌘5) are not taken.
 If you use fn and it opens the emoji picker, set System Settings → Keyboard →
 "Press 🌐 key to" → "Do Nothing".
 
@@ -156,13 +162,13 @@ Both edit the same file, and an edit in the window leaves your comments and the 
 also what you back up or copy to another Mac. Your dictionary, voice notes and synced settings live in one Murmeli
 folder, `Documents/Murmeli` (with `Dictionary`, `Notes` and `Settings` in it), made in the setup assistant. An
 installation from before keeps its folders until you click "Move into the Murmeli folder…" in Settings → General, which
-says what moves and copies the dictionary, moves the notes and names anything it could not move. To use the same
+says what moves and copies the dictionary, moves the notes (other files in the notes folder stay) and names anything it could not move. To use the same
 dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) on each of them: a folder that already has a
 dictionary is used as it is. "Use the default folder…" goes back to `Documents/Murmeli` the same way. Settings → General → "Sync settings through this folder" syncs your settings through it
 too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your
 corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud
-voices and speed, how long dictations are kept, offering to record a call and the app language (after a restart).
-Shortcuts and the microphone stay on each Mac; the history, statistics and models never go there.
+voices and speed, offering to record a call and the app language (after a restart).
+Shortcuts, the microphone and how long dictations are kept stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
 the main window's Dictionary says so and Merge adds what it has that yours is missing. Export… in the Dictionary's … menu saves a copy of the file where you choose; Import… adds the
@@ -321,7 +327,7 @@ it forward.
 Settings at the bottom of the sidebar opens the settings (see [Settings](#settings)). Time saved in the statistics compares speaking
 with typing at your typing speed.
 
-<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Meetings, Dictionary and Statistics and Settings at its bottom, the period in the header, four figures of the last 7 days, the words per day as bars and a heatmap of the year"></p>
+<p align="center"><img src="docs/main-statistics.png" width="640" alt="The main window at Statistics: the sidebar with History, Notes, Meetings, Dictionary and Statistics and Settings at its bottom, the period in the header, four figures of the last 7 days, the words per day as bars with their scale and weekdays, and a heatmap of the year"></p>
 
 ## Voice notes
 
@@ -386,7 +392,8 @@ speakers out of "Me". The meeting is transcribed in pieces of up to 30 seconds w
 as a dictation, and written to a Markdown file in your notes folder (`2026-12-12 14.00 Meeting Calls.md`), listed under
 Meetings in the main window (Open in the bar shows it there), so Stop
 takes only seconds and a crash loses at most what wasn't transcribed yet (when the file can't be written, the bar
-says so and offers Copy transcript). Locking the screen or two hours stop and save the
+says so, offers Save again and Copy transcript, and asks before an unsaved one goes). The display stays on while a meeting
+records. Locking the screen or two hours stop and save the
 meeting; quitting Murmeli saves it first (waiting up to 15 seconds). Pause stops both recordings until Resume. Safari's
 calls can't be told apart from other apps' web views, so record a browser call in another browser or the call's app. Dictation waits while a meeting records. The sound is never written to
 disk or sent anywhere, and the transcript does not go to the history or the statistics. If your microphone sends no

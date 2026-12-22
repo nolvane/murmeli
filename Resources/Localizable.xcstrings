@@ -837,6 +837,212 @@
         }
       }
     },
+    "%@ (not connected)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (nicht verbunden)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (no conectado)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (non connecté)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (non collegato)"
+          }
+        }
+      }
+    },
+    "10 minutes are reached. Your text is being written": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 Minuten sind erreicht. Dein Text wird geschrieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se han alcanzado los 10 minutos. Tu texto se está escribiendo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les 10 minutes sont atteintes. Votre texte est en cours d'écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai raggiunto i 10 minuti. Il testo viene scritto"
+          }
+        }
+      }
+    },
+    "%@ is needed in other apps, pick a different one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird in anderen Apps gebraucht, wähle ein anderes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se necesita en otras apps, elige otro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sert dans d’autres apps, choisissez-en un autre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ serve in altre app, scegline un’altra."
+          }
+        }
+      }
+    },
+    "Chosen microphone (not connected)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewähltes Mikrofon (nicht verbunden)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrófono elegido (no conectado)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micro choisi (non connecté)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microfono scelto (non collegato)"
+          }
+        }
+      }
+    },
+    "Delete %lld dictations?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld dictation?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld dictations?"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Diktat löschen?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Diktate löschen?"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Supprimer %lld dictée ?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Supprimer %lld dictées ?"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eliminare %lld dettatura?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eliminare %lld dettature?"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "¿Eliminar %lld dictado?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "¿Eliminar %lld dictados?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.": {
       "localizations": {
         "de": {
@@ -865,6 +1071,230 @@
         }
       }
     },
+    "It appears here once iCloud Drive has loaded it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie erscheint hier, sobald iCloud Drive sie geladen hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparecerá aquí en cuanto iCloud Drive la haya descargado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle apparaîtra ici dès qu'iCloud Drive l'aura téléchargée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparirà qui appena iCloud Drive l'avrà scaricata."
+          }
+        }
+      }
+    },
+    "It could not be written into the notes folder. If you go on without saving it, it is lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es liess sich nicht in den Notizordner schreiben. Machst du weiter, ohne es zu sichern, ist es verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo escribir en la carpeta de notas. Si sigues sin guardarla, se pierde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle n'a pas pu être écrite dans le dossier des notes. Si vous continuez sans l'enregistrer, elle est perdue."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile scriverla nella cartella delle note. Se continui senza salvarla, va persa."
+          }
+        }
+      }
+    },
+    "Murmeli stops keeping dictations, and the saved ones are deleted from this Mac for good.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli behält keine Diktate mehr, und die gespeicherten werden endgültig von diesem Mac gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli deja de guardar dictados, y los guardados se eliminan definitivamente de este Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli ne conserve plus les dictées, et celles enregistrées sont supprimées définitivement de ce Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmeli non conserva più le dettature, e quelle salvate vengono eliminate definitivamente da questo Mac."
+          }
+        }
+      }
+    },
+    "Not downloaded yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht geladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin descargar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore téléchargée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ancora scaricata"
+          }
+        }
+      }
+    },
+    "Other files in your notes folder stay where they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Dateien in deinem Notizordner bleiben, wo sie sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los demás archivos de tu carpeta de notas se quedan donde están."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les autres fichiers de votre dossier de notes restent où ils sont."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli altri file nella cartella delle note restano dove sono."
+          }
+        }
+      }
+    },
+    "Recording ended after 10 minutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme nach 10 Minuten beendet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación terminada tras 10 minutos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement terminé après 10 minutes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione terminata dopo 10 minuti"
+          }
+        }
+      }
+    },
+    "Recording ends in 30 seconds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme endet in 30 Sekunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación termina en 30 segundos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement se termine dans 30 secondes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione termina tra 30 secondi"
+          }
+        }
+      }
+    },
+    "Save again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar de nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer à nouveau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva di nuovo"
+          }
+        }
+      }
+    },
     "Sound was heard, but no words could be made out.": {
       "localizations": {
         "de": {
@@ -889,6 +1319,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si è sentito un suono, ma non è stato possibile riconoscere parole."
+          }
+        }
+      }
+    },
+    "Still writing the last dictation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das letzte Diktat wird noch geschrieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún se está escribiendo el último dictado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dernière dictée est encore en cours d'écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ultima dettatura è ancora in scrittura"
           }
         }
       }
@@ -1458,7 +1916,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prüfen ging nicht. Versuch es nochmals, wenn du online bist."
+            "value": "Prüfen ging nicht. Versuche es nochmals, wenn du online bist."
           }
         },
         "es": {
@@ -2326,7 +2784,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Meeting wird aufgenommen. Verschiebe den Ordner danach."
+            "value": "Eine Besprechung wird aufgenommen. Verschiebe den Ordner danach."
           }
         },
         "es": {
@@ -3077,30 +3535,30 @@
         }
       }
     },
-    "Add ⌘, ⌥, ⌃ or ⇧, or tap a single modifier key": {
+    "Add ⌥ or ⌃, or tap a single modifier key": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge ⌘, ⌥, ⌃ oder ⇧ hinzu oder tippe eine einzelne Sondertaste"
+            "value": "Füge ⌥ oder ⌃ hinzu oder tippe eine einzelne Sondertaste"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutez ⌘, ⌥, ⌃ ou ⇧, ou touchez une seule touche de modification"
+            "value": "Ajoutez ⌥ ou ⌃, ou touchez une seule touche de modification"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi ⌘, ⌥, ⌃ o ⇧, oppure premi un solo tasto modificatore"
+            "value": "Aggiungi ⌥ o ⌃, oppure premi un solo tasto modificatore"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade ⌘, ⌥, ⌃ o ⇧, o pulsa una sola tecla modificadora"
+            "value": "Añade ⌥ o ⌃, o pulsa una sola tecla modificadora"
           }
         }
       }
@@ -3586,7 +4044,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird nach dem Sprechen auf den Text angewendet, nur auf ganze Wörter. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator. „Neue Zeile“, „neuer Absatz“ und gesprochene Zeichen wie „Komma“ als eigener Satz funktionieren ohne Eintrag. Lässt du «Stattdessen schreiben» leer, werden die Wörter entfernt."
+            "value": "Wird nach dem Sprechen auf den Text angewendet, nur auf ganze Wörter. Schreib \\n für einen Zeilenumbruch und \\t für einen Tabulator. „Neue Zeile“, „neuer Absatz“ und gesprochene Zeichen wie „Komma“ als eigener Satz funktionieren ohne Eintrag. Lässt du „Stattdessen schreiben“ leer, werden die Wörter entfernt."
           }
         },
         "fr": {
@@ -3838,7 +4296,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicke auf «Neue Notiz», um eine zu schreiben."
+            "value": "Klicke auf „Neue Notiz“, um eine zu schreiben."
           }
         },
         "es": {
@@ -4231,7 +4689,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exportieren…"
+            "value": "Exportieren …"
           }
         },
         "es": {
@@ -4427,7 +4885,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importieren…"
+            "value": "Importieren …"
           }
         },
         "es": {
@@ -4483,7 +4941,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz, präzise oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Sprachmodell auf deinem Mac; kein Text wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
+            "value": "In den Apps deiner Liste wird dein Diktat vor dem Einfügen formell, locker, kurz, präzise oder für Entwickler (Begriffe, Befehle und Pfade, wie du sie tippst) umgeschrieben, von einem Umschreibmodell auf deinem Mac; kein Text wird irgendwohin gesendet. Lässt eine Umschreibung eine Zahl weg oder fügt eine hinzu, lässt sie einen Namen weg, verliert sie eine Warnung, eine Bedingung oder eine Frist, wechselt sie die Sprache oder dauert sie zu lange, wird dein Diktat so eingefügt, wie du es gesagt hast."
           }
         },
         "es": {
@@ -4651,7 +5109,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird geprüft…"
+            "value": "Wird geprüft …"
           }
         },
         "fr": {
@@ -4679,7 +5137,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordner wählen…"
+            "value": "Ordner wählen …"
           }
         },
         "fr": {
@@ -5127,7 +5585,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teilen…"
+            "value": "Teilen …"
           }
         },
         "es": {
@@ -5178,6 +5636,62 @@
         }
       }
     },
+    "The dictionary file can't be read. Murmeli keeps using the words it loaded last.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wörterbuch-Datei lässt sich nicht lesen. Murmeli verwendet weiter die zuletzt geladenen Wörter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer el archivo del diccionario. Murmeli sigue usando las últimas palabras cargadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier du dictionnaire est illisible. Murmeli continue avec les mots chargés en dernier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file del dizionario non è leggibile. Murmeli continua a usare le ultime parole caricate."
+          }
+        }
+      }
+    },
+    "The meeting stays paused. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Besprechung bleibt pausiert. %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reunión sigue en pausa. %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réunion reste en pause. %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riunione resta in pausa. %@"
+          }
+        }
+      }
+    },
     "The meetings you record are listed here.": {
       "localizations": {
         "de": {
@@ -5206,6 +5720,62 @@
         }
       }
     },
+    "The microphone is gone. What you said before is written": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Mikrofon ist weg. Was du vorher gesagt hast, ist geschrieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El micrófono ya no está. Lo que dijiste antes está escrito"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le micro n'est plus là. Ce que vous avez dit avant est écrit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il microfono non c'è più. Quello che hai detto prima è scritto"
+          }
+        }
+      }
+    },
+    "The sound of %@ can't be recorded right now. Murmeli keeps trying.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton von %@ lässt sich gerade nicht aufnehmen. Murmeli versucht es weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sonido de %@ no se puede grabar por ahora. Murmeli sigue intentándolo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le son de %@ ne peut pas être enregistré pour l'instant. Murmeli réessaie sans cesse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al momento l'audio di %@ non può essere registrato. Murmeli continua a provare."
+          }
+        }
+      }
+    },
     "These notes couldn't be put back. They are in the Trash.": {
       "localizations": {
         "de": {
@@ -5230,6 +5800,146 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non è stato possibile rimettere a posto queste note. Sono nel cestino."
+          }
+        }
+      }
+    },
+    "They are older than the time you chose and are deleted from this Mac for good.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie sind älter als die gewählte Dauer und werden endgültig von diesem Mac gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superan el tiempo elegido y se eliminan definitivamente de este Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles dépassent la durée choisie et sont supprimées définitivement de ce Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sono più vecchie del tempo scelto e vengono eliminate definitivamente da questo Mac."
+          }
+        }
+      }
+    },
+    "This meeting's transcript isn't saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Transkript dieser Besprechung ist nicht gesichert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcripción de esta reunión no está guardada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcription de cette réunion n'est pas enregistrée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La trascrizione di questa riunione non è salvata"
+          }
+        }
+      }
+    },
+    "This note isn't downloaded yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Notiz ist noch nicht geladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta nota aún no se ha descargado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette note n'est pas encore téléchargée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa nota non è ancora stata scaricata"
+          }
+        }
+      }
+    },
+    "Transcribe again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals transkribieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribir de nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcrire à nouveau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascrivi di nuovo"
+          }
+        }
+      }
+    },
+    "Transcription failed. Click to try again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkription fehlgeschlagen. Klicke, um es nochmals zu versuchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcripción ha fallado. Haz clic para volver a intentarlo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transcription a échoué. Cliquez pour réessayer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascrizione non riuscita. Fai clic per riprovare"
           }
         }
       }
@@ -5463,7 +6173,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachmodell laden?"
+            "value": "Umschreibmodell laden?"
           }
         },
         "fr": {
@@ -5519,7 +6229,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laden…"
+            "value": "Laden …"
           }
         },
         "fr": {
@@ -6313,7 +7023,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modell entfernen…"
+            "value": "Modell entfernen …"
           }
         },
         "es": {
@@ -6341,7 +7051,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachmodell entfernen?"
+            "value": "Umschreibmodell entfernen?"
           }
         },
         "es": {
@@ -6509,7 +7219,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktualisieren…"
+            "value": "Aktualisieren …"
           }
         },
         "es": {
@@ -6705,7 +7415,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drücke %@, um eine zu diktieren, oder klicke auf «Neue Notiz», um eine zu schreiben."
+            "value": "Drücke %@, um eine zu diktieren, oder klicke auf „Neue Notiz“, um eine zu schreiben."
           }
         },
         "es": {
@@ -6873,7 +7583,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oder klicke auf «Neue Notiz», um eine zu schreiben."
+            "value": "Oder klicke auf „Neue Notiz“, um eine zu schreiben."
           }
         },
         "es": {
@@ -7517,7 +8227,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachmodell"
+            "value": "Umschreibmodell"
           }
         },
         "fr": {
@@ -9123,7 +9833,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andere App…"
+            "value": "Andere App …"
           }
         },
         "fr": {
@@ -10103,7 +10813,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Umschreiben braucht Murmeli ein Sprachmodell von %@ von Hugging Face. Es bleibt auf deinem Mac und belegt etwa 3 GB Arbeitsspeicher, während du in eine App unten diktierst."
+            "value": "Zum Umschreiben braucht Murmeli ein Umschreibmodell von %@ von Hugging Face. Es bleibt auf deinem Mac und belegt etwa 3 GB Arbeitsspeicher, während du in eine App unten diktierst."
           }
         },
         "fr": {
@@ -11307,7 +12017,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Wörterbuch-Datei wurde inzwischen geändert. Versuch es nochmals."
+            "value": "Die Wörterbuch-Datei wurde inzwischen geändert. Versuche es nochmals."
           }
         },
         "fr": {
@@ -11419,7 +12129,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Wörterbuch wird noch aus iCloud geladen. Versuch es gleich noch einmal."
+            "value": "Das Wörterbuch wird noch aus iCloud geladen. Versuche es gleich noch einmal."
           }
         },
         "fr": {
@@ -13015,7 +13725,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Während du sprichst, liest Murmeli die Fenster auf deinem Bildschirm, zuerst das, in das du diktierst, und wählt bis zu 100 Wörter, die wie Namen oder Begriffe aussehen: ein Grossbuchstabe im Wort, nur Grossbuchstaben, Buchstaben mit Ziffern, ein Name, den macOS erkennt, ein grossgeschriebenes Wort, das die Rechtschreibprüfung nicht kennt, oder ein Wort direkt vor einer Versionsnummer, etwa Haiku in «Haiku 5.5». Sie korrigieren nur ein Wort, das die Rechtschreibprüfung ebenfalls nicht kennt. Passwortfelder, minimierte Fenster und die Apps Passwörter, Schlüsselbundverwaltung, 1Password, Bitwarden und KeePassXC werden nie gelesen, und nichts Gelesenes wird gespeichert, protokolliert oder gesendet."
+            "value": "Während du sprichst, liest Murmeli die Fenster auf deinem Bildschirm, zuerst das, in das du diktierst, und wählt bis zu 100 Wörter, die wie Namen oder Begriffe aussehen: ein Grossbuchstabe im Wort, nur Grossbuchstaben, Buchstaben mit Ziffern, ein Name, den macOS erkennt, ein grossgeschriebenes Wort, das die Rechtschreibprüfung nicht kennt, oder ein Wort direkt vor einer Versionsnummer, etwa Haiku in „Haiku 5.5“. Sie korrigieren nur ein Wort, das die Rechtschreibprüfung ebenfalls nicht kennt. Passwortfelder, minimierte Fenster und die Apps Passwörter, Schlüsselbundverwaltung, 1Password, Bitwarden und KeePassXC werden nie gelesen, und nichts Gelesenes wird gespeichert, protokolliert oder gesendet."
           }
         },
         "es": {
@@ -13402,6 +14112,34 @@
         }
       }
     },
+    "Your microphone went away, so your side isn't recorded right now. Murmeli keeps trying.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mikrofon ist weg, darum wird deine Seite gerade nicht aufgenommen. Murmeli versucht es weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu micrófono ya no está, así que tu parte no se graba por ahora. Murmeli sigue intentándolo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre micro n'est plus là, votre voix n'est donc pas enregistrée pour l'instant. Murmeli réessaie sans cesse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo microfono non c'è più, quindi la tua voce al momento non viene registrata. Murmeli continua a provare."
+          }
+        }
+      }
+    },
     "Your voice notes (%lld) and this Mac's synced settings are moved to %@.": {
       "localizations": {
         "de": {
@@ -13486,30 +14224,30 @@
         }
       }
     },
-    "Your dictionary, voice notes and synced settings are in this folder, each in its own folder. Settings sync between Macs only when the folder is kept in step, by iCloud Drive or another sync tool. With sync on: your spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, how long dictations are kept, offering to record a call and stopping it when the call ends, and the app language (after a restart). Shortcuts and the microphone stay on each Mac. The history, statistics and models stay in Murmeli's own folder.": {
+    "Your dictionary, voice notes and synced settings are in this folder, each in its own folder. Settings sync between Macs only when the folder is kept in step, by iCloud Drive or another sync tool. With sync on: your spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud voices and speed, offering to record a call and stopping it when the call ends, and the app language (after a restart). Shortcuts, the microphone and how long dictations are kept stay on each Mac. The history, statistics and models stay in Murmeli's own folder.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen sind in diesem Ordner, jedes in einem eigenen Ordner. Einstellungen gleichen sich zwischen Macs nur ab, wenn der Ordner abgeglichen wird, durch iCloud Drive oder ein anderes Sync-Programm. Mit Abgleich: deine gesprochenen Sprachen, die Einstellungen unter «Schreiben» und «Während du diktierst», die Tippgeschwindigkeit, das Stummschalten, die Wörter auf dem Bildschirm und aus deinen Korrekturen, das Umschreiben mit seinen App- und Website-Regeln, der Stil für Sprachnotizen, die Übersetzungssprache, die Vorlesestimmen und das Tempo, wie lange Diktate behalten werden, das Angebot, einen Anruf aufzunehmen, und ihn zu beenden, wenn der Anruf endet, und die Sprache der App (nach einem Neustart). Kurzbefehle und das Mikrofon bleiben auf jedem Mac. Verlauf, Statistik und Modelle bleiben in Murmelis eigenem Ordner."
+            "value": "Dein Wörterbuch, deine Sprachnotizen und abgeglichenen Einstellungen sind in diesem Ordner, jedes in einem eigenen Ordner. Einstellungen gleichen sich zwischen Macs nur ab, wenn der Ordner abgeglichen wird, durch iCloud Drive oder ein anderes Sync-Programm. Mit Abgleich: deine gesprochenen Sprachen, die Einstellungen unter „Schreiben“ und „Während du diktierst“, die Tippgeschwindigkeit, das Stummschalten, die Wörter auf dem Bildschirm und aus deinen Korrekturen, das Umschreiben mit seinen App- und Website-Regeln, der Stil für Sprachnotizen, die Übersetzungssprache, die Vorlesestimmen und das Tempo, das Angebot, einen Anruf aufzunehmen, und ihn zu beenden, wenn der Anruf endet, und die Sprache der App (nach einem Neustart). Tastenkürzel, das Mikrofon und wie lange Diktate behalten werden, bleiben auf jedem Mac. Verlauf, Statistik und Modelle bleiben in Murmelis eigenem Ordner."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu diccionario, tus notas de voz y los ajustes sincronizados están en esta carpeta, cada uno en su propia carpeta. Los ajustes se sincronizan entre Macs solo si la carpeta se mantiene sincronizada, con iCloud Drive u otra herramienta. Con la sincronización: tus idiomas hablados, los ajustes de «Escritura» y «Mientras dictas», la velocidad de escritura, el silencio del sonido, las palabras de la pantalla y de tus correcciones, la reescritura con sus reglas de apps y sitios web, el estilo de las notas de voz, el idioma de traducción, las voces y la velocidad de lectura, cuánto tiempo se guardan los dictados, la oferta de grabar una llamada y de detenerla cuando termina, y el idioma de la app (tras reiniciar). Los atajos y el micrófono se quedan en cada Mac. El historial, las estadísticas y los modelos se quedan en la carpeta propia de Murmeli."
+            "value": "Tu diccionario, tus notas de voz y los ajustes sincronizados están en esta carpeta, cada uno en su propia carpeta. Los ajustes se sincronizan entre Macs solo si la carpeta se mantiene sincronizada, con iCloud Drive u otra herramienta. Con la sincronización: tus idiomas hablados, los ajustes de «Escritura» y «Mientras dictas», la velocidad de escritura, el silencio del sonido, las palabras de la pantalla y de tus correcciones, la reescritura con sus reglas de apps y sitios web, el estilo de las notas de voz, el idioma de traducción, las voces y la velocidad de lectura, la oferta de grabar una llamada y de detenerla cuando termina, y el idioma de la app (tras reiniciar). Los atajos, el micrófono y cuánto tiempo se guardan los dictados se quedan en cada Mac. El historial, las estadísticas y los modelos se quedan en la carpeta propia de Murmeli."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre dictionnaire, vos notes vocales et vos réglages synchronisés sont dans ce dossier, chacun dans son propre dossier. Les réglages se synchronisent entre Mac uniquement si le dossier est tenu à jour, par iCloud Drive ou un autre outil. Avec la synchronisation : vos langues parlées, les réglages sous « Écriture » et « Pendant la dictée », la vitesse de frappe, la coupure du son, les mots à l'écran et ceux de vos corrections, la réécriture avec ses règles d'apps et de sites web, le style des notes vocales, la langue de traduction, les voix et la vitesse de lecture, la durée de conservation des dictées, la proposition d'enregistrer un appel et de l'arrêter à la fin de l'appel, et la langue de l'app (après un redémarrage). Les raccourcis et le micro restent sur chaque Mac. L'historique, les statistiques et les modèles restent dans le dossier de Murmeli."
+            "value": "Votre dictionnaire, vos notes vocales et vos réglages synchronisés sont dans ce dossier, chacun dans son propre dossier. Les réglages se synchronisent entre Mac uniquement si le dossier est tenu à jour, par iCloud Drive ou un autre outil. Avec la synchronisation : vos langues parlées, les réglages sous « Écriture » et « Pendant la dictée », la vitesse de frappe, la coupure du son, les mots à l'écran et ceux de vos corrections, la réécriture avec ses règles d'apps et de sites web, le style des notes vocales, la langue de traduction, les voix et la vitesse de lecture, la proposition d'enregistrer un appel et de l'arrêter à la fin de l'appel, et la langue de l'app (après un redémarrage). Les raccourcis, le micro et la durée de conservation des dictées restent sur chaque Mac. L'historique, les statistiques et les modèles restent dans le dossier de Murmeli."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo dizionario, le note vocali e le impostazioni sincronizzate sono in questa cartella, ciascuno in una propria cartella. Le impostazioni si sincronizzano tra i Mac solo se la cartella viene tenuta allineata, da iCloud Drive o da un altro strumento. Con la sincronizzazione: le lingue che parli, le impostazioni sotto «Scrittura» e «Mentre detti», la velocità di battitura, il silenziamento dell'audio, le parole sullo schermo e dalle tue correzioni, la riscrittura con le regole per app e siti web, lo stile delle note vocali, la lingua di traduzione, le voci e la velocità di lettura, per quanto tempo si tengono le dettature, la proposta di registrare una chiamata e di interromperla quando finisce, e la lingua dell'app (dopo un riavvio). Le scorciatoie e il microfono restano su ogni Mac. Cronologia, statistiche e modelli restano nella cartella di Murmeli."
+            "value": "Il tuo dizionario, le note vocali e le impostazioni sincronizzate sono in questa cartella, ciascuno in una propria cartella. Le impostazioni si sincronizzano tra i Mac solo se la cartella viene tenuta allineata, da iCloud Drive o da un altro strumento. Con la sincronizzazione: le lingue che parli, le impostazioni sotto «Scrittura» e «Mentre detti», la velocità di battitura, il silenziamento dell'audio, le parole sullo schermo e dalle tue correzioni, la riscrittura con le regole per app e siti web, lo stile delle note vocali, la lingua di traduzione, le voci e la velocità di lettura, la proposta di registrare una chiamata e di interromperla quando finisce, e la lingua dell'app (dopo un riavvio). Le scorciatoie, il microfono e per quanto tempo si tengono le dettature restano su ogni Mac. Cronologia, statistiche e modelli restano nella cartella di Murmeli."
           }
         }
       }
@@ -13743,7 +14481,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Mikrofon war noch nicht bereit. Versuch es nochmals"
+            "value": "Das Mikrofon war noch nicht bereit. Versuche es nochmals"
           }
         },
         "fr": {
@@ -14219,7 +14957,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drück %@, um freihändig zu diktieren, und nochmals, um aufzuhören."
+            "value": "Drücke %@, um freihändig zu diktieren, und nochmals, um aufzuhören."
           }
         },
         "fr": {
@@ -14583,7 +15321,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktate mit dem Übersetzen-Kurzbefehl werden auf diesem Mac übersetzt, mit Sprachen, die macOS einmal lädt, und geprüft: Eine Übersetzung, die eine Zahl, einen Namen, eine Uhrzeit, eine Warnung oder eine Bedingung ändert, wird so eingefügt, wie du es gesagt hast. Nichts wird irgendwohin gesendet."
+            "value": "Diktate mit dem Tastenkürzel zum Übersetzen werden auf diesem Mac übersetzt, mit Sprachen, die macOS einmal lädt, und geprüft: Eine Übersetzung, die eine Zahl, einen Namen, eine Uhrzeit, eine Warnung oder eine Bedingung ändert, wird so eingefügt, wie du es gesagt hast. Nichts wird irgendwohin gesendet."
           }
         },
         "fr": {
@@ -15980,28 +16718,94 @@
     },
     "Menu, %lld items": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menü, %lld Objekte"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld items"
+                }
+              }
+            }
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menú, %lld elementos"
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menü, %lld Objekt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menü, %lld Objekte"
+                }
+              }
+            }
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menu, %lld éléments"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld élément"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld éléments"
+                }
+              }
+            }
           }
         },
         "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menu, %lld elementi"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld elemento"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menu, %lld elementi"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menú, %lld elemento"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Menú, %lld elementos"
+                }
+              }
+            }
           }
         }
       }
@@ -16163,7 +16967,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Consenti a Murmeli di usare il microfono, poi riavvia."
+            "value": "Consenti a Murmeli di usare il microfono, poi riprova."
           }
         },
         "es": {
@@ -16910,7 +17714,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkript in «Besprechungen» gesichert."
+            "value": "Transkript in „Besprechungen“ gesichert."
           }
         },
         "es": {
@@ -16994,7 +17798,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Transkript der Besprechung konnte nicht im Notizordner gespeichert werden. Kopiere es, bevor du das schliesst."
+            "value": "Das Transkript der Besprechung konnte nicht im Notizordner gesichert werden. Kopiere es, bevor du das schliesst."
           }
         },
         "fr": {
@@ -17078,7 +17882,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Transkript kann gerade nicht im Notizordner gespeichert werden. Murmeli versucht es weiter."
+            "value": "Das Transkript kann gerade nicht im Notizordner gesichert werden. Murmeli versucht es weiter."
           }
         },
         "fr": {
@@ -17437,30 +18241,30 @@
         }
       }
     },
-    "A shorter time deletes older dictations right away.": {
+    "A shorter time deletes older dictations, after asking you.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine kürzere Dauer löscht ältere Diktate sofort."
+            "value": "Eine kürzere Dauer löscht ältere Diktate, nachdem du zugestimmt hast."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une durée plus courte supprime aussitôt les dictées plus anciennes."
+            "value": "Une durée plus courte supprime les dictées plus anciennes, après votre accord."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un tempo più breve elimina subito le dettature più vecchie."
+            "value": "Un tempo più breve elimina le dettature più vecchie, dopo avertelo chiesto."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un tiempo más corto borra al instante los dictados más antiguos."
+            "value": "Un tiempo más corto elimina los dictados más antiguos, después de preguntarte."
           }
         }
       }
@@ -17965,6 +18769,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grabando. Podrás editar la transcripción después de la reunión."
+          }
+        }
+      }
+    },
+    "“%@” is also an ordinary word. Murmeli now always writes it this way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist auch ein gewöhnliches Wort. Murmeli schreibt es jetzt immer so."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» también es una palabra común. Ahora Murmeli la escribe siempre así."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est aussi un mot courant. Murmeli l’écrira désormais toujours ainsi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» è anche una parola comune. Ora Murmeli la scrive sempre così."
           }
         }
       }

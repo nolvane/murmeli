@@ -113,7 +113,7 @@ dictate() {
   step="$how: main thread"
   wait_step "main thread bookkeeping" 3 "$bookkeepings" || fail "no main thread timings within 3 s"
   local busy
-  busy="$(grep "^main thread" "$session/steps.log" | tail -4)"
+  busy="$(grep "^main thread" "$session/steps.log" | tail -5)"
   echo "$busy" | sed "s/^/     $how: /"
   echo "$busy" | awk -v limit="$main_thread_limit_ms" '$(NF-1) > limit { found = 1 } END { exit found ? 0 : 1 }' \
     && fail "the main thread was busy for longer than $main_thread_limit_ms ms, the overlay would stop"

@@ -67,11 +67,14 @@ app, style or language name, and the waveform keeps its full 124 pt. A soft ring
 75 %) turns once around the pill every 3 s, at the pill's edge so the see-through glass stays calm; it fades in and
 out with the state and stands still with Reduce Motion.
 3.3. Text: 14 pt medium for the live text, at most two lines, cut at the start so the newest words show; 13 pt
-for labels.
+for labels. A message takes one line up to 380 pt and a second one when it is longer, never "…"; the pill stays 44 pt high, or
+grows a little, and a two-line message stays for 4 s (#284, D-150). The live text's bubble also says that a recording is
+about to reach its 10 minutes, and that it did, with live text on or off (#289, D-151).
 3.4. Motion: springs for changes of state; with Reduce Motion a fade of 0.2 s instead, and no shimmer, moving
 waveform, turning glow or growing halo (`model.reduceMotion`).
 3.5. Reading aloud (#132, D-72) uses the message state with a speaker symbol and "Reading aloud · Esc to stop", shown
-until the reading ends; no new color.
+until the reading ends; no new color. "Still writing the last dictation" (`hourglass`) covers the running state for 1.6 s, which
+then shows again (#283, D-149).
 3.6. Sounds: Murmeli's own sounds, made in code (`MarmotSounds`, #150, D-77): a short, soft click (1.2 kHz, 0.04 s) when a
 dictation starts, a lower click (800 Hz, 0.04 s) when it stops, and two low clicks (500 Hz, 0.17 s in all) on an error,
 so start and error are never confused (#13). Clicks, chosen by the owner by ear, because they go unnoticed in everyday
@@ -84,13 +87,16 @@ the note symbol) turns into a stop square (`stop.fill`) in the same pink, at onc
 takes clicks only while a pill shows, from listening until it is gone, and drops every click that isn't a stop, so none
 reaches the app below, also the second click of a double click; around it and above it, where the live text is, every
 click goes to the app below. It never stops reading aloud. VoiceOver reads the listening pill as a button, "Stop
-dictation". The stop comes at the release, as a macOS button acts (#263, D-136).
+dictation". The stop comes at the release, as a macOS button acts (#263, D-136). One message can be clicked too:
+"Transcription failed. Click to try again" (`arrow.clockwise`, 6 s), a button for VoiceOver (#289, D-151).
 
 3.7.1. Places (#263, D-136): the pill shows at the centre of one of the four edges of the display's visible area,
 8 pt inside it (beside the Dock, below the menu bar and the notch): at the bottom (the default), the top, the left or the
 right. Dragging it (a move of 4 pt or more) moves it with the pointer, and the release snaps it to the nearest place of the
 display under the pointer, eased over a quarter second, at once with Reduce Motion; that place is kept for the next
-recordings on this Mac and shows on the display the pointer is on. Settings → General → "Pill position" chooses it too.
+recordings on this Mac and shows on the display the pointer is on. When that display goes away, or its size or the Dock changes,
+the pill moves to its place on it or on the nearest one, and the meeting bar does the same, staying where you moved it as far as
+it fits (#284, D-150). Settings → General → "Pill position" chooses it too.
 The live text sits above the pill, below it at the top. At the left and right the pill stands upright (#273, D-140): 44 pt
 wide, the light at the top and the wave turned along it; the live text sits beside it, towards the screen's middle, in a
 bubble as wide as its text (at most 560 pt), and a message keeps only its symbol in the pill with its text in that bubble.
@@ -121,7 +127,9 @@ design system's Statistics component: the period as segments in the page's heade
 accent on a 26 pt circle of the light accent, a 30 pt semibold tabular figure, label, a context line; a hairline and 12 pt
 corners, no fill; #227, D-126) in one row, two by two below 560 pt of content, then "Words per day" (accent bars at most
 24 pt wide, a stub for a day without dictation, weeks past a year of days; the bar pointed at or chosen with the arrow keys
-in the full accent and the others at 55 % while one is marked, no box around it, D-126) and "Activity" (the grid as wide as
+in the full accent and the others at 55 % while one is marked, no box around it, D-126; left of them a scale with 0, a middle and a
+round top value and a hairline at the last two, under them the days, all 12 pt in the secondary color, every weekday of 7 days and
+fewer the longer the period, #290, D-152) and "Activity" (the grid as wide as
 its card, the gap a quarter of a square and at least 2 pt, squares up to 16 pt and centered past that, D-126) in cards with
 the same line, and at the page's end a quiet line "Day N with Murmeli · Since <date> · Counts
 only, never what you said" with Reset statistics…. Departure, kept: "Since <date>" (#67), which the design system leaves
@@ -227,7 +235,7 @@ for a moment in a light accent tint).
 140 pt in a small window) and at most one main button; where needed a second line 16 pt below, with segments or a filter
 on the left and a … menu on the right for what concerns the whole list. It stays while the page scrolls, a hairline shows
 once content is beneath, and its empty parts move the window, as the sidebar's top does. What can't act is off, not
-missing. History has the search, "Keep dictations" (#182, D-90) and a menu with Export history… and Clear history… (#113).
+missing. History has the search, "Keep dictations" (#182, D-90; a shorter time that would delete dictations asks first, #290, D-152) and a menu with Export history… and Clear history… (#113).
 In Notes the header is the list's, with New note and the search under the name; what you do with the note (Dictate, Share,
 Delete) is at the note's top right. Departure, kept: in the Dictionary the line under the header is the table's own, under
 its column titles.
@@ -262,7 +270,8 @@ read-only file show as a line above the table. Turning a pack on opens a sheet w
 (Escape) and Add (Return); turning it off removes it.
 4.3.1. Notes (#199, D-106; the design system's Notes): the list on the left, 460 pt wide unless you drag its edge (200 to
 480 pt, the note keeping at least 320 pt; a double-click puts 460 pt back, #229, D-120, #276, D-137), each row the note's first line in
-medium weight on one line and its date and the start of its text in secondary text below; the selected note on the right,
+medium weight on one line and its date and the start of its text in secondary text below, a note still in iCloud its file's name
+and "Not downloaded yet", and beside the list `icloud.and.arrow.down` with what happens next, until macOS has loaded it (#285, D-148); the selected note on the right,
 always editable, with no edit mode, Save or Cancel. Meetings (#240, D-122) is the same page for the recorded meetings of
 the notes folder, which Notes leaves out: Record meeting… (`record.circle`, Stop meeting with `stop.circle` while one records or
 saves) in place of New note, "No meetings yet" with Record meeting… when there are none, and the list never narrower than its
@@ -279,7 +288,7 @@ light accent and "Stop dictating" while it runs), Share (`square.and.arrow.up`, 
 button; none or several selected say so in an empty state.
 4.3.2. Deleting (#216, D-114, the design system's Undo message): a word, a dictation, a note, or a language, app or website in
 the settings goes at once, without a question. A message at the page's bottom center (`UndoMessages`, 40 pt high, raised, 20 pt from the
-edge) says what went, with Undo, for 8 s and as long as the pointer, the keyboard or VoiceOver is on it; a new one replaces it, and
+edge) says what went, with Undo, or, on up to two lines without a button, that a dictionary word is also an ordinary one (#290), for 8 s and as long as the pointer, the keyboard or VoiceOver is on it; a new one replaces it, and
 VoiceOver reads it out. ⌘Z does
 the same, also later, until you leave the page or close the window. A question comes only where there is no way back: Clear
 history…, Reset statistics… and Remove model….
@@ -322,7 +331,8 @@ red), the clock in tabular figures, the dictation pill's listening wave, as smoo
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards, as wide as their text up to 340 pt, where they wrap; a failure's or an empty meeting's message wraps at 280 pt in the capsule, which grows for it (`WrapWidth`, #265).
 After Stop the capsule says it is saving, then "Transcript saved in Meetings." with Open, which shows the meeting in the main
 window's Meetings page (#240), and Close, and hides
-after 20 s; a failure says why, with Copy transcript and Close. A meeting without a transcript says why in the capsule
+after 20 s; a failure says why, with Close and, while the transcript isn't saved, Save again (blue)
+and Copy transcript, one above the other (#281). A meeting without a transcript says why in the capsule
 (#262, D-133), wrapped at 280 pt: "Your microphone sent no sound." with Open System Settings (Sound), "Sound was heard, but
 no words could be made out.", or "Nothing was said."; a microphone that sent only silence for 30 s gets a notice card.
 A notice's button sits below its text, so neither is cut in a longer language. When a call starts in another app the same reminder card
@@ -366,6 +376,8 @@ system colors, and so does text on the meeting cards' glass, since these adapt t
 pointer, a checkmark, a message).
 6.4. Reduce Motion is followed in the pill (3.4). The UI checks (`Murmeli demo check`) read every pane's controls
 and labels in five languages.
+6.5. VoiceOver reads the pill's messages while another app is in front, never while the microphone listens (#290, D-152); the
+menu bar icon's name is "Murmeli" and what it does now.
 
 ## 7. Known departures and open points
 7.1. The recording dot in the menu bar is red, so that icon is not a template image while you dictate; the marmot

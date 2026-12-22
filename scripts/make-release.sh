@@ -5,6 +5,9 @@
 # Usage: scripts/make-release.sh <version> [release-notes.md]
 #        scripts/make-release.sh --test <version>
 #
+# A version that already has a tag is refused, on this Mac or on GitHub, and so is a keychain without the key Murmeli checks
+# updates against (#288): set the next version in Resources/Info.plist before the first build after a release.
+#
 # --test builds the disk image with the development signature, without notarization, appcast or update
 # key, to check the packaging on a Mac without a Developer ID. Its disk image is not for publishing.
 #
@@ -42,6 +45,8 @@ REPO="nolvane/murmeli"
 NOTARY_PROFILE="${NOTARY_PROFILE:-murmeli-notary}"
 # shellcheck source=scripts/notary.sh
 source scripts/notary.sh
+# shellcheck source=scripts/release-guards.sh
+source scripts/release-guards.sh
 SPARKLE_BIN=".build/artifacts/sparkle/Sparkle/bin"
 DIST="dist"
 UPDATES="$DIST/updates"  # Sparkle's archive folder: the latest disk image and appcast.xml
@@ -57,6 +62,7 @@ if [ "$test_build" = 1 ]; then
   echo "==> Test build $version ($build_number), not for publishing"
   VERSION="$version" BUILD_NUMBER="$build_number" scripts/build-app.sh
 else
+  check_version_is_new "$version" || exit 1
   # shellcheck source=scripts/signing.sh
   source scripts/signing.sh
   if ! resolve_identity "${SIGN_IDENTITY:-Developer ID Application:}" 2>/dev/null; then
@@ -72,6 +78,8 @@ else
   mkdir -p "$UPDATES"
   echo "==> Release $version ($build_number), signed by $identity_name"
   RELEASE=1 VERSION="$version" BUILD_NUMBER="$build_number" SIGN_IDENTITY="$identity" scripts/build-app.sh
+  # The build may have fetched Sparkle's tools; before anything goes to Apple.
+  check_update_key build/Murmeli.app "$SPARKLE_BIN/generate_keys" || exit 1
 fi
 
 # Sends a file to Apple's notary service, waits for the verdict and staples the ticket to it.

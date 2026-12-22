@@ -1,10 +1,11 @@
+#if MURMELI_TEST_HOOKS
 import Foundation
 import MurmeliKit
 
 /// `Murmeli meeting-microphone <seconds> [--no-echo]`: records the default microphone for a few seconds as a meeting does, with echo
 /// cancellation on (#112, D-82), and prints its channels and how loud it came out after the conversion to mono
 /// (#262, D-133). Fails when only exact silence came out, as every meeting did before D-133. The sound stays in memory
-/// and is never written. Used by `scripts/test-meeting.sh`; `--no-echo` records without echo cancellation, to compare.
+/// and is never written. Used by `scripts/test-meeting.sh`, in the test build only; `--no-echo` records without echo cancellation, to compare.
 enum MeetingMicrophoneTool {
     @MainActor
     static func run(_ arguments: [String]) async -> Int32 {
@@ -49,3 +50,4 @@ enum MeetingMicrophoneTool {
         FileHandle.standardError.write(Data((message + "\n").utf8))
     }
 }
+#endif

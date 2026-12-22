@@ -40,15 +40,18 @@ public struct MeetingEnd {
         /// The app's sound was heard at least once in this meeting: without the system audio permission it is only
         /// silence, which says nothing about the call.
         public var othersAudible: Bool
+        /// A side that should record can't right now (#281, D-143): its silence says nothing.
+        public var sideDown: Bool
 
         public init(appInput: Bool?, appOutput: Bool?, othersSound: Bool, meSpeech: Bool, paused: Bool,
-                    othersAudible: Bool = true) {
+                    othersAudible: Bool = true, sideDown: Bool = false) {
             self.appInput = appInput
             self.appOutput = appOutput
             self.othersSound = othersSound
             self.meSpeech = meSpeech
             self.paused = paused
             self.othersAudible = othersAudible
+            self.sideDown = sideDown
         }
     }
 
@@ -85,7 +88,7 @@ public struct MeetingEnd {
         guard !stopped else { return nil }
         let sound = !read.paused && (read.othersSound || read.meSpeech)
         // A pause is no silence: nothing is heard because nothing records.
-        if read.paused || sound { lastSound = now }
+        if read.paused || sound || read.sideDown { lastSound = now }
         if recordsApp, let input = read.appInput {
             if input {
                 armed = true
@@ -117,7 +120,7 @@ public struct MeetingEnd {
             }
             // The time to answer runs only while silence means something: not while paused, not while the others are heard
             // (a muted listener in a running call), and in an app meeting only once the app's sound was ever heard.
-            if read.paused || read.othersSound || (recordsApp && !read.othersAudible) {
+            if read.paused || read.sideDown || read.othersSound || (recordsApp && !read.othersAudible) {
                 self.askedAt = now
                 return nil
             }

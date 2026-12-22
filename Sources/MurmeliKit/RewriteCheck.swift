@@ -19,6 +19,8 @@ public enum RewriteCheck {
         case conditionLost
         /// A warning of the dictation is gone ("Achtung", "careful", "attenzione"), #57.
         case warningLost
+        /// A negation of the dictation is gone ("ich komme nicht" became "ich komme"), #279.
+        case negationLost
         /// A deadline of the dictation is gone ("entro lunedì" became "a lunedì"), #58.
         case deadlineLost
         /// A name of the dictation is missing.
@@ -113,6 +115,11 @@ public enum RewriteCheck {
            phraseCount(resultPhrases + (translating ? translatedWarnings[into] ?? [] : []), in: result)
             < phraseCount(phrases, in: original) {
             return .warningLost
+        }
+        // An edit may ask for another meaning, and a reply is written from an instruction ("sag nicht zu").
+        if instruction == nil, context == nil,
+           losesNegation(original: original, language: language, result: result, resultLanguage: into) {
+            return .negationLost
         }
         if deadlineCount(in: result, language: into)
             + (translating ? phraseCount(plainDeadlines[into] ?? [], in: result) : 0)
@@ -299,8 +306,9 @@ public enum RewriteCheck {
             .replacingOccurrences(of: "(?<![\\p{L}])qu'", with: "que ", options: .regularExpression)
     }
 
-    /// The numbers of a text, with thousands separators and decimal marks between digits taken out, so
-    /// "30'000", "30 000" and "30.000" are the same number. Counted, so a dropped repeat counts too.
+    /// The numbers of a text, thousands separators taken out and the decimal mark written as a point, so "30'000", "30 000"
+    /// and "30.000" are the same number, and "2,5" is "2.5" but never "25" (#279, D-141). Counted, so a dropped repeat
+    /// counts too.
     static func numbers(in text: String) -> [String: Int] {
         var counts: [String: Int] = [:]
         var current = ""
@@ -313,6 +321,12 @@ public enum RewriteCheck {
             let joins = "'’., \u{00A0}\u{202F}".contains(character)
             if joins, !current.isEmpty, index + 1 < characters.count, characters[index + 1].isASCII,
                characters[index + 1].isNumber {
+                if ".,".contains(character) {
+                    let digits = characters[(index + 1)...].prefix { $0.isASCII && $0.isNumber }.count
+                    // "30.000" is thirty thousand; "0.125", "2.5" and "5.10" are not.
+                    let thousands = digits == 3 && current != "0" && !current.contains(".")
+                    if !thousands { current.append(".") }
+                }
                 continue
             }
             if !current.isEmpty { counts[current, default: 0] += 1 }
@@ -320,6 +334,34 @@ public enum RewriteCheck {
         }
         if !current.isEmpty { counts[current, default: 0] += 1 }
         return counts
+    }
+
+    /// Words that negate, per language, as patterns of whole words (#279, D-141). "No" and "Nein" at the start of an answer
+    /// ("No, that works") are left out: a rewrite may drop them.
+    static let negationPatterns: [String: String] = [
+        "de": "nicht|nichts|nie|niemals|niemand(?:en|em)?|kein(?:e|en|em|er|es)?|weder",
+        "en": "not|cannot|never|nothing|nobody|none|neither|no(?![,.!?]| later than)|\\p{L}+n't",
+        "fr": "pas|jamais|rien|aucune?",
+        // "a meno che non" is "unless", a condition (#57).
+        "it": "(?<!a meno che )non|mai|né|niente|nulla|nessun[oa]?",
+        "es": "no(?![,.!?])|nunca|jamás|nada|nadie|ning(?:ún|uno|una)|tampoco",
+    ]
+
+    static func negationCount(in text: String, language: String) -> Int {
+        guard let words = negationPatterns[language],
+              let regex = try? NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}'-])(?:" + words + ")(?![\\p{L}\\p{N}-])")
+        else { return 0 }
+        let normalized = normalizedApostrophes(text.lowercased())
+        return regex.numberOfMatches(in: normalized, range: NSRange(normalized.startIndex..., in: normalized))
+    }
+
+    /// Whether the result says fewer negations than the dictation. Languages negate differently ("non ho visto niente",
+    /// "I saw nothing"), so a translation only fails when none is left.
+    static func losesNegation(original: String, language: String, result: String, resultLanguage: String) -> Bool {
+        let had = negationCount(in: original, language: language)
+        guard had > 0, negationPatterns[resultLanguage] != nil else { return false }
+        let has = negationCount(in: result, language: resultLanguage)
+        return language == resultLanguage ? has < had : has == 0
     }
 
     /// Names of people, places and organizations in the dictation that the result no longer has.

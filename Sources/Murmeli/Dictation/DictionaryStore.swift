@@ -14,8 +14,11 @@ final class DictionaryStore: ObservableObject {
     @Published private(set) var isReachable = true
     /// The file can't be written (#198, AC14): adding, editing, deleting and importing are off meanwhile.
     @Published private(set) var isReadOnly = false
+    /// The file is there but can't be read (another encoding, no permission): the dictionary loaded last stays in use, and
+    /// every reload tries again (#280, D-142).
+    @Published private(set) var isUnreadable = false
     /// Whether entries can be changed now.
-    var isEditable: Bool { isReachable && !isReadOnly }
+    var isEditable: Bool { isReachable && !isReadOnly && !isUnreadable }
     /// Copies of the dictionary a sync tool kept next to it when two Macs changed it while apart (#121, AC15).
     @Published private(set) var copies: [String] = []
     /// Every change seen in the folder, for settings sync (#121), whether or not the dictionary changed.
@@ -314,12 +317,20 @@ final class DictionaryStore: ObservableObject {
         guard modified == nil || modified != lastModified else { return }
         lastModified = modified
         let text = try? DictionaryLocation.read(fileURL)
+        let unreadable = text == nil && FileManager.default.fileExists(atPath: fileURL.path)
+        if unreadable != isUnreadable { isUnreadable = unreadable }
+        guard !unreadable else {
+            lastModified = nil
+            Log.app.error("Dictionary file can't be read, keeping the words loaded last")
+            return
+        }
+        // Before the dictionary: whoever follows it asks `hasReadFileInUse`.
+        readFrom = text == nil ? nil : fileURL
         let parsed = UserDictionary.parse(text ?? "")
         if parsed != dictionary {
             dictionary = parsed
             Log.app.info("Dictionary loaded: \(parsed.terms.count) terms, \(parsed.replacements.count) replacements")
         }
-        readFrom = text == nil ? nil : fileURL
         if text != nil { onLoaded?(parsed) }
     }
 

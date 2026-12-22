@@ -4,7 +4,7 @@
 # check-weight: light
 #
 #   quick    secret scan, build with warnings as errors, translations, unit tests, the release script's
-#            notarization check (fake notarytool), the time limit on `say` (stand-in say), the installed
+#            notarization check (fake notarytool), its version and update key stops (stand-ins), the time limit on `say` (stand-in say), the installed
 #            Murmeli check (stand-in apps), app bundle
 #   merge    + end-to-end transcription in five languages (downloads the model once), screen words,
 #            UI checks of settings, history and menu in five languages, the test build compiles
@@ -62,6 +62,9 @@ swift test
 
 step "Notarization check of the release script"
 ./scripts/test-notary.sh
+
+step "Version and update key stops of the release script (stand-ins)"
+./scripts/test-release-guards.sh
 
 step "Time limit on say (stand-in say)"
 ./scripts/test-voices.sh
@@ -142,6 +145,17 @@ if at_least release; then
   fi
   # Nor the test session's options of D-43 (#93, #95) or the stand-in browser; the test build has them, so the
   # search can see them.
+  # The meeting's recording checks are in the test build only too (D-152): their usage lines tell.
+  for tool in meeting-tap meeting-microphone; do
+    if ! strings build/test/Murmeli.app/Contents/MacOS/Murmeli | grep -c "Usage: Murmeli $tool" >/dev/null; then
+      echo "the test build has no $tool, so the check below would prove nothing" >&2
+      exit 1
+    fi
+    if strings build/Murmeli.app/Contents/MacOS/Murmeli | grep -c "Usage: Murmeli $tool" >/dev/null; then
+      echo "build/Murmeli.app contains $tool" >&2
+      exit 1
+    fi
+  done
   for build in build/test/Murmeli.app build/Murmeli.app; do
     found=$(strings "$build/Contents/MacOS/Murmeli" \
       | grep -E -c -- '--test-(model-folder|model-mirror|rewriting-by-app|no-microphone)|io\.github\.nolvane\.murmeli\.(test\.web|updatetest)' || true)

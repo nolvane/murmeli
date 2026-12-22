@@ -73,4 +73,53 @@ struct EarlyCutTests {
         let before = pieces(samples, earliest: nil)
         #expect(Double(before[0].count) / rate > 24)
     }
+
+    // MARK: - #282 (D-144): a quiet voice after a loud one is no pause
+
+    /// A voice: a tone that rises and falls four times a second, never fully silent, as speech without a pause.
+    func voice(_ seconds: Double, amplitude: Float) -> [Float] {
+        (0..<Int(seconds * rate)).map { index in
+            let time = Double(index) / rate
+            let syllable = 0.35 + 0.65 * abs(sin(time * 2 * .pi * 2))
+            return amplitude * Float(syllable) * Float(sin(Double(index) * 0.07))
+        }
+    }
+
+    func noise(_ seconds: Double, amplitude: Float) -> [Float] {
+        var seed: UInt32 = 11
+        return (0..<Int(seconds * rate)).map { _ in
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            return (Float(seed) / Float(UInt32.max) * 2 - 1) * amplitude
+        }
+    }
+
+    @Test("A clearly quieter voice after 15 s of a loud one is not cut before the 30 s limit", arguments: [Float(0.04), 0.02, 0.01])
+    func quietVoice(amplitude: Float) {
+        let samples = voice(15.2, amplitude: 0.4) + voice(20, amplitude: amplitude)
+        let parts = pieces(samples, earliest: 15)
+        let first = Double(parts[0].count) / rate
+        #expect(first >= 24, "cut after \(first) s")
+        #expect(parts.allSatisfy { Double($0.count) / rate <= 30 })
+        #expect(parts.flatMap { $0 } == samples)
+    }
+
+    @Test("A pause between the loud and the quiet voice still ends the piece inside it", arguments: [Float(0), 0.006])
+    func pauseBetweenVoices(floor: Float) {
+        let gap = noise(0.8, amplitude: floor)
+        let speech = voice(16, amplitude: 0.4), quiet = voice(14, amplitude: 0.05)
+        let samples = speech + gap + quiet
+        let parts = pieces(samples, earliest: 15)
+        let first = Double(parts[0].count) / rate
+        #expect(first > 16 && first < 16.8, "cut after \(first) s")
+        #expect(parts.flatMap { $0 } == samples)
+    }
+
+    @Test("In a noisy room a long pause ends the piece before the 30 s limit")
+    func longNoisyPause() {
+        let samples = voice(16, amplitude: 0.4) + noise(12, amplitude: 0.02) + voice(6, amplitude: 0.4)
+        let parts = pieces(samples, earliest: 15)
+        let first = Double(parts[0].count) / rate
+        #expect(first > 16 && first < 19, "cut after \(first) s")
+        #expect(parts.flatMap { $0 } == samples)
+    }
 }

@@ -33,6 +33,8 @@ final class NotesList: ObservableObject {
         let modified: Date?
         /// Read from the same kilobyte: the note is a recorded meeting (#240).
         var isMeeting = false
+        /// In iCloud Drive and not on this Mac yet: the title is the file name's, and the row says so (#285, D-148).
+        var isAway = false
     }
 
     /// The page's notes: the folder's notes of the shown kind.
@@ -55,6 +57,16 @@ final class NotesList: ObservableObject {
     private let trash: (URL) throws -> URL?
     private var cancellables: Set<AnyCancellable> = []
     private var generation = 0
+    private var lookAgain: Task<Void, Never>?
+    var lookAgainPause: Duration = .seconds(4)
+    /// Whether the notes are on screen; coming back to the window reads the folder again anyway.
+    var isOnScreen: () -> Bool = {
+        NSApp.windows.contains { $0.contentViewController is NSHostingController<MainWindowView> && $0.isVisible }
+    }
+    /// Whether a file is in iCloud Drive and not on this Mac yet, which also asks for it; a stand-in on `demo check`.
+    var isAway: @Sendable (URL) -> Bool = { DictionaryLocation.startDownloadIfNeeded($0) } {
+        didSet { detail.isAway = isAway }
+    }
     private var searchGeneration = 0
 
     /// `open`, `reveal` and `trash` are NSWorkspace's and FileManager's, replaced in `demo check`.
@@ -101,12 +113,19 @@ final class NotesList: ObservableObject {
         let folder = folder
         let chosen = !noteStore.usesDefaultFolder
         let known = heads
+        let isAway = isAway
+        lookAgain?.cancel()
         Task.detached {
             let state = Self.list(folder, chosen: chosen)
             var heads: [String: Head] = [:]
             if case let .notes(notes) = state {
                 for note in notes {
                     let url = folder.appendingPathComponent(note.fileName)
+                    // Reading it would hold the whole list until iCloud Drive has loaded it.
+                    if isAway(url) {
+                        heads[note.fileName] = Head(title: note.title, preview: "", modified: nil, isAway: true)
+                        continue
+                    }
                     let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
                     if let head = known[note.fileName], head.modified == modified, modified != nil {
                         heads[note.fileName] = head
@@ -122,7 +141,19 @@ final class NotesList: ObservableObject {
                 self.heads = found
                 self.state = Self.filtered(state, heads: found, kind: self.kind)
                 self.detail.refreshFromDisk()
+                if found.values.contains(where: \.isAway) { self.lookAgainSoon() }
             }
+        }
+    }
+
+    /// While notes are being downloaded and the page is on screen, the folder is looked at again every few seconds.
+    private func lookAgainSoon() {
+        lookAgain?.cancel()
+        lookAgain = Task { [weak self] in
+            guard let pause = self?.lookAgainPause else { return }
+            try? await Task.sleep(for: pause)
+            guard !Task.isCancelled, let self, self.isOnScreen() else { return }
+            self.reload()
         }
     }
 
@@ -189,10 +220,12 @@ final class NotesList: ObservableObject {
             return
         }
         let folder = folder
+        let isAway = isAway
         Task.detached {
             let found = Set(notes.compactMap { note -> String? in
                 let url = folder.appendingPathComponent(note.fileName)
-                guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
+                // One that isn't downloaded is found by its title only, without waiting for it.
+                guard !isAway(url), let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
                     return note.title.localizedStandardContains(query) ? note.fileName : nil
                 }
                 return text.localizedStandardContains(query) || note.title.localizedStandardContains(query)
@@ -572,6 +605,11 @@ struct NotesView: View {
     /// key and the rows' menu, which chooses the clicked row first. When the shown note goes, the next one in the list is shown, else the
     /// previous, else none; a note that couldn't be moved stays selected. Another shown note stays as it is.
     private func delete(_ names: [String]) {
+        // The list may still show the name a note had a moment ago (#285).
+        let rename = detail.lastRename
+        let names = names.map { name in
+            name == rename?.from && !FileManager.default.fileExists(atPath: notes.folder.appendingPathComponent(name).path) ? rename?.to ?? name : name
+        }
         let doomed = Set(names)
         guard !doomed.isEmpty else { return }
         let shownName = detail.shownURL?.lastPathComponent
@@ -656,6 +694,7 @@ struct NotesView: View {
             get: { selection },
             set: { new in
                 guard new != selection else { return }
+                let left = detail.shownURL?.lastPathComponent
                 guard detail.mayLeave() else {
                     // The table shows the old selection again.
                     let old = selection
@@ -663,6 +702,9 @@ struct NotesView: View {
                     DispatchQueue.main.async { selection = old }
                     return
                 }
+                // Leaving may have given the note's file its new title: the selection goes on with that name (#285).
+                var new = new
+                if let left, let now = detail.shownURL?.lastPathComponent, now != left, new.remove(left) != nil { new.insert(now) }
                 selection = new
                 detail.show(new.sorted().map { notes.folder.appendingPathComponent($0) })
             })

@@ -165,4 +165,23 @@ struct NumberedListTests {
             #expect(FormattingCommands.apply(text) == text, "\(text)")
         }
     }
+
+    @Test("A sign word that is an ordinary word stays (#278)", arguments: [
+        "We tested the skin, colon, liver and lungs.",
+        "They removed the colon, liver, and spleen.",
+        "Siéntese, por favor. Coma, por favor.",
+    ])
+    func ordinaryWords(input: String) {
+        #expect(FormattingCommands.apply(input) == input)
+    }
+
+    @Test("A colon said between commas before a list still works, and secondo me is no list number (#278)")
+    func colonAndSecondo() {
+        #expect(FormattingCommands.apply("I need three things, colon, milk, eggs and bread.")
+            == "I need three things: milk, eggs and bread.")
+        #expect(FormattingCommands.apply("Elenco numerato: primo, comprare il latte, secondo me serve anche il pane, terzo, le uova.")
+            == "1. Comprare il latte, secondo me serve anche il pane\n2. Le uova")
+        #expect(FormattingCommands.apply("Elenco numerato: primo, comprare il latte, secondo, il pane.")
+            == "1. Comprare il latte\n2. Il pane")
+    }
 }

@@ -137,4 +137,97 @@ extension DemoCheck {
         await pause(0.4)
         expect(NotesListWidth.standard, "double-click")
     }
+
+    /// Files that stand for notes iCloud Drive hasn't downloaded yet; asked for off the main thread.
+    private final class Away: @unchecked Sendable {
+        private let lock = NSLock()
+        private var names: Set<String> = []
+        func set(_ new: Set<String>) { lock.lock(); names = new; lock.unlock() }
+        func contains(_ url: URL) -> Bool { lock.lock(); defer { lock.unlock() }; return names.contains(url.lastPathComponent) }
+    }
+
+    /// #285 (D-148): a note whose title changed stays in a selection that goes on, Delete moves both; notes that aren't
+    /// downloaded yet don't hold the list, say so and appear once they are; a meeting's save keeps the file's tags.
+    static func checkNoteFiles(_ main: DemoMode.SampleMain) async {
+        guard let window = main.controller.window else { return fail("notes", "files", "no window") }
+        let folder = main.folder, detail = main.notes.detail
+        func write(_ text: String, _ name: String) { try? Data(text.utf8).write(to: folder.appendingPathComponent(name)) }
+        func exists(_ name: String) -> Bool { FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path) }
+        // The newest two, so they are the first rows.
+        let first = "2027-01-02 10.00 First.md", second = "2027-01-01 10.00 Second.md", renamed = "2027-01-02 10.00 Changed.md"
+        write("First\n", first)
+        write("Second\n", second)
+        defer { for name in [first, second, renamed] { try? FileManager.default.removeItem(at: folder.appendingPathComponent(name)) } }
+        main.model.section = .notes
+        await pause(1)
+        guard let table = views(of: NSTableView.self, in: window.contentView).first else { return fail("notes", "files", "no list") }
+        table.selectRowIndexes([0], byExtendingSelection: false)
+        _ = await waitUntil { detail.shownURL?.lastPathComponent == first }
+        detail.text = "Changed\n"
+        // ⌘-click on the second note.
+        table.selectRowIndexes([0, 1], byExtendingSelection: false)
+        _ = await waitUntil { detail.content == .several(2) }
+        await pause(0.6)
+        if detail.content != .several(2) || table.selectedRowIndexes != [0, 1] || !exists(renamed) || exists(first) {
+            fail("notes", "selection", "after the title changed: \(detail.content), rows \(Array(table.selectedRowIndexes)), renamed \(exists(renamed))")
+        }
+        window.makeFirstResponder(table)
+        pressDelete(window)
+        await pause(0.6)
+        if exists(renamed) || exists(second) { fail("notes", "selection", "Delete left \([renamed, second].filter(exists))") }
+
+        // Two that aren't downloaded: listed at once by their names, found by title only, and shown once they are there.
+        let away = Away()
+        let note = "2027-01-02 11.00 From the other Mac.md", meeting = "2027-01-01 11.00 Call.md"
+        write("Read later\n\nThe quokka words.\n", note)
+        write("Meeting\n\nMe (0:00): Hello.\n", meeting)
+        away.set([note, meeting])
+        let (isAway, onScreen, look) = (main.notes.isAway, main.notes.isOnScreen, main.notes.lookAgainPause)
+        main.notes.isAway = { away.contains($0) }
+        main.notes.isOnScreen = { true }
+        main.notes.lookAgainPause = .milliseconds(300)
+        defer {
+            (main.notes.isAway, main.notes.isOnScreen, main.notes.lookAgainPause) = (isAway, onScreen, look)
+            for name in [note, meeting] { try? FileManager.default.removeItem(at: folder.appendingPathComponent(name)) }
+        }
+        main.notes.reload()
+        await pause(0.4)
+        let head = main.notes.heads[note]
+        let says = String(localized: "Not downloaded yet")
+        let shown = views(of: NSTextField.self, in: window.contentView).filter { $0.stringValue.contains(says) }.count
+        if head?.isAway != true || head?.title != "From the other Mac" || shown != 2 {
+            fail("notes", "not downloaded", "the list shows \(String(describing: head)), \(shown) rows say so")
+        }
+        main.notes.search("quokka")
+        await pause(0.2)
+        if main.notes.matches?.contains(note) != false { fail("notes", "not downloaded", "its text was read for a search") }
+        main.notes.search("other mac")
+        await pause(0.2)
+        if main.notes.matches?.contains(note) != true { fail("notes", "not downloaded", "a search by title doesn't find it") }
+        main.notes.search("")
+        UIProbe.clearSeen()
+        table.selectRowIndexes([0], byExtendingSelection: false)
+        await pause(0.4)
+        if detail.content != .notDownloaded || UIProbe.count("notes.notDownloaded") == 0 { fail("notes", "not downloaded", "selected, it shows \(detail.content)") }
+        away.set([])
+        _ = await waitUntil(timeout: 3) { detail.content == .note && main.notes.heads[note]?.isAway == false }
+        if detail.text != "Read later\n\nThe quokka words.\n" || main.notes.heads[note]?.preview.contains("quokka") != true {
+            fail("notes", "not downloaded", "once downloaded: \(detail.content), \(String(describing: main.notes.heads[note]))")
+        }
+
+        // A meeting tagged while it records keeps its tag with every save.
+        let file = folder.appendingPathComponent(meeting)
+        try? (file as NSURL).setResourceValue(["Important"], forKey: .tagNamesKey)
+        try? await MeetingNoteWriter(folder: folder, createFolder: false).update("Meeting\n\nMe (0:00): Hello again.\n", at: file)
+        let tags = try? URL(fileURLWithPath: file.path).resourceValues(forKeys: [.tagNamesKey]).tagNames
+        if tags != ["Important"] || (try? String(contentsOf: file, encoding: .utf8))?.contains("again") != true {
+            fail("notes", "tags", "after a meeting's save: \(tags ?? [])")
+        }
+        // The list is as before for the checks after this one.
+        for name in [note, meeting] { try? FileManager.default.removeItem(at: folder.appendingPathComponent(name)) }
+        main.notes.reload()
+        _ = await waitUntil { main.notes.heads[note] == nil && main.notes.heads[meeting] == nil }
+        main.model.section = .history
+        await pause(0.3)
+    }
 }

@@ -9,16 +9,24 @@ enum ShortcutHint: Equatable {
     case needsModifier
     /// The name of the Murmeli shortcut that has it already.
     case duplicate(String)
+    /// Every app or macOS uses it (#290, D-152); its keys, "⌘V".
+    case neededElsewhere(String)
 
     var text: LocalizedStringKey {
         switch self {
         case .recording: return "Esc to cancel, ⌫ to turn off"
-        case .needsModifier: return "Add ⌘, ⌥, ⌃ or ⇧, or tap a single modifier key"
+        case .needsModifier: return "Add ⌥ or ⌃, or tap a single modifier key"
         case .duplicate(let name): return "\(name) already uses it, pick a different one."
+        case .neededElsewhere(let keys): return "\(keys) is needed in other apps, pick a different one."
         }
     }
 
-    var isError: Bool { if case .duplicate = self { return true } else { return false } }
+    var isError: Bool {
+        switch self {
+        case .duplicate, .neededElsewhere: return true
+        case .recording, .needsModifier: return false
+        }
+    }
 }
 
 /// A shortcut as one field (the design system's Shortcut field): click it, then press a key combo (⌥⇧Space) or tap a single
@@ -73,6 +81,7 @@ struct ShortcutRecorder: View {
                 ShortcutHooks.useStandard[title] = { accept(defaultShortcut) }
                 ShortcutHooks.change[title] = { start() }
                 ShortcutHooks.stop[title] = { stop() }
+                ShortcutHooks.press[title] = { handle($0) }
             }
         }
         .onDisappear { stop() }
@@ -138,7 +147,7 @@ struct ShortcutRecorder: View {
             }
             if modifiers.isEmpty, !KeyNames.functionKeys.contains(event.keyCode) {
                 hint = .needsModifier
-                NSSound.beep()
+                refused()
                 return true
             }
             accept(.combo(keyCode: event.keyCode, modifiers: modifiers))
@@ -158,12 +167,20 @@ struct ShortcutRecorder: View {
         }
     }
 
-    /// Takes a shortcut unless another of Murmeli's has it, also the standard one.
+    /// Not in `demo check`, which runs unseen and unheard.
+    private func refused() { if !UIProbe.isRecording { NSSound.beep() } }
+
+    /// Takes a shortcut unless other apps need it (#290) or another of Murmeli's has it, also the standard one.
     private func accept(_ candidate: Shortcut) {
+        if candidate.isNeededElsewhere(character: KeyNames.character(for: candidate.keyCode),
+                                       isFunctionKey: KeyNames.functionKeys.contains(candidate.keyCode)) {
+            hint = .neededElsewhere(KeyNames.display(candidate))
+            refused()
+            return
+        }
         if let taken = otherShortcuts().first(where: { $0.shortcut == candidate }) {
             hint = .duplicate(taken.name)
-            // Not in `demo check`, which runs unseen and unheard.
-            if !UIProbe.isRecording { NSSound.beep() }
+            refused()
             return
         }
         shortcut = candidate
@@ -179,6 +196,8 @@ enum ShortcutHooks {
     /// The menu's Change, and Esc while the field records (#224).
     static var change: [String: () -> Void] = [:]
     static var stop: [String: () -> Void] = [:]
+    /// A key while the field records; answers whether the field took it, so nothing else did (#290).
+    static var press: [String: (NSEvent) -> Bool] = [:]
 }
 
 extension HotkeyManager.Role {
@@ -279,6 +298,7 @@ struct ShortcutRow: View {
         if let hint {
             HelpLine(hint.text, isError: hint.isError)
                 .uiProbe(hint.isError ? "shortcut.refused" : "shortcut.hint", item: role.title)
+                .uiProbeValue("shortcut.line.\(role)", value: hint.isError ? "refused" : "asks")
         } else if hotkeys.unavailable.contains(role) {
             HelpLine("Used by another app, pick a different one.", isError: true)
         } else if settings[keyPath: role.setting]?.modifierKey != nil, !permissions.accessibility {

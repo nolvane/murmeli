@@ -11,7 +11,28 @@ struct DictationPane: View {
     /// Word boost, words on screen and words from corrections (#169); nil where a picture leaves them out.
     var words: WordsSection?
 
+    /// The microphones connected now; stand-ins on `demo check`.
+    var listMicrophones: () -> [AudioInputDevice] = AudioDevices.inputDevices
+
     @State private var microphones: [AudioInputDevice] = []
+
+    private func connected(_ uid: String?) -> AudioInputDevice? { uid.flatMap { uid in microphones.first { $0.uid == uid } } }
+
+    /// The connected ones, and the chosen one also while it isn't, so the menu is never empty (#286, D-145).
+    private var choices: [(name: String, uid: String)] {
+        var all = microphones.map { (name: $0.name, uid: $0.uid) }
+        if let chosen = settings.microphoneUID, connected(chosen) == nil {
+            let name = settings.microphoneName.map { String(localized: "\($0) (not connected)") }
+                ?? String(localized: "Chosen microphone (not connected)")
+            all.append((name: name, uid: chosen))
+        }
+        return all
+    }
+
+    private func choose(_ uid: String?) {
+        settings.microphoneUID = uid
+        if let name = connected(uid)?.name { settings.microphoneName = name }
+    }
 
     var body: some View {
         SettingsPane {
@@ -30,11 +51,12 @@ struct DictationPane: View {
 
             Section("Microphone") {
                 LabeledContent("Input") {
-                    LookPopUp(String(localized: "Input"), selection: $settings.microphoneUID, groups: [
+                    LookPopUp(String(localized: "Input"), selection: Binding(get: { settings.microphoneUID }, set: { choose($0) }), groups: [
                         [.init(String(localized: "System default"), String?.none)],
-                        microphones.map { .init($0.name, String?.some($0.uid)) },
+                        choices.map { .init($0.name, String?.some($0.uid)) },
                     ])
                 }
+                .uiProbeValue("dictation.microphones", value: choices.map(\.name).joined(separator: "|"))
                 .settingsItem(.microphoneInput)
                 Toggle(isOn: $settings.muteWhileDictating) {
                     DetailLabel(title: "Mute sound while dictating", detail: "Music and videos go quiet until you stop.")
@@ -45,7 +67,9 @@ struct DictationPane: View {
 
         }
         .onAppear {
-            microphones = AudioDevices.inputDevices()
+            microphones = listMicrophones()
+            // An installation from before the name was kept learns it here.
+            if let name = connected(settings.microphoneUID)?.name, name != settings.microphoneName { settings.microphoneName = name }
             permissions.refresh()
         }
     }

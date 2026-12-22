@@ -30,6 +30,10 @@ final class OverlayModel: ObservableObject {
     private(set) var previousPhase: Phase = .hidden
     private(set) var phaseChanged: TimeInterval = 0
     @Published var previewText = ""
+    /// A line in the bubble in place of the live text: the recording is about to end, or ended, at its limit (#289, D-151).
+    @Published var notice: String?
+    /// What a click on the message does, such as trying a transcription again (#289, D-151).
+    @Published var onMessageClick: (() -> Void)?
 
     /// Where on the display the pill shows (#263, D-136): its edge decides the layout and where the live text goes.
     @Published var place: PillPlace = .bottom
