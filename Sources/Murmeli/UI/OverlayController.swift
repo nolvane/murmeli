@@ -76,6 +76,8 @@ final class OverlayController {
     }
 
     func showTranscribing() {
+        // What the notice said about the recording is over with it.
+        endNotice()
         show(.transcribing)
     }
 
@@ -126,11 +128,11 @@ final class OverlayController {
     private var noticeTask: Task<Void, Never>?
 
     /// The state a short message covers, shown again after it (#283, D-149).
-    private var covered: (phase: OverlayModel.Phase, preview: String)?
+    private var covered: (phase: OverlayModel.Phase, preview: String, notice: String?)?
 
     /// A message over a dictation that is still being written: after it the pill shows that work again.
     func showBriefly(_ text: String, symbol: String, duration: TimeInterval = 1.6) {
-        let below = covered ?? (model.phase, model.previewText)
+        let below = covered ?? (model.phase, model.previewText, model.notice)
         guard below.phase == .transcribing || below.phase.isRewriting else { return showMessage(text, symbol: symbol, duration: duration) }
         model.previewText = ""
         show(.message(text, symbol: symbol))
@@ -140,6 +142,7 @@ final class OverlayController {
             guard let self, let below = self.covered else { return }
             self.model.previewText = below.preview
             self.show(below.phase)
+            self.model.notice = below.notice
         }
     }
 

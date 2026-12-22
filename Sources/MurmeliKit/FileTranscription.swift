@@ -140,7 +140,7 @@ public struct PieceCutter {
     }
 
     /// Whether the quiet window at `position` is a pause: clearly quieter than the second before and after it, or a noise as
-    /// steady as only a room is. A voice, however quiet, rises and falls with every syllable.
+    /// steady as only a room is (its loudest 50 ms at most 3 dB above its quietest). A voice, however quiet, rises and falls with every syllable.
     private func isPause(at position: Int, level: Double) -> Bool {
         let end = min(buffer.count, position + pauseLength + around)
         let before = meanSquare(max(0, position - around)..<position)
@@ -152,7 +152,7 @@ public struct PieceCutter {
             quietest = min(quietest, frame)
             loudest = max(loudest, frame)
         }
-        return loudest < quietest * 4
+        return loudest < quietest * 2
     }
 
     private func meanSquare(_ range: Range<Int>) -> Double {

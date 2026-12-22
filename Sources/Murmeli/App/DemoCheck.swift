@@ -22,9 +22,10 @@ enum DemoCheck {
                                                          reason: "Murmeli UI checks")
         // A check that hangs (a window that never appears) fails instead of holding Local CI up. The whole run took about
         // 205 s with the checks of the shared controls (#213) and about 305 s with the Meetings page (#240; the main window
-        // 137 s, the meetings 31 s, measured 2026-12-16), so the guard is 420 s; it names the step it stopped in.
-        DemoMode.onMenuRunLoop(after: 420) {
-            fail("check", "-", "did not finish within 420 s (at \(Unseen.step))")
+        // 137 s, the meetings 31 s, measured 2026-12-16), and about 400 s with the checks of #278 to #290 (measured 2026-12-22;
+        // two languages passed 420 s on a busy Mac), so the guard is 600 s; it names the step it stopped in.
+        DemoMode.onMenuRunLoop(after: 600) {
+            fail("check", "-", "did not finish within 600 s (at \(Unseen.step))")
             finish()
         }
         Task { @MainActor in
@@ -80,7 +81,11 @@ enum DemoCheck {
     private static func step(_ name: String, _ check: () async -> Void) async {
         guard only?.contains(name) ?? true else { return }
         Unseen.step = name
+        let begun = ProcessInfo.processInfo.systemUptime
         await check()
+        // Where the run's time goes, for its guard above.
+        let seconds = ProcessInfo.processInfo.systemUptime - begun
+        if seconds >= 10 { print(String(format: "%@ took %.0f s", name, seconds)) }
     }
 
     /// The check is never seen and never takes the keyboard (#190): Murmeli never becomes the active app, and none of

@@ -107,7 +107,7 @@ public enum Disfluencies {
             // "So." stay.
             return atSentenceStart && token.trailing == "," && !isOnlyToken && (word == "so" || !english)
         case "m":
-            // Not "M. Dupont" and not the answer "M." to a question about a size (#278).
+            // Not "M. Dupont" (#278). Alone it is what the model writes for a hum.
             return isOnlyToken || (atSentenceStart && token.hasComma)
         default:
             if humsOrWords.contains(word) {

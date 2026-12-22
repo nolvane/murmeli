@@ -68,7 +68,7 @@ final class DictationController: ObservableObject {
     private let notes: NoteStore?
     private var noteSession: Int?
     /// The session Esc ended while its text was being written: a note is then dropped, while a screen lock keeps it (D-42, #289).
-    private var escapedSession: Int?
+    private var escapedSessions: Set<Int> = []
     /// What a recording was for, so a failed transcription can be tried again the same way (#289, D-151).
     private enum Purpose {
         case dictation, note, translation
@@ -219,6 +219,8 @@ final class DictationController: ObservableObject {
         }
         self.inserter.onRestored = { [weak self] ms in self?.onStep?("main thread clipboard \(Int(ms.rounded())) ms") }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
+        // A key let go while the Mac slept sends no release: a press that waits is forgotten too (#283).
+        hotkeys.onReset = { [weak self] in self?.waitingHold.forget() }
         overlay.model.onStop = { [weak self] in self?.stopFromPill() }
         speaker.onEnd = { [weak self] in self?.readingEnded() }
         VoicePreview.shared.willPlay = { [weak self] in self?.speaker.stop() }
@@ -823,7 +825,7 @@ final class DictationController: ObservableObject {
 
     /// Esc while the text is being written: nothing is pasted or saved, and the recording isn't kept.
     private func cancelWriting() {
-        escapedSession = session
+        escapedSessions.insert(session)
         session += 1
         forgetFailed()
         stopScreenWords()
@@ -1319,6 +1321,12 @@ final class DictationController: ObservableObject {
         }
     }
 
+    /// "Saved to Notes"; a very long folder name is cut, so the message keeps to its two lines.
+    static func savedTo(_ folder: URL) -> String {
+        let name = folder.lastPathComponent
+        return String(localized: "Saved to \(name.count > 50 ? name.prefix(49) + "…" : name)")
+    }
+
     /// Saves a voice note (#85, D-42): a new file in the notes folder, counted in the statistics, never pasted,
     /// never in the history or "Paste last dictation". When it can't be saved, the text goes to the clipboard.
     private func saveNote(_ cleaned: Cleaned, speakingSeconds: Double, started: Date, session currentSession: Int) async {
@@ -1331,7 +1339,7 @@ final class DictationController: ObservableObject {
         guard currentSession == session else { return }
         // A screen lock while the model works still saves the note, as spoken (D-42); Esc drops it (#289, D-151).
         let (text, modelTitle) = await rewriteNote(cleaned, session: currentSession)
-        guard escapedSession != currentSession else { return }
+        guard escapedSessions.remove(currentSession) == nil else { return }
         if currentSession == session { hotkeys.setEscapeActive(false) }
         do {
             // The model's title is the note's first line too, so the list and Finder agree (#199, D-106); without one
@@ -1342,7 +1350,7 @@ final class DictationController: ObservableObject {
             onStep?("note saved")
             // Locked meanwhile: the file is written, but nothing more is shown or counted.
             guard currentSession == session else { return }
-            showDone(or: String(localized: "Saved to \(notes.folder.lastPathComponent)"), symbol: "note.text", duration: 2)
+            showDone(or: Self.savedTo(notes.folder), symbol: "note.text", duration: 2)
             // What you said counts, not its rewrite, as for a dictation.
             stats.record(text: cleaned.text, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
             onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))

@@ -38,6 +38,8 @@ final class HotkeyManager: ObservableObject {
         case readAloud
     }
 
+    /// The holds were forgotten: after a wake, an unlock or other shortcuts.
+    var onReset: (() -> Void)?
     var onAction: ((Action) -> Void)?
 
     /// Shortcuts that another app already owns.
@@ -150,6 +152,7 @@ final class HotkeyManager: ObservableObject {
         readAloudHold.reset()
         // A combination's release is lost to a lock as well (#283).
         comboPushToTalkDown = false
+        onReset?()
     }
 
     func configure(pushToTalk: Shortcut?, toggle: Shortcut?, pasteLast: Shortcut? = nil, note: Shortcut? = nil,

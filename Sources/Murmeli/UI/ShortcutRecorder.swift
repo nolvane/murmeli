@@ -298,6 +298,7 @@ struct ShortcutRow: View {
         if let hint {
             HelpLine(hint.text, isError: hint.isError)
                 .uiProbe(hint.isError ? "shortcut.refused" : "shortcut.hint", item: role.title)
+                .uiProbeValue("shortcut.line.\(role)", value: hint.isError ? "refused" : "asks")
         } else if hotkeys.unavailable.contains(role) {
             HelpLine("Used by another app, pick a different one.", isError: true)
         } else if settings[keyPath: role.setting]?.modifierKey != nil, !permissions.accessibility {

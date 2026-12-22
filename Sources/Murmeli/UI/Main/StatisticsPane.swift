@@ -424,7 +424,7 @@ struct WordBarsAxes: View, Equatable {
 
     /// Room above the bars for the top value's upper half, and below them for the days.
     static let top: CGFloat = 7
-    static let bottom: CGFloat = 20
+    static let bottom: CGFloat = 24
     private static let gap: CGFloat = 8
 
     struct Placed: Equatable {

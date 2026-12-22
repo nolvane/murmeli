@@ -66,7 +66,8 @@ extension DemoCheck {
         async let quit: Void = checkQuitLimit(settings: settings, folder: folder)
         async let unsaved: Void = checkUnsaved(settings: settings, folder: folder)
         async let reopened: Void = checkReopen(folder: folder)
-        _ = await (lost, resumed, clock, quit, unsaved, reopened)
+        async let slept: Void = checkSleep(folder: folder)
+        _ = await (lost, resumed, clock, quit, unsaved, reopened, slept)
     }
 
     /// #281 AC3 to AC6: a side that goes away is said, tried again and back; its silence never ends the meeting.
@@ -142,7 +143,7 @@ extension DemoCheck {
     /// title says when the meeting started, whenever it is written.
     private static func checkOneClock(folder: URL) async {
         let started = Date(timeIntervalSinceNow: -7_200)
-        func late(separating: Bool) async -> (MeetingSession, Double, Double) {
+        @Sendable @MainActor func late(separating: Bool) async -> (MeetingSession, Double, Double) {
             let mic = Side(), app = Side()
             let session = meeting(mic, app, folder: folder, started: started, transcribe: { samples in
                 let peak = samples.map(abs).max() ?? 0
@@ -150,7 +151,7 @@ extension DemoCheck {
             }, separate: separating ? { audio in
                 // Two speakers by loudness, in half seconds.
                 let step = 8_000
-                return MeetingSpeakers.turns(stride(from: 0, to: audio.count - step + 1, by: step).compactMap { start in
+                return MeetingSpeakers.turns(stride(from: 0, to: audio.count - step + 1, by: step).compactMap { start -> (id: String, start: Double, end: Double)? in
                     let peak = audio[start..<(start + step)].map(abs).max() ?? 0
                     guard peak > 0.05 else { return nil }
                     return (id: peak > 0.25 ? "B" : "A", start: Double(start) / 16_000, end: Double(start + step) / 16_000)
@@ -163,7 +164,10 @@ extension DemoCheck {
             // The app's sound arrives as it is said: the buffer handed over ends now.
             let first = Date().timeIntervalSince(begun)
             app.speak(seconds: 1, amplitude: 0.2)
-            await pause(4)
+            await pause(2)
+            // Words of mine in between, so the others' are two turns with a time each.
+            mic.speak(seconds: 1, amplitude: 0.6)
+            await pause(2)
             let second = Date().timeIntervalSince(begun)
             app.speak(seconds: 1, amplitude: 0.3)
             await pause(0.7)
@@ -306,6 +310,49 @@ extension DemoCheck {
         if !goes || asked != 5 { fail("meeting", "unsaved", "Don't keep didn't let it go") }
         controller.cancel()
         if shows(second) { fail("meeting", "unsaved", "the bar stays") }
+        // Quitting while the last piece takes longer than the quit waits: what couldn't be saved yet is asked about too, and saved.
+        var pieces = 0
+        let mic = Side()
+        let third = meeting(mic, nil, folder: place, transcribe: { _ in
+            pieces += 1
+            if pieces > 1 { await Task.detached { try? await Task.sleep(for: .seconds(4)) }.value }
+            return pieces > 1 ? "Late words." : "My words."
+        })
+        try? third.start()
+        controller.present(third)
+        mic.speak(seconds: 16, amplitude: 0.6)
+        // A pause, where the first piece ends.
+        mic.speak(seconds: 1.5, amplitude: 0)
+        _ = await waitUntil(timeout: 4) { third.markdown.contains("My words.") }
+        await pause(0.3)
+        mic.speak(seconds: 2, amplitude: 0.6)
+        await pause(0.7)
+        controller.quitLimit = 0.5
+        await controller.stopForQuit()
+        if third.phase != .finishing || !controller.hasUnsavedTranscript { fail("meeting", "unsaved", "quitting would lose it: \(third.phase)") }
+        try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        answer = .saveAgain
+        let quits = await controller.mayLetGo()
+        if !quits || asked != 6 || !text(third).contains("My words.") { fail("meeting", "unsaved", "not saved before quitting, asked \(asked - 5) times") }
+        await third.finished()
+        if !text(third).contains("Late words.") { fail("meeting", "unsaved", "the last piece didn't follow") }
+        controller.cancel()
+    }
+
+    /// A night with the lid closed isn't part of the meeting (#282): the clock doesn't run then, so no silence is put in for it.
+    private static func checkSleep(folder: URL) async {
+        let mic = Side(), app = Side()
+        let session = meeting(mic, app, folder: folder, separate: { _ in [] })
+        var slept = ProcessInfo.processInfo.systemUptime
+        session.uptime = { slept }
+        try? session.start()
+        await pause(1.2)
+        if session.elapsed != 0 { fail("meeting", "sleep", "the clock ran on to \(session.elapsed) s") }
+        slept += 1
+        await pause(0.7)
+        if abs(session.elapsed - 1) > 0.01 { fail("meeting", "sleep", "after the wake the clock says \(session.elapsed) s") }
+        session.stop()
+        await session.finished()
     }
 
     /// #282 AC9, AC10: "Restart now" opens Murmeli again only once this process has ended, however long that takes.

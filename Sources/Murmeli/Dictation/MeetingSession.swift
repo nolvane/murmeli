@@ -153,7 +153,10 @@ final class MeetingSession: ObservableObject {
     private var lastWritten: String?
     private var timer: Timer?
     private var ticks = 0
-    private var runningSince: Date?
+    private var runningSince: TimeInterval?
+    /// The meeting's clock stands still while the Mac sleeps: nothing is captured then, and a clock that ran on would put the
+    /// whole sleep into the sound as silence (D-144). `demo check` sets another one.
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     private var recordedBefore: Double = 0
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var finishWaiters: [CheckedContinuation<Void, Never>] = []
@@ -201,7 +204,7 @@ final class MeetingSession: ObservableObject {
     func start() throws {
         microphone.onLevel { [weak self] level in self?.heard(level) }
         // The clock starts before the first source, so both are measured against it (#282, D-144).
-        let begun = Date()
+        let begun = uptime()
         do { try microphone.start() } catch {
             microphone.stop()
             throw error
@@ -333,7 +336,7 @@ final class MeetingSession: ObservableObject {
                 Log.app.error("Meeting app sound did not resume: \(error.localizedDescription, privacy: .public)")
             }
         }
-        runningSince = Date()
+        runningSince = uptime()
         phase = .recording
     }
 
@@ -403,10 +406,15 @@ final class MeetingSession: ObservableObject {
         await finished()
     }
 
-    /// A transcript that exists only here, because its file couldn't be written (#281, D-143).
+    /// A transcript that exists only here, because its file couldn't be written (#281, D-143): after the meeting failed, and
+    /// while it still finishes, when quitting doesn't wait for the last piece any longer.
     var hasUnsavedTranscript: Bool {
-        guard case .failed = phase, !transcript.isEmpty else { return false }
-        return lastWritten != markdown
+        switch phase {
+        case .failed: break
+        case .finishing: guard notices.contains(.notSaved) else { return false }
+        default: return false
+        }
+        return !transcript.isEmpty && lastWritten != markdown
     }
 
     /// "Save again" after a failed save: into the meeting's file, or a new one when that is gone or was changed. False when it
@@ -415,6 +423,8 @@ final class MeetingSession: ObservableObject {
         guard hasUnsavedTranscript, !savingAgain else { return false }
         savingAgain = true
         defer { savingAgain = false }
+        // One write at a time, also while the meeting still finishes.
+        await writing?.value
         let text = markdown
         do {
             if let fileURL, let onDisk = try? String(contentsOf: fileURL, encoding: .utf8), onDisk == lastWritten {
@@ -429,7 +439,8 @@ final class MeetingSession: ObservableObject {
         lastWritten = text
         notices.removeAll { $0 == .notSaved }
         if let fileURL { onWrite?(fileURL) }
-        phase = .finished(fileURL)
+        // A meeting that still finishes writes its last piece itself.
+        if phase != .finishing { phase = .finished(fileURL) }
         return true
     }
 
@@ -513,9 +524,9 @@ final class MeetingSession: ObservableObject {
     }
 
     private func updateClock() {
-        if let runningSince { elapsed = recordedBefore + Date().timeIntervalSince(runningSince) }
+        if let runningSince { elapsed = recordedBefore + uptime() - runningSince }
         recordedBefore = elapsed
-        if runningSince != nil { runningSince = Date() }
+        if runningSince != nil { runningSince = uptime() }
     }
 
     /// Takes what the sources captured into the cutters and queues the pieces that are complete.

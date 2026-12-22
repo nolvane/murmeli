@@ -2793,7 +2793,7 @@ they expected it to turn upright there. Their decision on #273: the text goes be
 ## D-141: The clean-up and the rewrite check lean towards what was said (#278, #279)
 A review of the whole app ran everyday sentences through the clean-up: it deleted clauses, units and real words. Deleting
 a meant word is worse than leaving a filler, so every rule that could do it got narrower. Amends D-66, D-63, D-64, D-30.
-- Corrections: a stretch with a negation is never deleted; after an apology or "wait" ("sorry", "pardon", "warte" …) what
+- Corrections: a stretch with a negation is deleted only when the repair is negated too ("keinen Kaffee, nein, keinen Tee"); after an apology or "wait" ("sorry", "pardon", "warte" …) what
   follows must be at most three words or put one number in the place of another; a verb where a corrected word would stand
   ("den Schlüssel, nein, den habe ich") means a new clause, which stays.
 - Fillers: outside English "um" is one only at a sentence start ("Wir ziehen um, weil …" keeps it). "mm", "hm" and "heu"
@@ -2837,11 +2837,12 @@ Amends D-82 and D-135.
 
 ## D-144: One clock for both sides of a meeting, a voice is no pause, a restart that waits (#282)
 - A piece's time was what its source had delivered, so a source that started late or restarted was too early from then on. Each
-  half second its position is compared with the meeting's clock (`MeetingTiming`): half a second behind at a cut, or two
-  seconds at once, it is moved on. The sound kept for telling speakers apart gets silence of that length.
+  half second its position is compared with the meeting's clock (`MeetingTiming`): half a second behind at a cut or with nothing
+  waiting, or two seconds at once, it is moved on. The clock stands still while the Mac sleeps, else a night would become hours
+  of silence in memory. The sound kept for telling speakers apart gets silence of that length.
 - The early cut of D-139 compared a moment with the whole piece so far, so a quiet voice after a loud one was cut mid-word. Now
   a quiet moment also has to be a quarter as loud as the second before and after it, or as steady as only a room's noise is
-  (its loudest 50 ms at most twice as loud as its quietest). Silence under -54 dBFS still cuts at once.
+  (its loudest 50 ms at most 3 dB above its quietest). Silence under -54 dBFS still cuts at once.
 - "Restart now" opened Murmeli after one second, while a meeting was still being saved, so it stayed closed. The helper now
   starts when Murmeli really quits and waits for its process to end; a cancelled quit forgets it.
 - Checked: unit tests of the cut and the clock, `demo check` with sources that start late, `scripts/meeting-test/`.
@@ -2909,6 +2910,8 @@ Amends D-38 (when the old clipboard is read) and D-27 (which queue reads the win
 - The clean-up of a transcript, undoing a screen word and reading the clipboard before a paste run off the main thread. The windows
   are read on a queue of their own, so the undo waits only for the spell checker. A paste right after another takes over the
   clipboard the first one kept, so a slow app never finds the old contents.
+- A text Murmeli puts on the clipboard by itself, because it couldn't be pasted or saved, is for this Mac only and marked like a
+  paste, so clipboard managers skip it. A copy you ask for is an ordinary one.
 - Putting the clipboard back stays on the main thread: 200 MB took 34 ms on the owner's Mac (2026-12-22).
 
 ## D-151: Esc while writing, trying again, and the limit (#289)

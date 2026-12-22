@@ -648,13 +648,6 @@ struct RewriteDecisionTests {
         #expect(RewriteDecision.skip(pressedApp: mail, currentApp: mail, secureFieldFocused: false, language: nil)
                 == .unsupportedLanguage)
     }
-}
-
-private final class Flag: @unchecked Sendable {
-    private let lock = NSLock()
-    private var value = false
-    var isSet: Bool { lock.withLock { value } }
-    func set() { lock.withLock { value = true } }
 
     @Test("A decimal that lost its mark sends the original back; another way to write it does not (#279)")
     func decimals() {
@@ -703,4 +696,11 @@ private final class Flag: @unchecked Sendable {
         #expect(RewriteCheck.failure(original: "Non ho visto niente ieri sera.", rewritten: "I saw nothing last night.",
                                      language: "it", target: "en") == nil)
     }
+}
+
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isSet: Bool { lock.withLock { value } }
+    func set() { lock.withLock { value = true } }
 }

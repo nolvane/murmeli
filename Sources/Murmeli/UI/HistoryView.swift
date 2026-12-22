@@ -93,9 +93,11 @@ struct HistoryView: View {
             LookPopUp(String(localized: "Keep dictations"), selection: Binding(get: { settings.historyRetention }, set: { keep($0) }),
                       choices: HistoryRetention.allCases.map { .init($0.label, $0) })
                 .fixedSize()
+                // `demo check` reads the question and answers it: macOS shows the dialog on a display, never on the unseen stage.
+                .uiProbeValue("history.question", value: asked.map { String(localized: "Delete \($0.count) dictations?") } ?? "")
                 .help("A shorter time deletes older dictations, after asking you.")
                 .confirmationDialog(Text("Delete \(asked?.count ?? 0) dictations?"),
-                                    isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } })) {
+                                    isPresented: Binding(get: { asked != nil && !UIProbe.isRecording }, set: { if !$0 { asked = nil } })) {
                     Button("Delete", role: .destructive) { answer(delete: true) }
                 } message: {
                     if asked?.retention == .off {

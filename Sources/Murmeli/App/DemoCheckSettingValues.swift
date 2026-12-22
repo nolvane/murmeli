@@ -70,7 +70,11 @@ extension DemoCheck {
             let pane = DictationPane(settings: settings, hotkeys: HotkeyManager(),
                                      permissions: Permissions(preview: .authorized, accessibility: true), listMicrophones: { devices })
             let window = window(pane, width: 640)
-            defer { window.close() }
+            // Its view goes with it, else it would report again when the next one learns the name.
+            defer {
+                window.contentView = nil
+                window.close()
+            }
             await pause(0.5)
             return (UIProbe.values["dictation.microphones"] ?? "").split(separator: "|").map(String.init)
         }

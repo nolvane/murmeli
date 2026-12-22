@@ -223,6 +223,10 @@ extension DemoCheck {
         if tags != ["Important"] || (try? String(contentsOf: file, encoding: .utf8))?.contains("again") != true {
             fail("notes", "tags", "after a meeting's save: \(tags ?? [])")
         }
+        // The list is as before for the checks after this one.
+        for name in [note, meeting] { try? FileManager.default.removeItem(at: folder.appendingPathComponent(name)) }
+        main.notes.reload()
+        _ = await waitUntil { main.notes.heads[note] == nil && main.notes.heads[meeting] == nil }
         main.model.section = .history
         await pause(0.3)
     }

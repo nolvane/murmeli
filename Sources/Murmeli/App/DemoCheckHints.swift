@@ -48,9 +48,10 @@ extension DemoCheck {
             await pause(0.5)
             if UIProbe.seen["history.asked"] != ["\(count)"] { fail("\(retention.rawValue) asked about \(UIProbe.seen["history.asked"] ?? []), expected \(count)") }
             if state() != before { fail("\(retention.rawValue) changed something before the answer: \(state())") }
-            if controller.window?.attachedSheet == nil { fail("\(retention.rawValue) shows no question") }
+            if UIProbe.values["history.question"] != String(localized: "Delete \(count) dictations?") {
+                fail("\(retention.rawValue) asks \(UIProbe.values["history.question"] ?? "nothing")")
+            }
             answer(delete)
-            _ = await waitUntil(timeout: 2) { controller.window?.attachedSheet == nil }
             await pause(0.2)
             if state() != expected { fail("\(retention.rawValue), \(delete ? "Delete" : "Cancel"): \(state()), expected \(expected)") }
         }
@@ -99,19 +100,22 @@ extension DemoCheck {
             return ShortcutHooks.press[title]?(event) ?? false
         }
         func key(_ letter: String, _ fallback: UInt16) -> UInt16 { KeyNames.keyCode(for: letter, fallback: fallback) }
+        let needed: [(UInt16, NSEvent.ModifierFlags)] = [
+            (key("v", 9), .command), (key("c", 8), .command), (key("w", 13), .command), (key("q", 12), .command), (key("a", 0), .shift),
+            (key("z", 6), [.shift, .command]),
+        ]
         for role in HotkeyManager.Role.allCases {
             let before = settings[keyPath: role.setting]
             ShortcutHooks.change[role.title]?()
             await pause(0.2)
-            for (code, flags) in [(key("v", 9), .command), (key("c", 8), .command), (key("w", 13), .command), (key("q", 12), .command),
-                                  (key("a", 0), .shift), (key("z", 6), [.shift, .command])] as [(UInt16, NSEvent.ModifierFlags)] {
-                UIProbe.clearSeen()
+            if UIProbe.values["shortcut.line.\(role)"] != "asks" { fail("\(role.title) doesn't ask for keys") }
+            for (code, flags) in needed {
                 // The field takes the key, so it neither closes the window nor quits Murmeli.
                 if !press(role.title, code, flags) { fail("\(role.title) let key \(code) through") }
                 await pause(0.1)
                 if settings[keyPath: role.setting] != before || hotkeys.recording != role { fail("\(role.title) took key \(code) or stopped waiting") }
             }
-            if UIProbe.count("shortcut.refused") == 0 { fail("\(role.title) doesn't say why") }
+            if UIProbe.values["shortcut.line.\(role)"] != "refused" { fail("\(role.title) doesn't say why") }
             ShortcutHooks.stop[role.title]?()
             await pause(0.1)
         }
@@ -131,8 +135,9 @@ extension DemoCheck {
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.ordinary")
         let settings = AppSettings(defaults: defaults)
         settings.spokenLanguages = ["en", "de"]
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? Data("Murmeltier\n".utf8).write(to: folder.appendingPathComponent("Dictionary.txt"))
         let store = DictionaryStore(fileURL: folder.appendingPathComponent("Dictionary.txt"))
-        try? store.add(.term("Murmeltier"))
         let stats = StatsStore(defaults: defaults)
         let controller = HostingWindowController(title: String(localized: "Dictionary"), size: NSSize(width: 640, height: 480),
                                                  minimumSize: NSSize(width: 540, height: 360)) {

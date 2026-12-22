@@ -230,6 +230,15 @@ extension DemoCheck {
         flow.model.say("Never.")
         await pause(0.1)
         if flow.paste.pasted.contains("Never.") { fail("lock", "the text was pasted") }
+        // The key let go while the Mac slept: no recording starts by itself.
+        await flow.dictate()
+        await pause(0.4)
+        dictation.handle(.pushToTalkDown)
+        flow.hotkeys.resetHolds()
+        flow.model.say("Before sleep.")
+        await flow.idle()
+        await pause(0.2)
+        if dictation.isRecording { fail("sleep", "a recording started without its key") }
         // Something else was copied before the paste arrived: nothing to say, and the pill goes.
         flow.paste.outcome = nil
         await flow.dictate()
@@ -357,12 +366,13 @@ extension DemoCheck {
         if dictation.canTryAgain { fail("try again", "kept after a lock") }
         await failOnce()
         dictation.tryAgain()
+        _ = await waitUntil(timeout: 3) { flow.model.isWorking }
         dictation.handle(.cancel)
         if dictation.canTryAgain { fail("try again", "offered after Esc") }
         flow.model.fail()
-        dictation.failedKept = 0.3
+        dictation.failedKept = 1.5
         await failOnce()
-        await pause(0.5)
+        _ = await waitUntil(timeout: 4) { !dictation.canTryAgain }
         if dictation.canTryAgain { fail("try again", "kept after its time") }
     }
 
@@ -423,11 +433,24 @@ extension DemoCheck {
         if flow.overlay.model.notice != String(localized: "10 minutes are reached. Your text is being written") {
             fail("limit", "while it is written: \(flow.overlay.model.notice ?? "none")")
         }
+        // Another shortcut meanwhile: its message goes and the notice is back.
+        dictation.handle(.toggle)
+        if flow.message == nil { fail("limit", "a press while it is written says nothing") }
+        _ = await waitUntil(timeout: 3) { flow.overlay.model.phase == .transcribing }
+        if flow.overlay.model.notice == nil { fail("limit", "the notice didn't come back after another message") }
         flow.model.say("A long one.")
         await flow.idle()
         if flow.paste.pasted != ["A long one."] || flow.message != String(localized: "Recording ended after 10 minutes") || flow.overlay.model.notice != nil {
             fail("limit", "pasted \(flow.paste.pasted), pill \(flow.overlay.model.phase), notice \(flow.overlay.model.notice ?? "none")")
         }
+        // Stopped right after the first notice: it no longer says that the recording will end.
+        dictation.handle(.toggle)
+        _ = await waitUntil(timeout: 3) { flow.overlay.model.notice != nil }
+        dictation.handle(.toggle)
+        if flow.overlay.model.notice != nil { fail("limit", "still says the recording ends after it did") }
+        _ = await waitUntil(timeout: 3) { flow.model.isWorking }
+        flow.model.say("Stopped before.")
+        await flow.idle()
         // One that ends before says neither.
         await flow.dictate()
         flow.model.say("A short one.")
@@ -456,6 +479,17 @@ extension DemoCheck {
             String(localized: "The microphone was not ready. Try again"),
             String(localized: "The speech model could not be loaded. Open Settings to retry"),
             String(localized: "Transcription failed. Click to try again"),
+            String(localized: "Transcription failed"),
+            String(localized: "Canceled"),
+            String(localized: "Nothing to write"),
+            String(localized: "Nothing to paste yet"),
+            String(localized: "Select some text first"),
+            String(localized: "Select text in another app"),
+            String(localized: "Passwords are never read aloud"),
+            String(localized: "Reading aloud · Esc to stop"),
+            RecorderError.noInputDevice.localizedDescription,
+            RecorderError.converterUnavailable.localizedDescription,
+            DictationController.savedTo(URL(fileURLWithPath: "/" + String(repeating: "Wasserzeichen ", count: 18), isDirectory: true)),
         ]
         let overlay = OverlayController()
         DemoMode.keepAlive.append(overlay)
