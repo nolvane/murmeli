@@ -83,6 +83,29 @@ final class OverlayController {
         show(.message(text, symbol: symbol), hideAfter: duration)
     }
 
+    /// The state a short message covers, shown again after it (#283, D-149).
+    private var covered: (phase: OverlayModel.Phase, preview: String)?
+
+    /// A message over a dictation that is still being written: after it the pill shows that work again.
+    func showBriefly(_ text: String, symbol: String, duration: TimeInterval = 1.6) {
+        let below = covered ?? (model.phase, model.previewText)
+        guard below.phase == .transcribing || below.phase.isRewriting else { return showMessage(text, symbol: symbol, duration: duration) }
+        model.previewText = ""
+        show(.message(text, symbol: symbol))
+        covered = below
+        hideTask = after(duration) { [weak self] in
+            guard let self, let below = self.covered else { return }
+            self.model.previewText = below.preview
+            self.show(below.phase)
+        }
+    }
+
+    /// The paste ended without anything to say: a pill that still shows the work goes away (#283, D-149).
+    func hideWork() {
+        guard covered != nil || model.phase == .transcribing || model.phase.isRewriting else { return }
+        hide()
+    }
+
     /// Reading the selection aloud (#132): a speaker and "Esc to stop" until the reading ends.
     func showReading() {
         model.previewText = ""
@@ -98,6 +121,7 @@ final class OverlayController {
 
     func hide() {
         hideTask?.cancel()
+        covered = nil
         if held {
             hideWhenReleased = true
             return
@@ -276,6 +300,7 @@ final class OverlayController {
 
     private func show(_ phase: OverlayModel.Phase, hideAfter delay: TimeInterval? = nil) {
         hideTask?.cancel()
+        covered = nil
         let panel = self.panel ?? makePanel()
         self.panel = panel
         // A new recording shows on the pointer's display, also while a message or a clicked pill still shows; a later state

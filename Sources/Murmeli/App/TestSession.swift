@@ -32,6 +32,10 @@ struct TestSession {
     static let rewriting = CommandLine.arguments.contains("--test-rewriting-by-app")
     /// `--test-no-microphone`: the microphone check runs (D-26) and finds no device (#98).
     static let noMicrophone = CommandLine.arguments.contains("--test-no-microphone")
+    /// `--test-combination-hold`: push-to-talk is the combination ⌃⌥⇧F15 (#283).
+    static let combinationHold = CommandLine.arguments.contains("--test-combination-hold")
+    static let combinationPushToTalk = Shortcut.combo(keyCode: 113, modifiers: [.control, .option, .shift])
+
     /// Whether this run is a test session (`--test-session`).
     static let isRunning = CommandLine.arguments.contains("--test-session")
 
@@ -225,13 +229,32 @@ final class FileAudioSource: AudioCapturing, @unchecked Sendable {
         return samples.count
     }
 
+    /// The input is gone: `goOn` fails (#283).
+    var isGone = false
+    /// Where in the clip the recording goes on.
+    private var offset = 0
+
+    /// Another input: the clip goes on where it stopped, after what was recorded (#283, D-149).
+    func goOn(deviceUID: String?) throws {
+        timer?.invalidate()
+        timer = nil
+        if isGone { throw RecorderError.noInputDevice }
+        offset = sampleCount
+        run()
+    }
+
     func start(deviceUID: String?) throws {
         _ = stop()
+        offset = 0
         // A clip the harness replaced, e.g. a German one for the translate shortcut (#65), is read again.
         if let date = Self.modified(clipURL), date != clipDate {
             clip = (try? AudioConverter().resampleAudioFile(clipURL)) ?? []
             clipDate = date
         }
+        run()
+    }
+
+    private func run() {
         started = Date()
         let timer = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in self?.deliver() }
         RunLoop.main.add(timer, forMode: .common)
@@ -259,7 +282,7 @@ final class FileAudioSource: AudioCapturing, @unchecked Sendable {
     }
 
     private func deliver() {
-        let due = Int(Date().timeIntervalSince(started) * AudioRecorder.sampleRate)
+        let due = offset + Int(Date().timeIntervalSince(started) * AudioRecorder.sampleRate)
         lock.lock()
         let from = samples.count
         if due > from {

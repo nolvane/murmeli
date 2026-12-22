@@ -141,6 +141,8 @@ final class HotkeyManager: ObservableObject {
         noteHold.reset()
         translateHold.reset()
         readAloudHold.reset()
+        // A combination's release is lost to a lock as well (#283).
+        comboPushToTalkDown = false
     }
 
     func configure(pushToTalk: Shortcut?, toggle: Shortcut?, pasteLast: Shortcut? = nil, note: Shortcut? = nil,
@@ -157,7 +159,6 @@ final class HotkeyManager: ObservableObject {
 
     private func applyRegistrations() {
         resetHolds()
-        comboPushToTalkDown = false
         unregister(.pushToTalk)
         unregister(.toggle)
         unregister(.pasteLast)
@@ -261,7 +262,8 @@ final class HotkeyManager: ObservableObject {
             if pressed, !comboPushToTalkDown {
                 comboPushToTalkDown = true
                 onAction?(.pushToTalkDown)
-            } else if !pressed, comboPushToTalkDown {
+            } else if !pressed {
+                // Also when the hold was forgotten meanwhile (a wake): a recording must never go on without its key.
                 comboPushToTalkDown = false
                 onAction?(.pushToTalkUp)
             }
@@ -293,6 +295,9 @@ final class HotkeyManager: ObservableObject {
 
     private func handle(_ event: NSEvent) {
         guard !isPaused else { return }
+        // Murmeli's own ⌘V is no key you typed: it must not end a hold that waits for that paste (#283).
+        if event.type == .keyDown,
+           event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid()) { return }
         // Work on the trackers first and emit actions only after both are updated,
         // so an action handler can never observe or overlap a half-updated hold.
         var actions: [ModifierHoldTracker.Action] = []

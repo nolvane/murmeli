@@ -239,6 +239,7 @@ final class TranscriptionEngine: ObservableObject {
         }
 
         vocabularyState = .loading
+        lastVocabularyTry = Date()
         vocabularyTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -260,6 +261,17 @@ final class TranscriptionEngine: ObservableObject {
                 Log.engine.error("Vocabulary boosting failed: \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    /// When the word boost was last tried.
+    private var lastVocabularyTry = Date.distantPast
+
+    /// At a key press: a word boost that failed, for example without a connection, is tried again in the background, at most
+    /// once a minute, so it comes back without a restart (#283, D-149).
+    func retryVocabulary(_ dictionary: UserDictionary) {
+        guard case .failed = vocabularyState,
+              WordBoostRetry.isDue(failed: true, lastTry: lastVocabularyTry, now: Date()) else { return }
+        updateVocabulary(dictionary)
     }
 
     /// Whether the keyword model is loaded, for the word boost line's status with screen words (Settings → Dictation).

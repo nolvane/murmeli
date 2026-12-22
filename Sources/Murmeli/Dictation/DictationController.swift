@@ -27,6 +27,7 @@ final class DictationController: ObservableObject {
             if phase == .idle, oldValue != .idle {
                 addWordsFromCorrections()
                 intoNote = nil
+                startWaitingHold()
             }
         }
     }
@@ -68,6 +69,13 @@ final class DictationController: ObservableObject {
     private var translateSession: Int?
     /// Shown in place of the checkmark once the paste lands: a translated dictation pasted untranslated (#65).
     private var pastedNotice: (text: String, symbol: String)?
+    /// Said in place of the checkmark when a dictation ended by itself: the microphone went away (#283, D-149).
+    private var endNotice: (text: String, symbol: String)?
+    /// Push-to-talk pressed while the last dictation is still being written (#283, D-149).
+    private var waitingHold = WaitingHold()
+    /// The next try to go on with another input after the one in use went away (#283, D-149).
+    private var inputRetry: Task<Void, Never>?
+    private var lastInputChange = Date.distantPast
     /// Counts pastes and recording starts, so only the latest paste's outcome shows (D-38).
     private var latestPaste = 0
     /// Off only in a test session (#45), which records from a clip instead of a microphone.
@@ -139,6 +147,9 @@ final class DictationController: ObservableObject {
     private static let slowMicrophoneStart: TimeInterval = 0.25
     /// How long a started microphone may deliver nothing at all before it counts as unable to record.
     private static let silentMicrophoneWait: TimeInterval = 0.5
+    /// How long an input that changed is tried again: headphones need a moment to connect (#283, D-149).
+    private static let inputWait: TimeInterval = 2
+    private static let inputPause: TimeInterval = 0.25
 
     init(settings: AppSettings, engine: TranscriptionEngine, dictionaryStore: DictionaryStore,
          permissions: Permissions, hotkeys: HotkeyManager, overlay: OverlayController, stats: StatsStore,
@@ -167,9 +178,8 @@ final class DictationController: ObservableObject {
         recorder.onLevel = { [weak self] level in
             MainActor.assumeIsolated { self?.overlay.pushLevel(level) }
         }
-        // A lost microphone ends the dictation without waiting for the tail (#74).
         recorder.onInterrupted = { [weak self] in
-            MainActor.assumeIsolated { self?.finish(tail: false) }
+            MainActor.assumeIsolated { self?.inputChanged() }
         }
         hotkeys.onAction = { [weak self] action in self?.handle(action) }
         overlay.model.onStop = { [weak self] in self?.stopFromPill() }
@@ -206,6 +216,7 @@ final class DictationController: ObservableObject {
     private func cancelForScreenLock() {
         // A lock also ends a reading, and gives Esc back (#132).
         speaker.stop()
+        waitingHold.forget()
         switch phase {
         case .idle:
             return
@@ -238,10 +249,20 @@ final class DictationController: ObservableObject {
     func handle(_ action: HotkeyManager.Action) {
         switch action {
         case .pushToTalkDown:
-            if phase == .idle { start(.hold) }
+            if phase == .idle {
+                start(.hold)
+            } else if phase == .transcribing {
+                waitingHold.pressed()
+                onStep?("hold waits")
+            }
         case .pushToTalkUp:
-            if phase == .recording(hold: true) { finish() }
+            if waitingHold.released() {
+                showStillWriting()
+            } else if phase == .recording(hold: true) {
+                finish()
+            }
         case .pushToTalkCancelled:
+            waitingHold.forget()
             if phase == .recording(hold: true) { cancel(silently: true) }
         case .toggle:
             toggle()
@@ -272,6 +293,8 @@ final class DictationController: ObservableObject {
                 start(.note)
             } else if phase == .recording(hold: false), noteSession == session {
                 finish()
+            } else if phase == .transcribing, notes != nil {
+                showStillWriting()
             }
         case .translate:
             // Starts a translated dictation, or pastes the one being recorded; never ends another dictation.
@@ -279,6 +302,28 @@ final class DictationController: ObservableObject {
                 start(.translate)
             } else if phase == .recording(hold: false), translateSession == session {
                 finish()
+            } else if phase == .transcribing, AppleTranslator.isAvailable {
+                showStillWriting()
+            }
+        }
+    }
+
+    /// A press that can't start anything yet says why, and the pill goes back to the work (#283, D-149). A second press right
+    /// after the release that ended the recording stays without effect, as before (D-37).
+    private func showStillWriting() {
+        guard phase == .transcribing, tail == nil else { return }
+        overlay.showBriefly(String(localized: "Still writing the last dictation"), symbol: "hourglass")
+        onStep?("still writing")
+    }
+
+    /// The last dictation is done and push-to-talk is still held since then: recording starts now, as for a new press. On the
+    /// next turn, so everything that belongs to the last dictation is finished first.
+    private func startWaitingHold() {
+        guard waitingHold.isWaiting else { return }
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.phase == .idle, self.waitingHold.take() else { return }
+                self.start(.hold)
             }
         }
     }
@@ -293,6 +338,8 @@ final class DictationController: ObservableObject {
             pendingIntoNote = nil
         case .recording(hold: false) where intoNote != nil && noteSession == session:
             finish()
+        case .transcribing:
+            showStillWriting()
         default:
             break
         }
@@ -311,7 +358,60 @@ final class DictationController: ObservableObject {
         switch phase {
         case .idle: start(.toggle)
         case .recording: finish()
-        case .transcribing: break
+        case .transcribing: showStillWriting()
+        }
+    }
+
+    // MARK: - Another input while recording (#283, D-149)
+
+    /// The input changed or went away: recording goes on with the chosen microphone if it can record, else with the default
+    /// one (D-26), and keeps what was said. In the tail there is nothing left to wait for.
+    private func inputChanged() {
+        if tail != nil { return endTail() }
+        guard isRecording else { return }
+        inputRetry?.cancel()
+        let deadline = Date().addingTimeInterval(Self.inputWait)
+        // Headphones that connect change the input several times: after the first go on, a further change waits a moment, so
+        // the main thread isn't kept busy starting the microphone.
+        if Date().timeIntervalSince(lastInputChange) < Self.inputPause {
+            retryInput(session: session, until: deadline)
+        } else {
+            goOnRecording(session: session, until: deadline)
+        }
+        lastInputChange = Date()
+    }
+
+    private func retryInput(session startSession: Int, until deadline: Date) {
+        inputRetry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.inputPause))
+            guard !Task.isCancelled else { return }
+            self?.goOnRecording(session: startSession, until: deadline)
+        }
+    }
+
+    private func goOnRecording(session startSession: Int, until deadline: Date) {
+        guard startSession == session, isRecording else { return }
+        do {
+            var deviceUID: String?
+            if checksMicrophone {
+                switch inputChoice(settings.microphoneUID) {
+                case .preferred(let uid): deviceUID = uid
+                case .systemDefault: break
+                case .none: throw RecorderError.noInputDevice
+                }
+            }
+            try recorder.goOn(deviceUID: deviceUID)
+            Log.audio.notice("Recording goes on with another input")
+            onStep?("recording goes on")
+        } catch {
+            guard Date() < deadline else {
+                Log.audio.error("No input left: \(error.localizedDescription, privacy: .public)")
+                onStep?("microphone gone")
+                endNotice = (String(localized: "The microphone is gone. What you said before is written"), "mic.slash")
+                finish(tail: false)
+                return
+            }
+            retryInput(session: startSession, until: deadline)
         }
     }
 
@@ -361,6 +461,7 @@ final class DictationController: ObservableObject {
         }
 
         dictionaryStore.reload()
+        engine.retryVocabulary(dictionaryStore.dictionary)
 
         // Feedback comes at the key press, before the microphone starts: after a long idle the audio
         // hardware can take a moment to wake up, and a pill that only appears afterwards made the first
@@ -374,6 +475,9 @@ final class DictationController: ObservableObject {
         intoNote = mode == .note ? pendingIntoNote : nil
         translateSession = mode == .translate ? currentSession : nil
         pastedNotice = nil
+        endNotice = nil
+        inputRetry?.cancel()
+        waitingHold.forget()
         phase = .recording(hold: mode == .hold)
         // A paste still waiting for its app must not replace the listening pill (D-38).
         latestPaste += 1
@@ -452,7 +556,7 @@ final class DictationController: ObservableObject {
         let released = CACurrentMediaTime()
         stopPreview()
         // Released before the microphone started: there is no audio of this dictation yet.
-        let releasedSamples = recorder.isRecording ? recorder.sampleCount : 0
+        let releasedSamples = microphoneDelay != nil ? recorder.sampleCount : 0
         guard useTail, duration >= minimumDuration, recorder.isRecording else {
             stopRecording(duration: duration, releasedSamples: releasedSamples, since: released)
             return
@@ -483,7 +587,10 @@ final class DictationController: ObservableObject {
         // The pill changes first: stopping the microphone holds the main thread for a moment (#56). A hold
         // that brings too little audio replaces it below with its message, or hides it.
         if duration >= minimumDuration, phase != .transcribing { overlay.showTranscribing() }
-        let samples = recorder.isRecording ? recorder.stop() : []
+        inputRetry?.cancel()
+        // Also when the input went away and none came back: what was said until then is there. Nothing is from an earlier
+        // dictation, since the recorder keeps nothing after a stop.
+        let samples = recorder.stop()
         // Unmuted before any sound plays (#74).
         muter?.restore()
         hotkeys.setEscapeActive(false)
@@ -499,6 +606,10 @@ final class DictationController: ObservableObject {
         }
         guard min(releasedSamples, samples.count) >= Int(AudioRecorder.sampleRate * minimumDuration) else {
             phase = .idle
+            if endNotice != nil {
+                overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
+                return
+            }
             // Held long enough, but the microphone was slow to start and delivered (almost) nothing: say so
             // instead of vanishing, so the next press doesn't look like the first one was ignored (#11).
             // A quick start means the hold itself was just short: hide quietly, as for a tap.
@@ -1008,7 +1119,7 @@ final class DictationController: ObservableObject {
                          session currentSession: Int, verbatim: Bool = false) async {
         let dictated = cleaned.text
         guard !text.isEmpty else {
-            overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
+            showNothingToWrite()
             return
         }
         // The focused field is read off the main thread, so the pill keeps moving meanwhile (#56).
@@ -1036,14 +1147,31 @@ final class DictationController: ObservableObject {
     /// counted in the statistics, never pasted, never on the clipboard, in the history or "Paste last dictation".
     private func putIntoNote(_ cleaned: Cleaned, speakingSeconds: Double, insert: (String) -> Void) {
         guard !cleaned.text.isEmpty else {
-            overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
+            showNothingToWrite()
             return
         }
         insert(cleaned.text)
         onStep?("put into note")
-        overlay.showMessage(String(localized: "Added to the note"), symbol: "note.text", duration: 1.2)
+        showDone(or: String(localized: "Added to the note"), symbol: "note.text", duration: 1.2)
         stats.record(text: cleaned.text, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
         onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
+    }
+
+    private func showNothingToWrite() {
+        if endNotice != nil {
+            overlay.showMessage(RecorderError.noInputDevice.localizedDescription, symbol: "mic.slash")
+        } else {
+            overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
+        }
+    }
+
+    /// What a note's dictation says at its end: that it ended by itself, when it did, else `text`.
+    private func showDone(or text: String, symbol: String, duration: TimeInterval) {
+        if let endNotice {
+            overlay.showMessage(endNotice.text, symbol: endNotice.symbol, duration: 3)
+        } else {
+            overlay.showMessage(text, symbol: symbol, duration: duration)
+        }
     }
 
     /// Saves a voice note (#85, D-42): a new file in the notes folder, counted in the statistics, never pasted,
@@ -1051,7 +1179,7 @@ final class DictationController: ObservableObject {
     private func saveNote(_ cleaned: Cleaned, speakingSeconds: Double, session currentSession: Int) async {
         guard let notes else { return }
         guard !cleaned.text.isEmpty else {
-            overlay.showMessage(String(localized: "Nothing to write"), symbol: "waveform.slash", duration: 1.2)
+            showNothingToWrite()
             return
         }
         // Esc or a screen lock after the transcript drops the note.
@@ -1068,7 +1196,7 @@ final class DictationController: ObservableObject {
             onStep?("note saved")
             // Locked meanwhile: the file is written, but nothing more is shown or counted.
             guard currentSession == session else { return }
-            overlay.showMessage(String(localized: "Saved to \(notes.folder.lastPathComponent)"), symbol: "note.text", duration: 2)
+            showDone(or: String(localized: "Saved to \(notes.folder.lastPathComponent)"), symbol: "note.text", duration: 2)
             // What you said counts, not its rewrite, as for a dictation.
             stats.record(text: cleaned.text, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
             onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
@@ -1086,6 +1214,7 @@ final class DictationController: ObservableObject {
     /// with the same spacing, capital and clipboard rules, no new history entry and no statistics.
     private func pasteLast() async {
         pastedNotice = nil
+        endNotice = nil
         guard let text = lastDictationText else {
             overlay.showMessage(String(localized: "Nothing to paste yet"), symbol: "clock.arrow.circlepath", duration: 1.5)
             return
@@ -1109,7 +1238,12 @@ final class DictationController: ObservableObject {
         pasted = inserter.insert(text, into: target, smartSpacing: settings.smartSpacing,
                                  capitalize: settings.capitalizeSentenceStart, verbatim: verbatim,
                                  restoreClipboard: settings.restoreClipboard) { [weak self] outcome in
-            guard let self, let outcome, PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
+            guard let self, PasteWatch.showsOutcome(paste: paste, latest: latestPaste) else { return }
+            // Something else was copied before an app took the text: nothing to say (D-38), but the pill goes (#283, D-149).
+            guard let outcome else {
+                onStep?("paste ended without an outcome")
+                return overlay.hideWork()
+            }
             if outcome == .pasted, let field = target.field, let dictated, settings.learnFromCorrections {
                 watchForCorrection(field, pasted: pasted, dictated: dictated)
             }
@@ -1150,13 +1284,14 @@ final class DictationController: ObservableObject {
     }
 
     private func showPasteOutcome(_ outcome: TextInserter.Outcome) {
-        let notice = pastedNotice
+        let notice = pastedNotice ?? endNotice
         pastedNotice = nil
+        endNotice = nil
         switch outcome {
         case .pasted:
             onStep?("pasted")
             if let notice {
-                overlay.showMessage(notice.text, symbol: notice.symbol, duration: 2.2)
+                overlay.showMessage(notice.text, symbol: notice.symbol, duration: 3)
             } else {
                 overlay.showDone()
             }
@@ -1191,7 +1326,8 @@ final class DictationController: ObservableObject {
         guard isListening else { return }
         session += 1
         tail = nil
-        if recorder.isRecording { recorder.stop() }
+        inputRetry?.cancel()
+        recorder.stop()
         muter?.restore()
         stopPreview()
         stopScreenWords()

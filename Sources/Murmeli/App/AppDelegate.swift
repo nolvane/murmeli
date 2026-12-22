@@ -363,7 +363,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         settings.historyRetention = .week
         // Words from corrections on, so the harness checks a hand correction and the main thread with it (#77).
         settings.learnFromCorrections = true
-        settings.pushToTalk = TestSession.pushToTalk
+        settings.pushToTalk = TestSession.combinationHold ? TestSession.combinationPushToTalk : TestSession.pushToTalk
         settings.toggle = TestSession.toggle
         // Paste last dictation has a standard shortcut on a new installation (D-116); never the installed copy's.
         settings.pasteLast = nil
@@ -534,6 +534,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             },
             "wake": { _ in
                 NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
+            },
+            // The input changes while recording, as when headphones connect; "gone" also takes the last one away, "back"
+            // brings it back (#283).
+            "input": { arguments in
+                if let state = arguments.first { clip.isGone = state == "gone" }
+                clip.onInterrupted?()
             },
             // Chooses a dictionary folder as Settings → General does, without the panel (#96): the rest of the
             // line is the path, so a space works. Logs the outcome as a state.

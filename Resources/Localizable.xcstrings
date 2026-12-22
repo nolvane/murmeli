@@ -1089,6 +1089,34 @@
         }
       }
     },
+    "Still writing the last dictation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das letzte Diktat wird noch geschrieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún se está escribiendo el último dictado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dernière dictée est encore en cours d'écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ultima dettatura è ancora in scrittura"
+          }
+        }
+      }
+    },
     "That folder already has a dictionary: Murmeli uses it, and yours stays where it is.": {
       "localizations": {
         "de": {
@@ -5454,6 +5482,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le riunioni che registri sono elencate qui."
+          }
+        }
+      }
+    },
+    "The microphone is gone. What you said before is written": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Mikrofon ist weg. Was du vorher gesagt hast, ist geschrieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El micrófono ya no está. Lo que dijiste antes está escrito"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le micro n'est plus là. Ce que vous avez dit avant est écrit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il microfono non c'è più. Quello che hai detto prima è scritto"
           }
         }
       }

@@ -6,10 +6,6 @@ import MurmeliKit
 final class MeetingMicrophone: MeetingAudioSource {
     private let recorder = AudioRecorder()
     private let deviceUID: String?
-    /// What was captured before a restart, handed out with the next drain.
-    private var carried: [Float] = []
-    /// Sound heard before a restart or a pause, which start the recorder afresh (#262, D-133).
-    private var heardBefore = false
     /// Started and not stopped since: a restart that failed is tried again (#281, D-143).
     private var wanted = false
 
@@ -27,15 +23,16 @@ final class MeetingMicrophone: MeetingAudioSource {
         try begin()
     }
 
-    /// The chosen microphone if it can record, else the default input, as a dictation does (D-26).
+    /// The chosen microphone if it can record, else the default input, as a dictation does (D-26). What was recorded before
+    /// a restart or a pause stays until the next drain (#283, D-149).
     private func begin() throws {
         switch AudioDevices.inputChoice(preferredUID: deviceUID) {
         case .preferred(let uid):
-            do { try recorder.start(deviceUID: uid) } catch {
+            do { try recorder.goOn(deviceUID: uid) } catch {
                 Log.audio.error("The chosen microphone did not start, using the default input: \(error.localizedDescription, privacy: .public)")
-                try recorder.start(deviceUID: nil)
+                try recorder.goOn(deviceUID: nil)
             }
-        case .systemDefault: try recorder.start(deviceUID: nil)
+        case .systemDefault: try recorder.goOn(deviceUID: nil)
         case .none: throw RecorderError.noInputDevice
         }
     }
@@ -45,7 +42,6 @@ final class MeetingMicrophone: MeetingAudioSource {
     /// Every few seconds: a microphone that went away is started again once one is there.
     func refresh() {
         guard isDown else { return }
-        carried += recorder.drain()
         do {
             try begin()
             Log.audio.info("Meeting microphone is back")
@@ -56,16 +52,11 @@ final class MeetingMicrophone: MeetingAudioSource {
 
     func stop() {
         wanted = false
-        carried += recorder.drain()
-        heardBefore = hasHeardSound
-        recorder.stop()
+        recorder.halt()
     }
-    func drain() -> [Float] {
-        defer { carried = [] }
-        return carried + recorder.drain()
-    }
+    func drain() -> [Float] { recorder.drain() }
     /// False while only exact silence came from the microphone since the meeting started (#262, D-133).
-    var hasHeardSound: Bool { heardBefore || recorder.hasHeardSound }
+    var hasHeardSound: Bool { recorder.hasHeardSound }
     /// The microphone's level per buffer, on the main thread (#274): it sets the pace of the meeting bar's wave.
     func onLevel(_ handler: ((Float) -> Void)?) { recorder.onLevel = handler }
     /// The microphone's channels and whether echo cancellation is on, for the meeting's log line.
@@ -74,13 +65,11 @@ final class MeetingMicrophone: MeetingAudioSource {
 
     private func restart() {
         guard recorder.isRecording else { return }
-        carried += recorder.drain()
-        heardBefore = hasHeardSound
         do {
             try begin()
         } catch {
             // The engine stopped with the device: `refresh` tries again.
-            recorder.stop()
+            recorder.halt()
             Log.audio.error("Meeting microphone did not restart: \(error.localizedDescription, privacy: .public)")
         }
     }
