@@ -67,7 +67,8 @@ extension DemoCheck {
         async let unsaved: Void = checkUnsaved(settings: settings, folder: folder)
         async let reopened: Void = checkReopen(folder: folder)
         async let slept: Void = checkSleep(folder: folder)
-        _ = await (lost, resumed, clock, quit, unsaved, reopened, slept)
+        async let hanging: Void = checkHangingFolder(folder: folder)
+        _ = await (lost, resumed, clock, quit, unsaved, reopened, slept, hanging)
     }
 
     /// #281 AC3 to AC6: a side that goes away is said, tried again and back; its silence never ends the meeting.
@@ -337,6 +338,61 @@ extension DemoCheck {
         await third.finished()
         if !text(third).contains("Late words.") { fail("meeting", "unsaved", "the last piece didn't follow") }
         controller.cancel()
+    }
+
+    /// A notes folder that doesn't answer: the first write hangs, so nothing failed yet and nothing is saved.
+    private final class Hanging: MeetingFileWriting, @unchecked Sendable {
+        private let lock = NSLock()
+        private var answers = false
+        private(set) var texts: [String] = []
+        let file: URL
+        init(file: URL) { self.file = file }
+        func answer() { lock.withLock { answers = true } }
+        private func write(_ text: String) async {
+            while !lock.withLock({ answers }) { try? await Task.sleep(for: .milliseconds(20)) }
+            lock.withLock { texts.append(text) }
+        }
+        func create(_ text: String, title: String, date: Date) async throws -> URL {
+            await write(text)
+            return file
+        }
+        func update(_ text: String, at url: URL) async throws { await write(text) }
+    }
+
+    /// A write that hangs instead of failing: quitting asks, saving again gives up after its time, and once the folder answers
+    /// the pieces are written one after another, the newest text last.
+    private static func checkHangingFolder(folder: URL) async {
+        let writer = Hanging(file: folder.appendingPathComponent("Hanging.md"))
+        var pieces = 0
+        let mic = Side()
+        let session = MeetingSession(
+            appName: nil, appBundleID: nil, microphone: mic, app: nil,
+            transcribe: { _ in
+                pieces += 1
+                if pieces > 1 { try? await Task.sleep(for: .seconds(2)) }
+                return pieces > 1 ? "Late words." : "My words."
+            },
+            writer: writer, names: MeetingController.sourceNames, heading: MeetingController.heading, fileTitle: MeetingController.fileTitle,
+            started: Date(), separate: nil, stopsAtCallEnd: false)
+        try? session.start()
+        mic.speak(seconds: 16, amplitude: 0.6)
+        mic.speak(seconds: 1.5, amplitude: 0)
+        _ = await waitUntil(timeout: 4) { session.markdown.contains("My words.") }
+        mic.speak(seconds: 2, amplitude: 0.6)
+        await pause(0.7)
+        session.stop()
+        if !session.hasUnsavedTranscript { fail("meeting", "hanging folder", "quitting wouldn't ask") }
+        let begun = Date()
+        let saved = await session.saveAgain(with: writer, limit: 0.5)
+        if saved || Date().timeIntervalSince(begun) > 1.5 || !session.hasUnsavedTranscript {
+            fail("meeting", "hanging folder", "saving again: \(saved) after \(Date().timeIntervalSince(begun)) s")
+        }
+        _ = await waitUntil(timeout: 4) { session.markdown.contains("Late words.") }
+        writer.answer()
+        await session.finished()
+        if writer.texts.last != session.markdown || session.hasUnsavedTranscript || session.phase != .finished(writer.file) {
+            fail("meeting", "hanging folder", "written last: \(writer.texts.last ?? "nothing"), \(session.phase)")
+        }
     }
 
     /// A night with the lid closed isn't part of the meeting (#282): the clock doesn't run then, so no silence is put in for it.

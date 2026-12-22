@@ -2919,7 +2919,7 @@ Amends D-37 (Esc only until the tail ends), D-42 (what Esc does to a note), D-82
 - Esc cancels until the text is pasted or saved, also while it is transcribed, rewritten or translated. A note being rewritten is
   dropped by Esc and kept as spoken at a screen lock.
 - When a transcription fails, the recording stays in memory for five minutes: the pill offers it for six seconds (a click), the menu
-  bar menu as "Transcribe again" for the rest. It is dropped by a retry that works, the next dictation, Esc, a screen lock and
+  bar menu as "Transcribe again" for the rest. It is dropped by a retry that works, the next dictation, Esc during a retry, a screen lock and
   quitting, and never written. Five minutes are enough to notice it, and short enough for what was said not to linger.
 - 30 seconds before the 10 minutes, and when they are reached, the bubble says so, also with live text off. It is not read out by
   VoiceOver, which the microphone would record.

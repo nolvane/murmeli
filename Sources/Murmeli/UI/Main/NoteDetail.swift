@@ -209,6 +209,8 @@ final class NoteDetailModel: ObservableObject {
             if hasUnsavedChanges { status = .gone } else { content = .gone; setText("") }
             return
         }
+        // Taken off this Mac by iCloud since it was opened: reading it would wait for the download (D-148).
+        guard !isAway(loaded.url) else { return }
         guard !hasUnsavedChanges, saveTask == nil, Self.changed(since: loaded), let fresh = Self.read(loaded.url) else { return }
         self.loaded = fresh
         setText(fresh.text)

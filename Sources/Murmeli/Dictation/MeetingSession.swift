@@ -400,48 +400,72 @@ final class MeetingSession: ObservableObject {
     /// transcript is already written (D-83).
     func savedForQuit() async {
         if separating {
-            await writing?.value
+            // A piece that came in meanwhile is written after the write under way.
+            while let write = writing { await write.value }
             return
         }
         await finished()
     }
 
-    /// A transcript that exists only here, because its file couldn't be written (#281, D-143): after the meeting failed, and
-    /// while it still finishes, when quitting doesn't wait for the last piece any longer.
+    /// A transcript that exists only here (#281, D-143): its file couldn't be written, or, while the meeting still finishes, isn't
+    /// yet, also when a write hangs. Asked about before it goes.
     var hasUnsavedTranscript: Bool {
         switch phase {
-        case .failed: break
-        case .finishing: guard notices.contains(.notSaved) else { return false }
+        case .failed, .finishing: return !transcript.isEmpty && lastWritten != markdown
         default: return false
         }
-        return !transcript.isEmpty && lastWritten != markdown
     }
 
     /// "Save again" after a failed save: into the meeting's file, or a new one when that is gone or was changed. False when it
-    /// fails again; the transcript stays.
-    func saveAgain(with writer: MeetingFileWriting) async -> Bool {
+    /// fails again or takes longer than `limit`; the transcript stays. It is a write like any other, so a piece that comes in
+    /// meanwhile is written after it, and this waits for that one too.
+    func saveAgain(with writer: MeetingFileWriting, limit: Double = 10) async -> Bool {
         guard hasUnsavedTranscript, !savingAgain else { return false }
         savingAgain = true
         defer { savingAgain = false }
-        // One write at a time, also while the meeting still finishes.
-        await writing?.value
-        let text = markdown
-        do {
-            if let fileURL, let onDisk = try? String(contentsOf: fileURL, encoding: .utf8), onDisk == lastWritten {
-                try await writer.update(text, at: fileURL)
-            } else {
-                fileURL = try await writer.create(text, title: fileTitle(recordedApp ? appName : nil), date: started)
+        let deadline = ProcessInfo.processInfo.systemUptime + limit
+        guard await noWrite(until: deadline) else { return false }
+        let text = markdown, url = fileURL, known = lastWritten
+        let title = fileTitle(recordedApp ? appName : nil), started = started
+        writing = Task { @MainActor in
+            do {
+                if let url, await Self.holds(url, known) {
+                    try await writer.update(text, at: url)
+                } else {
+                    fileURL = try await writer.create(text, title: title, date: started)
+                }
+                lastWritten = text
+                notices.removeAll { $0 == .notSaved }
+                if let fileURL { onWrite?(fileURL) }
+                // A meeting that still finishes writes its last piece itself.
+                if phase != .finishing { phase = .finished(fileURL) }
+            } catch {
+                Log.app.error("Meeting file not written again: \(Self.reason(error), privacy: .public)")
             }
-        } catch {
-            Log.app.error("Meeting file not written again: \(Self.reason(error), privacy: .public)")
-            return false
+            writing = nil
+            if pendingWrite {
+                pendingWrite = false
+                write()
+            } else if phase == .finishing, !transcribing, queue.isEmpty {
+                finish()
+            }
         }
-        lastWritten = text
-        notices.removeAll { $0 == .notSaved }
-        if let fileURL { onWrite?(fileURL) }
-        // A meeting that still finishes writes its last piece itself.
-        if phase != .finishing { phase = .finished(fileURL) }
+        guard await noWrite(until: deadline) else { return false }
+        return !hasUnsavedTranscript
+    }
+
+    /// Waits until no write is under way, at most until then: a folder that doesn't answer must not hold a quit for good.
+    private func noWrite(until deadline: TimeInterval) async -> Bool {
+        while writing != nil {
+            if ProcessInfo.processInfo.systemUptime >= deadline { return false }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
         return true
+    }
+
+    /// Whether the file still holds what the meeting wrote last; off the main thread, since the folder may not answer.
+    nonisolated private static func holds(_ url: URL, _ text: String?) async -> Bool {
+        await Task.detached { (try? String(contentsOf: url, encoding: .utf8)).map { $0 == text } ?? false }.value
     }
 
     /// An error's kind for the log, never its text: that can name the file, and the file the call's app.

@@ -206,6 +206,7 @@ before its quick stage (#258); a Murmeli started during a check is named in its 
 | Reading aloud with sound, the ⌘C fallback and password fields | the release check reads silently in a native text field; an app without Accessibility text (Electron) and a password field are covered by unit tests of what is read and refused. Try them by hand |
 | Translation on macOS 14 and 15 | the Mac runs macOS 27; the note "needs macOS 26" is checked only through the weak link |
 | Settings sync through iCloud Drive between two real Macs (#121) | the UI checks run two Murmelis in one process on one local folder; iCloud's own timing and its placeholders for files not downloaded yet are tried by hand |
+| The question before a shorter "Keep dictations" deletes some (#290) | macOS shows that dialog on a display, never on the unseen stage; the checks read its text and its answers. Choose a shorter time in the history by hand |
 | Dragging the window by its header and full screen (#214) | the UI checks only see which part would move the window; drag the main window by an empty part of a page's header, double-click there, and open it in full screen |
 | The real Dock icon and ⌘Tab (#149) | the UI checks switch with a stand-in that only records, so they never take the keyboard; open and close the main window and Settings in the test build and watch the Dock and ⌘Tab |
 | Finder's Transcribe with Murmeli, Open With and a drop on the menu bar icon (#117) | macOS offers them only for the installed app it has registered; try them by hand in the test build |

@@ -10,7 +10,7 @@ Do not open a public issue for security problems.
   It is never written to disk or sent anywhere. Locking the screen or switching to another user
   cancels a dictation. After you let go, the microphone listens for another quarter of a second, so
   the last word is not cut off. When a transcription fails, its recording stays in memory for up to five minutes, so you can
-  try it again; it is dropped once that worked, when the next dictation starts, when you press Esc, when the screen locks or
+  try it again; it is dropped once that worked, when the next dictation starts, when you press Esc while it is tried again, when the screen locks or
   another user takes over, and when Murmeli quits.
 - Recording a meeting (Record meeting… in the menu, #112): nothing records until you click Start recording on the
   reminder shown before every meeting. Murmeli then records your microphone (as "Me", with macOS's echo
