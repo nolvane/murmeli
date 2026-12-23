@@ -75,12 +75,46 @@ extension DemoCheck {
         if main.notes.detail.content != .note || main.notes.detail.text != (try? String(contentsOf: first, encoding: .utf8)) {
             fail("main", "meetings", "the meeting shows \(main.notes.detail.content), not its text")
         }
+        // D-155: a meeting recorded before #272 is shown the same way, its file as it was; an edit is saved to that file.
+        let older = folder.appendingPathComponent(meetings[1])
+        let olderText = (try? String(contentsOf: older, encoding: .utf8)) ?? ""
+        main.notes.requested = older
+        _ = await waitUntil { main.notes.detail.shownURL == older && main.notes.detail.content == .note }
+        await pause(0.4)
+        let shownOlder = main.controller.window.flatMap { views(of: NoteTextViewWithCopy.self, in: $0.contentView).first }
+        let nameFont = shownOlder.flatMap { editor -> NSFont? in
+            let name = (editor.string as NSString).range(of: "Anna (0:09)")
+            return name.location == NSNotFound ? nil : editor.textStorage?.attribute(.font, at: name.location, effectiveRange: nil) as? NSFont
+        }
+        if !olderText.hasPrefix("# ") || !olderText.contains("**Anna**") { fail("main", "meetings", "the older sample has no signs to hide") }
+        if shownOlder?.string.hasPrefix("Besprechung") != true || shownOlder?.string.contains("**") != false
+            || nameFont?.fontDescriptor.symbolicTraits.contains(.bold) != true {
+            fail("main", "meetings", "an older meeting shows \(shownOlder?.string.prefix(60) ?? "no editor"), name \(String(describing: nameFont))")
+        }
+        if main.notes.detail.hasUnsavedChanges { fail("main", "meetings", "an older meeting only looked at counts as changed") }
         await show(.history)
         if snapshot(folder) != before { fail("main", "meetings", "looking at a meeting changed the folder: \(snapshot(folder).keys.sorted())") }
         await show(.notes)
         if !Set(listed()).isDisjoint(with: meetings) || listed().count != DemoMode.sampleNoteNames.count {
             fail("main", "meetings", "Notes lists \(listed())")
         }
+
+        // D-155: an edit to an older meeting goes to its file, once, also with a sign typed by hand; then as it was.
+        await show(.meetings)
+        main.notes.requested = older
+        _ = await waitUntil { main.notes.detail.shownURL == older && main.notes.detail.content == .note }
+        let edited = main.notes.detail.text + "\n**Bo** (0:20): Danke.\n"
+        main.notes.detail.text = edited
+        let savedOlder = main.notes.detail.save()
+        let onDisk = (try? String(contentsOf: older, encoding: .utf8)) ?? ""
+        if !savedOlder || main.notes.detail.hasUnsavedChanges || onDisk.hasPrefix("#") || onDisk.contains("**Anna**")
+            || !onDisk.contains("**Bo** (0:20)") || !onDisk.contains("Anna (0:09): Ich kann ab acht Uhr helfen.") {
+            fail("main", "meetings", "an edited older meeting was saved as \(onDisk.prefix(200))")
+        }
+        // Leaving names the file after its first line; the sample goes back as it was.
+        await show(.history)
+        for name in snapshot(folder).keys where before[name] == nil { try? FileManager.default.removeItem(at: folder.appendingPathComponent(name)) }
+        write(olderText, older)
 
         // AC3: a meeting renamed, with its heading edited and English names, is still one.
         let renamed = folder.appendingPathComponent("2026-12-11 08.15 Budget review.md")

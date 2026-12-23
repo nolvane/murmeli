@@ -50,6 +50,8 @@
 	<string>https://github.com/nolvane/murmeli/releases/latest/download/appcast.xml</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
+	<key>SUAllowsPackageUpdates</key>
+	<false/>
 	<key>SURequireSignedFeed</key>
 	<true/>
 	<key>SUVerifyUpdateBeforeExtraction</key>

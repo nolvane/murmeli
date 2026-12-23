@@ -34,8 +34,12 @@ final class NoteDetailModel: ObservableObject {
 
     struct Loaded: Equatable {
         let url: URL
+        /// The file's text, as it is.
         let text: String
         let modified: Date?
+        /// What the editor starts from: the file's text, a meeting recorded before #272 without its Markdown signs (D-155).
+        /// The file itself changes only when you edit the note.
+        var shown: String
     }
 
     @Published private(set) var content: Content = .none
@@ -118,7 +122,7 @@ final class NoteDetailModel: ObservableObject {
     var hasUnsavedChanges: Bool {
         if isNew { return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard case .note = content, let loaded else { return false }
-        return VoiceNote.content(text) != VoiceNote.content(loaded.text)
+        return VoiceNote.content(text) != VoiceNote.content(loaded.shown)
     }
 
     var folder: URL { noteStore.folder }
@@ -164,7 +168,7 @@ final class NoteDetailModel: ObservableObject {
                 switch result {
                 case let .some(loaded):
                     self.loaded = loaded
-                    self.setText(loaded.text)
+                    self.setText(loaded.shown)
                     self.content = .note
                 case .none:
                     self.content = FileManager.default.fileExists(atPath: url.path) ? .unreadable : .gone
@@ -186,7 +190,17 @@ final class NoteDetailModel: ObservableObject {
         url.removeAllCachedResourceValues()
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         guard let data = try? PlainFile.contents(of: url), let text = String(data: data, encoding: .utf8) else { return nil }
-        return Loaded(url: url, text: text, modified: modified)
+        return Loaded(url: url, text: text, modified: modified, shown: MeetingTranscript.withoutSigns(text))
+    }
+
+    /// The note after a save: the editor shows exactly what was written, also a sign you typed yourself.
+    private static func written(_ body: String, to url: URL) -> Loaded {
+        // Other text there already: a change from elsewhere right after the save, which the next save must notice.
+        guard var loaded = read(url), loaded.text == body else {
+            return Loaded(url: url, text: body, modified: nil, shown: body)
+        }
+        loaded.shown = body
+        return loaded
     }
 
     /// Changed since it was read: a newer date, or other text when two writes fall in the same second.
@@ -213,7 +227,7 @@ final class NoteDetailModel: ObservableObject {
         guard !isAway(loaded.url) else { return }
         guard !hasUnsavedChanges, saveTask == nil, Self.changed(since: loaded), let fresh = Self.read(loaded.url) else { return }
         self.loaded = fresh
-        setText(fresh.text)
+        setText(fresh.shown)
     }
 
     // MARK: Writing
@@ -319,7 +333,7 @@ final class NoteDetailModel: ObservableObject {
         }
         do {
             try Self.write(body, to: loaded.url)
-            self.loaded = Self.read(loaded.url) ?? Loaded(url: loaded.url, text: body, modified: nil)
+            self.loaded = Self.written(body, to: loaded.url)
             status = .saved
             return true
         } catch {
@@ -333,7 +347,7 @@ final class NoteDetailModel: ObservableObject {
         do {
             let url = try NoteStore.write(body, title: VoiceNote.title(ofText: typed), date: Date(), to: noteStore.folder,
                                           createFolder: noteStore.usesDefaultFolder)
-            loaded = Self.read(url) ?? Loaded(url: url, text: body, modified: nil)
+            loaded = Self.written(body, to: url)
             isNew = false
             status = newStatus
             noteStore.saved(url)
@@ -367,7 +381,7 @@ final class NoteDetailModel: ObservableObject {
             // The note's own file under another spelling (upper and lower case) isn't taken (#285).
             guard !FileManager.default.fileExists(atPath: target.path) || NoteFile.isSame(target, loaded.url) else { continue }
             if (try? Self.move(loaded.url, to: target)) != nil {
-                self.loaded = Loaded(url: target, text: loaded.text, modified: loaded.modified)
+                self.loaded = Loaded(url: target, text: loaded.text, modified: loaded.modified, shown: loaded.shown)
                 lastRename = (loaded.url.lastPathComponent, name)
                 onFilesChanged(target)
             }

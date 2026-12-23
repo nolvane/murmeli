@@ -113,6 +113,29 @@ public struct MeetingTranscript: Equatable, Sendable {
             || turnNameLength(ofParagraph: String(first)) != nil
     }
 
+    private static let signedTurn = try! NSRegularExpression(pattern: #"^\*\*([^*\n]+)\*\*( \((?:\d+:)?\d{1,2}:\d{2}\): )"#)
+
+    /// A meeting recorded before #272 as today's are written, for showing it (D-155): the title without its heading sign and
+    /// each turn's name without its bold signs. Every other sign stays, and so does any other text, unchanged.
+    public static func withoutSigns(_ text: String) -> String {
+        guard isMeeting(text: text) else { return text }
+        var lines = text.components(separatedBy: "\n")
+        // Its first turn tells an older meeting from a newer one, in which a sign is one you typed yourself.
+        guard lines.dropFirst().first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })?.hasPrefix("**") == true
+        else { return text }
+        for index in lines.indices.dropFirst() where lines[index].hasPrefix("**") {
+            let line = lines[index]
+            // Only the line's start is searched: a turn can be thousands of characters long.
+            let start = String(line.prefix(200))
+            let range = NSRange(location: 0, length: (start as NSString).length)
+            guard signedTurn.firstMatch(in: start, range: range) != nil else { continue }
+            lines[index] = signedTurn.stringByReplacingMatches(in: start, range: range, withTemplate: "$1$2")
+                + line.dropFirst(200)
+        }
+        lines[0] = lines[0].replacingOccurrences(of: #"^#{1,6}\s+"#, with: "", options: .regularExpression)
+        return lines.joined(separator: "\n")
+    }
+
     private static let turn = try! NSRegularExpression(pattern: #"^([^*\s][^\n]{0,79}?) \((?:\d+:)?\d{1,2}:\d{2}\): "#)
 
     /// The length (UTF-16) of a turn's name at the start of a paragraph as `markdown` writes it (#272, D-138), for the

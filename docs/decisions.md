@@ -2739,7 +2739,8 @@ The owner saw a meeting's transcript show "#" before its title and "**" around e
   also above the inline-style limit for a long turn); a note on the Notes page never gets this style.
 - Detection (amends D-122): a note is a meeting when the first paragraph after its title is a turn in the new form or in
   the old `**name** (m:ss): ` form, so every meeting recorded before stays on the Meetings page with no migration. Older
-  files are not rewritten and keep their dimmed signs (the recommendation the owner's hand-over covers).
+  files are not rewritten and keep their dimmed signs (the recommendation the owner's hand-over covers; → replaced by D-155:
+  shown without them).
 - Rejected: hiding the signs in the editor (in meetings only, or in every note), which would change D-106 or make one
   editor show two rules.
 - Accepted risk: a typed note whose first paragraph after the title starts exactly like a turn ("Call (9:30): agenda")
@@ -2970,3 +2971,24 @@ Amends D-25 and D-107 (the chosen folders), D-42 and D-54 (the notes), D-10 (the
   dictation" too, as one deleted by hand is (#76).
 - **Numbers from outside**: an icon size from a web page (1 to 10,000 px) and a cursor, selection or length from another app (0 to
   1,000,000,000) outside what is possible count as not told.
+
+## D-155: Older meetings are shown without their Markdown signs (2026-12-23)
+Amends D-138. The owner still saw "#" in meetings recorded before #272 and asked for them to look like notes too.
+- When a meeting is opened, `MeetingTranscript.withoutSigns` takes the title's heading sign and the bold signs around each turn's
+  name out of the text shown, only in a meeting whose first turn has the old form. Other signs, and every other note, are untouched (D-106).
+- Looking changes no file. An edit saves the note as it is shown, so its file then has the new form.
+- Taken out of the text and not only drawn invisibly: the cursor, copying and Delete would otherwise stumble over signs nobody sees.
+- Accepted risk: a typed note that D-138 already takes for an older meeting is shown, and saved after an edit, without those signs too.
+- Rejected: rewriting all older files at once, since they are your files and may be synced or tagged.
+- Checked: `MeetingTranscriptTests`, `demo check` (an older meeting shown, left, edited and saved).
+
+## D-156: A click on the pill counts also when its release arrives late (2026-12-23)
+Amends D-136. While the pill is held, Murmeli looks 30 times a second whether the button is still down, so a release that never
+comes (a system gesture, a lock) ends the hold. On a busy Mac a quick click reaches the panel only after the button is up again, and
+that look dropped it before its release arrived: the recording went on. The hold now ends only when the button has been up for half a
+second without a release.
+- Found by the release checks before 1.2.0 (a real click on a voice note's pill did nothing, once).
+- `scripts/test-dictation.sh` clicks once macOS names the pill's window as the one under the pointer, and says so when somebody
+  moved the pointer or the pill doesn't take the mouse within 2 s.
+- Checked: `demo check` (a click whose release arrives 0.12 s after the button is up stops the recording; it failed before; a lost
+  release still ends the hold).

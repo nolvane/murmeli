@@ -103,6 +103,19 @@ extension DemoCheck {
             if stops != 2 { fail("overlay", "pill click", "a click on a voice note's pill did not stop it") }
         }
 
+        // D-156: a quick click that a busy Mac delivers late: the button is up again before the release arrives; it still stops.
+        let stopsBefore = stops
+        overlay.showListening()
+        await pause(0.5)
+        if let late = overlay.pillOnScreen {
+            pointer = NSPoint(x: late.midX, y: late.midY)
+            await pause(0.12)
+            send(panel, .leftMouseDown, at: pointer)
+            await pause(0.12)
+            send(panel, .leftMouseUp, at: pointer)
+            if stops != stopsBefore + 1 { fail("overlay", "pill click", "a click whose release arrived late stopped \(stops - stopsBefore) times") }
+        } else { fail("overlay", "pill click", "no pill for the late release") }
+
         await checkPillDrag(overlay, panel: panel, pointer: { pointer = $0 }, button: { buttonDown = $0 }, stops: { stops })
     }
 

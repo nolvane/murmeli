@@ -6,6 +6,8 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
 ### Added
 - Statistics: the words per day chart has a scale and the days under its bars (#290).
 - VoiceOver reads the pill's messages, and the menu bar icon's name says what Murmeli does now (#290).
@@ -141,7 +143,7 @@ All notable changes to Murmeli are listed here. The format follows
   of every 30 seconds, and scrolls along with it; the words come out a little more accurately too. It can be edited once
   the meeting is over (#275).
 - A meeting's transcript looks like your notes: the title without "#" and each speaker's name in bold, without
-  asterisks. Meetings recorded before stay as they are and are still listed under Meetings (#272).
+  asterisks. Meetings recorded before are shown the same way; their files change only when you edit them (#272).
 - The main window opens larger, and the list of notes and meetings is wider, so a meeting's title shows whole (#276).
 - The meeting bar is smaller and closer to the menu bar: as high as the dictation pill, 8 pt below the menu bar; a
   longer message makes it taller instead of being cut, and a note's third line is no longer cut (#265).
@@ -206,8 +208,6 @@ All notable changes to Murmeli are listed here. The format follows
   before lowercase text and no doubled punctuation, from up to three characters after the cursor (#75).
 - Murmeli looks for updates once a day by default instead of asking on the second launch; turn it off
   in Settings → About. A choice you made earlier stays (#82).
-
-### Changed
 - One window: the settings are pages of the main window; there is no separate settings window any more (#181).
 - A cleaner settings layout: bold section headings and rows between thin lines instead of boxed groups, also in
   Dictionary and Statistics (#181).
@@ -221,6 +221,7 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- A quick click on the pill also stops the recording while the Mac is busy.
 - History: a dictation whose time is up is also gone from "Copy last dictation" and "Paste last dictation".
 - Dictation: push-to-talk pressed while the last dictation is still being written starts as soon as it is done; connecting
   headphones no longer ends a dictation; the pill no longer stays when something else was copied; push-to-talk on a key
@@ -364,6 +365,7 @@ All notable changes to Murmeli are listed here. The format follows
 - The app in English, German, French, Italian and Spanish.
 - A signed and notarized disk image, updates through Sparkle and a Homebrew cask.
 
-[Unreleased]: https://github.com/nolvane/murmeli/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/nolvane/murmeli/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/nolvane/murmeli/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/nolvane/murmeli/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/nolvane/murmeli/releases/tag/v1.0.0
