@@ -221,6 +221,7 @@ All notable changes to Murmeli are listed here. The format follows
   main window lists and writes notes also with the voice note shortcut off (#185).
 
 ### Fixed
+- A quick click on the pill also stops the recording while the Mac is busy.
 - History: a dictation whose time is up is also gone from "Copy last dictation" and "Paste last dictation".
 - Dictation: push-to-talk pressed while the last dictation is still being written starts as soon as it is done; connecting
   headphones no longer ends a dictation; the pill no longer stays when something else was copied; push-to-talk on a key

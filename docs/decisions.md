@@ -2981,3 +2981,14 @@ Amends D-138. The owner still saw "#" in meetings recorded before #272 and asked
 - Accepted risk: a typed note that D-138 already takes for an older meeting is shown, and saved after an edit, without those signs too.
 - Rejected: rewriting all older files at once, since they are your files and may be synced or tagged.
 - Checked: `MeetingTranscriptTests`, `demo check` (an older meeting shown, left, edited and saved).
+
+## D-156: A click on the pill counts also when its release arrives late (2026-12-23)
+Amends D-136. While the pill is held, Murmeli looks 30 times a second whether the button is still down, so a release that never
+comes (a system gesture, a lock) ends the hold. On a busy Mac a quick click reaches the panel only after the button is up again, and
+that look dropped it before its release arrived: the recording went on. The hold now ends only when the button has been up for half a
+second without a release.
+- Found by the release checks before 1.2.0 (a real click on a voice note's pill did nothing, once).
+- `scripts/test-dictation.sh` clicks once macOS names the pill's window as the one under the pointer, and says so when somebody
+  moved the pointer or the pill doesn't take the mouse within 2 s.
+- Checked: `demo check` (a click whose release arrives 0.12 s after the button is up stops the recording; it failed before; a lost
+  release still ends the hold).

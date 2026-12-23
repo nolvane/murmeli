@@ -55,7 +55,13 @@ final class OverlayController {
     /// The meeting bar's frame while it shows, so the pill at the top goes below it (#263, AC10).
     var meetingBar: () -> NSRect? = { nil }
     /// The pill is held by the mouse: it doesn't hide under the pointer, and a hide waits for the release.
-    private var held = false
+    private var held = false {
+        didSet { buttonUpSince = nil }
+    }
+    /// The button is up, but its release hasn't reached the panel. On a busy Mac a quick click arrives late, and its release
+    /// is still on the way: the hold ends only after `lostRelease` seconds without it (D-156).
+    private var buttonUpSince: Date?
+    static let lostRelease = 0.5
     private var hideWhenReleased = false
     private var snapping: Timer?
 
@@ -219,7 +225,13 @@ final class OverlayController {
         guard let panel else { return }
         if held {
             // The release went elsewhere (a system gesture, a lock, the panel ordered out): the hold ends here.
-            guard !leftButtonDown() else { return }
+            guard !leftButtonDown() else {
+                buttonUpSince = nil
+                return
+            }
+            let since = buttonUpSince ?? Date()
+            buttonUpSince = since
+            guard Date().timeIntervalSince(since) >= Self.lostRelease else { return }
             endHold()
             released()
         }

@@ -165,8 +165,20 @@ case "pill-click", "pill-press":
         // Accessibility counts from the top left of the main display, as mouse events do.
         let center = CGPoint(x: origin.x + size.width / 2, y: origin.y + size.height / 2)
         post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: center, mouseButton: .left))
-        // Murmeli looks for the pointer 30 times a second; let it see it on the pill first.
+        // Murmeli looks for the pointer 30 times a second; let it see it on the pill first, as a person clicks what they see
+        // under the pointer. macOS then names the pill's window as the one a click would reach.
+        func owner() -> pid_t? {
+            guard let main = NSScreen.screens.first else { return nil }
+            let number = NSWindow.windowNumber(at: NSPoint(x: center.x, y: main.frame.maxY - center.y), belowWindowWithWindowNumber: 0)
+            let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(max(0, number))) as? [[String: Any]]
+            return (info?.first?[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value
+        }
         Thread.sleep(forTimeInterval: 0.15)
+        let ready = Date().addingTimeInterval(2)
+        while owner() != pid, Date() < ready { Thread.sleep(forTimeInterval: 0.05) }
+        let pointer = CGEvent(source: nil)?.location ?? .zero
+        if hypot(pointer.x - center.x, pointer.y - center.y) > 2 { fail("the pointer was moved away from the pill during the test (someone at the Mac?)") }
+        if owner() != pid { fail("the pill does not take the mouse 2 s after the pointer came to it") }
         for type in [CGEventType.leftMouseDown, .leftMouseUp] {
             post(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: center, mouseButton: .left))
             Thread.sleep(forTimeInterval: 0.05)
