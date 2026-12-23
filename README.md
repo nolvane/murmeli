@@ -42,7 +42,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   on your Mac. German, French, Italian and English; a rewrite that changes a number or a name, or takes
   too long, is dropped and your dictation is pasted as you said it.
 - **Private**: audio stays in memory on your Mac and is never sent anywhere. Murmeli only goes online
-  to download the speech model once (and the rewriting model, if you turn rewriting on), to look
+  to download the speech model once (and a small word model for your dictionary, the rewriting model or the
+  model that tells speakers apart, once you use them), to look
   for updates once a day (you can turn that off in Settings → About), and to load a website rule's icon from that
   website. Translation runs on your Mac too; macOS downloads its languages.
 - **Fast**: on an M1 Pro a 5-second sentence is transcribed in about 0.1 s after you let go

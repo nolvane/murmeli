@@ -17,7 +17,7 @@ let package = Package(
         // text-normalization engines.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.4", traits: ["Diarizer"]),
         // Updates for the signed release builds (MIT).
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.1"),
     ],
     targets: [
         // Pure logic (dictionary, text clean-up, shortcut model) so it can be unit tested without models.

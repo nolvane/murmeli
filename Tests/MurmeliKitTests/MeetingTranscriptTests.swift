@@ -112,6 +112,23 @@ struct MeetingTranscriptTests {
         #expect(MeetingTranscript.isMeeting(text: "Budget review with Anna\n\n**Me** (1:02:05): Hello.\n"))
     }
 
+    @Test("D-155: a meeting recorded before is shown without its signs, everything else as it is")
+    func withoutSigns() {
+        let long = String(repeating: "Budget 2 * 3 ** 4. ", count: 400)
+        #expect(MeetingTranscript.withoutSigns("# Besprechung, 3. Dezember\n\n**Ich** (0:00): Hallo **Anna**.\n\n**Anna** (1:02:05): \(long)\n")
+            == "Besprechung, 3. Dezember\n\nIch (0:00): Hallo **Anna**.\n\nAnna (1:02:05): \(long)\n")
+        // A turn whose first 200 characters end inside an emoji keeps it whole.
+        let emoji = String(repeating: "👩‍👩‍👧", count: 250)
+        #expect(MeetingTranscript.withoutSigns("T\n\n**Me** (0:00): \(emoji)") == "T\n\nMe (0:00): \(emoji)")
+        // Not a meeting, or a newer one with a sign typed into its title: unchanged.
+        for text in ["# Plan\n\n- **milk**\n", "# Plan\n\nFirst.\n\n**Standup** (9:30): every day\n",
+                     "# My title\n\nMe (0:00): Hello.\n", "Meeting\n\nMe (0:00): **Now**.\n", ""] {
+            #expect(MeetingTranscript.withoutSigns(text) == text)
+        }
+        let shown = MeetingTranscript.withoutSigns("# A\n\n**Me** (0:00): Hello.\n")
+        #expect(MeetingTranscript.isMeeting(text: shown) && MeetingTranscript.withoutSigns(shown) == shown)
+    }
+
     @Test("#272 (D-138): a turn's name, also one with parentheses, and only in a turn")
     func turnName() {
         #expect(MeetingTranscript.isMeeting(text: "Meeting\n\nAnna (HR) (0:09): Hi.\n"))

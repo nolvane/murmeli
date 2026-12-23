@@ -2739,7 +2739,8 @@ The owner saw a meeting's transcript show "#" before its title and "**" around e
   also above the inline-style limit for a long turn); a note on the Notes page never gets this style.
 - Detection (amends D-122): a note is a meeting when the first paragraph after its title is a turn in the new form or in
   the old `**name** (m:ss): ` form, so every meeting recorded before stays on the Meetings page with no migration. Older
-  files are not rewritten and keep their dimmed signs (the recommendation the owner's hand-over covers).
+  files are not rewritten and keep their dimmed signs (the recommendation the owner's hand-over covers; → replaced by D-155:
+  shown without them).
 - Rejected: hiding the signs in the editor (in meetings only, or in every note), which would change D-106 or make one
   editor show two rules.
 - Accepted risk: a typed note whose first paragraph after the title starts exactly like a turn ("Call (9:30): agenda")
@@ -2970,3 +2971,12 @@ Amends D-25 and D-107 (the chosen folders), D-42 and D-54 (the notes), D-10 (the
   dictation" too, as one deleted by hand is (#76).
 - **Numbers from outside**: an icon size from a web page (1 to 10,000 px) and a cursor, selection or length from another app (0 to
   1,000,000,000) outside what is possible count as not told.
+
+## D-155: Older meetings are shown without their Markdown signs (2026-12-23)
+Amends D-138. The owner still saw "#" in meetings recorded before #272 and asked for them to look like notes too.
+- When a meeting is opened, `MeetingTranscript.withoutSigns` takes the title's heading sign and the bold signs around each turn's
+  name out of the text shown, only in a note that has a turn in the old form. Other signs, and every other note, are untouched (D-106).
+- Looking changes no file. An edit saves the note as it is shown, so its file then has the new form.
+- Taken out of the text and not only drawn invisibly: the cursor, copying and Delete would otherwise stumble over signs nobody sees.
+- Rejected: rewriting all older files at once, since they are your files and may be synced or tagged.
+- Checked: `MeetingTranscriptTests`, `demo check` (an older meeting shown, left, edited and saved).

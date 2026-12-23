@@ -122,6 +122,7 @@ if at_least release; then
   test -f build/Murmeli.app/Contents/Resources/THIRD_PARTY_NOTICES.md
   # The daily update check is on by default (#82, D-39); updates are never installed without the user.
   test "$(/usr/libexec/PlistBuddy -c 'Print :SUEnableAutomaticChecks' build/Murmeli.app/Contents/Info.plist)" = true
+  test "$(/usr/libexec/PlistBuddy -c 'Print :SUAllowsPackageUpdates' build/Murmeli.app/Contents/Info.plist)" = false
   if /usr/libexec/PlistBuddy -c 'Print :SUAutomaticallyUpdate' build/Murmeli.app/Contents/Info.plist >/dev/null 2>&1; then
     echo "SUAutomaticallyUpdate is set: updates must wait for the user (D-39)" >&2
     exit 1
