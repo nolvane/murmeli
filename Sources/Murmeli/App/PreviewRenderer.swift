@@ -357,6 +357,8 @@ enum PreviewRenderer {
             sample.controller.show(activating: false)
             sample.controller.window?.alphaValue = 0
             RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            // The Meetings page starts without a selection; the bar's Open asks for a meeting this way.
+            if state == "meeting" { sample.notes.requested = url }
             if state == "new" {
                 sample.notes.detail.newNote()
                 sample.notes.detail.savePause = .seconds(3_600)
