@@ -142,7 +142,10 @@ extension DemoCheck {
 
         /// Records for half a second and lets go, until the model works on it.
         func dictate(_ down: HotkeyManager.Action = .pushToTalkDown, _ up: HotkeyManager.Action = .pushToTalkUp) async {
+            let before = microphone.started
             dictation.handle(down)
+            // Counted from the microphone's start: on a busy Mac it comes later, and a shorter recording is dropped (#11).
+            _ = await waitUntil(timeout: 3) { self.microphone.started > before }
             await pause(0.5)
             dictation.handle(up)
             _ = await waitUntil(timeout: 3) { self.model.isWorking }
@@ -454,12 +457,13 @@ extension DemoCheck {
     private static func checkLimit() async {
         func fail(_ part: String, _ detail: String) { DemoCheck.fail("dictation", part, detail) }
         let flow = Flow(), dictation = flow.dictation
-        dictation.maximumDuration = 2.5
+        // The notice after 2 s, so the look after half a second is before it on a busy Mac too.
+        dictation.maximumDuration = 3.5
         dictation.limitNotice = 1.5
         dictation.handle(.toggle)
         await pause(0.5)
         if flow.overlay.model.notice != nil { fail("limit", "announced from the start") }
-        _ = await waitUntil(timeout: 2) { flow.overlay.model.notice != nil }
+        _ = await waitUntil(timeout: 4) { flow.overlay.model.notice != nil }
         if flow.overlay.model.notice != String(localized: "Recording ends in 30 seconds") || flow.overlay.model.phase != .listening || !flow.said.isEmpty {
             fail("limit", "notice \(flow.overlay.model.notice ?? "none"), pill \(flow.overlay.model.phase), said \(flow.said)")
         }
@@ -479,7 +483,7 @@ extension DemoCheck {
         }
         // Stopped right after the first notice: it no longer says that the recording will end.
         dictation.handle(.toggle)
-        _ = await waitUntil(timeout: 3) { flow.overlay.model.notice != nil }
+        _ = await waitUntil(timeout: 4) { flow.overlay.model.notice != nil }
         dictation.handle(.toggle)
         if flow.overlay.model.notice != nil { fail("limit", "still says the recording ends after it did") }
         _ = await waitUntil(timeout: 3) { flow.model.isWorking }
