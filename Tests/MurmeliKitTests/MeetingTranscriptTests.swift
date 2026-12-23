@@ -122,7 +122,7 @@ struct MeetingTranscriptTests {
         #expect(MeetingTranscript.withoutSigns("T\n\n**Me** (0:00): \(emoji)") == "T\n\nMe (0:00): \(emoji)")
         // Not a meeting, or a newer one with a sign typed into its title: unchanged.
         for text in ["# Plan\n\n- **milk**\n", "# Plan\n\nFirst.\n\n**Standup** (9:30): every day\n",
-                     "# My title\n\nMe (0:00): Hello.\n", "Meeting\n\nMe (0:00): **Now**.\n", ""] {
+                     "# My title\n\nMe (0:00): Hello.\n\n**Bo** (0:20): Thanks.\n", "Meeting\n\nMe (0:00): **Now**.\n", ""] {
             #expect(MeetingTranscript.withoutSigns(text) == text)
         }
         let shown = MeetingTranscript.withoutSigns("# A\n\n**Me** (0:00): Hello.\n")

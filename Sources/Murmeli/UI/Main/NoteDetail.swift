@@ -195,7 +195,10 @@ final class NoteDetailModel: ObservableObject {
 
     /// The note after a save: the editor shows exactly what was written, also a sign you typed yourself.
     private static func written(_ body: String, to url: URL) -> Loaded {
-        var loaded = read(url) ?? Loaded(url: url, text: body, modified: nil, shown: body)
+        // Other text there already: a change from elsewhere right after the save, which the next save must notice.
+        guard var loaded = read(url), loaded.text == body else {
+            return Loaded(url: url, text: body, modified: nil, shown: body)
+        }
         loaded.shown = body
         return loaded
     }

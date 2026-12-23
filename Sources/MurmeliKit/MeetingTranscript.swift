@@ -120,19 +120,18 @@ public struct MeetingTranscript: Equatable, Sendable {
     public static func withoutSigns(_ text: String) -> String {
         guard isMeeting(text: text) else { return text }
         var lines = text.components(separatedBy: "\n")
-        var older = false
+        // Its first turn tells an older meeting from a newer one, in which a sign is one you typed yourself.
+        guard lines.dropFirst().first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })?.hasPrefix("**") == true
+        else { return text }
         for index in lines.indices.dropFirst() where lines[index].hasPrefix("**") {
             let line = lines[index]
             // Only the line's start is searched: a turn can be thousands of characters long.
             let start = String(line.prefix(200))
             let range = NSRange(location: 0, length: (start as NSString).length)
             guard signedTurn.firstMatch(in: start, range: range) != nil else { continue }
-            older = true
             lines[index] = signedTurn.stringByReplacingMatches(in: start, range: range, withTemplate: "$1$2")
                 + line.dropFirst(200)
         }
-        // A sign you typed into the title of a newer meeting stays.
-        guard older else { return text }
         lines[0] = lines[0].replacingOccurrences(of: #"^#{1,6}\s+"#, with: "", options: .regularExpression)
         return lines.joined(separator: "\n")
     }

@@ -2975,8 +2975,9 @@ Amends D-25 and D-107 (the chosen folders), D-42 and D-54 (the notes), D-10 (the
 ## D-155: Older meetings are shown without their Markdown signs (2026-12-23)
 Amends D-138. The owner still saw "#" in meetings recorded before #272 and asked for them to look like notes too.
 - When a meeting is opened, `MeetingTranscript.withoutSigns` takes the title's heading sign and the bold signs around each turn's
-  name out of the text shown, only in a note that has a turn in the old form. Other signs, and every other note, are untouched (D-106).
+  name out of the text shown, only in a meeting whose first turn has the old form. Other signs, and every other note, are untouched (D-106).
 - Looking changes no file. An edit saves the note as it is shown, so its file then has the new form.
 - Taken out of the text and not only drawn invisibly: the cursor, copying and Delete would otherwise stumble over signs nobody sees.
+- Accepted risk: a typed note that D-138 already takes for an older meeting is shown, and saved after an edit, without those signs too.
 - Rejected: rewriting all older files at once, since they are your files and may be synced or tagged.
 - Checked: `MeetingTranscriptTests`, `demo check` (an older meeting shown, left, edited and saved).

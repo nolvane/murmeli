@@ -347,11 +347,12 @@ enum PreviewRenderer {
             controller.close()
         }
 
-        // A note shown in its editor, styled, and a new note (#199, D-106).
-        for state in ["note", "new"] {
-            let sample = DemoMode.sampleMainWindow(settings: appSettings, defaults: defaults, history: history, section: .notes)
-            let url = sample.folder.appendingPathComponent(DemoMode.sampleNoteNames[1])
-            try? Data(DemoMode.sampleNoteMarkdown.utf8).write(to: url)
+        // A note shown in its editor, styled, a new note (#199, D-106), and a meeting recorded before #272 (D-155).
+        for state in ["note", "new", "meeting"] {
+            let sample = DemoMode.sampleMainWindow(settings: appSettings, defaults: defaults, history: history,
+                                                   section: state == "meeting" ? .meetings : .notes)
+            let url = sample.folder.appendingPathComponent(state == "meeting" ? DemoMode.sampleMeetingNames[1] : DemoMode.sampleNoteNames[1])
+            if state != "meeting" { try? Data(DemoMode.sampleNoteMarkdown.utf8).write(to: url) }
             sample.notes.detail.show([url])
             sample.controller.show(activating: false)
             sample.controller.window?.alphaValue = 0
