@@ -167,6 +167,7 @@ case "pill-click", "pill-press":
         post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: center, mouseButton: .left))
         // Murmeli looks for the pointer 30 times a second; let it see it on the pill first, as a person clicks what they see
         // under the pointer. macOS then names the pill's window as the one a click would reach.
+        _ = NSApplication.shared // Without the window server's connection every point has window 0.
         func owner() -> pid_t? {
             guard let main = NSScreen.screens.first else { return nil }
             let number = NSWindow.windowNumber(at: NSPoint(x: center.x, y: main.frame.maxY - center.y), belowWindowWithWindowNumber: 0)
