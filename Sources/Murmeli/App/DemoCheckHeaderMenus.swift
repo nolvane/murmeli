@@ -16,8 +16,9 @@ extension DemoCheck {
             return nil
         }
         // A button below the page's fold is scrolled into view first, as a person would.
+        // A list above it that just got shorter still moves it (the settings' lists animate), longer on a busy Mac.
         view.scrollToVisible(view.bounds)
-        await pause(0.3)
+        await waitUntilStill(view)
         let frame = view.convert(view.bounds, to: nil)
         await clickInFront(window, at: NSPoint(x: frame.midX, y: frame.midY))
         guard let menu = LookMenu.shown else { return nil }
@@ -30,6 +31,16 @@ extension DemoCheck {
             fail(part, "menus", "\(hook)'s menu is at \(card), its button at \(button)")
         }
         return menu
+    }
+
+    /// Waits until a view has kept its place in its window for 0.3 s, at most 5 s.
+    static func waitUntilStill(_ view: NSView) async {
+        var place = view.convert(view.bounds, to: nil), since = Date()
+        _ = await waitUntil(timeout: 5) {
+            let now = view.convert(view.bounds, to: nil)
+            if now != place { (place, since) = (now, Date()) }
+            return Date().timeIntervalSince(since) >= 0.3
+        }
     }
 
     static func checkSettingsMenus(settings: AppSettings, defaults: UserDefaults) async {
