@@ -92,6 +92,7 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language, and `light`, `dark`, `light-contrast` or `dark-contrast` and an
   accent color (`FFC600`) after the folder for another look.
+- `Murmeli readme-pictures <folder> [light|dark]` draws the README's pictures with made-up English content (D-157); run it for each release.
 - Disfluency rules (`Disfluencies.swift`) stay conservative: every new rule gets tests for sentences it
   must leave alone.
   `scripts/test-disfluencies.sh` scores the tuning and held-out sets (`scripts/disfluencies/`) against their

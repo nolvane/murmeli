@@ -2992,3 +2992,13 @@ second without a release.
   moved the pointer or the pill doesn't take the mouse within 2 s.
 - Checked: `demo check` (a click whose release arrives 0.12 s after the button is up stops the recording; it failed before; a lost
   release still ends the hold).
+
+## D-157: The README's pictures come from one command with English content (2026-12-24)
+Amends D-36. The main window's pictures mixed German sample texts into an English window, and Notes showed a temporary folder.
+- `Murmeli readme-pictures <folder>` (tools build only) draws the pill, at the bottom and at the right, and the main window's
+  sections with made-up English content, in light or dark. It gives itself an empty home folder, so the notes' place reads
+  `~/Documents/Murmeli/Notes` and nothing of yours is read or changed.
+- The pictures of the setup assistant and of Settings → Rewriting stay `render-previews` output.
+- The only app icons shown are still those of Mail, Messages and Notes (D-36).
+- The README opens with the pill, the main window (light or dark, as the reader's GitHub is) and what is new in the latest version.
+- Rejected: English samples in `render-previews` itself, whose German texts check long words and umlauts.

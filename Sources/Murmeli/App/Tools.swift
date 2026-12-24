@@ -13,6 +13,8 @@ enum Tools {
         switch arguments.first {
         case "render-previews":
             MainActor.assumeIsolated { exit(PreviewRenderer.run(arguments)) }
+        case "readme-pictures":
+            MainActor.assumeIsolated { exit(ReadmePictures.run(arguments)) }
         case "demo":
             MainActor.assumeIsolated { DemoMode.run(arguments) }
             exit(0)
