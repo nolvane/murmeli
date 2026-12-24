@@ -12,7 +12,7 @@ if ! grep -q "This Murmeli has no commands" "$work/strings"; then
   echo "$binary doesn't read as a Murmeli, so nothing can be said about its tools." >&2
   exit 1
 fi
-found="$(grep -E -c 'MURMELI_TOOLS_ACTIVE|[Uu]sage: Murmeli (transcribe|transcribe-file|translate|rewrite|website-icon|sounds|demo|render-previews|meeting-speakers)' "$work/strings" || true)"
+found="$(grep -E -c 'MURMELI_TOOLS_ACTIVE|[Uu]sage: Murmeli (transcribe|transcribe-file|translate|rewrite|website-icon|sounds|demo|render-previews|readme-pictures|meeting-speakers)' "$work/strings" || true)"
 if [ "$expected" = 1 ] && [ "$found" -lt 5 ]; then
   echo "The tools build shows $found signs of its tools, so this check would prove nothing for the app that ships." >&2
   exit 1

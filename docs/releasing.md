@@ -118,6 +118,9 @@ nothing; publishing is done by hand, as below.
    and merge it through a pull request. Installing with the full name, as the README says, trusts the
    cask by itself.
 
+5. Bring the README up to date through a pull request: its "New in" section, and the pictures in `docs/` drawn anew with
+   `Murmeli readme-pictures` (light, and `main-notes` in dark as `main-notes-dark.png`) and `render-previews` (D-157).
+
 `scripts/make-release.sh --test 1.0.0` builds a disk image with the development signature and no
 notarization, to check the packaging on a Mac without a Developer ID. It also builds a version that is already
 published.

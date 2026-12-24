@@ -524,12 +524,12 @@ enum PreviewRenderer {
         return 0
     }
 
-    private static func table(in view: NSView?) -> NSTableView? {
+    static func table(in view: NSView?) -> NSTableView? {
         guard let view else { return nil }
         return view as? NSTableView ?? view.subviews.lazy.compactMap { table(in: $0) }.first
     }
 
-    private static func render<V: View>(_ view: V, size: NSSize, to url: URL) {
+    static func render<V: View>(_ view: V, size: NSSize, to url: URL) {
         let host = NSHostingView(rootView: view)
         host.frame = NSRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -537,13 +537,17 @@ enum PreviewRenderer {
         host.layoutSubtreeIfNeeded()
         // Give SwiftUI a few run loop turns to lay out and draw.
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-        // Twice the points in pixels on any display, so the pictures stay sharp on a Retina screen (#68).
-        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width * 2),
-                                         pixelsHigh: Int(host.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+        draw(host, to: url)
+    }
+
+    /// Twice the points in pixels on any display, so the pictures stay sharp on a Retina screen (#68).
+    static func draw(_ view: NSView, to url: URL) {
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width * 2),
+                                         pixelsHigh: Int(view.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
                                          hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
                                          bytesPerRow: 0, bitsPerPixel: 0) else { return }
-        rep.size = host.bounds.size
-        host.cacheDisplay(in: host.bounds, to: rep)
+        rep.size = view.bounds.size
+        view.cacheDisplay(in: view.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 

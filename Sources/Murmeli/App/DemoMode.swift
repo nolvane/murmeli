@@ -189,14 +189,16 @@ enum DemoMode {
 
     /// A sample dictionary with words, replacements and snippets, one word added from corrections (#77) with its mark, and how
     /// often each entry was used (#109).
-    static func sampleDictionary(stats: StatsStore) -> (DictionaryStore, CorrectionStore) {
+    static func sampleDictionary(stats: StatsStore, text: String? = nil,
+                                 corrected: String = "Brönnimann") -> (DictionaryStore, CorrectionStore) {
         let dictionaryURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("murmeli-demo-\(UUID().uuidString)").appendingPathComponent("Dictionary.txt")
         try? FileManager.default.createDirectory(at: dictionaryURL.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
-        try? "Kubernetes\nZürichsee\nBrönnimann\nmac book -> MacBook\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n".write(to: dictionaryURL, atomically: true, encoding: .utf8)
+        let german = "Kubernetes\nZürichsee\nBrönnimann\nmac book -> MacBook\nmy email => name@example.com\nmy signature => Best regards\\nAlex Example\n"
+        try? (text ?? german).write(to: dictionaryURL, atomically: true, encoding: .utf8)
         let dictionaryStore = DictionaryStore(fileURL: dictionaryURL)
-        let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term("Brönnimann")])
+        let corrections = CorrectionStore.throwaway(dictionaryStore: dictionaryStore, added: [.term(corrected)])
         stats.showDemoUsage(for: dictionaryStore.dictionary)
         keepAlive.append(contentsOf: [dictionaryStore, corrections] as [AnyObject])
         return (dictionaryStore, corrections)
@@ -353,12 +355,14 @@ enum DemoMode {
 
     static func sampleMainWindow(settings: AppSettings, defaults: UserDefaults, history: HistoryStore,
                                  section: MainSection? = nil, open: @escaping (URL) -> Void = { _ in },
-                                 reveal: @escaping (URL) -> Void = { _ in }) -> SampleMain {
+                                 reveal: @escaping (URL) -> Void = { _ in }, notesFolder: URL? = nil,
+                                 writeNotes: ((URL) -> Void)? = nil, dictionary: String? = nil,
+                                 corrected: String = "Brönnimann") -> SampleMain {
         let stats = StatsStore(defaults: defaults)
         stats.showForPreview(PreviewRenderer.yearOfStats())
-        let folder = FileManager.default.temporaryDirectory
+        let folder = notesFolder ?? FileManager.default.temporaryDirectory
             .appendingPathComponent("murmeli-demo-notes-\(UUID().uuidString)", isDirectory: true)
-        writeSampleNotes(to: folder)
+        if let writeNotes { writeNotes(folder) } else { writeSampleNotes(to: folder) }
         settings.notesFolder = folder.path
         if settings.note == nil { settings.note = .defaultNote }
         let noteStore = NoteStore(settings: settings)
@@ -375,7 +379,7 @@ enum DemoMode {
         let model = MainWindowModel(defaults: defaults)
         if let section { model.section = section }
         let meetingAction = MeetingAction()
-        let (dictionaryStore, corrections) = sampleDictionary(stats: stats)
+        let (dictionaryStore, corrections) = sampleDictionary(stats: stats, text: dictionary, corrected: corrected)
         let pages = SettingsWindowController(makePane: samplePanes(settings: settings, history: history))
         let controller = HostingWindowController(
             title: AppInfo.name, size: MainWindowView.size, minimumSize: MainWindowView.minimumSize,

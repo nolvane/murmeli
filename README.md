@@ -6,7 +6,27 @@ Private, fast dictation for macOS that lives in the menu bar. Hold a key, speak,
 appears wherever your cursor is. Speech recognition runs entirely on your Mac's Neural Engine, in
 25 European languages including English, German, French and Italian, detected automatically.
 
-<p align="center"><img src="docs/overlay.png" width="640" alt="The dictation overlay: live text above the pill with a soft pink microphone and the waveform of your voice"></p>
+<p align="center"><img src="docs/overlay.png" width="640" alt="The pill while you dictate: the live text above it, a pink microphone and the waveform of your voice"></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/main-notes-dark.png">
+    <img src="docs/main-notes.png" width="800" alt="Murmeli's main window at Notes: the sidebar with History, Notes, Meetings, Dictionary and Statistics, the list of notes and an open note with bold text and a list">
+  </picture>
+</p>
+
+## New in 1.2.0
+
+- **One main window** for your history, notes, meetings, dictionary, statistics and settings, in a new look, light and dark.
+- **Voice notes** you read, edit, search and share in Murmeli, saved as Markdown files on your Mac.
+- **Meetings** (beta): transcribe your microphone and the call app's sound, with a transcript you can follow while it runs.
+- **Audio and video files** transcribed, **translation** as you speak, and selected text **read aloud**.
+- **A new pill** you can keep at the bottom, top, left or right of the screen, and click to stop.
+
+Everything new is in the [release notes](https://github.com/nolvane/murmeli/releases/tag/v1.2.0) and the
+[changelog](CHANGELOG.md).
+
+## What it does
 
 - **Push to talk**: hold a shortcut (default: right ⌥) while you speak.
 - **Hands-free**: press a second shortcut (default: ⌥⇧Space) to start and again to stop.
@@ -27,6 +47,8 @@ appears wherever your cursor is. Speech recognition runs entirely on your Mac's 
   snippets: say "my email" on its own and Murmeli pastes your stored address, signature or other text.
 - **Voice notes**: a separate shortcut saves what you say as a Markdown file in a folder you choose,
   without pasting anything.
+- **Meetings** (beta): transcribes your microphone and, on macOS 14.2 or later, the call app's sound on your Mac, as a
+  Markdown file you can follow while it grows. A reminder comes before every start, and the sound is never saved or sent.
 - **Translate** (macOS 26 or later): a shortcut of its own pastes what you say in English, German, French or Italian, translated on your Mac.
 - **Transcribe files**: an audio or video file from the menu, Finder's Quick Actions, Open With or a drop on the
   menu bar icon is transcribed on your Mac into a window, to copy or save as Markdown.
@@ -141,6 +163,8 @@ into what you write, Murmeli reads up to three characters before and after the c
 only, and never stores or logs them. With [Words from corrections](#words-from-corrections) on, it also
 reads the text around the cursor before the paste and once more when you leave the field, to find a
 word you corrected; that text stays in memory and only the word pair is kept.
+
+<p align="center"><img src="docs/overlay-right.png" width="640" alt="The pill upright at the right edge of the screen, with the live text beside it"></p>
 
 Pressing push-to-talk while the last dictation is still being written waits: keep it held and the recording starts as soon as
 Murmeli is done. If you connect headphones while dictating, the recording goes on with the new input. When a transcription
@@ -325,6 +349,8 @@ it forward.
 | Dictionary | Your words and names, replacements and snippets in one table that fills the window, with how often and when last each was used: Words, Replacements and Snippets, search and Add word above the table, double-click or Return to change a row in place, Delete to remove the selected rows (Undo or ⌘Z brings them back with their counts), and in the … menu Import…, Export…, the vocabulary packs, Open dictionary file and Show in Finder. The folder is chosen in Settings → General. Open Murmeli… in the menu, then Dictionary, opens it |
 | Statistics | The period (7 days, 30 days, a year, or all once you have used Murmeli for more than a year), then four figures of the period: words dictated (with the change on the period before), time saved (at your typing speed, set in Settings → General, 60 words per minute until you set it), words per minute (how many times as fast as typing) and days with dictation (days in a row and the longest run); the words per day as bars, a heatmap of the last 53 weeks, which day with Murmeli it is, and Reset statistics, which starts all counts from zero, the dictionary's counts too |
 
+<p align="center"><img src="docs/main-history.png" width="640" alt="The main window at History: dictations of today and yesterday, each with the app it went to, its time and a copy button, and how long dictations are kept at the top"></p>
+
 Settings at the bottom of the sidebar opens the settings (see [Settings](#settings)). Time saved in the statistics compares speaking
 with typing at your typing speed.
 
@@ -401,6 +427,8 @@ disk or sent anywhere, and the transcript does not go to the history or the stat
 sound for half a minute, a note under the bar says so; a meeting with nothing in it says why: your microphone sent no
 sound, sound came but no words could be made out, or nothing was said. When it ends, Murmeli logs only counts (seconds,
 pieces, the microphone's channels), never what was said.
+
+<p align="center"><img src="docs/main-meetings.png" width="640" alt="The main window at Meetings: the list of recorded meetings and an open transcript with the speakers' names and times"></p>
 
 On macOS 15 or later, turn on Tell the other speakers apart on the reminder to tell who among the others spoke. The first time, Murmeli
 downloads a speaker model (about 35 MB, pyannote community-1 through FluidAudio). The app's sound is then kept in
@@ -575,6 +603,12 @@ Render the overlay states, the settings pages and the main window to PNG files:
 
 ```bash
 build/tools/Murmeli.app/Contents/MacOS/Murmeli render-previews previews/
+```
+
+Draw this README's pictures, with made-up content (`light` or `dark`):
+
+```bash
+build/tools/Murmeli.app/Contents/MacOS/Murmeli readme-pictures pictures/ light -AppleLanguages "(en)" -AppleLocale en_US
 ```
 
 `scripts/build-app.sh` signs with your first "Apple Development" identity if you have one (set
