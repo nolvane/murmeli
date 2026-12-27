@@ -239,7 +239,7 @@ missing. History has the search, "Keep dictations" (#182, D-90; a shorter time t
 In Notes the header is the list's, with New note and the search under the name; what you do with the note (Dictate, Share,
 Delete) is at the note's top right. Departure, kept: in the Dictionary the line under the header is the table's own, under
 its column titles.
-The Dictionary (4.3) has no settings of its own: its two switches and the word boost line are the "Words" section of
+The Dictionary (4.3) shows no settings page of its own: its two switches and the word boost line are the "Words" section of
 Settings → Dictation, and its folder is chosen in Settings → General.
 Departure (#135, D-67): the history and the notes list are not SwiftUI `List`s, which warn from about 400 rows. The
 notes are an AppKit table; the history is a lazy stack, its day headers (13 pt semibold, secondary text) pinned on the page's

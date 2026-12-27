@@ -336,7 +336,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Sync settings through this folder | Off by default: keeps your settings the same on several Macs through the Murmeli folder, which it needs (see [Dictionary](#dictionary)) |
 | Your typing speed | What the time saved in Statistics is compared with: 60 words per minute in a new installation, from 10 to 250 |
 | Offer to record when a call starts | Beta, on by default, macOS 14.2 or later: a card offers to record a call as a meeting |
-| Stop recording when the call ends | Beta, on by default: a meeting stops by itself when its call ends, and Murmeli asks first when it isn't sure |
+| Stop recording when the call ends | Beta, on by default, macOS 14.2 or later: a meeting stops by itself when its call ends, and Murmeli asks first when it isn't sure |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | Voice notes: Style | How voice notes are written: as spoken by default, or in one of the rewriting styles. Can be changed while "Rewrite by app" is on |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |

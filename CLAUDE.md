@@ -156,8 +156,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     text read silently, stopped by a second press and Esc, nothing selected, and a dictation while reading. Then `scripts/test-meeting.sh` (#112, D-82, D-133): the microphone gives sound, then the
     test build records a player's sound through the process tap and transcribes it (needs the system audio permission once). Then `scripts/test-update.sh` (#97, D-43): "Murmeli
     Update Test" 0.0.1 updates to 0.0.2 through Sparkle from a feed on 127.0.0.1 signed with a key made for the
-    run, and refuses a feed signed with another key. The end-to-end checks except the meeting one share
-    `scripts/test-session.sh`, the rewriting ones also `scripts/test-stand-ins.sh`.
+    run, and refuses a feed signed with another key. The release stage's own checks, except the meeting one and the Dock
+    restore, share `scripts/test-session.sh`, the rewriting ones also `scripts/test-stand-ins.sh`.
 - Runs on the Mac only: it builds and runs a macOS app and needs the speech model on disk.
 
 ## Releasing

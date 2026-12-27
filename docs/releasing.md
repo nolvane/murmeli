@@ -63,8 +63,8 @@ nothing; publishing is done by hand, as below.
    (`build/test/Murmeli.app`, add it with +) and "Murmeli Test Keys" (`build/test/Murmeli Test Keys.app`),
    which sends the test's keystrokes. Both grants stay across rebuilds as long as the signing identity
    stays, whether Terminal or an agent runs the checks. The test uses right Control and Control-Option-Shift-F19 and
-   takes the keyboard for about a minute. Quit your installed Murmeli before the release stage: each end-to-end check
-   except the meeting check compares your Murmeli data before and after, a running Murmeli changes it by itself (dictations
+   takes the keyboard for about a minute. Quit your installed Murmeli before the release stage: each check that only this
+   stage runs, except the meeting check and the Dock restore, compares your Murmeli data before and after, a running Murmeli changes it by itself (dictations
    past their retention, settings from another Mac, notes), so the release stage refuses to start while it runs (#258, D-131). The first-start check
    (#93) adds about a minute and a few seconds of keys; it downloads nothing from the internet. The rewriting
    check (#95) needs the rewriting model in Murmeli's Models folder (`scripts/test-rewriting.sh` downloads it on its
@@ -188,8 +188,8 @@ written with its own time (#275), a pause left out of the clock, Stop done withi
 | Meeting | `scripts/test-meeting.sh`: `Murmeli meeting-microphone` on the real microphone (#262, D-133); then the test build started with `open`, a player speaking a sentence | the microphone, recorded with echo cancellation as a meeting does, gives sound after the conversion to mono, not only silence (the room is enough; it needs the terminal's microphone access). The meeting's process tap records the player's sound (muted) and the words come out transcribed; only silence fails naming the permission |
 | Update | `scripts/test-update.sh`: "Murmeli Update Test" 0.0.1 and 0.0.2, a key made for the run, a feed on 127.0.0.1 | a feed signed with another key is refused and nothing downloaded; with the run's key 0.0.2 installs through Sparkle's window, relaunches by itself and its signature checks out |
 
-Every end-to-end check of the release stage except the meeting check works on throwaway settings and fails when the
-owner's settings, history, dictionary or model files change. Each of these refuses to start while the installed Murmeli
+Every check that only the release stage runs, except the meeting check and the Dock restore, works on throwaway settings
+and fails when the owner's settings, history, dictionary or model files change. Each of these refuses to start while the installed Murmeli
 runs, and `check.sh --stage release` refuses for all of them before its quick stage (#258); a Murmeli started during a
 check is named in its "owner's data" failure. The meeting check neither compares nor refuses by itself: it reads no
 settings, history, dictionary or notes and writes its result to a temporary folder. It uses the speech model in
