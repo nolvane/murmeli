@@ -96,7 +96,7 @@ Everything new is in the [release notes](https://github.com/nolvane/murmeli/rele
 - A Mac with Apple Silicon (M1 or later)
 - macOS 14 Sonoma or later (Liquid Glass on macOS 26 and later)
 - About 700 MB of disk space for the speech model
-- Xcode 16.3 or later to build from source
+- Xcode 26 or later to build from source
 
 ## Install
 
@@ -180,7 +180,9 @@ If you use fn and it opens the emoji picker, set System Settings → Keyboard �
 
 ## Dictionary
 
-Murmeli creates `~/Library/Application Support/Murmeli/Dictionary.txt`. Add, change and remove
+Your dictionary is one text file: `Documents/Murmeli/Dictionary/Dictionary.txt` in a new installation, once the setup assistant
+has made the Murmeli folder. Until then, without access to Documents, or in an installation from before that hasn't moved, it is
+`~/Library/Application Support/Murmeli/Dictionary.txt`. Add, change and remove
 words, replacements and snippets in the main window's Dictionary (Open Murmeli… in the menu bar, then Dictionary), or
 open the file with its Open dictionary button and edit it with any text editor; changes apply as soon as you save.
 Both edit the same file, and an edit in the window leaves your comments and the order of your lines alone, so the file is
@@ -192,7 +194,7 @@ dictionary on several Macs, choose a Murmeli folder in iCloud Drive (Change…) 
 dictionary is used as it is. "Use the default folder…" goes back to `Documents/Murmeli` the same way. Settings → General → "Sync settings through this folder" syncs your settings through it
 too: spoken languages, the settings under Writing and While you dictate, the typing speed, muting sound, words on screen and from your
 corrections, rewriting with its app and website rules, the voice note style, the translation language, the read-aloud
-voices and speed, offering to record a call and the app language (after a restart).
+voices and speed, offering to record a call and stopping when it ends, and the app language (after a restart).
 Shortcuts, the microphone and how long dictations are kept stay on each Mac; the history, statistics and models never go there.
 Each Mac writes its own small settings file, so nothing is overwritten: a setting changed on two Macs keeps the
 newer change, and rules added on both are on both. If your sync tool keeps a second copy of the dictionary,
@@ -331,7 +333,12 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |
 | Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Use the default folder…" goes back; "Move into the Murmeli folder…" for an installation from before |
+| Sync settings through this folder | Off by default: keeps your settings the same on several Macs through the Murmeli folder, which it needs (see [Dictionary](#dictionary)) |
+| Your typing speed | What the time saved in Statistics is compared with: 60 words per minute in a new installation, from 10 to 250 |
+| Offer to record when a call starts | Beta, on by default, macOS 14.2 or later: a card offers to record a call as a meeting |
+| Stop recording when the call ends | Beta, on by default: a meeting stops by itself when its call ends, and Murmeli asks first when it isn't sure |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
+| Voice notes: Style | How voice notes are written: as spoken by default, or in one of the rewriting styles. Can be changed while "Rewrite by app" is on |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
 | Check automatically | In About: asks GitHub once a day whether there is a new version (installed releases only). Check now looks right away |
 
@@ -568,7 +575,8 @@ make test       # unit tests
 make app        # build/Murmeli.app
 make tools      # build/tools/Murmeli.app, the app with the command-line tools below
 make run        # build and open
-make check      # all checks, including end-to-end tests in five languages (see docs/releasing.md, "What the checks cover")
+make check      # the checks every change must pass, in five languages (see docs/releasing.md, "What the checks cover")
+scripts/check.sh --stage release   # those and the release checks, with the end-to-end dictation test
 ```
 
 ### Translations
@@ -621,12 +629,13 @@ Releases (signed and notarized disk image, update feed and Homebrew cask) are ma
 ## Uninstall
 
 With Homebrew, `brew uninstall --cask murmeli` removes the app, and `brew uninstall --zap --cask murmeli`
-also removes the speech and rewriting models, your dictionary, the history and the settings. Otherwise:
+also removes the speech and rewriting models, the history, the settings and a dictionary in Murmeli's own folder. The Murmeli
+folder (`Documents/Murmeli` or the one you chose, with your dictionary, voice notes and synced settings) stays where it is;
+delete it in Finder if you want. Without Homebrew:
 
 1. Quit Murmeli and delete `/Applications/Murmeli.app`.
-2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, your dictionary and the history are all
-   in there. The Murmeli folder (`Documents/Murmeli` or the one you chose, with your dictionary, voice notes and
-   synced settings) stays where it is; delete it there if you want. History exports stay where you saved them.
+2. Delete `~/Library/Application Support/Murmeli`: the speech and rewriting models, the history and a dictionary that never
+   moved to the Murmeli folder are in there. The Murmeli folder stays here too. History exports stay where you saved them.
 3. Optionally: `defaults delete io.github.nolvane.murmeli` (settings and statistics, the dictionary's counts too), and remove Murmeli from
    System Settings → Privacy & Security → Accessibility and Microphone.
 
