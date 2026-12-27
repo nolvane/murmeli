@@ -137,4 +137,4 @@ python3 scripts/meeting-test/render.py <out folder>/results.json
 
 Murmeli is the tools build (`TOOLS=1 scripts/build-app.sh`, D-154). `fluidaudiocli` is built from the FluidAudio checkout Murmeli resolves (`swift build -c release --product
 fluidaudiocli` in a copy of it, with its default traits). The audio stays in the folder you give, outside the
-repository; `scripts/meeting-test/results.json` holds the numbers above.
+repository; `scripts/meeting-test/results.json` holds the numbers of sections 2 and 3; those of section 6 are not in it.

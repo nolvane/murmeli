@@ -4,19 +4,21 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
 
 ## Stack
 - Swift 6 toolchain, Swift 5 language mode, AppKit + SwiftUI.
-- Speech: FluidAudio (`traits: []`, ASR only) with Parakeet Ultra (`AsrModelVersion.ultra`) and
+- Speech: FluidAudio (`traits: ["Diarizer"]`: speech recognition, and speaker separation for meetings, D-83) with Parakeet Ultra (`AsrModelVersion.ultra`) and
   Parakeet CTC 110M for dictionary word boosting (`VocabularyBoostingSession`).
 - `Sources/MurmeliKit`: pure, unit-tested logic (dictionary parsing, fillers and self-corrections,
   text post-processing, shortcut model, statistics, history).
 - `Sources/Murmeli`: the app. `App/` startup and CLI, `Audio/` capture, `Transcription/` model,
   `Dictation/` flow and dictionary file, `Hotkeys/` shortcuts, `Output/` paste, `Rewriting/` the
-  rewriting model (llama.cpp), `UI/` menu bar, overlay and settings.
+  rewriting model (llama.cpp), `Translation/` Apple's translation framework, `Support/` settings, settings sync,
+  permissions, updates and logging, `UI/` menu bar, overlay and settings.
 - Rewriting by app (#38, D-30): Qwen3.5 4B through llama.cpp's prebuilt `llama.framework` (binary target,
   embedded and signed by `build-app.sh`). Prompt, check and fallback are pure in MurmeliKit
   (`RewritePrompt`, `RewriteCheck`, `RewriteFlow`); the original is pasted whenever a check fails.
   llama.cpp's log stays off and no dictated or rewritten text is logged. Website rules (#79, D-40) read the
   page's host in browsers only, for one dictation, never logged or stored.
-- Command-line tools and UI checks (every `Murmeli <command>` below) are only in the tools build, `TOOLS=1 scripts/build-app.sh` →
+- Command-line tools and UI checks (every `Murmeli <command>` below, except `meeting-tap` and
+  `meeting-microphone`, which only the test build has, D-152) are only in the tools build, `TOOLS=1 scripts/build-app.sh` →
   `build/tools/Murmeli.app` (D-154); compile with `MURMELI_TOOLS=1 swift build`. Their files are inside `#if MURMELI_TOOLS`.
 - `scripts/build-app.sh` assembles and signs `build/Murmeli.app` (Info.plist and entitlements in `Resources/`),
   with Sparkle embedded. `scripts/make-release.sh` makes the notarized disk image, the appcast and the
@@ -45,8 +47,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   dictionary's chosen folder, with setting values and change times only. A new setting that should sync goes into
   `AppSettings.syncedKeys`, `syncedValues()` and `applySynced(_:_:)`, and into the list in Settings → General.
 - Words from corrections (#77, D-41): the field's text around the cursor is read before a paste and when you
-  leave the field, kept in memory for that watch only; only word pairs (30 days) and the AI marks of added
-  entries are stored, in `Corrections.json`. Logs counts only.
+  leave the field, kept in memory for that watch only; only word pairs and the added words you removed
+  (30 days each) and the AI marks of added entries are stored, in `Corrections.json`. Logs counts only.
 - Screen words (#37, D-27): text read from other apps' windows and the words picked from it stay in
   memory for one dictation: never logged (counts and milliseconds only), written or sent, never from
   secure fields or password apps. FluidAudio's own logs stay below error level for that reason.
@@ -151,11 +153,11 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
     `scripts/test-dictionary-folder.sh` (#96, D-43): the dictionary in a chosen folder, adopted, edited and
     reloaded, and a folder that is gone. Then `scripts/test-lock-wake-mic.sh` (#98, D-43): a screen lock during a
     hold, a wake after a lost release, and no microphone. Then `scripts/test-read-aloud.sh` (#132, D-72): selected
-    text read silently, stopped by a second press and Esc, nothing selected, and a dictation while reading. Then `scripts/test-meeting.sh` (#112, D-82, D-133): the test build records a player's sound
-    through the process tap and transcribes it (needs the system audio permission once). Then `scripts/test-update.sh` (#97, D-43): "Murmeli
+    text read silently, stopped by a second press and Esc, nothing selected, and a dictation while reading. Then `scripts/test-meeting.sh` (#112, D-82, D-133): the microphone gives sound, then the
+    test build records a player's sound through the process tap and transcribes it (needs the system audio permission once). Then `scripts/test-update.sh` (#97, D-43): "Murmeli
     Update Test" 0.0.1 updates to 0.0.2 through Sparkle from a feed on 127.0.0.1 signed with a key made for the
-    run, and refuses a feed signed with another key. The checks share
-    `scripts/test-session.sh`, the rewriting ones also `scripts/test-stand-ins.sh`.
+    run, and refuses a feed signed with another key. The release stage's own checks, except the meeting one and the Dock
+    restore, share `scripts/test-session.sh`, the rewriting ones also `scripts/test-stand-ins.sh`.
 - Runs on the Mac only: it builds and runs a macOS app and needs the speech model on disk.
 
 ## Releasing

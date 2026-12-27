@@ -42,8 +42,8 @@ the menu bar is 24 pt high (D-22, #15).
 2.2. A template image (black and clear), so the system tints it for light and dark menu bars and when it is
 selected. The one exception is recording, see 2.4 and 7.1.
 2.3. A click opens a menu, not a popover, as the HIG asks. Its groups, between separator lines (#183, D-99): the
-statistics; the status line, the shortcut hints and "Update to version …" once one was found; Start dictation, Copy
-last dictation and History; Record meeting… (Stop meeting while one runs, with macOS's own "Beta" badge, #267), Transcribe file… and Open last note (with a
+statistics; the status line, the shortcut hints and "Update to version …" once one was found; Start dictation, Transcribe again (only
+for a few minutes after a transcription failed, D-151), Copy last dictation and History; Record meeting… (Stop meeting while one runs, with macOS's own "Beta" badge, #267), Transcribe file… and Open last note (with a
 notes shortcut set); the words added from your corrections (only with new ones), Open Murmeli… and Settings…; Quit.
 What the main window already has stays there (the notes folder, the dictionary, how Murmeli works, the update check).
 2.4. States show as a 9 pt badge in the bottom trailing corner with a clear gap around it, and the marmot itself
@@ -121,7 +121,7 @@ setting or the section, in full; the explanation is 320 pt wide, the styles' exp
 each style under its name in the row label's style (#238). A warning you need before you act stays in view. The licenses' credits are the one text
 that may be longer. A state is a word with its symbol: Ready and Allowed with a check, progress with a percentage, or the
 one button that helps; what you rarely need (Show in Finder, Remove model…) is in the row's … menu. General has the
-sections Murmeli folder, Permissions, Writing, While you dictate and App; About the app's icon (88 pt), name (20 pt) and version
+sections Murmeli folder, Permissions, Writing, While you dictate, App and Meetings; About the app's icon (88 pt), name (20 pt) and version
 in the middle, then Updates, Help and Licenses as rows. Statistics (#203, D-102; #214, D-109) is the
 design system's Statistics component: the period as segments in the page's header, four tiles (a 13 pt symbol in the
 accent on a 26 pt circle of the light accent, a 30 pt semibold tabular figure, label, a context line; a hairline and 12 pt
@@ -147,7 +147,7 @@ MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; ho
   the main button for the first permission missing in Settings, a normal one in the setup assistant.
 - Beta tag (`BetaTag`, D-49, #267, D-134): "Beta" in caption text, secondary (primary on the chosen sidebar row, for 4.5:1), on the light neutral fill in a capsule with
   4 pt sides; on the meeting cards' glass in system colors (`onGlass`). It marks what is still being tried out: after the
-  titles of Words on screen, Rewrite by app and Offer to record when a call starts, at the end of the Meetings row of the
+  titles of Words on screen, Rewrite by app, Offer to record when a call starts and Stop recording when the call ends, at the end of the Meetings row of the
   sidebar, and in the reminder card's headline row. Not on the Meetings page's header, the recording bar, its notices or
   the settings search.
 - Pop-up menu (`LookPopUp`): the choice and a chevron, at least 120 pt, as wide as its widest choice. Its menu is Murmeli's
@@ -239,10 +239,8 @@ missing. History has the search, "Keep dictations" (#182, D-90; a shorter time t
 In Notes the header is the list's, with New note and the search under the name; what you do with the note (Dictate, Share,
 Delete) is at the note's top right. Departure, kept: in the Dictionary the line under the header is the table's own, under
 its column titles.
-The Dictionary section (#169, D-86) is the former settings pane as it was, its grouped form filling the section and
-scrolling: the three lists keep their 96 pt (D-50), and the file section's folder line ends in "Change…", which opens
-Settings → General, where the folder is chosen. Its two switches and the word boost line are the "Words" section of
-Settings → Dictation.
+The Dictionary (4.3) shows no settings page of its own: its two switches and the word boost line are the "Words" section of
+Settings → Dictation, and its folder is chosen in Settings → General.
 Departure (#135, D-67): the history and the notes list are not SwiftUI `List`s, which warn from about 400 rows. The
 notes are an AppKit table; the history is a lazy stack, its day headers (13 pt semibold, secondary text) pinned on the page's
 ground, with a line between rows that starts at the text's edge and a light ground under the pointer that reaches 12 pt past
@@ -291,7 +289,9 @@ the settings goes at once, without a question. A message at the page's bottom ce
 edge) says what went, with Undo, or, on up to two lines without a button, that a dictionary word is also an ordinary one (#290), for 8 s and as long as the pointer, the keyboard or VoiceOver is on it; a new one replaces it, and
 VoiceOver reads it out. ⌘Z does
 the same, also later, until you leave the page or close the window. A question comes only where there is no way back: Clear
-history…, Reset statistics… and Remove model….
+history…, a shorter "Keep dictations" that would delete some (#290, D-152), Reset statistics… and Remove model…. Two more
+come before leaving something unsaved, not when deleting: a meeting's transcript that isn't saved (D-143), and a note that
+couldn't be saved, with Stay and Leave anyway (D-106).
 4.3.3. The row menu (#216, D-115, the design system's Row menu; `RowMenu`): in every list a right-click anywhere on a row, also on a
 dictation's text, opens one menu: Edit, Copy and Delete for a dictionary entry, Copy and Delete for a dictation, Show in Finder, Share…
 and Delete for a note, Remove for a language, an app or a website. The last one is behind a divider, in the danger color, and the keys that do the same are shown at the right (#236, #228, D-128).
@@ -393,7 +393,7 @@ the main display's text color when the two menu bars differ (light and dark). No
 Decided by the owner on 2026-12-11 (#130, D-69): variant "A4", a calm side profile of an upright marmot that whistles,
 the whistle drawn as three waveform bars. The SVGs in `docs/design/` are the reference: `scripts/make-icon.sh`
 renders the icon from them, and the code that draws the marmot in the app (`Marmot` in MurmeliKit: the menu bar, the
-setup assistant, the empty history) uses the same profile (D-75).
+setup assistant, the empty history, the meeting reminder and the meeting bar) uses the same profile (D-75).
 8.1. Rules: no face, expression or cartoon, the eye is one dot; the figure is one flat color and only the whistle
 carries the gradient; drawn in code in this repository, no outside or AI-generated artwork.
 8.2. App icon (`icon-light.svg`, `icon-dark.svg`): head and shoulders inside the rounded tile, the body runs off its
@@ -411,7 +411,8 @@ compiled by `actool` (macOS 26 and later); with today's `.icns` there is one ico
 
 8.4. Where it appears: the app icon, the setup assistant's last step (filled figure; it has no welcome step, D-75), and the history's
 "No dictations yet" (`marmot-line.svg`, one color, the app's secondary text color, 60 × 64 pt in place of the empty
-page's symbol). Never in settings panes, menus or alerts.
+page's symbol), and the filled figure on the meeting reminder's card and in the meeting bar (4.6). Never in settings panes, menus
+or alerts.
 8.5. The menu bar icon is the marmot's head and shoulders (decided by the owner on 2026-12-13, #183, D-94, in place
 of D-73's profile with two whistle bars, whose cut-off bottom and bars looked crooked): the filled figure inside a
 circle around its head, so the bottom is round, no bars, one color, as a template image
@@ -431,6 +432,5 @@ the live text stays in its own glass above. It stands up on start, stays still w
 tilts its head 7 degrees every 2 s while rewriting, and ducks below the edge before the green check. The red dot
 stays only in the menu bar (2.4). Reduce Motion turns each move into the 0.2 s fade of 3.4. Touches 1.2, 6.3 and 7.2.
 9.3. Settings as a sidebar window: built in #157 (D-70), now 4.1 to 4.1.3.
-9.4. Meeting transcription (#112): a floating, draggable bar in Liquid Glass with the status light, a timer, the
-waveform, pause, resume and stop, and the live transcript with speaker names unfolding below it; a reminder that
-others may have to agree to being recorded before Start; the summary after Stop with the rewriting shimmer.
+9.4. Meeting transcription (#112): the floating bar and the reminder before Start are built, now 4.6. Still open: the
+live transcript with speaker names unfolding below the bar, and the summary after Stop with the rewriting shimmer.

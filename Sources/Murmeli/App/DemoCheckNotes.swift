@@ -12,7 +12,7 @@ extension DemoCheck {
     }
 
     private static func checkNotesWidthSteps(_ main: DemoMode.SampleMain, settings: AppSettings) async {
-        // 260 pt on a new installation, kept across a restart, and this Mac's own: never synced.
+        // The standard width on a new installation, kept across a restart, and this Mac's own: never synced.
         let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.notes-width")
         let fresh = AppSettings(defaults: defaults)
         if fresh.notesListWidth != Double(NotesListWidth.standard) {
