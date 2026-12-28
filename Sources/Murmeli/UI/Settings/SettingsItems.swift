@@ -12,7 +12,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     case appLanguage
     case offerMeetings, stopMeetings
     // Dictation
-    case pushToTalk, handsFree, pasteLast, voiceNoteShortcut, translateShortcut, readAloud
+    case pushToTalk, handsFree, pasteLast, voiceNoteShortcut, translateShortcut, readAloud, translateKey
     case wordBoost, screenWords, correctionWords
     case translateInto
     case microphoneInput, muteWhileDictating
@@ -33,7 +33,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
              .stopMeetings:
             return .general
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud, .wordBoost,
-             .screenWords, .correctionWords, .microphoneInput, .muteWhileDictating:
+             .translateKey, .screenWords, .correctionWords, .microphoneInput, .muteWhileDictating:
             return .dictation
         case .spokenLanguages, .addLanguage, .translateInto, .readAloudVoice, .readAloudSpeed, .speechModel:
             return .languages
@@ -72,6 +72,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .wordBoost: return String(localized: "Word boost")
         case .screenWords: return String(localized: "Use words on screen")
         case .correctionWords: return String(localized: "Add words from my corrections")
+        case .translateKey: return String(localized: "Translate while talking")
         case .translateInto: return String(localized: "Translate into")
         case .microphoneInput: return String(localized: "Input")
         case .muteWhileDictating: return String(localized: "Mute sound while dictating")
@@ -102,7 +103,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .tutorial: return String(localized: "Help")
         case .murmeliFolder, .syncSettings: return String(localized: "Murmeli folder")
         case .offerMeetings, .stopMeetings: return String(localized: "Meetings")
-        case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud:
+        case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud, .translateKey:
             return String(localized: "Shortcuts")
         case .wordBoost, .screenWords, .correctionWords: return String(localized: "Words")
         case .translateInto: return String(localized: "Translation")
@@ -116,7 +117,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     /// Whether the row is there on this Mac (translating needs macOS 26).
     var isAvailable: Bool {
         switch self {
-        case .translateShortcut, .translateInto: return AppleTranslator.isAvailable
+        case .translateShortcut, .translateKey, .translateInto: return AppleTranslator.isAvailable
         case .updateCheck: return Updater.showsSettings
         // Telling an app's processes apart needs macOS 14.2 (#226, D-119).
         case .offerMeetings: return MeetingController.canNoticeCalls

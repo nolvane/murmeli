@@ -34,12 +34,33 @@ struct DictationPane: View {
         if let name = connected(uid)?.name { settings.microphoneName = name }
     }
 
+    /// The second key that turns push-to-talk into a translation (D-160); only with a single key for push-to-talk.
+    private var translateKeyRow: some View {
+        let talk = settings.pushToTalk?.modifierKey
+        let keys = ModifierKey.allCases.filter { $0.flag != talk?.flag }
+        return LabeledContent {
+            LookPopUp(String(localized: "Translate while talking"),
+                      selection: Binding(get: { settings.translateKey }, set: { settings.translateKey = $0 }), groups: [
+                        [.init(String(localized: "Off", comment: "A shortcut that is turned off"), ModifierKey?.none)],
+                        keys.map { .init(KeyNames.name(for: $0), ModifierKey?.some($0)) },
+                      ])
+            .disabled(talk == nil)
+        } label: {
+            DetailLabel(title: "Translate while talking",
+                        detail: talk == nil ? "Needs a single key for push to talk."
+                            : "Hold this key too while you push to talk.")
+        }
+        .uiProbe("dictation.translateKey")
+        .settingsItem(.translateKey)
+    }
+
     var body: some View {
         SettingsPane {
             Section {
                 ForEach(HotkeyManager.Role.allCases.filter(\.isAvailable), id: \.self) { role in
                     ShortcutRow(role: role, settings: settings, hotkeys: hotkeys, permissions: permissions)
                         .settingsItem(role.item)
+                    if role == .translate { translateKeyRow }
                 }
             } header: {
                 HeadingWithHelp("Shortcuts", .shortcuts)

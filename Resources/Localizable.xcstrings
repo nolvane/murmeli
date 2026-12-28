@@ -1127,6 +1127,34 @@
         }
       }
     },
+    "Hold this key too while you push to talk.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte diese Taste beim Push-to-Talk mit."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez aussi cette touche pendant le push-to-talk."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto anche questo tasto durante il push-to-talk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén también esta tecla mientras pulsas para hablar."
+          }
+        }
+      }
+    },
     "It appears here once iCloud Drive has loaded it.": {
       "localizations": {
         "de": {
@@ -1207,6 +1235,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli non conserva più le dettature, e quelle salvate vengono eliminate definitivamente da questo Mac."
+          }
+        }
+      }
+    },
+    "Needs a single key for push to talk.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht eine einzelne Taste für Push-to-Talk."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nécessite une seule touche pour le push-to-talk."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiede un solo tasto per il push-to-talk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita una sola tecla para pulsar para hablar."
           }
         }
       }
@@ -6024,6 +6080,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trascrizione non riuscita. Fai clic per riprovare"
+          }
+        }
+      }
+    },
+    "Translate while talking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Sprechen übersetzen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduire en parlant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduci mentre parli"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir al hablar"
           }
         }
       }

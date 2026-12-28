@@ -15,6 +15,8 @@ public struct ModifierHoldTracker: Sendable {
         /// The hold turned out to be part of another shortcut (e.g. ⌥G for @).
         case pushToTalkCancelled
         case toggle
+        /// The companion key joined the push-to-talk hold: this dictation is translated (D-160).
+        case pushToTalkTranslate
     }
 
     /// A hold of the push-to-talk key counts as "typing a shortcut" only this long;
@@ -40,19 +42,33 @@ public struct ModifierHoldTracker: Sendable {
     }
 
     /// A modifier key changed. `keyCode` is the key that changed, `rawFlags` all modifiers now held.
-    public mutating func flagsChanged(key: ModifierKey, keyCode: UInt16, rawFlags: UInt, at now: Date) -> [Action] {
+    /// `companion`: a second modifier that may be held with push-to-talk, before or after it, to translate (D-160).
+    public mutating func flagsChanged(key: ModifierKey, companion: ModifierKey? = nil, keyCode: UInt16, rawFlags: UInt,
+                                      at now: Date) -> [Action] {
+        let companion = role == .pushToTalk && companion?.flag != key.flag ? companion : nil
+        if let companion, keyCode == companion.rawValue {
+            // Its release changes nothing: the dictation stays a translation until push-to-talk is let go.
+            guard companion.isDown(inRawFlags: rawFlags) else { return [] }
+            // With a third modifier it is a shortcut after all.
+            if isDown, !interrupted, key.otherModifiers(inRawFlags: rawFlags) == companion.flag {
+                return [.pushToTalkTranslate]
+            }
+        }
         guard keyCode == key.rawValue else {
             // Another modifier joined in: this is a regular shortcut such as ⌥⌘X.
             return interrupt(at: now)
         }
         if key.isDown(inRawFlags: rawFlags) {
-            guard key.otherModifiers(inRawFlags: rawFlags).isEmpty else { return [] }
+            let others = key.otherModifiers(inRawFlags: rawFlags)
+            let translates = companion.map { $0.isDown(inRawFlags: rawFlags) && others == $0.flag } ?? false
+            guard others.isEmpty || translates else { return [] }
             // A press while the key still counts as held means its release never arrived (the screen was
             // locked, or secure input took it). A key can't go down twice, so this is a new press (#11).
             isDown = true
             since = now
             interrupted = false
-            return role == .pushToTalk ? [.pushToTalkDown] : []
+            guard role == .pushToTalk else { return [] }
+            return translates ? [.pushToTalkDown, .pushToTalkTranslate] : [.pushToTalkDown]
         }
         guard isDown else { return [] }
         isDown = false

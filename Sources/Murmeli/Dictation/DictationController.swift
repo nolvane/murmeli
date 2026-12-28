@@ -305,6 +305,13 @@ final class DictationController: ObservableObject {
         case .pushToTalkCancelled:
             waitingHold.forget()
             if phase == .recording(hold: true) { cancel(silently: true) }
+        case .pushToTalkTranslate:
+            guard AppleTranslator.isAvailable else { break }
+            if waitingHold.isWaiting {
+                waitingHold.translate()
+            } else {
+                translateHeldDictation()
+            }
         case .toggle:
             toggle()
         case .cancel:
@@ -365,10 +372,24 @@ final class DictationController: ObservableObject {
         guard waitingHold.isWaiting else { return }
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.phase == .idle, self.waitingHold.take() else { return }
+                guard let self, self.phase == .idle else { return }
+                let translates = self.waitingHold.translates
+                guard self.waitingHold.take() else { return }
                 self.start(.hold)
+                if translates { self.translateHeldDictation() }
             }
         }
+    }
+
+    /// The push-to-talk dictation being recorded is to be translated (D-160): from here on as the translate shortcut's.
+    private func translateHeldDictation() {
+        guard phase == .recording(hold: true) else { return }
+        translateSession = session
+        rewriteTarget = nil
+        rewriteDecision?.cancel()
+        rewriteDecision = nil
+        if let language = likelyRewriteLanguage() { AppleTranslator.warm(from: language, to: settings.translationTarget) }
+        onStep?("hold translates")
     }
 
     /// Dictate into this note (#199, AC13): press to start, again to put the text at the note's cursor. Starts as a

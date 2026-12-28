@@ -259,12 +259,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
             .store(in: &cancellables)
 
         settings.$pushToTalk.combineLatest(settings.$toggle, settings.$pasteLast, settings.$note)
-            .combineLatest(settings.$translate, settings.$readAloud)
-            .sink { [unowned self] shortcuts, translate, readAloud in
+            .combineLatest(settings.$translate, settings.$readAloud, settings.$translateKey)
+            .sink { [unowned self] shortcuts, translate, readAloud, translateKey in
                 let (pushToTalk, toggle, pasteLast, note) = shortcuts
                 // The translate shortcut needs macOS 26 (D-52); elsewhere it stays unregistered.
                 hotkeys.configure(pushToTalk: pushToTalk, toggle: toggle, pasteLast: pasteLast, note: note,
-                                  translate: AppleTranslator.isAvailable ? translate : nil, readAloud: readAloud)
+                                  translate: AppleTranslator.isAvailable ? translate : nil, readAloud: readAloud,
+                                  translateKey: AppleTranslator.isAvailable ? translateKey : nil)
             }
             .store(in: &cancellables)
 

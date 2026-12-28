@@ -10,6 +10,7 @@ final class AppSettings: ObservableObject {
         static let pasteLast = "shortcut.pasteLast"
         static let note = "shortcut.note"
         static let translate = "shortcut.translate"
+        static let translateKey = "shortcut.translateKey"
         static let readAloud = "shortcut.readAloud"
         static let translationTarget = "translationTarget"
         static let notesFolder = "notesFolder"
@@ -74,6 +75,11 @@ final class AppSettings: ObservableObject {
     @Published var translate: Shortcut? { didSet { store(translate, forKey: Key.translate) } }
     /// Reads the selected text aloud (#132, D-72); ⌥⇧S on a new installation (D-116).
     @Published var readAloud: Shortcut? { didSet { store(readAloud, forKey: Key.readAloud) } }
+    /// Held with a single-key push-to-talk, it translates that dictation (D-160); off until chosen. Per Mac, like the
+    /// shortcuts.
+    @Published var translateKey: ModifierKey? {
+        didSet { defaults.set(translateKey.map { Int($0.rawValue) }, forKey: Key.translateKey) }
+    }
     /// The language the translate shortcut writes in; only languages in `TranslateFlow.targets` take effect.
     @Published var translationTarget: String { didSet { defaults.set(translationTarget, forKey: Key.translationTarget) } }
     /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
@@ -218,6 +224,8 @@ final class AppSettings: ObservableObject {
         pasteLast = Self.newInstallShortcut(defaults, Key.pasteLast, standard: .defaultPasteLast, isFirstLaunch: firstLaunch)
         translate = Self.newInstallShortcut(defaults, Key.translate, standard: .defaultTranslate, isFirstLaunch: firstLaunch)
         readAloud = Self.newInstallShortcut(defaults, Key.readAloud, standard: .defaultReadAloud, isFirstLaunch: firstLaunch)
+        translateKey = (defaults.object(forKey: Key.translateKey) as? Int)
+            .flatMap(UInt16.init(exactly:)).flatMap(ModifierKey.init(rawValue:))
         translationTarget = defaults.string(forKey: Key.translationTarget)
             .flatMap { TranslateFlow.targets.contains($0) ? $0 : nil } ?? TranslateFlow.targets[0]
         notesFolder = defaults.string(forKey: Key.notesFolder)

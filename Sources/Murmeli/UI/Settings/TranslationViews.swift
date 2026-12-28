@@ -55,6 +55,8 @@ struct TranslationPackRow: View {
                 await refresh()
                 try? await Task.sleep(for: .seconds(1))
             } while !Task.isCancelled && downloads.isRunning(pair)
+            // Over the time limit: ending it redraws the row, so its button comes back.
+            if !Task.isCancelled { downloads.end(pair) }
         }
         // A language added or removed in System Settings shows when you come back.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

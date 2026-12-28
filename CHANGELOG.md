@@ -7,6 +7,8 @@ All notable changes to Murmeli are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Push to talk can translate: choose a second key under Settings → Dictation → "Translate while talking", and
+  holding it along with push to talk translates that dictation.
 - The history and "Export history…" mark a translated dictation with its languages, such as "German → English".
 
 ### Changed

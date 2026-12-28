@@ -4,6 +4,45 @@ import Testing
 
 @Suite("Modifier key holds", .timeLimit(.minutes(1)))
 struct ModifierHoldTrackerTests {
+    private static let talk = ModifierKey.rightOption, translate = ModifierKey.rightCommand
+    private static let talkFlags = Shortcut.Modifiers.option.rawValue | ModifierKey.rightOption.deviceMask
+    private static let bothFlags = talkFlags | Shortcut.Modifiers.command.rawValue | ModifierKey.rightCommand.deviceMask
+
+    private func change(_ tracker: inout ModifierHoldTracker, _ key: ModifierKey, _ flags: UInt, after seconds: Double = 0)
+        -> [ModifierHoldTracker.Action] {
+        tracker.flagsChanged(key: Self.talk, companion: Self.translate, keyCode: key.rawValue, rawFlags: flags,
+                             at: Date(timeIntervalSince1970: seconds))
+    }
+
+    @Test("The translate key joining the hold, also late, translates; its release changes nothing (D-160)")
+    func companionJoins() {
+        var tracker = ModifierHoldTracker(role: .pushToTalk)
+        #expect(change(&tracker, Self.talk, Self.talkFlags) == [.pushToTalkDown])
+        #expect(change(&tracker, Self.translate, Self.bothFlags, after: 5) == [.pushToTalkTranslate])
+        #expect(change(&tracker, Self.translate, Self.talkFlags, after: 6) == [])
+        #expect(change(&tracker, Self.talk, 0, after: 7) == [.pushToTalkUp])
+    }
+
+    @Test("The translate key held first translates from the start (D-160)")
+    func companionFirst() {
+        var tracker = ModifierHoldTracker(role: .pushToTalk)
+        let alone = Shortcut.Modifiers.command.rawValue | ModifierKey.rightCommand.deviceMask
+        #expect(change(&tracker, Self.translate, alone) == [])
+        #expect(change(&tracker, Self.talk, Self.bothFlags) == [.pushToTalkDown, .pushToTalkTranslate])
+    }
+
+    @Test("A third key with both held still cancels, and the other side's key is no translate key (D-160)")
+    func companionWithShortcut() {
+        var tracker = ModifierHoldTracker(role: .pushToTalk)
+        _ = change(&tracker, Self.talk, Self.talkFlags)
+        let shifted = Self.bothFlags | Shortcut.Modifiers.shift.rawValue | ModifierKey.leftShift.deviceMask
+        #expect(change(&tracker, Self.translate, shifted) == [.pushToTalkCancelled])
+        var other = ModifierHoldTracker(role: .pushToTalk)
+        _ = change(&other, Self.talk, Self.talkFlags)
+        let left = Self.talkFlags | Shortcut.Modifiers.command.rawValue | ModifierKey.leftCommand.deviceMask
+        #expect(change(&other, .leftCommand, left) == [.pushToTalkCancelled])
+    }
+
     private let key = ModifierKey.rightOption
     private let start = Date(timeIntervalSinceReferenceDate: 1_000)
     /// Raw flags with right ⌥ held.

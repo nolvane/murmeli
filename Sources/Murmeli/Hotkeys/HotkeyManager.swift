@@ -30,6 +30,8 @@ final class HotkeyManager: ObservableObject {
         case pushToTalkUp
         /// The hold turned out to be part of another shortcut (e.g. ⌥G for @).
         case pushToTalkCancelled
+        /// The translate key joined the hold (D-160).
+        case pushToTalkTranslate
         case toggle
         case cancel
         case pasteLast
@@ -63,6 +65,8 @@ final class HotkeyManager: ObservableObject {
     private var note: Shortcut?
     private var translate: Shortcut?
     private var readAloud: Shortcut?
+    /// Held with a single-key push-to-talk, it makes that dictation a translation (D-160).
+    private var translateKey: ModifierKey?
 
     private enum HotKeyID: UInt32 {
         case pushToTalk = 1
@@ -156,7 +160,8 @@ final class HotkeyManager: ObservableObject {
     }
 
     func configure(pushToTalk: Shortcut?, toggle: Shortcut?, pasteLast: Shortcut? = nil, note: Shortcut? = nil,
-                   translate: Shortcut? = nil, readAloud: Shortcut? = nil) {
+                   translate: Shortcut? = nil, readAloud: Shortcut? = nil, translateKey: ModifierKey? = nil) {
+        self.translateKey = translateKey
         self.pushToTalk = pushToTalk
         self.toggle = toggle
         self.pasteLast = pasteLast
@@ -326,7 +331,8 @@ final class HotkeyManager: ObservableObject {
         case .flagsChanged:
             let raw = UInt(event.modifierFlags.rawValue)
             if let key = pushToTalk?.modifierKey {
-                actions += pushToTalkHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
+                actions += pushToTalkHold.flagsChanged(key: key, companion: translateKey, keyCode: event.keyCode, rawFlags: raw,
+                                                       at: now)
             }
             if let key = toggle?.modifierKey {
                 actions += toggleHold.flagsChanged(key: key, keyCode: event.keyCode, rawFlags: raw, at: now)
@@ -358,6 +364,7 @@ final class HotkeyManager: ObservableObject {
             case .pushToTalkDown: onAction?(.pushToTalkDown)
             case .pushToTalkUp: onAction?(.pushToTalkUp)
             case .pushToTalkCancelled: onAction?(.pushToTalkCancelled)
+            case .pushToTalkTranslate: onAction?(.pushToTalkTranslate)
             case .toggle: onAction?(.toggle)
             }
         }

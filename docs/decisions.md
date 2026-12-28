@@ -3014,3 +3014,11 @@ Amends D-52. Settings → Languages listed only the missing pairs, so nothing sh
 The history showed the translation as if it had been said that way.
 - An entry keeps the two language codes, only when the text was translated; a dictation pasted as said has none.
 - The row's second line and the export read "14:05 · Mail · German → English". The original text is still not stored.
+
+## D-160: A second key turns push to talk into a translation (2026-12-28)
+Amends D-52, whose translate shortcut is press to start and press again.
+- A setting of its own, off by default: a modifier key held along with a single-key push to talk. Before or after
+  push to talk, at any time of the hold; once added, the dictation stays a translation.
+- Push to talk alone stays a plain dictation; a third key makes it a shortcut and cancels, as before.
+- Rejected: two-key shortcuts in the recorder (a new shortcut kind for one use), and a letter with push to talk
+  (it would be typed into the app).

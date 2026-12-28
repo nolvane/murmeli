@@ -326,6 +326,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Restore the clipboard after pasting | Puts your previous clipboard contents back once the app in front took the text |
 | Play sounds | Murmeli's own short sounds: a soft click when a dictation starts, a lower one when it stops, two low clicks on an error |
 | Open at login | Starts Murmeli when you log in |
+| Translate while talking | A second key, off by default: held along with a single-key push to talk, the dictation is translated (macOS 26) |
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; "All languages" under Add language lets it write any |
 | Read aloud: a voice per language, Speed | The voice that reads each of your languages (Automatic: the most natural installed one), with a sample to listen to, and how fast it reads; Get voices… opens where macOS downloads more natural voices |
 | Translate into | The language the translate shortcut writes in (English, German, French or Italian; English to start), with a row per language pair: downloaded, or a button that asks macOS to download it. The history names the languages of a translated dictation |
