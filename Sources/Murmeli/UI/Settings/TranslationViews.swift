@@ -66,8 +66,8 @@ struct TranslationPackRow: View {
             do {
                 try await session.prepareTranslation()
             } catch {
-                // Canceled by you in the system's question, not by leaving the page.
-                if !Task.isCancelled { await MainActor.run { downloads.end(pair) } }
+                // Canceled in the system's question, or by leaving the page before answering it.
+                await MainActor.run { downloads.end(pair) }
             }
             await MainActor.run { configuration = nil }
         }
@@ -92,8 +92,13 @@ struct TranslationPackRow: View {
             } else {
                 Button("Download…") {
                     downloads.begin(pair)
-                    configuration = TranslationSession.Configuration(source: Locale.Language(identifier: pair.source),
-                                                                     target: Locale.Language(identifier: pair.target))
+                    // The same pair again runs the task only once the configuration is invalidated.
+                    if configuration != nil {
+                        configuration?.invalidate()
+                    } else {
+                        configuration = TranslationSession.Configuration(source: Locale.Language(identifier: pair.source),
+                                                                         target: Locale.Language(identifier: pair.target))
+                    }
                 }
             }
         case .unsupported:

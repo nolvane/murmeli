@@ -453,7 +453,8 @@ before sets it there first, and a shortcut you set before stays). Press it, spea
 the language chosen under Translate into in Settings → Languages (English, German, French or Italian), translated with
 the Apple Translation framework on your Mac. macOS downloads the languages once ("Download…" in Settings → Languages
 asks it to); nothing is sent anywhere. App and website rules don't rewrite a translated dictation, and a dictation
-already in the chosen language stays as you said it. The translation is checked like a rewrite, and for a time of
+already in the chosen language stays as you said it. With "Translate while talking" in Settings → Dictation, holding a second
+key along with push to talk translates that dictation. The translation is checked like a rewrite, and for a time of
 day it moves ("halb zehn" is half past nine); if a check fails, the text is pasted as you said it and the pill says
 so. In tests about one translation in twenty into English, and one or two in twenty into German, French or Italian,
 still changed a fact the check can't see, and German results sometimes mixed "du" and "Sie", so read it before you

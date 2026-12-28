@@ -321,7 +321,7 @@ struct HelpPopover: View {
         case .shortcuts:
             return ["Esc cancels while you dictate. Single modifier keys such as right ⌥ or fn need Accessibility access. If fn opens the emoji picker, change what the 🌐 key does in System Settings > Keyboard."]
         case .translation:
-            return ["Dictations with the translate shortcut are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere."]
+            return ["Dictations with the translate shortcut, or with the second key held while you push to talk, are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere."]
         case .readAloud:
             return ["The read-aloud shortcut is set in Settings → Dictation. Voices are added and removed in System Settings → Accessibility; Murmeli uses the most natural one installed unless you pick one."]
         case .speechModel:

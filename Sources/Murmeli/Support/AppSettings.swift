@@ -66,7 +66,13 @@ final class AppSettings: ObservableObject {
     private let perMac: PerMacSettings
 
     /// `nil` means the shortcut is switched off.
-    @Published var pushToTalk: Shortcut? { didSet { store(pushToTalk, forKey: Key.pushToTalk) } }
+    @Published var pushToTalk: Shortcut? {
+        didSet {
+            store(pushToTalk, forKey: Key.pushToTalk)
+            // The translate key can't be the same kind of key as push to talk (D-160).
+            if let talk = pushToTalk?.modifierKey, translateKey?.flag == talk.flag { translateKey = nil }
+        }
+    }
     @Published var toggle: Shortcut? { didSet { store(toggle, forKey: Key.toggle) } }
     @Published var pasteLast: Shortcut? { didSet { store(pasteLast, forKey: Key.pasteLast) } }
     /// Starts and saves a voice note (#85); ⌥⇧N in a new installation, off in one that never set it (#185, D-92).
