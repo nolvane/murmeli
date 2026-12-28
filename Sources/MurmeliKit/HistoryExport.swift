@@ -23,14 +23,22 @@ public enum HistoryExport {
         return days
     }
 
-    /// "14:05 · Mail", or the time alone when the app is not known.
+    /// "14:05 · Mail", or the time alone when the app is not known; a translated dictation adds its languages,
+    /// "14:05 · Mail · German → English" (D-159).
     public static func details(of entry: DictationHistory.Entry, locale: Locale = .current,
                                calendar: Calendar = .current) -> String {
         var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar)
         style.timeZone = calendar.timeZone
         let time = entry.date.formatted(style)
-        guard let app = entry.appName else { return time }
-        return "\(time) · \(app)"
+        let languages = entry.translation.map {
+            "\(languageName($0.from, locale: locale)) → \(languageName($0.to, locale: locale))"
+        }
+        return [time, entry.appName, languages].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private static func languageName(_ code: String, locale: Locale) -> String {
+        let name = locale.localizedString(forLanguageCode: code) ?? code
+        return name.prefix(1).uppercased() + name.dropFirst()
     }
 
     /// The full date in the interface language, also for today and yesterday: the file is read later.

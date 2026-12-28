@@ -328,7 +328,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Open at login | Starts Murmeli when you log in |
 | Languages you speak | Keeps the speech model to their alphabet. Starts with your Mac's languages; "All languages" under Add language lets it write any |
 | Read aloud: a voice per language, Speed | The voice that reads each of your languages (Automatic: the most natural installed one), with a sample to listen to, and how fast it reads; Get voices… opens where macOS downloads more natural voices |
-| Translate into, Download… | The language the translate shortcut writes in (English, German, French or Italian; English to start), and a button that asks macOS to download the languages it still needs |
+| Translate into | The language the translate shortcut writes in (English, German, French or Italian; English to start), with a row per language pair: downloaded, or a button that asks macOS to download it. The history names the languages of a translated dictation |
 | Spelling (German) | Germany, Austria ("ß", 30.000), or Switzerland: "ss" instead of "ß" and 30'000 instead of 30.000. German added on a Mac set to Switzerland starts as Swiss |
 | Use words on screen | Beta, off by default: boosts names and terms of the windows on your screen (see [Words on screen](#words-on-screen)) |
 | Add words from my corrections | On by default: adds a word you correct twice right after dictating to the dictionary (see [Words from corrections](#words-from-corrections)) |

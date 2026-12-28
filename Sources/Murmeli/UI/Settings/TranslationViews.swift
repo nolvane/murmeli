@@ -1,3 +1,4 @@
+import AppKit
 import MurmeliKit
 import SwiftUI
 import Translation
@@ -14,14 +15,31 @@ struct TranslationPair: Hashable {
     }
 }
 
+/// The downloads asked for here, kept while the app runs so a row still shows its spinner after you left the page.
+@MainActor
+final class TranslationDownloads: ObservableObject {
+    static let shared = TranslationDownloads()
+    /// When each pair's download was asked for.
+    @Published private var started: [TranslationPair: Date] = [:]
+    /// After this the button comes back: macOS names no failed or canceled download.
+    private static let limit: TimeInterval = 10 * 60
+
+    func isRunning(_ pair: TranslationPair) -> Bool {
+        started[pair].map { Date().timeIntervalSince($0) < Self.limit } ?? false
+    }
+
+    func begin(_ pair: TranslationPair) { started[pair] = Date() }
+    func end(_ pair: TranslationPair) { if started[pair] != nil { started[pair] = nil } }
+}
+
 /// One language pair translation needs: whether macOS has it, and its download with the system's own
 /// confirmation (#65, D-52), so no one has to find it in System Settings. The framework names no download
 /// progress (D-158), so the row shows a spinner until the pair is installed.
 @available(macOS 26, *)
 struct TranslationPackRow: View {
     let pair: TranslationPair
+    @ObservedObject private var downloads = TranslationDownloads.shared
     @State private var status: LanguageAvailability.Status?
-    @State private var downloading = false
     @State private var configuration: TranslationSession.Configuration?
 
     var body: some View {
@@ -31,27 +49,31 @@ struct TranslationPackRow: View {
             Text(verbatim: "\(TranslationPair.name(pair.source)) → \(TranslationPair.name(pair.target))")
         }
         .uiProbe("translation.pack", item: pair.source)
-        // Asked again until installed: a download ends after `prepareTranslation` returns, and may also be
-        // started in System Settings.
-        .task(id: pair) {
-            downloading = false
-            status = nil
-            while !Task.isCancelled {
-                status = await AppleTranslator.status(from: pair.source, to: pair.target)
-                if status == .installed { downloading = false }
-                if status != .supported { return }
-                // Often only while a download runs: the page may stay open for hours.
-                try? await Task.sleep(for: .seconds(downloading ? 1 : 5))
-            }
+        // Asked every second only while a download runs: it ends after `prepareTranslation` returns.
+        .task(id: downloads.isRunning(pair)) {
+            repeat {
+                await refresh()
+                try? await Task.sleep(for: .seconds(1))
+            } while !Task.isCancelled && downloads.isRunning(pair)
+        }
+        // A language added or removed in System Settings shows when you come back.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await refresh() }
         }
         .translationTask(configuration) { session in
             do {
                 try await session.prepareTranslation()
             } catch {
-                await MainActor.run { downloading = false }
+                // Canceled by you in the system's question, not by leaving the page.
+                if !Task.isCancelled { await MainActor.run { downloads.end(pair) } }
             }
             await MainActor.run { configuration = nil }
         }
+    }
+
+    private func refresh() async {
+        status = await AppleTranslator.status(from: pair.source, to: pair.target)
+        if status == .installed { downloads.end(pair) }
     }
 
     @ViewBuilder
@@ -60,14 +82,14 @@ struct TranslationPackRow: View {
         case .installed:
             DoneLabel("Downloaded")
         case .supported:
-            if downloading {
+            if downloads.isRunning(pair) {
                 HStack(spacing: DesignScale.s) {
                     ProgressView().controlSize(.small)
                     Text("Downloading…").foregroundStyle(.look(.textSecondary))
                 }
             } else {
                 Button("Download…") {
-                    downloading = true
+                    downloads.begin(pair)
                     configuration = TranslationSession.Configuration(source: Locale.Language(identifier: pair.source),
                                                                      target: Locale.Language(identifier: pair.target))
                 }

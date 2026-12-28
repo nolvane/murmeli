@@ -60,7 +60,7 @@ struct LanguagesPane: View {
                 .settingsItem(.spokenLanguages)
             }
 
-            // What the translate shortcut writes in, and the languages macOS still has to download (#65, D-52; under Languages since #201, D-103).
+            // What the translate shortcut writes in, and each language pair with its state (#65, D-52; under Languages since #201, D-103).
             Section {
                 if AppleTranslator.isAvailable {
                     LabeledContent {

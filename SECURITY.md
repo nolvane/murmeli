@@ -149,7 +149,8 @@ Do not open a public issue for security problems.
   kept in memory only while it is read: never logged, stored, written to disk or sent. Password fields and
   password apps are never read. Logs hold the number of characters, the voice and the speed only.
 - History: each kept dictation is stored with its date, its text, and the name and bundle identifier of the app it
-  went to (the identifier only to show that app's icon in the history, #162), in
+  went to (the identifier only to show that app's icon in the history, #162), and for a translated one the two
+  languages, in
   `~/Library/Application Support/Murmeli/History/History.json`, readable only by you, on this Mac only and out of
   Time Machine. Search
   and "Export history…" leave the bundle identifier out. Delete takes a dictation out of the file at once; its text stays in

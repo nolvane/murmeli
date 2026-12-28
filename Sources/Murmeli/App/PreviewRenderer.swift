@@ -167,8 +167,9 @@ enum PreviewRenderer {
             .init(date: now.addingTimeInterval(-52 * 60), text: "Brot, Milch, Äpfel und Kaffee", appName: "Notes",
                   appBundleID: "com.apple.Notes"),
             .init(date: now.addingTimeInterval(-3 * 3600),
-                  text: "Können wir das Meeting auf 15 Uhr verschieben? Vorher habe ich noch einen Termin.",
-                  appName: "Slack", appBundleID: "com.tinyspeck.slackmacgap"),
+                  text: "Can we move the meeting to 3 pm? I have another appointment before that.",
+                  appName: "Slack", appBundleID: "com.tinyspeck.slackmacgap",
+                  translation: .init(from: "de", to: "en")),
             .init(date: now.addingTimeInterval(-26 * 3600),
                   text: "Bitte die neue Version vor dem Release noch einmal auf allen Geräten testen.", appName: nil),
         ]))

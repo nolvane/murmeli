@@ -6,6 +6,9 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- The history and "Export history…" mark a translated dictation with its languages, such as "German → English".
+
 ### Changed
 - Settings → Languages shows each language pair for translation with its state: downloaded, to download, or
   downloading (with a spinner, as macOS names no progress).

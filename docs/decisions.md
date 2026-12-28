@@ -3007,5 +3007,10 @@ Amends D-36. The main window's pictures mixed German sample texts into an Englis
 Amends D-52. Settings → Languages listed only the missing pairs, so nothing showed which were downloaded.
 - One row per pair from your languages into the target: "Downloaded", "Download…", "Downloading…" or "Not available".
 - The Translation framework offers no download progress (checked in the macOS 27 SDK: only installed, supported or
-  unsupported), so a spinner shows until the pair is installed, asked once a second
-  while downloading and every 5 s otherwise.
+  unsupported), so a spinner shows until the pair is installed, asked once a second only
+  while downloading, and again when Murmeli becomes active. A download not finished after 10 minutes brings the button back.
+
+## D-159: A translated dictation names its languages in the history (2026-12-28)
+The history showed the translation as if it had been said that way.
+- An entry keeps the two language codes, only when the text was translated; a dictation pasted as said has none.
+- The row's second line and the export read "14:05 · Mail · German → English". The original text is still not stored.

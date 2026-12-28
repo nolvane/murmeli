@@ -753,7 +753,8 @@ final class DictationController: ObservableObject {
             // the checkmark.
             pastedNotice = translation.untranslated
                 ? (String(localized: "Not translated. Pasted as you said it"), "character.bubble") : nil
-            await deliver(translation.text, dictated: cleaned, speakingSeconds: speakingSeconds, session: currentSession)
+            await deliver(translation.text, dictated: cleaned, speakingSeconds: speakingSeconds, session: currentSession,
+                          translation: translation.languages)
         case .dictation:
             let pasted = await rewrite(cleaned, session: currentSession)
             guard currentSession == session else { return }
@@ -1096,13 +1097,15 @@ final class DictationController: ObservableObject {
     // MARK: - Translation (#65, D-52)
 
     /// The text of a translated dictation: translated by the Apple Translation framework when the check passes,
-    /// else as dictated (`untranslated` true). A dictation already in the target language goes as it is. Only
+    /// else as dictated (`untranslated` true). A dictation already in the target language goes as it is. `languages`
+    /// is set only when the text was translated, for the history (D-159). Only
     /// languages, times and reasons are logged, never the text.
-    private func translate(_ cleaned: Cleaned, session currentSession: Int) async -> (text: String, untranslated: Bool) {
+    private func translate(_ cleaned: Cleaned, session currentSession: Int) async
+        -> (text: String, untranslated: Bool, languages: DictationHistory.Translation?) {
         let target = settings.translationTarget
         guard !cleaned.text.isEmpty, cleaned.language != target else {
             onStep?("translation: already \(target)")
-            return (cleaned.text, false)
+            return (cleaned.text, false, nil)
         }
         overlay.showRewriting(text: settings.livePreview ? cleaned.text : "")
         let started = Date()
@@ -1124,12 +1127,13 @@ final class DictationController: ObservableObject {
             Log.engine.info(
                 "Translated (\(cleaned.language ?? "?", privacy: .public) → \(target, privacy: .public)) in \(milliseconds, format: .fixed(precision: 0)) ms")
             onStep?("translated \(target) \(Int(milliseconds.rounded())) ms")
-            return (text, false)
+            // A translated outcome always has the dictation's language.
+            return (text, false, cleaned.language.map { .init(from: $0, to: target) })
         case .original(let reason):
             Log.engine.info(
                 "Not translated after \(milliseconds, format: .fixed(precision: 0)) ms: \(String(describing: reason), privacy: .public)")
             onStep?("not translated: \(reason)")
-            return (cleaned.text, true)
+            return (cleaned.text, true, nil)
         }
     }
 
@@ -1262,7 +1266,8 @@ final class DictationController: ObservableObject {
     /// rewrite or translation, #109), the history keeps what was pasted. A `verbatim` snippet (D-56) gets no capital
     /// or end fit and is never watched for a correction.
     private func deliver(_ text: String, dictated cleaned: Cleaned, speakingSeconds: Double,
-                         session currentSession: Int, verbatim: Bool = false) async {
+                         session currentSession: Int, verbatim: Bool = false,
+                         translation: DictationHistory.Translation? = nil) async {
         let dictated = cleaned.text
         guard !text.isEmpty else {
             showNothingToWrite()
@@ -1285,7 +1290,8 @@ final class DictationController: ObservableObject {
         await Task.yield()
         let bookkeeping = CACurrentMediaTime()
         stats.record(text: dictated, speakingSeconds: speakingSeconds, dictionary: cleaned.hits)
-        lastTranscriptEntry = history.add(text, appName: app?.name, appBundleID: app?.bundleID, verbatim: verbatim)
+        lastTranscriptEntry = history.add(text, appName: app?.name, appBundleID: app?.bundleID, verbatim: verbatim,
+                                          translation: translation)
         reportMainThread("bookkeeping", since: bookkeeping)
         onStep?(Self.usageStep(cleaned.hits, stats.dictionaryUsage))
         // Words from corrections found while this dictation ran go into the dictionary now (D-41).

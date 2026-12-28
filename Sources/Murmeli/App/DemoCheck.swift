@@ -409,6 +409,17 @@ enum DemoCheck {
                UIProbe.count(AppleTranslator.isAvailable ? "translation.target" : "translation.unavailable") != 1 {
                 fail("settings", pane.rawValue, AppleTranslator.isAvailable ? "no translation language" : "no note that translation needs macOS 26")
             }
+            // A row for each pair from your languages into the target (D-158).
+            if pane == .languages, AppleTranslator.isAvailable {
+                let checked = AppSettings(defaults: defaults)
+                let spoken = Set(checked.spokenLanguages.map(SpeechLanguages.baseCode))
+                let pairs = TranslateFlow.sources.filter {
+                    $0 != checked.translationTarget && (spoken.isEmpty || spoken.contains($0))
+                }.count
+                if UIProbe.count("translation.pack") != pairs {
+                    fail("settings", pane.rawValue, "\(UIProbe.count("translation.pack")) translation pairs, expected \(pairs)")
+                }
+            }
             if pane != .languages, translation != 0 { fail("settings", pane.rawValue, "the translation section is on this page") }
             // Read aloud (#202, D-104): a voice row for each spoken language that has a voice on this Mac.
             if pane == .languages {
