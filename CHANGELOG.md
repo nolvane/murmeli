@@ -13,7 +13,8 @@ All notable changes to Murmeli are listed here. The format follows
 
 ### Changed
 - Settings → Languages shows each language pair for translation with its state: downloaded, to download, or
-  downloading (with a spinner, as macOS names no progress).
+  downloading (with a spinner, as macOS names no progress). A download shows until it is done, also after you left the page,
+  and a wrong "not installed" from macOS no longer brings its button back (#306).
 - Paste last dictation and Read aloud, pressed while the last dictation is still being written, say so on the pill, as the
   other shortcuts do (#305).
 

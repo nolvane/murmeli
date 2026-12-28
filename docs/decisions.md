@@ -3032,3 +3032,15 @@ that ⌥T was a shortcut: the dictation went on, and the shortcut did nothing.
   costs a second, a dropped dictation is gone.
 - Push to talk already stops a reading, so Read aloud right after it doesn't start it again.
 - Rejected: not offering ⇧ under "Translate while talking"; the shortcut's last key tells the two apart.
+
+## D-162: A download outlives its page, and one "not installed" is no proof (#306, 2026-12-28)
+Amends D-158.
+- What the app knows about each pair (`TranslationPack`) stays while Murmeli runs. A request that ends with an error ends the
+  download only when the row is still there, so it was declined; one canceled because the page went leaves the spinner, and
+  macOS is asked every second again once the row is back. The 10-minute limit stays the safety net: leaving while macOS's
+  question is open can show "Downloading…" that long.
+- macOS sometimes reports an installed pair as not installed while the Mac is short of memory (seen in Local CI). A row that
+  said "Downloaded" changes only at the third such answer in a row, three seconds apart, as `Murmeli translate` already
+  waits; a row without an earlier answer offers "Download…" at once and is asked twice more.
+- One button per pair stays (decision in #306): macOS confirms each pair anyway.
+- Not proven: what macOS's request does when its page goes, because it needs a real download.

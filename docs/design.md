@@ -138,7 +138,7 @@ pointed at in the bars and the grid shows in a line under them instead of a tool
 because a tooltip waits for the pointer to rest. The label stays "Words per minute", as in the menu. Read aloud on Languages (#202, D-104): a row per language with a voice pop-up ("Automatic (name)" first, Premium and Enhanced marked) and a borderless play button at its right, which turns into stop while the sample plays; speed is the shared slider (`LookSlider`, 4.1.1) with its seven steps between "Slower" and "Faster", 260 pt wide in all. Translation on Languages (#65, #201, D-103) starts with "Translate into", a pop-up with its help
 "On this Mac. Its shortcut is under Dictation.", then a row per language pair from your languages into that one ("German →
 English", D-158) with its state on the right: "Downloaded" with a check, the button "Download…", "Downloading…" with a small
-spinner, or "Not available" in secondary text. Departure, kept: the spinner instead of a percentage, because macOS names no
+spinner, also after you left the page and came back (D-162), or "Not available" in secondary text. Departure, kept: the spinner instead of a percentage, because macOS names no
 progress (D-158). Below macOS 26 the section is one line in secondary text, "Translating needs macOS 26 or later." Translate
 while talking on Dictation (D-160) is a row right under the Translate shortcut: a pop-up, "Off" by default, with the single
 keys of another kind than push to talk's. While push to talk is no single key it is off, and its help says why ("Needs a
