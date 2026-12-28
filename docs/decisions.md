@@ -3002,3 +3002,10 @@ Amends D-36. The main window's pictures mixed German sample texts into an Englis
 - The only app icons shown are still those of Mail, Messages and Notes (D-36).
 - The README opens with the pill, the main window (light or dark, as the reader's GitHub is) and what is new in the latest version.
 - Rejected: English samples in `render-previews` itself, whose German texts check long words and umlauts.
+
+## D-158: A row per translation pair with its state, no download percentage (2026-12-28)
+Amends D-52. Settings → Languages listed only the missing pairs, so nothing showed which were downloaded.
+- One row per pair from your languages into the target: "Downloaded", "Download…", "Downloading…" or "Not available".
+- The Translation framework offers no download progress (checked in the macOS 27 SDK: only installed, supported or
+  unsupported), so a spinner shows until the pair is installed, asked once a second
+  while downloading and every 5 s otherwise.

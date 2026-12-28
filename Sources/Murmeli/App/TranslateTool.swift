@@ -1,6 +1,7 @@
 #if MURMELI_TOOLS
 import Foundation
 import MurmeliKit
+import Translation
 
 /// `Murmeli translate --input <file.jsonl>` (#65, D-52)
 ///
@@ -56,7 +57,10 @@ enum TranslateTool {
             if attempt > 1 { try? await Task.sleep(for: .seconds(3)) }
             for pair in missing {
                 let parts = pair.split(separator: ">").map(String.init)
-                if await AppleTranslator.missing(sources: [parts[0]], target: parts[1]).isEmpty { missing.remove(pair) }
+                // `isAvailable` above already refused macOS before 26.
+                guard #available(macOS 26, *) else { continue }
+                // A pair macOS doesn't offer stays missing too.
+                if await AppleTranslator.status(from: parts[0], to: parts[1]) == .installed { missing.remove(pair) }
             }
         }
         if !missing.isEmpty {

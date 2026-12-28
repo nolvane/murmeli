@@ -6,6 +6,10 @@ All notable changes to Murmeli are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Settings → Languages shows each language pair for translation with its state: downloaded, to download, or
+  downloading (with a spinner, as macOS names no progress).
+
 ## [1.2.0] - 2026-12-23
 
 ### Added
