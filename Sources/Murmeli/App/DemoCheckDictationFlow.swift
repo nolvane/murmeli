@@ -162,8 +162,11 @@ extension DemoCheck {
         async let messages: Void = checkMessages()
         async let gone: Void = checkGoneFromHistory()
         async let translated: Void = checkTranslateWhileTalking()
+        async let shortcuts: Void = checkShortcutWithTalkKey()
+        async let late: Void = checkLateShortcut()
         checkCombinationAfterLock()
-        _ = await (busy, input, again, escape, limit, messages, gone, translated)
+        checkShortcutActions()
+        _ = await (busy, input, again, escape, limit, messages, gone, translated, shortcuts, late)
         await checkDisplays()
     }
 
@@ -343,6 +346,190 @@ extension DemoCheck {
         if flow.message != String(localized: "Not translated. Pasted as you said it") {
             fail("failed translation", "the pill shows \(flow.overlay.model.phase)")
         }
+    }
+
+    // MARK: Shortcuts with the push-to-talk key (#305, D-161)
+
+    /// The five actions a combination can have besides push to talk.
+    private static let combinations: [(id: HotkeyManager.HotKeyID, name: String, action: HotkeyManager.Action)] = [
+        (.toggle, "hands-free", .toggle), (.pasteLast, "paste last", .pasteLast), (.note, "note", .note),
+        (.translate, "translate", .translate), (.readAloud, "read aloud", .readAloud),
+    ]
+
+    /// `key` goes down or up, with `held` the modifier keys down after it, as macOS reports it.
+    private static func change(_ hotkeys: HotkeyManager, _ key: ModifierKey, held: [ModifierKey]) {
+        let raw = held.reduce(UInt(0)) { $0 | $1.flag.rawValue | $1.deviceMask }
+        guard let event = NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: .init(rawValue: raw), timestamp: 0,
+                                           windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
+                                           isARepeat: false, keyCode: key.rawValue) else {
+            return fail("dictation", "shortcut", "no event for \(key)")
+        }
+        hotkeys.handle(event)
+    }
+
+    /// The combination's last key, which macOS hands over only as the registered combination.
+    private static func press(_ hotkeys: HotkeyManager, _ id: HotkeyManager.HotKeyID) {
+        hotkeys.handleHotKey(id.rawValue, pressed: true)
+        hotkeys.handleHotKey(id.rawValue, pressed: false)
+    }
+
+    /// What the keys send, for every action: the hold ends without a word before the action, whichever ⌥ is held and with the
+    /// translate key in it.
+    private static func checkShortcutActions() {
+        typealias Keys = (name: String, keys: [ModifierKey], translateKey: ModifierKey?, before: [HotkeyManager.Action])
+        let cases: [Keys] = [
+            ("right ⌥", [.rightOption], nil, [.pushToTalkDown, .pushToTalkCancelled]),
+            ("left ⌥", [.leftOption], nil, []),
+            ("right ⌥, ⇧", [.rightOption, .leftShift], .leftShift, [.pushToTalkDown, .pushToTalkTranslate, .pushToTalkCancelled]),
+            ("⇧, right ⌥", [.leftShift, .rightOption], .leftShift, [.pushToTalkDown, .pushToTalkTranslate, .pushToTalkCancelled]),
+            ("left ⌥, ⇧", [.leftOption, .leftShift], .leftShift, []),
+        ]
+        for keys in cases {
+            for combination in combinations {
+                let hotkeys = HotkeyManager(registers: false)
+                var actions: [HotkeyManager.Action] = []
+                hotkeys.onAction = { actions.append($0) }
+                hotkeys.configure(pushToTalk: .defaultPushToTalk, toggle: nil, translateKey: keys.translateKey)
+                var held: [ModifierKey] = []
+                for key in keys.keys { held.append(key); change(hotkeys, key, held: held) }
+                press(hotkeys, combination.id)
+                for key in keys.keys.reversed() { held.removeLast(); change(hotkeys, key, held: held) }
+                if actions != keys.before + [combination.action] {
+                    fail("dictation", "shortcut", "\(combination.name) with \(keys.name) sends \(actions)")
+                }
+            }
+        }
+    }
+
+    /// Each shortcut pressed in time with the right ⌥ does its own action, and nothing is left of the hold.
+    private static func checkShortcutWithTalkKey() async {
+        func fail(_ part: String, _ detail: String) { DemoCheck.fail("dictation", part, detail) }
+        let flow = Flow(), dictation = flow.dictation, hotkeys = flow.hotkeys
+        var readings = 0
+        dictation.readSelection = { readings += 1 }
+        flow.settings.spokenLanguages = ["de", "en"]
+        dictation.translation = { _, _, _ in "We are meeting at the office tomorrow." }
+        hotkeys.configure(pushToTalk: .defaultPushToTalk, toggle: nil, translateKey: .leftShift)
+        func shortcut(_ id: HotkeyManager.HotKeyID, with others: [ModifierKey] = []) async {
+            change(hotkeys, .rightOption, held: [.rightOption])
+            await pause(0.2)
+            var held: [ModifierKey] = [.rightOption]
+            for key in others { held.append(key); change(hotkeys, key, held: held) }
+            press(hotkeys, id)
+            await pause(0.1)
+            for key in others.reversed() { held.removeLast(); change(hotkeys, key, held: held) }
+            change(hotkeys, .rightOption, held: [])
+            await pause(0.2)
+        }
+        func written(_ text: String) async {
+            _ = await waitUntil(timeout: 3) { flow.model.isWorking }
+            flow.model.say(text)
+            await flow.idle()
+        }
+
+        // Push to talk alone, with the same keys: records while held, pastes on release.
+        change(hotkeys, .rightOption, held: [.rightOption])
+        await pause(0.6)
+        if dictation.phase != .recording(hold: true) { fail("right ⌥ alone", "\(dictation.phase)") }
+        change(hotkeys, .rightOption, held: [])
+        await written("Said before.")
+        if flow.paste.pasted != ["Said before."] { fail("right ⌥ alone", "pasted \(flow.paste.pasted)") }
+        // Esc ends it with its message.
+        change(hotkeys, .rightOption, held: [.rightOption])
+        await pause(0.4)
+        press(hotkeys, .escape)
+        if dictation.phase != .idle || flow.message != String(localized: "Canceled") { fail("Esc", "\(dictation.phase), \(flow.overlay.model.phase)") }
+        change(hotkeys, .rightOption, held: [])
+
+        let dictations = flow.stats.stats.totalDictations
+        await shortcut(.pasteLast)
+        if flow.paste.pasted != ["Said before.", "Said before."] { fail("paste last", "pasted \(flow.paste.pasted)") }
+        await shortcut(.readAloud)
+        if readings != 1 || dictation.phase != .idle { fail("read aloud", "\(readings) readings, \(dictation.phase)") }
+        if flow.model.heard.count != 1 || flow.history.history.entries.count != 1 || flow.stats.stats.totalDictations != dictations {
+            fail("dropped hold", "\(flow.model.heard.count) transcribed, \(flow.history.history.entries.count) kept, \(flow.stats.stats.totalDictations) counted")
+        }
+        // The press of ⌥ stops a reading; the shortcut it belongs to doesn't start it again, the next one does.
+        dictation.speaker.readForCheck()
+        await shortcut(.readAloud)
+        if readings != 1 || dictation.speaker.isReading { fail("stop reading", "\(readings) readings, still reading \(dictation.speaker.isReading)") }
+        await shortcut(.readAloud)
+        if readings != 2 { fail("read again", "\(readings) readings") }
+
+        await shortcut(.toggle)
+        if dictation.phase != .recording(hold: false) { fail("hands-free", "\(dictation.phase)") }
+        await pause(0.4)
+        dictation.handle(.toggle)
+        await written("Hands free.")
+        if flow.paste.pasted.last != "Hands free." { fail("hands-free", "pasted \(flow.paste.pasted)") }
+        // With the translate key in it, a voice note is a voice note (#305, point 3).
+        await shortcut(.note, with: [.leftShift])
+        if dictation.phase != .recording(hold: false) { fail("note", "\(dictation.phase)") }
+        await pause(0.4)
+        dictation.handle(.note)
+        await written("Buy milk.")
+        _ = await waitUntil(timeout: 3) { !flow.noteFiles.isEmpty }
+        if flow.noteFiles.count != 1 || flow.paste.pasted.count != 3 { fail("note", "\(flow.noteFiles.count) notes, pasted \(flow.paste.pasted)") }
+
+        // While the last dictation is written, every shortcut says so, and nothing records while ⌥ is still held.
+        await flow.dictate()
+        for combination in combinations where combination.id != .translate || AppleTranslator.isAvailable {
+            await pause(0.3)
+            change(hotkeys, .rightOption, held: [.rightOption])
+            press(hotkeys, combination.id)
+            if flow.message != String(localized: "Still writing the last dictation") { fail("\(combination.name) while writing", "\(flow.overlay.model.phase)") }
+            flow.overlay.showTranscribing()
+        }
+        let started = flow.microphone.started
+        await written("Last words.")
+        await pause(0.2)
+        if flow.microphone.started != started || dictation.phase != .idle { fail("while writing", "a recording started, \(dictation.phase)") }
+        change(hotkeys, .rightOption, held: [])
+
+        guard AppleTranslator.isAvailable else { return }
+        await shortcut(.translate)
+        if dictation.phase != .recording(hold: false) { fail("translate", "\(dictation.phase)") }
+        await pause(0.4)
+        await shortcut(.translate)
+        await written("Wir treffen uns morgen im Büro.")
+        if flow.paste.pasted.last != "We are meeting at the office tomorrow." { fail("translate", "pasted \(flow.paste.pasted)") }
+        // The translate key without another key still translates the dictation.
+        change(hotkeys, .rightOption, held: [.rightOption])
+        change(hotkeys, .leftShift, held: [.rightOption, .leftShift])
+        await pause(0.6)
+        change(hotkeys, .leftShift, held: [.rightOption])
+        change(hotkeys, .rightOption, held: [])
+        await written("Wir treffen uns morgen im Büro.")
+        if flow.paste.pasted.count != 6 || flow.history.history.entries.first?.translation != .init(from: "de", to: "en") {
+            fail("translate key", "pasted \(flow.paste.pasted)")
+        }
+        // Hands-free on a tap of the same key: the shortcut is no tap.
+        hotkeys.configure(pushToTalk: nil, toggle: .modifierKey(.rightOption))
+        await shortcut(.translate)
+        if dictation.phase != .recording(hold: false) { fail("tap", "the translation ended with the key: \(dictation.phase)") }
+        dictation.cancel(silently: true)
+    }
+
+    /// Later than a second after push to talk the dictation goes on (decision in #305); Hands-free ends and pastes it.
+    private static func checkLateShortcut() async {
+        func fail(_ part: String, _ detail: String) { DemoCheck.fail("dictation", part, detail) }
+        let flow = Flow(), dictation = flow.dictation, hotkeys = flow.hotkeys
+        var readings = 0
+        dictation.readSelection = { readings += 1 }
+        hotkeys.configure(pushToTalk: .defaultPushToTalk, toggle: nil)
+        change(hotkeys, .rightOption, held: [.rightOption])
+        await pause(ModifierHoldTracker.interruptWindow + 0.2)
+        for combination in combinations where combination.id != .toggle { press(hotkeys, combination.id) }
+        await pause(0.2)
+        if dictation.phase != .recording(hold: true) || readings != 0 || !flow.paste.pasted.isEmpty {
+            fail("late shortcut", "\(dictation.phase), \(readings) readings, pasted \(flow.paste.pasted)")
+        }
+        press(hotkeys, .toggle)
+        _ = await waitUntil(timeout: 3) { flow.model.isWorking }
+        change(hotkeys, .rightOption, held: [])
+        flow.model.say("All of it.")
+        await flow.idle()
+        if flow.paste.pasted != ["All of it."] || flow.microphone.started != 1 { fail("late hands-free", "pasted \(flow.paste.pasted)") }
     }
 
     /// #283 AC7 to AC9: the recording goes on with another input, several changes in a row lose nothing, and with no input

@@ -3022,3 +3022,13 @@ Amends D-52, whose translate shortcut is press to start and press again.
 - Push to talk alone stays a plain dictation; a third key makes it a shortcut and cancels, as before.
 - Rejected: two-key shortcuts in the recorder (a new shortcut kind for one use), and a letter with push to talk
   (it would be typed into the app).
+
+## D-161: A shortcut that contains the push-to-talk key (#305, 2026-12-28)
+Extends D-5 and D-160. macOS swallows a registered combination's key press, so the push-to-talk hold on right ⌥ never learned
+that ⌥T was a shortcut: the dictation went on, and the shortcut did nothing.
+- A pressed combination counts as a typed key for every held single key, before it acts. Within a second of push to talk the
+  recording is dropped without a message, as for ⌥G, and the shortcut runs; a tap of the same key doesn't count.
+- Later than that the dictation goes on and the shortcut is ignored; Hands-free ends and pastes it. A shortcut pressed again
+  costs a second, a dropped dictation is gone.
+- Push to talk already stops a reading, so Read aloud right after it doesn't start it again.
+- Rejected: not offering ⇧ under "Translate while talking"; the shortcut's last key tells the two apart.

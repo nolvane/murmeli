@@ -105,6 +105,11 @@ final class SelectionSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         Log.app.info("Reading aloud: \(text.count) characters, voice \(voice?.identifier ?? "default", privacy: .public), rate \(utterance.rate)")
     }
 
+    #if MURMELI_TOOLS
+    /// As if a text were being read, for `demo check`: silent.
+    func readForCheck() { isReading = true }
+    #endif
+
     func stop() {
         guard isReading else { return }
         isReading = false

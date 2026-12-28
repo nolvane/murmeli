@@ -21,6 +21,8 @@ struct TestSession {
     static let note = Shortcut.combo(keyCode: 79, modifiers: [.control, .option, .shift])
     /// ⌃⌥⇧F17, the translate shortcut (#65).
     static let translate = Shortcut.combo(keyCode: 64, modifiers: [.control, .option, .shift])
+    /// ⌃F15, paste last dictation: only push to talk's own modifier, so the check presses it with right ⌃ (#305).
+    static let pasteLast = Shortcut.combo(keyCode: 113, modifiers: [.control])
     /// ⌃⌥⇧F16, read aloud (#132).
     static let readAloud = Shortcut.combo(keyCode: 106, modifiers: [.control, .option, .shift])
 

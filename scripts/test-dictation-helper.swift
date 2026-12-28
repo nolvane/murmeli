@@ -8,6 +8,7 @@
 //   shortcuts                  fails if the installed Murmeli uses a test shortcut (reads its settings only)
 //   hold <seconds>             holds right Control (push-to-talk) for that long
 //   toggle                     presses Control-Option-Shift-F19 (hands-free) once
+//   talk-paste-last            holds right Control and presses F15 with it: Control-F15 (paste last dictation, #305)
 //   note                       presses Control-Option-Shift-F18 (voice note, #85) once
 //   translate                  presses Control-Option-Shift-F17 (translate, #65) once
 //   escape                     presses Esc once (a key command, run in the key app)
@@ -37,6 +38,7 @@ let f19KeyCode: CGKeyCode = 80
 let f18KeyCode: CGKeyCode = 79
 let f17KeyCode: CGKeyCode = 64
 let f16KeyCode: CGKeyCode = 106
+let f15KeyCode: CGKeyCode = 113
 
 func post(_ event: CGEvent?) {
     event?.post(tap: .cghidEventTap)
@@ -52,7 +54,7 @@ func flagsChanged(down: Bool) -> CGEvent? {
 func installedShortcuts() -> [String: Any] {
     guard let domain = UserDefaults(suiteName: "io.github.nolvane.murmeli") else { return [:] }
     var result: [String: Any] = [:]
-    for key in ["shortcut.pushToTalk", "shortcut.toggle", "shortcut.note", "shortcut.translate"] {
+    for key in ["shortcut.pushToTalk", "shortcut.toggle", "shortcut.note", "shortcut.translate", "shortcut.pasteLast"] {
         guard let data = domain.data(forKey: key), !data.isEmpty,
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
         result[key] = object
@@ -78,7 +80,8 @@ case "shortcuts":
         let kind = shortcut["kind"] as? String
         let flags = shortcut["modifiers"] as? Int ?? 0
         if (kind == "modifierKey" && keyCode == Int(rightControlKeyCode))
-            || (kind == "keyCombo" && [Int(f19KeyCode), Int(f18KeyCode), Int(f17KeyCode), Int(f16KeyCode)].contains(keyCode) && flags == modifiers) {
+            || (kind == "keyCombo" && [Int(f19KeyCode), Int(f18KeyCode), Int(f17KeyCode), Int(f16KeyCode)].contains(keyCode) && flags == modifiers)
+            || (kind == "keyCombo" && keyCode == Int(f15KeyCode) && flags == 1 << 18) {
             fail("The installed Murmeli uses a test shortcut (\(key)): it would dictate too. Change it in its settings.")
         }
     }
@@ -87,6 +90,20 @@ case "hold":
     guard arguments.count > 1, let seconds = Double(arguments[1]) else { fail("usage: hold <seconds>") }
     post(flagsChanged(down: true))
     Thread.sleep(forTimeInterval: seconds)
+    post(flagsChanged(down: false))
+
+case "talk-paste-last":
+    // Push to talk's own key as the combination's modifier (#305): macOS hands Murmeli the combination, not the F15 press.
+    post(flagsChanged(down: true))
+    Thread.sleep(forTimeInterval: 0.3)
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: f15KeyCode, keyDown: down)
+        event?.flags = CGEventFlags(rawValue: CGEventFlags.maskControl.rawValue | rightControlDeviceBit
+            | CGEventFlags.maskSecondaryFn.rawValue)
+        post(event)
+        Thread.sleep(forTimeInterval: 0.05)
+    }
+    Thread.sleep(forTimeInterval: 0.3)
     post(flagsChanged(down: false))
 
 case "press":

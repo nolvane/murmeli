@@ -151,11 +151,15 @@ final class DictationController: ObservableObject {
     /// Mutes the sound output while recording (#74), `nil` in a test session.
     private let muter: OutputMuter?
     /// Reads the selected text aloud (#132, D-72).
-    private let speaker = SelectionSpeaker()
+    let speaker = SelectionSpeaker()
     /// Selected text is being read aloud: no call is offered meanwhile (#226).
     var isReadingAloud: Bool { speaker.isReading }
     /// Whether a meeting is recording (#112), set by the app.
     var isMeetingRecording: () -> Bool = { false }
+    /// Reads the selection; a stand-in on `demo check`, which reads no app and opens no settings.
+    var readSelection: (() async -> Void)?
+    /// When a press of push to talk stopped a reading.
+    private var readingEndedByHold: Date?
     /// A press of the read-aloud shortcut still reading the selection, so a second press can't start another.
     private var readingStarts = false
     /// The release while the microphone still listens for the tail (#74): the phase is already
@@ -293,12 +297,14 @@ final class DictationController: ObservableObject {
         switch action {
         case .pushToTalkDown:
             if phase == .idle {
+                readingEndedByHold = speaker.isReading ? Date() : nil
                 start(.hold)
             } else if phase == .transcribing {
                 waitingHold.pressed()
                 onStep?("hold waits")
             }
         case .pushToTalkUp:
+            readingEndedByHold = nil
             if waitingHold.released() {
                 showStillWriting()
             } else if phase == .recording(hold: true) {
@@ -326,19 +332,26 @@ final class DictationController: ObservableObject {
             }
         case .readAloud:
             // Reads the selection, or stops reading; never during a dictation.
+            let ended = readingEndedByHold
+            readingEndedByHold = nil
             if speaker.isReading {
                 speaker.stop()
+            } else if let ended, Date().timeIntervalSince(ended) < ModifierHoldTracker.interruptWindow {
+                // The shortcut's own ⌥ is push to talk too and stopped it already (#305, D-161).
+                break
             } else if phase == .idle, !readingStarts {
                 // Set before the task, so a quick second press can't start a second copy of the selection.
                 readingStarts = true
                 Task {
-                    await readAloud()
+                    if let readSelection { await readSelection() } else { await readAloud() }
                     readingStarts = false
                 }
+            } else {
+                showStillWriting()
             }
         case .pasteLast:
             // Never during a dictation, so it can't end or disturb one.
-            if phase == .idle { Task { await pasteLast() } }
+            if phase == .idle { Task { await pasteLast() } } else { showStillWriting() }
         case .note:
             // Starts a note, or saves the one being recorded; never ends a dictation.
             if phase == .idle, notes != nil {
