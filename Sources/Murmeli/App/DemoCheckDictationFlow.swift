@@ -161,8 +161,9 @@ extension DemoCheck {
         async let limit: Void = checkLimit()
         async let messages: Void = checkMessages()
         async let gone: Void = checkGoneFromHistory()
+        async let translated: Void = checkTranslateWhileTalking()
         checkCombinationAfterLock()
-        _ = await (busy, input, again, escape, limit, messages, gone)
+        _ = await (busy, input, again, escape, limit, messages, gone, translated)
         await checkDisplays()
     }
 
@@ -275,6 +276,73 @@ extension DemoCheck {
         flow.model.say("Third words.")
         _ = await waitUntil(timeout: 3) { flow.overlay.model.phase == .hidden }
         if flow.overlay.model.phase != .hidden { fail("no outcome", "the pill stays: \(flow.overlay.model.phase)") }
+    }
+
+    /// The translate key held along with push to talk (#307, D-160), with a stand-in for the translator, so no language pair is
+    /// needed: the real check of the translation, the paste and the languages in the history (D-159).
+    private static func checkTranslateWhileTalking() async {
+        guard AppleTranslator.isAvailable else { return }
+        func fail(_ part: String, _ detail: String) { DemoCheck.fail("dictation", part, detail) }
+        struct Refused: Error {}
+        let german = "Wir treffen uns morgen im Büro und sprechen über den neuen Vertrag."
+        let english = "We are meeting at the office tomorrow and talking about the new contract."
+        let flow = Flow(), dictation = flow.dictation
+        flow.settings.spokenLanguages = ["de", "en"]
+        flow.settings.translationTarget = "en"
+        dictation.translation = { text, source, target in
+            guard text == german, source == "de", target == "en" else { throw Refused() }
+            return english
+        }
+        let languages = DictationHistory.Translation(from: "de", to: "en")
+        /// What was pasted and kept last, the newest history entry first.
+        func expect(_ part: String, pasted: [String], languages: DictationHistory.Translation?) async {
+            _ = await waitUntil(timeout: 3) { flow.history.history.entries.count == flow.paste.pasted.count }
+            let entry = flow.history.history.entries.first
+            if Array(flow.paste.pasted.suffix(pasted.count)) != pasted { fail(part, "pasted \(flow.paste.pasted)") }
+            if entry?.text != pasted.last || entry?.translation != languages {
+                fail(part, "the history has \(entry?.text ?? "nothing"), \(String(describing: entry?.translation))")
+            }
+        }
+
+        // The key joins while it records.
+        dictation.handle(.pushToTalkDown)
+        _ = await waitUntil(timeout: 3) { flow.microphone.started == 1 }
+        await pause(0.3)
+        dictation.handle(.pushToTalkTranslate)
+        await pause(0.3)
+        dictation.handle(.pushToTalkUp)
+        _ = await waitUntil(timeout: 3) { flow.model.isWorking }
+        flow.model.say(german)
+        await flow.idle()
+        await expect("translate key", pasted: [english], languages: languages)
+
+        // Push to talk alone right after it: as said.
+        await flow.dictate()
+        // The key joins a press that waits for this one: only the waiting one is translated.
+        await pause(0.4)
+        dictation.handle(.pushToTalkDown)
+        dictation.handle(.pushToTalkTranslate)
+        flow.model.say(german)
+        _ = await waitUntil { flow.microphone.started == 3 }
+        await expect("push to talk after a translation", pasted: [english, german], languages: nil)
+        await pause(0.5)
+        dictation.handle(.pushToTalkUp)
+        _ = await waitUntil(timeout: 3) { flow.model.isWorking }
+        flow.model.say(german)
+        await flow.idle()
+        await expect("translate key while writing", pasted: [german, english], languages: languages)
+
+        // The translation fails: as said, and the pill says so.
+        dictation.translation = { _, _, _ in throw Refused() }
+        await flow.dictate(.pushToTalkDown, .pushToTalkTranslate)
+        dictation.handle(.pushToTalkUp)
+        _ = await waitUntil(timeout: 3) { flow.model.isWorking }
+        flow.model.say(german)
+        await flow.idle()
+        await expect("failed translation", pasted: [english, german], languages: nil)
+        if flow.message != String(localized: "Not translated. Pasted as you said it") {
+            fail("failed translation", "the pill shows \(flow.overlay.model.phase)")
+        }
     }
 
     /// #283 AC7 to AC9: the recording goes on with another input, several changes in a row lose nothing, and with no input

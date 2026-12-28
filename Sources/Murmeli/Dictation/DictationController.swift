@@ -91,6 +91,8 @@ final class DictationController: ObservableObject {
     var canTryAgain: Bool { failed != nil && phase == .idle }
     /// The transcription; a stand-in on `demo check`.
     var transcription: (([Float]) async throws -> String)?
+    /// The translation: text, its language and the target; a stand-in on `demo check` (#307).
+    var translation: (@Sendable (String, String, String) async throws -> String)?
     /// The notice before the limit was shown for this recording.
     private var limitNoticeShown = false
     /// The session the translate shortcut started (#65, D-52).
@@ -388,7 +390,7 @@ final class DictationController: ObservableObject {
         rewriteTarget = nil
         rewriteDecision?.cancel()
         rewriteDecision = nil
-        if let language = likelyRewriteLanguage() { AppleTranslator.warm(from: language, to: settings.translationTarget) }
+        warmTranslation()
         onStep?("hold translates")
     }
 
@@ -573,7 +575,7 @@ final class DictationController: ObservableObject {
             rewriteTarget = nil
             rewriteDecision?.cancel()
             rewriteDecision = nil
-            if let language = likelyRewriteLanguage() { AppleTranslator.warm(from: language, to: settings.translationTarget) }
+            warmTranslation()
         } else {
             prepareRewriting()
         }
@@ -1117,6 +1119,12 @@ final class DictationController: ObservableObject {
 
     // MARK: - Translation (#65, D-52)
 
+    /// At the key press macOS loads the language pair while you speak; a stand-in needs none.
+    private func warmTranslation() {
+        guard translation == nil, let language = likelyRewriteLanguage() else { return }
+        AppleTranslator.warm(from: language, to: settings.translationTarget)
+    }
+
     /// The text of a translated dictation: translated by the Apple Translation framework when the check passes,
     /// else as dictated (`untranslated` true). A dictation already in the target language goes as it is. `languages`
     /// is set only when the text was translated, for the history (D-159). Only
@@ -1133,10 +1141,12 @@ final class DictationController: ObservableObject {
         // Swiss spelling on a German translation when Swiss German is one of your languages.
         let swiss = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)
         let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
+        let translation = translation
         let task = Task {
             await TranslateFlow.run(cleaned.text, language: cleaned.language, target: target, swissSpelling: swiss,
                                     isKnownWord: isKnownWord) { text, source, target in
-                try await AppleTranslator.translate(text, from: source, to: target)
+                if let translation { return try await translation(text, source, target) }
+                return try await AppleTranslator.translate(text, from: source, to: target)
             }
         }
         cancelRewrite = { task.cancel() }

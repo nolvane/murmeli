@@ -7,6 +7,7 @@ import SwiftUI
 extension DemoCheck {
     static func checkSettingValues() async {
         checkTypingSpeed()
+        checkTranslateKey()
         await checkOpenAtLogin()
         await checkMissingMicrophone()
         checkFullScreenFit()
@@ -18,6 +19,24 @@ extension DemoCheck {
             AppSettings(defaults: defaults).typingWordsPerMinute = typed
             let kept = AppSettings(defaults: defaults).typingWordsPerMinute
             if kept != stored { fail("settings", "typing speed", "\(typed) came back as \(kept) after a restart, expected \(stored)") }
+        }
+    }
+
+    /// Push to talk on the same kind of key turns the translate key off for good; anything else leaves it (#307, D-160).
+    private static func checkTranslateKey() {
+        for (name, talk, kept) in [("the same kind of key", .modifierKey(.leftCommand), nil),
+                                   ("another kind of key", .modifierKey(.rightControl), .rightCommand),
+                                   ("a combination", .defaultToggle, .rightCommand)] as [(String, Shortcut, ModifierKey?)] {
+            let defaults = ThrowawayDefaults.make(prefix: "murmeli.check.translatekey")
+            let settings = AppSettings(defaults: defaults)
+            settings.pushToTalk = .modifierKey(.rightOption)
+            settings.translateKey = .rightCommand
+            if AppSettings(defaults: defaults).translateKey != .rightCommand { fail("settings", "translate key", "not kept after a restart") }
+            settings.pushToTalk = talk
+            let restarted = AppSettings(defaults: defaults).translateKey
+            if settings.translateKey != kept || restarted != kept {
+                fail("settings", "translate key", "push to talk on \(name): \(String(describing: settings.translateKey)), after a restart \(String(describing: restarted))")
+            }
         }
     }
 
