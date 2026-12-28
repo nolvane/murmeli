@@ -10,6 +10,7 @@ final class AppSettings: ObservableObject {
         static let pasteLast = "shortcut.pasteLast"
         static let note = "shortcut.note"
         static let translate = "shortcut.translate"
+        static let translateKey = "shortcut.translateKey"
         static let readAloud = "shortcut.readAloud"
         static let translationTarget = "translationTarget"
         static let notesFolder = "notesFolder"
@@ -65,7 +66,13 @@ final class AppSettings: ObservableObject {
     private let perMac: PerMacSettings
 
     /// `nil` means the shortcut is switched off.
-    @Published var pushToTalk: Shortcut? { didSet { store(pushToTalk, forKey: Key.pushToTalk) } }
+    @Published var pushToTalk: Shortcut? {
+        didSet {
+            store(pushToTalk, forKey: Key.pushToTalk)
+            // The translate key can't be the same kind of key as push to talk (D-160).
+            if let talk = pushToTalk?.modifierKey, translateKey?.flag == talk.flag { translateKey = nil }
+        }
+    }
     @Published var toggle: Shortcut? { didSet { store(toggle, forKey: Key.toggle) } }
     @Published var pasteLast: Shortcut? { didSet { store(pasteLast, forKey: Key.pasteLast) } }
     /// Starts and saves a voice note (#85); ⌥⇧N in a new installation, off in one that never set it (#185, D-92).
@@ -74,6 +81,11 @@ final class AppSettings: ObservableObject {
     @Published var translate: Shortcut? { didSet { store(translate, forKey: Key.translate) } }
     /// Reads the selected text aloud (#132, D-72); ⌥⇧S on a new installation (D-116).
     @Published var readAloud: Shortcut? { didSet { store(readAloud, forKey: Key.readAloud) } }
+    /// Held with a single-key push-to-talk, it translates that dictation (D-160); off until chosen. Per Mac, like the
+    /// shortcuts.
+    @Published var translateKey: ModifierKey? {
+        didSet { defaults.set(translateKey.map { Int($0.rawValue) }, forKey: Key.translateKey) }
+    }
     /// The language the translate shortcut writes in; only languages in `TranslateFlow.targets` take effect.
     @Published var translationTarget: String { didSet { defaults.set(translationTarget, forKey: Key.translationTarget) } }
     /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
@@ -218,6 +230,8 @@ final class AppSettings: ObservableObject {
         pasteLast = Self.newInstallShortcut(defaults, Key.pasteLast, standard: .defaultPasteLast, isFirstLaunch: firstLaunch)
         translate = Self.newInstallShortcut(defaults, Key.translate, standard: .defaultTranslate, isFirstLaunch: firstLaunch)
         readAloud = Self.newInstallShortcut(defaults, Key.readAloud, standard: .defaultReadAloud, isFirstLaunch: firstLaunch)
+        translateKey = (defaults.object(forKey: Key.translateKey) as? Int)
+            .flatMap(UInt16.init(exactly:)).flatMap(ModifierKey.init(rawValue:))
         translationTarget = defaults.string(forKey: Key.translationTarget)
             .flatMap { TranslateFlow.targets.contains($0) ? $0 : nil } ?? TranslateFlow.targets[0]
         notesFolder = defaults.string(forKey: Key.notesFolder)

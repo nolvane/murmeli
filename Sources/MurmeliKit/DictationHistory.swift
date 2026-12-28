@@ -25,6 +25,17 @@ public enum HistoryRetention: String, CaseIterable, Codable, Sendable {
 /// Your recent dictations, newest first, so text that ended up in the wrong place can be copied again.
 public struct DictationHistory: Codable, Equatable, Sendable {
 
+    /// The languages of a translated dictation, as codes such as "de" and "en" (D-159).
+    public struct Translation: Codable, Equatable, Sendable {
+        public let from: String
+        public let to: String
+
+        public init(from: String, to: String) {
+            self.from = from
+            self.to = to
+        }
+    }
+
     public struct Entry: Codable, Equatable, Identifiable, Sendable {
         public let id: UUID
         public let date: Date
@@ -36,15 +47,18 @@ public struct DictationHistory: Codable, Equatable, Sendable {
         /// The app's bundle identifier, for its icon in the history (#162, D-85). Absent in older files and when the
         /// app isn't known; never searched or exported.
         public let appBundleID: String?
+        /// Set when the text is a translation of what you said (D-159). Absent otherwise and in older files.
+        public let translation: Translation?
 
         public init(id: UUID = UUID(), date: Date, text: String, appName: String?, verbatim: Bool = false,
-                    appBundleID: String? = nil) {
+                    appBundleID: String? = nil, translation: Translation? = nil) {
             self.id = id
             self.date = date
             self.text = text
             self.appName = appName
             self.verbatim = verbatim ? true : nil
             self.appBundleID = appBundleID
+            self.translation = translation
         }
 
         /// The text on one line, shortened at a word boundary to about `maxLength` characters.
@@ -69,11 +83,12 @@ public struct DictationHistory: Codable, Equatable, Sendable {
     /// Returns the new entry's ID, `nil` when nothing was added.
     @discardableResult
     public mutating func add(_ text: String, appName: String? = nil, appBundleID: String? = nil, verbatim: Bool = false,
-                             at date: Date = Date(), retention: HistoryRetention) -> Entry.ID? {
+                             translation: Translation? = nil, at date: Date = Date(), retention: HistoryRetention) -> Entry.ID? {
         var added: Entry.ID?
         if retention != .off, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let index = entries.firstIndex { $0.date <= date } ?? entries.count
-            let entry = Entry(date: date, text: text, appName: appName, verbatim: verbatim, appBundleID: appBundleID)
+            let entry = Entry(date: date, text: text, appName: appName, verbatim: verbatim, appBundleID: appBundleID,
+                              translation: translation)
             entries.insert(entry, at: index)
             added = entry.id
         }

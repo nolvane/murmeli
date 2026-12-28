@@ -3002,3 +3002,23 @@ Amends D-36. The main window's pictures mixed German sample texts into an Englis
 - The only app icons shown are still those of Mail, Messages and Notes (D-36).
 - The README opens with the pill, the main window (light or dark, as the reader's GitHub is) and what is new in the latest version.
 - Rejected: English samples in `render-previews` itself, whose German texts check long words and umlauts.
+
+## D-158: A row per translation pair with its state, no download percentage (2026-12-28)
+Amends D-52. Settings → Languages listed only the missing pairs, so nothing showed which were downloaded.
+- One row per pair from your languages into the target: "Downloaded", "Download…", "Downloading…" or "Not available".
+- The Translation framework offers no download progress (checked in the macOS 27 SDK: only installed, supported or
+  unsupported), so a spinner shows until the pair is installed, asked once a second only
+  while downloading, and again when Murmeli becomes active. A download not finished after 10 minutes brings the button back.
+
+## D-159: A translated dictation names its languages in the history (2026-12-28)
+The history showed the translation as if it had been said that way.
+- An entry keeps the two language codes, only when the text was translated; a dictation pasted as said has none.
+- The row's second line and the export read "14:05 · Mail · German → English". The original text is still not stored.
+
+## D-160: A second key turns push to talk into a translation (2026-12-28)
+Amends D-52, whose translate shortcut is press to start and press again.
+- A setting of its own, off by default: a modifier key held along with a single-key push to talk. Before or after
+  push to talk, at any time of the hold; once added, the dictation stays a translation.
+- Push to talk alone stays a plain dictation; a third key makes it a shortcut and cancels, as before.
+- Rejected: two-key shortcuts in the recorder (a new shortcut kind for one use), and a letter with push to talk
+  (it would be typed into the app).

@@ -48,11 +48,13 @@ final class HistoryStore: ObservableObject {
 
     /// Returns the new entry's ID, `nil` when the history is off.
     @discardableResult
-    func add(_ text: String, appName: String?, appBundleID: String? = nil, verbatim: Bool = false)
+    func add(_ text: String, appName: String?, appBundleID: String? = nil, verbatim: Bool = false,
+             translation: DictationHistory.Translation? = nil)
         -> DictationHistory.Entry.ID? {
         guard isOn else { return nil }
         let before = history.entries
-        let id = history.add(text, appName: appName, appBundleID: appBundleID, verbatim: verbatim, retention: retention)
+        let id = history.add(text, appName: appName, appBundleID: appBundleID, verbatim: verbatim,
+                             translation: translation, retention: retention)
         save()
         tellRemoved(since: before)
         return id

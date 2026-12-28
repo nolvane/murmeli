@@ -1043,6 +1043,62 @@
         }
       }
     },
+    "Downloaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geladen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scaricata"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargado"
+          }
+        }
+      }
+    },
+    "Downloading…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geladen …"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download in corso…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando…"
+          }
+        }
+      }
+    },
     "Every Mac that shares these folders needs this version of Murmeli first, or it keeps using the old files.": {
       "localizations": {
         "de": {
@@ -1067,6 +1123,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ogni Mac che condivide queste cartelle deve prima avere questa versione di Murmeli, altrimenti continua a usare i vecchi file."
+          }
+        }
+      }
+    },
+    "Hold this key too while you push to talk.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte diese Taste beim Push-to-Talk mit."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez aussi cette touche pendant le push-to-talk."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto anche questo tasto durante il push-to-talk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén también esta tecla mientras pulsas para hablar."
           }
         }
       }
@@ -1151,6 +1235,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmeli non conserva più le dettature, e quelle salvate vengono eliminate definitivamente da questo Mac."
+          }
+        }
+      }
+    },
+    "Needs a single key for push to talk.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht eine einzelne Taste für Push-to-Talk."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nécessite une seule touche pour le push-to-talk."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiede un solo tasto per il push-to-talk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita una sola tecla para pulsar para hablar."
+          }
+        }
+      }
+    },
+    "Not available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verfügbar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non disponible"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non disponibile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No disponible"
           }
         }
       }
@@ -5940,6 +6080,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trascrizione non riuscita. Fai clic per riprovare"
+          }
+        }
+      }
+    },
+    "Translate while talking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Sprechen übersetzen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduire en parlant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduci mentre parli"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir al hablar"
           }
         }
       }
@@ -15316,34 +15484,6 @@
         }
       }
     },
-    "Languages to download": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprachen zum Herunterladen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Langues à télécharger"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lingue da scaricare"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Idiomas por descargar"
-          }
-        }
-      }
-    },
     "Translation": {
       "localizations": {
         "de": {
@@ -15372,30 +15512,30 @@
         }
       }
     },
-    "Dictations with the translate shortcut are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere.": {
+    "Dictations with the translate shortcut, or with the second key held while you push to talk, are translated on this Mac, with languages macOS downloads once, and checked: a translation that changes a number, a name, a time, a warning or a condition is pasted as you said it. Nothing is sent anywhere.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktate mit dem Tastenkürzel zum Übersetzen werden auf diesem Mac übersetzt, mit Sprachen, die macOS einmal lädt, und geprüft: Eine Übersetzung, die eine Zahl, einen Namen, eine Uhrzeit, eine Warnung oder eine Bedingung ändert, wird so eingefügt, wie du es gesagt hast. Nichts wird irgendwohin gesendet."
+            "value": "Diktate mit dem Tastenkürzel zum Übersetzen, oder mit der zweiten Taste beim Push-to-Talk, werden auf diesem Mac übersetzt, mit Sprachen, die macOS einmal lädt, und geprüft: Eine Übersetzung, die eine Zahl, einen Namen, eine Uhrzeit, eine Warnung oder eine Bedingung ändert, wird so eingefügt, wie du es gesagt hast. Nichts wird irgendwohin gesendet."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les dictées faites avec le raccourci de traduction sont traduites sur ce Mac, avec des langues que macOS télécharge une fois, puis vérifiées : une traduction qui change un nombre, un nom, une heure, un avertissement ou une condition est collée telle que vous l’avez dite. Rien n’est envoyé nulle part."
+            "value": "Les dictées faites avec le raccourci de traduction, ou avec la deuxième touche pendant le push-to-talk, sont traduites sur ce Mac, avec des langues que macOS télécharge une fois, puis vérifiées : une traduction qui change un nombre, un nom, une heure, un avertissement ou une condition est collée telle que vous l’avez dite. Rien n’est envoyé nulle part."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le dettature con la scorciatoia di traduzione vengono tradotte su questo Mac, con lingue che macOS scarica una volta, e controllate: una traduzione che cambia un numero, un nome, un orario, un avvertimento o una condizione viene incollata come l’hai detta. Nulla viene inviato da nessuna parte."
+            "value": "Le dettature con la scorciatoia di traduzione, o con il secondo tasto durante il push-to-talk, vengono tradotte su questo Mac, con lingue che macOS scarica una volta, e controllate: una traduzione che cambia un numero, un nome, un orario, un avvertimento o una condizione viene incollata come l’hai detta. Nulla viene inviato da nessuna parte."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los dictados con el atajo de traducción se traducen en este Mac, con idiomas que macOS descarga una vez, y se comprueban: una traducción que cambia un número, un nombre, una hora, una advertencia o una condición se pega tal como la dijiste. No se envía nada a ningún sitio."
+            "value": "Los dictados con el atajo de traducción, o con la segunda tecla mientras pulsas para hablar, se traducen en este Mac, con idiomas que macOS descarga una vez, y se comprueban: una traducción que cambia un número, un nombre, una hora, una advertencia o una condición se pega tal como la dijiste. No se envía nada a ningún sitio."
           }
         }
       }

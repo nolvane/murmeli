@@ -5,10 +5,21 @@ import Foundation
 public struct WaitingHold: Sendable {
     public private(set) var isWaiting = false
 
+    /// The waiting press is to be translated (D-160).
+    public private(set) var translates = false
+
     public init() {}
 
     /// The key went down while Murmeli was busy.
-    public mutating func pressed() { isWaiting = true }
+    public mutating func pressed() {
+        isWaiting = true
+        translates = false
+    }
+
+    /// The translate key joined the waiting press.
+    public mutating func translate() {
+        if isWaiting { translates = true }
+    }
 
     /// The key came up. True when a press was waiting: nothing was recorded, so the pill says why.
     public mutating func released() -> Bool { take() }

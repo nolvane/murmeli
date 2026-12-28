@@ -30,16 +30,10 @@ enum AppleTranslator {
         Task.detached(priority: .utility) { _ = try? await translate("OK.", from: source, to: target) }
     }
 
-    /// The languages among `sources` whose pair into `target` macOS doesn't have installed yet.
-    static func missing(sources: [String], target: String) async -> [String] {
-        guard #available(macOS 26, *) else { return [] }
-        let availability = LanguageAvailability()
-        var missing: [String] = []
-        for source in sources where source != target {
-            let status = await availability.status(from: Locale.Language(identifier: source),
-                                                   to: Locale.Language(identifier: target))
-            if status == .supported { missing.append(source) }
-        }
-        return missing
+    /// Whether macOS has the pair installed, can download it or doesn't offer it.
+    @available(macOS 26, *)
+    static func status(from source: String, to target: String) async -> LanguageAvailability.Status {
+        await LanguageAvailability().status(from: Locale.Language(identifier: source),
+                                            to: Locale.Language(identifier: target))
     }
 }

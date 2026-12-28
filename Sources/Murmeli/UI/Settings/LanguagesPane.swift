@@ -8,8 +8,6 @@ struct LanguagesPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var engine: TranscriptionEngine
     @ObservedObject var languageUsage: LanguageUsageStore
-    /// Language pairs into the translation target that macOS hasn't downloaded yet (#65, D-52).
-    @State private var missingLanguages: [TranslationPair] = []
     /// The installed voices, read off the main thread when the page appears (#202, D-31).
     @State private var voices: [ReadAloud.Voice] = []
     @ObservedObject private var preview = VoicePreview.shared
@@ -62,7 +60,7 @@ struct LanguagesPane: View {
                 .settingsItem(.spokenLanguages)
             }
 
-            // What the translate shortcut writes in, and the languages macOS still has to download (#65, D-52; under Languages since #201, D-103).
+            // What the translate shortcut writes in, and each language pair with its state (#65, D-52; under Languages since #201, D-103).
             Section {
                 if AppleTranslator.isAvailable {
                     LabeledContent {
@@ -73,8 +71,8 @@ struct LanguagesPane: View {
                     }
                     .uiProbe("translation.target")
                     .settingsItem(.translateInto)
-                    if #available(macOS 26, *), !missingLanguages.isEmpty {
-                        TranslationDownload(pairs: missingLanguages) { refreshMissingLanguages() }
+                    if #available(macOS 26, *) {
+                        ForEach(translationPairs, id: \.self) { TranslationPackRow(pair: $0) }
                     }
                 } else {
                     Label("Translating needs macOS 26 or later.", systemImage: "character.bubble")
@@ -84,7 +82,6 @@ struct LanguagesPane: View {
             } header: {
                 HeadingWithHelp("Translation", .translation)
             }
-            .task(id: [settings.translationTarget] + settings.spokenLanguages) { refreshMissingLanguages() }
 
             readAloudSection
 
@@ -298,19 +295,14 @@ struct LanguagesPane: View {
         }
     }
 
-    /// Your languages that can be translated, or all of them when Murmeli detects any language (none set).
-    private var translationSources: [String] {
-        guard !settings.spokenLanguages.isEmpty else { return TranslateFlow.sources }
+    /// The pairs from your languages that can be translated, or from all of them when Murmeli detects any
+    /// language (none set), into the translation target.
+    private var translationPairs: [TranslationPair] {
         let spoken = Set(settings.spokenLanguages.map(SpeechLanguages.baseCode))
-        return TranslateFlow.sources.filter(spoken.contains)
-    }
-
-    private func refreshMissingLanguages() {
-        let target = settings.translationTarget, sources = translationSources
-        Task {
-            missingLanguages = await AppleTranslator.missing(sources: sources, target: target)
-                .map { TranslationPair(source: $0, target: target) }
-        }
+        let target = settings.translationTarget
+        return TranslateFlow.sources
+            .filter { $0 != target && (spoken.isEmpty || spoken.contains($0)) }
+            .map { TranslationPair(source: $0, target: target) }
     }
 
     /// The language's name in the interface language, such as "Deutsch (Schweiz)".

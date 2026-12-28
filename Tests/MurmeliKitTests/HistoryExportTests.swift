@@ -72,6 +72,19 @@ struct HistoryExportTests {
         #expect(text.contains("**14:05**\n"))
     }
 
+    @Test("A translated dictation names its languages in the export's language (D-159)")
+    func translatedDictation() throws {
+        var history = DictationHistory()
+        history.add("See you tomorrow.", appName: "Mail", translation: .init(from: "de", to: "en"), at: now, retention: .week)
+        let entry = try #require(history.entries.first)
+        #expect(HistoryExport.details(of: entry, locale: german, calendar: calendar) == "14:05 · Mail · Deutsch → Englisch")
+        #expect(export([entry], locale: german).contains("**14:05 · Mail · Deutsch → Englisch**\n"))
+        // Kept in the file; an entry without it, also from an older file, has none.
+        let decoded = try JSONDecoder().decode(DictationHistory.self, from: JSONEncoder().encode(history))
+        #expect(decoded.entries.first?.translation == .init(from: "de", to: "en"))
+        #expect(DictationHistory.Entry(date: now, text: "x", appName: nil).translation == nil)
+    }
+
     @Test func anEmptyHistoryHasOnlyTheTitle() {
         #expect(export([], locale: english) == "# Murmeli history\n")
     }
