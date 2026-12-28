@@ -103,7 +103,7 @@ struct TranslationPackRow: View {
             // A canceled request leaves the configuration to the click that replaced it.
             if !Task.isCancelled { configuration = nil }
         }
-        // The page keeps its rows: without this, opening it again would bring up the system's question by itself.
+        // The page keeps its rows: opening it again must never bring up the system's question by itself.
         .onDisappear { configuration = nil }
     }
 
