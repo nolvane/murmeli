@@ -54,7 +54,7 @@ Do not open a public issue for security problems.
 - Settings → Rewriting reads the names and bundle IDs of the apps in your applications folders while the page is open, to
   offer them under Add app. Only the apps you add are stored, with the style you chose.
 - The only network requests download models from Hugging Face, in releases check GitHub for
-  updates, and load a website rule's icon (see below). With the translate shortcut (macOS 26 or later), "Download…" in Settings → Languages asks macOS to
+  updates, and load a website rule's icon (see below). For translating (macOS 26 or later), "Download…" in Settings → Languages asks macOS to
   download its translation languages; macOS does that, not Murmeli. The speech model is downloaded on first use; the small keyword model (about 100 MB) once
   your dictionary has a word or you turn on words on screen; the rewriting model (2.7 GB, checked
   against its checksum) only after you turn on rewriting by app and confirm the download; the speaker model (about
@@ -174,10 +174,10 @@ Do not open a public issue for security problems.
   password apps. With a rule for a website, Murmeli reads the address of the page you dictate into, in a
   browser only, to pick the rule; only its host is compared, and it is never stored, logged or sent (a rule's
   icon is loaded from the website you typed into the rule, see Website icons above). No
-  dictated or rewritten text is logged; the history keeps the text that was pasted (translated, when you used the
-  translate shortcut), and the statistics keep only counts: words, dictations and speaking time per day. "Remove" in
+  dictated or rewritten text is logged; the history keeps the text that was pasted (translated, when you asked for a
+  translation), and the statistics keep only counts: words, dictations and speaking time per day. "Remove" in
   Settings deletes the model.
-- Translation (macOS 26 or later, only with the translate shortcut, ⌥⇧T in a new installation; an older one keeps it off until
-  you set it): the text is translated on your
+- Translation (macOS 26 or later, only when you ask for it: with the translate shortcut, ⌥⇧T in a new installation and off in an
+  older one until you set it, or with a second key you chose, held while you push to talk): the text is translated on your
   Mac with the Apple Translation framework and its on-device languages; nothing is sent anywhere, and no
   translated text is logged.
