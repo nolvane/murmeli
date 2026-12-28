@@ -357,9 +357,10 @@ extension DemoCheck {
     ]
 
     /// `key` goes down or up, with `held` the modifier keys down after it, as macOS reports it.
-    private static func change(_ hotkeys: HotkeyManager, _ key: ModifierKey, held: [ModifierKey]) {
+    private static func change(_ hotkeys: HotkeyManager, _ key: ModifierKey, held: [ModifierKey],
+                               at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         let raw = held.reduce(UInt(0)) { $0 | $1.flag.rawValue | $1.deviceMask }
-        guard let event = NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: .init(rawValue: raw), timestamp: 0,
+        guard let event = NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: .init(rawValue: raw), timestamp: time,
                                            windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
                                            isARepeat: false, keyCode: key.rawValue) else {
             return fail("dictation", "shortcut", "no event for \(key)")
@@ -368,9 +369,10 @@ extension DemoCheck {
     }
 
     /// The combination's last key, which macOS hands over only as the registered combination.
-    private static func press(_ hotkeys: HotkeyManager, _ id: HotkeyManager.HotKeyID) {
-        hotkeys.handleHotKey(id.rawValue, pressed: true)
-        hotkeys.handleHotKey(id.rawValue, pressed: false)
+    private static func press(_ hotkeys: HotkeyManager, _ id: HotkeyManager.HotKeyID,
+                              at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        hotkeys.handleHotKey(id.rawValue, pressed: true, at: time)
+        hotkeys.handleHotKey(id.rawValue, pressed: false, at: time)
     }
 
     /// What the keys send, for every action: the hold ends without a word before the action, whichever ⌥ is held and with the
@@ -427,6 +429,21 @@ extension DemoCheck {
             await flow.idle()
         }
 
+        // The keys' own times count, not when a main thread held up by a slow microphone gets to them.
+        let time = ProcessInfo.processInfo.systemUptime
+        change(hotkeys, .rightOption, held: [.rightOption], at: time)
+        press(hotkeys, .toggle, at: time + ModifierHoldTracker.interruptWindow + 0.5)
+        if dictation.phase == .recording(hold: false) { fail("late by the keys", "\(dictation.phase)") }
+        dictation.cancel(silently: true)
+        change(hotkeys, .rightOption, held: [])
+        await flow.idle()
+        change(hotkeys, .rightOption, held: [.rightOption], at: time)
+        await pause(ModifierHoldTracker.interruptWindow + 0.2)
+        press(hotkeys, .toggle, at: time + 0.2)
+        if dictation.phase != .recording(hold: false) { fail("slow microphone", "\(dictation.phase)") }
+        dictation.cancel(silently: true)
+        change(hotkeys, .rightOption, held: [])
+
         // Push to talk alone, with the same keys: records while held, pastes on release.
         change(hotkeys, .rightOption, held: [.rightOption])
         await pause(0.6)
@@ -455,6 +472,26 @@ extension DemoCheck {
         if readings != 1 || dictation.speaker.isReading { fail("stop reading", "\(readings) readings, still reading \(dictation.speaker.isReading)") }
         await shortcut(.readAloud)
         if readings != 2 { fail("read again", "\(readings) readings") }
+        // ⇧ in time and S slowly after it: still the shortcut that stopped the reading.
+        hotkeys.configure(pushToTalk: .defaultPushToTalk, toggle: nil)
+        dictation.speaker.readForCheck()
+        change(hotkeys, .rightOption, held: [.rightOption])
+        change(hotkeys, .leftShift, held: [.rightOption, .leftShift])
+        await pause(ModifierHoldTracker.interruptWindow + 0.1)
+        press(hotkeys, .readAloud)
+        await pause(0.1)
+        if readings != 2 { fail("stop reading slowly", "it was read again") }
+        change(hotkeys, .leftShift, held: [.rightOption])
+        change(hotkeys, .rightOption, held: [])
+        // A reading stopped by another shortcut's ⌥ is read again by the next press, here with the left ⌥.
+        dictation.speaker.readForCheck()
+        change(hotkeys, .rightOption, held: [.rightOption])
+        press(hotkeys, .pasteLast)
+        change(hotkeys, .rightOption, held: [])
+        press(hotkeys, .readAloud)
+        await pause(0.3)
+        if readings != 3 { fail("read after another shortcut", "\(readings) readings") }
+        hotkeys.configure(pushToTalk: .defaultPushToTalk, toggle: nil, translateKey: .leftShift)
 
         await shortcut(.toggle)
         if dictation.phase != .recording(hold: false) { fail("hands-free", "\(dictation.phase)") }
@@ -469,7 +506,7 @@ extension DemoCheck {
         dictation.handle(.note)
         await written("Buy milk.")
         _ = await waitUntil(timeout: 3) { !flow.noteFiles.isEmpty }
-        if flow.noteFiles.count != 1 || flow.paste.pasted.count != 3 { fail("note", "\(flow.noteFiles.count) notes, pasted \(flow.paste.pasted)") }
+        if flow.noteFiles.count != 1 || flow.paste.pasted.count != 4 { fail("note", "\(flow.noteFiles.count) notes, pasted \(flow.paste.pasted)") }
 
         // While the last dictation is written, every shortcut says so, and nothing records while ⌥ is still held.
         await flow.dictate()
@@ -500,7 +537,7 @@ extension DemoCheck {
         change(hotkeys, .leftShift, held: [.rightOption])
         change(hotkeys, .rightOption, held: [])
         await written("Wir treffen uns morgen im Büro.")
-        if flow.paste.pasted.count != 6 || flow.history.history.entries.first?.translation != .init(from: "de", to: "en") {
+        if flow.paste.pasted.count != 7 || flow.history.history.entries.first?.translation != .init(from: "de", to: "en") {
             fail("translate key", "pasted \(flow.paste.pasted)")
         }
         // Hands-free on a tap of the same key: the shortcut is no tap.

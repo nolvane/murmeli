@@ -3030,7 +3030,8 @@ that ⌥T was a shortcut: the dictation went on, and the shortcut did nothing.
   recording is dropped without a message, as for ⌥G, and the shortcut runs; a tap of the same key doesn't count.
 - Later than that the dictation goes on and the shortcut is ignored; Hands-free ends and pastes it. A shortcut pressed again
   costs a second, a dropped dictation is gone.
-- Push to talk already stops a reading, so Read aloud right after it doesn't start it again.
+- The second runs between the key presses themselves, not until Murmeli handles them: a slow microphone holds the main thread.
+- Push to talk already stops a reading, so Read aloud pressed with that same key still down doesn't start it again.
 - Rejected: not offering ⇧ under "Translate while talking"; the shortcut's last key tells the two apart.
 
 ## D-162: A download outlives its page, and one "not installed" is no proof (#306, 2026-12-28)

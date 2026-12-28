@@ -18,6 +18,8 @@ struct TranslationPackTests {
         pack.answered(.available, at: start + 60)
         #expect(pack.isDownloading(at: start + 60))
         #expect(pack.nextCheck(at: start + 60) == 1)
+        pack.answered(.unavailable, at: start + 60)
+        #expect(pack.known == .available, "still loading")
         pack.answered(.installed, at: start + 61)
         #expect(pack.known == .installed)
         #expect(!pack.isDownloading(at: start + 61))

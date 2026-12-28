@@ -49,6 +49,8 @@ public struct TranslationPack: Equatable, Sendable {
             others = 0
             return
         }
+        // While it downloads, any other answer only means "not yet".
+        guard asked == nil else { return }
         others += 1
         if known != .installed || others >= Self.answersNeeded { known = answer }
     }

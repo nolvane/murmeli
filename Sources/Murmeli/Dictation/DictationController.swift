@@ -158,8 +158,8 @@ final class DictationController: ObservableObject {
     var isMeetingRecording: () -> Bool = { false }
     /// Reads the selection; a stand-in on `demo check`, which reads no app and opens no settings.
     var readSelection: (() async -> Void)?
-    /// When a press of push to talk stopped a reading.
-    private var readingEndedByHold: Date?
+    /// The last press of push to talk stopped a reading.
+    private var readingEndedByHold = false
     /// A press of the read-aloud shortcut still reading the selection, so a second press can't start another.
     private var readingStarts = false
     /// The release while the microphone still listens for the tail (#74): the phase is already
@@ -297,14 +297,14 @@ final class DictationController: ObservableObject {
         switch action {
         case .pushToTalkDown:
             if phase == .idle {
-                readingEndedByHold = speaker.isReading ? Date() : nil
+                readingEndedByHold = speaker.isReading
                 start(.hold)
             } else if phase == .transcribing {
                 waitingHold.pressed()
                 onStep?("hold waits")
             }
         case .pushToTalkUp:
-            readingEndedByHold = nil
+            readingEndedByHold = false
             if waitingHold.released() {
                 showStillWriting()
             } else if phase == .recording(hold: true) {
@@ -332,11 +332,11 @@ final class DictationController: ObservableObject {
             }
         case .readAloud:
             // Reads the selection, or stops reading; never during a dictation.
-            let ended = readingEndedByHold
-            readingEndedByHold = nil
+            let endedByHold = readingEndedByHold && hotkeys.isPushToTalkKeyDown
+            readingEndedByHold = false
             if speaker.isReading {
                 speaker.stop()
-            } else if let ended, Date().timeIntervalSince(ended) < ModifierHoldTracker.interruptWindow {
+            } else if endedByHold {
                 // The shortcut's own ⌥ is push to talk too and stopped it already (#305, D-161).
                 break
             } else if phase == .idle, !readingStarts {

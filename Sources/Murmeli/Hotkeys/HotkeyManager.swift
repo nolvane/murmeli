@@ -247,8 +247,9 @@ final class HotkeyManager: ObservableObject {
                 nil, MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
             guard status == noErr else { return status }
             let pressed = GetEventKind(event) == UInt32(kEventHotKeyPressed)
+            let time = GetEventTime(event)
             let manager = Unmanaged<HotkeyManager>.fromOpaque(context).takeUnretainedValue()
-            MainActor.assumeIsolated { manager.handleHotKey(hotKeyID.id, pressed: pressed) }
+            MainActor.assumeIsolated { manager.handleHotKey(hotKeyID.id, pressed: pressed, at: time) }
             return noErr
         }, types.count, &types, context, &handlerRef)
         if status != noErr { Log.hotkeys.error("Could not install hot key handler: \(status)") }
@@ -286,11 +287,11 @@ final class HotkeyManager: ObservableObject {
     }
 
     /// A registered combination. Also called by `demo check`.
-    func handleHotKey(_ rawID: UInt32, pressed: Bool) {
+    func handleHotKey(_ rawID: UInt32, pressed: Bool, at time: TimeInterval) {
         guard !isPaused, let id = HotKeyID(rawValue: rawID) else { return }
         // macOS keeps a combination's key press from the monitors (D-5), so the hold of a single key that is part of it, such as
         // right ⌥ for ⌥T, learns here that it was a shortcut, before the combination acts (#305, D-161). Esc has its own cancel.
-        if pressed, id != .escape { keyPressed(at: Date()) }
+        if pressed, id != .escape { keyPressed(at: Self.date(ofEvent: time)) }
         switch id {
         case .pushToTalk:
             pushToTalkCombination(pressed: pressed)
@@ -320,6 +321,15 @@ final class HotkeyManager: ObservableObject {
 
     // MARK: - Modifier-only keys
 
+    /// When the key moved, not when Murmeli got to it: a microphone slow to start holds the main thread, and the second in which
+    /// a hold can still be a shortcut would pass meanwhile (#305, D-161). Events count in seconds since the Mac started.
+    private static func date(ofEvent time: TimeInterval) -> Date {
+        Date(timeIntervalSinceReferenceDate: time > 0 ? time : ProcessInfo.processInfo.systemUptime)
+    }
+
+    /// The single key of push to talk is down, also once its hold became a shortcut.
+    var isPushToTalkKeyDown: Bool { pushToTalkHold.isDown }
+
     /// A regular key went down: a hold it belongs to was a shortcut, not push to talk or a tap.
     private func keyPressed(at now: Date) {
         let actions = pushToTalkHold.keyDown(at: now)
@@ -345,7 +355,7 @@ final class HotkeyManager: ObservableObject {
         var noteActions: [ModifierHoldTracker.Action] = []
         var translateActions: [ModifierHoldTracker.Action] = []
         var readAloudActions: [ModifierHoldTracker.Action] = []
-        let now = Date()
+        let now = Self.date(ofEvent: event.timestamp)
         switch event.type {
         case .flagsChanged:
             let raw = UInt(event.modifierFlags.rawValue)
