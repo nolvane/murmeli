@@ -91,6 +91,8 @@ final class DictationController: ObservableObject {
     var canTryAgain: Bool { failed != nil && phase == .idle }
     /// The transcription; a stand-in on `demo check`.
     var transcription: (([Float]) async throws -> String)?
+    /// The translation: text, its language and the target; a stand-in on `demo check` (#307).
+    var translation: (@Sendable (String, String, String) async throws -> String)?
     /// The notice before the limit was shown for this recording.
     private var limitNoticeShown = false
     /// The session the translate shortcut started (#65, D-52).
@@ -149,11 +151,15 @@ final class DictationController: ObservableObject {
     /// Mutes the sound output while recording (#74), `nil` in a test session.
     private let muter: OutputMuter?
     /// Reads the selected text aloud (#132, D-72).
-    private let speaker = SelectionSpeaker()
+    let speaker = SelectionSpeaker()
     /// Selected text is being read aloud: no call is offered meanwhile (#226).
     var isReadingAloud: Bool { speaker.isReading }
     /// Whether a meeting is recording (#112), set by the app.
     var isMeetingRecording: () -> Bool = { false }
+    /// Reads the selection; a stand-in on `demo check`, which reads no app and opens no settings.
+    var readSelection: (() async -> Void)?
+    /// The last press of push to talk stopped a reading.
+    private var readingEndedByHold = false
     /// A press of the read-aloud shortcut still reading the selection, so a second press can't start another.
     private var readingStarts = false
     /// The release while the microphone still listens for the tail (#74): the phase is already
@@ -291,12 +297,14 @@ final class DictationController: ObservableObject {
         switch action {
         case .pushToTalkDown:
             if phase == .idle {
+                readingEndedByHold = speaker.isReading
                 start(.hold)
             } else if phase == .transcribing {
                 waitingHold.pressed()
                 onStep?("hold waits")
             }
         case .pushToTalkUp:
+            readingEndedByHold = false
             if waitingHold.released() {
                 showStillWriting()
             } else if phase == .recording(hold: true) {
@@ -324,19 +332,26 @@ final class DictationController: ObservableObject {
             }
         case .readAloud:
             // Reads the selection, or stops reading; never during a dictation.
+            let endedByHold = readingEndedByHold && hotkeys.isPushToTalkKeyDown
+            readingEndedByHold = false
             if speaker.isReading {
                 speaker.stop()
+            } else if endedByHold {
+                // The shortcut's own ⌥ is push to talk too and stopped it already (#305, D-161).
+                break
             } else if phase == .idle, !readingStarts {
                 // Set before the task, so a quick second press can't start a second copy of the selection.
                 readingStarts = true
                 Task {
-                    await readAloud()
+                    if let readSelection { await readSelection() } else { await readAloud() }
                     readingStarts = false
                 }
+            } else {
+                showStillWriting()
             }
         case .pasteLast:
             // Never during a dictation, so it can't end or disturb one.
-            if phase == .idle { Task { await pasteLast() } }
+            if phase == .idle { Task { await pasteLast() } } else { showStillWriting() }
         case .note:
             // Starts a note, or saves the one being recorded; never ends a dictation.
             if phase == .idle, notes != nil {
@@ -388,7 +403,7 @@ final class DictationController: ObservableObject {
         rewriteTarget = nil
         rewriteDecision?.cancel()
         rewriteDecision = nil
-        if let language = likelyRewriteLanguage() { AppleTranslator.warm(from: language, to: settings.translationTarget) }
+        warmTranslation()
         onStep?("hold translates")
     }
 
@@ -573,7 +588,7 @@ final class DictationController: ObservableObject {
             rewriteTarget = nil
             rewriteDecision?.cancel()
             rewriteDecision = nil
-            if let language = likelyRewriteLanguage() { AppleTranslator.warm(from: language, to: settings.translationTarget) }
+            warmTranslation()
         } else {
             prepareRewriting()
         }
@@ -1117,6 +1132,12 @@ final class DictationController: ObservableObject {
 
     // MARK: - Translation (#65, D-52)
 
+    /// At the key press macOS loads the language pair while you speak; a stand-in needs none.
+    private func warmTranslation() {
+        guard translation == nil, let language = likelyRewriteLanguage() else { return }
+        AppleTranslator.warm(from: language, to: settings.translationTarget)
+    }
+
     /// The text of a translated dictation: translated by the Apple Translation framework when the check passes,
     /// else as dictated (`untranslated` true). A dictation already in the target language goes as it is. `languages`
     /// is set only when the text was translated, for the history (D-159). Only
@@ -1133,10 +1154,12 @@ final class DictationController: ObservableObject {
         // Swiss spelling on a German translation when Swiss German is one of your languages.
         let swiss = settings.spokenLanguages.contains(SpeechLanguages.swissGerman)
         let isKnownWord = ScreenWords.knownWordCheck(spokenLanguages: settings.spokenLanguages)
+        let translation = translation
         let task = Task {
             await TranslateFlow.run(cleaned.text, language: cleaned.language, target: target, swissSpelling: swiss,
                                     isKnownWord: isKnownWord) { text, source, target in
-                try await AppleTranslator.translate(text, from: source, to: target)
+                if let translation { return try await translation(text, source, target) }
+                return try await AppleTranslator.translate(text, from: source, to: target)
             }
         }
         cancelRewrite = { task.cancel() }

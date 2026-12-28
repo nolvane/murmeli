@@ -139,6 +139,23 @@ dictate() {
 dictate hold
 dictate toggle
 
+# A shortcut with push to talk's own key (#305, D-161): the hold it started is dropped without a word, the last dictation is
+# pasted again, and nothing is transcribed.
+step="shortcut with the push-to-talk key"
+"$helper" frontmost "$TARGET_ID" || fail "see above"
+cancelled="$(steps "cancelled")"
+again="$(steps "paste last")"
+pastes="$(steps "pasted\|copied only")"
+transcriptions="$(steps "transcribed")"
+keys talk-paste-last || fail "the key helper failed"
+wait_step "paste last" 3 "$again" || fail "the shortcut did not paste the last dictation within 3 s"
+wait_step "pasted\|copied only" 5 "$pastes" || fail "nothing was pasted within 5 s"
+sleep 1
+[ "$(steps "cancelled")" = "$((cancelled + 1))" ] || fail "the push-to-talk hold was not dropped"
+[ "$(steps "transcribed")" = "$transcriptions" ] || fail "the shortcut was dictated too"
+rm -f "$session/field.txt"
+echo "ok   shortcut with the push-to-talk key: pasted again, nothing dictated"
+
 # The same correction twice: the word is in the session's dictionary now, before the dictations that expect it to be
 # ignored (#255).
 step="word from corrections"

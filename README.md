@@ -171,6 +171,10 @@ Murmeli is done. If you connect headphones while dictating, the recording goes o
 fails, click the pill or choose Transcribe again in the menu bar menu within five minutes to try the same recording again. A
 dictation ends at 10 minutes; the pill says so 30 seconds before.
 
+A shortcut may use the push-to-talk key too, such as right ⌥ with ⇧ and V: press the next key within a second (with ⇧ as
+the key under "Translate while talking", the last one), and the shortcut does its own action, with nothing dictated. Later than
+that you are dictating and the shortcut is ignored, except Hands-free, which ends the dictation and pastes it.
+
 The shortcuts can be changed or turned off in Settings. A shortcut can be a key combination
 (⌃⌥D, ⌥⇧Space, F5) or a single modifier key on its own (right ⌥, right ⌘, fn). Click a shortcut to change it, right-click
 it for the standard shortcut or to remove it. Combinations that other apps need (⌘ or ⇧ with a letter, such as ⌘V, and macOS's own

@@ -114,6 +114,20 @@ struct ModifierHoldTrackerTests {
         #expect(late.flagsChanged(key: key, keyCode: key.rawValue, rawFlags: 0, at: start + 3) == [.pushToTalkUp])
     }
 
+    @Test("A key typed after the translate key cancels early, and leaves a later hold a translation (#305)")
+    func keyDownAfterCompanion() {
+        let both = down | Shortcut.Modifiers.shift.rawValue | ModifierKey.leftShift.deviceMask
+        for (seconds, action) in [(0.5, [.pushToTalkCancelled]), (1.5, [])] as [(TimeInterval, [ModifierHoldTracker.Action])] {
+            var tracker = ModifierHoldTracker(role: .pushToTalk)
+            _ = tracker.flagsChanged(key: key, companion: .leftShift, keyCode: key.rawValue, rawFlags: down, at: start)
+            #expect(tracker.flagsChanged(key: key, companion: .leftShift, keyCode: ModifierKey.leftShift.rawValue, rawFlags: both,
+                                         at: start + 0.2) == [.pushToTalkTranslate])
+            #expect(tracker.keyDown(at: start + seconds) == action)
+            #expect(tracker.flagsChanged(key: key, companion: .leftShift, keyCode: key.rawValue, rawFlags: 0, at: start + 2)
+                == (action.isEmpty ? [.pushToTalkUp] : []))
+        }
+    }
+
     @Test("A press together with another modifier is no dictation")
     func pressWithOtherModifierIgnored() {
         var tracker = ModifierHoldTracker(role: .pushToTalk)

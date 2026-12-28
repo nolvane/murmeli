@@ -3022,3 +3022,26 @@ Amends D-52, whose translate shortcut is press to start and press again.
 - Push to talk alone stays a plain dictation; a third key makes it a shortcut and cancels, as before.
 - Rejected: two-key shortcuts in the recorder (a new shortcut kind for one use), and a letter with push to talk
   (it would be typed into the app).
+
+## D-161: A shortcut that contains the push-to-talk key (#305, 2026-12-28)
+Extends D-5 and D-160. macOS swallows a registered combination's key press, so the push-to-talk hold on right ⌥ never learned
+that ⌥T was a shortcut: the dictation went on, and the shortcut did nothing.
+- A pressed combination counts as a typed key for every held single key, before it acts. Within a second of push to talk the
+  recording is dropped without a message, as for ⌥G, and the shortcut runs; a tap of the same key doesn't count.
+- Later than that the dictation goes on and the shortcut is ignored; Hands-free ends and pastes it. A shortcut pressed again
+  costs a second, a dropped dictation is gone.
+- The second runs between the key presses themselves, not until Murmeli handles them: a slow microphone holds the main thread.
+- Push to talk already stops a reading, so Read aloud pressed with that same key still down doesn't start it again.
+- Rejected: not offering ⇧ under "Translate while talking"; the shortcut's last key tells the two apart.
+
+## D-162: A download outlives its page, and one "not installed" is no proof (#306, 2026-12-28)
+Amends D-158.
+- What the app knows about each pair (`TranslationPack`) stays while Murmeli runs. A request that ends with an error ends the
+  download only when the row is still there, so it was declined; one canceled because the page went leaves the spinner, and
+  macOS is asked every second again once the row is back. The 10-minute limit stays the safety net: leaving while macOS's
+  question is open can show "Downloading…" that long.
+- macOS sometimes reports an installed pair as not installed while the Mac is short of memory (seen in Local CI). A row that
+  said "Downloaded" changes only at the third such answer in a row, three seconds apart, as `Murmeli translate` already
+  waits; a row without an earlier answer offers "Download…" at once and is asked twice more.
+- One button per pair stays (decision in #306): macOS confirms each pair anyway.
+- Not proven: what macOS's request does when its page goes, because it needs a real download.

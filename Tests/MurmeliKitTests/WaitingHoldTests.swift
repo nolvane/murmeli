@@ -41,6 +41,38 @@ struct WaitingHoldTests {
         #expect(!answer9)
     }
 
+    @Test("The translate key joining the waiting press makes it a translation, still when it is taken (D-160)")
+    func translatesWaitingPress() {
+        var hold = WaitingHold()
+        hold.pressed()
+        #expect(!hold.translates, "push to talk alone is a plain dictation")
+        hold.translate()
+        #expect(hold.isWaiting)
+        #expect(hold.translates)
+        let taken = hold.take()
+        #expect(taken)
+    }
+
+    @Test("The next waiting press starts plain again (D-160)")
+    func nextPressIsPlain() {
+        var hold = WaitingHold()
+        hold.pressed()
+        hold.translate()
+        _ = hold.take()
+        hold.pressed()
+        #expect(!hold.translates)
+    }
+
+    @Test("The translate key with no press waiting counts for nothing (D-160)")
+    func translateKeyAlone() {
+        var hold = WaitingHold()
+        hold.translate()
+        #expect(!hold.translates)
+        #expect(!hold.isWaiting)
+        let taken = hold.take()
+        #expect(!taken)
+    }
+
     @Test("The word boost is tried again only after a failure and a minute", arguments: [
         (true, 59.0, false), (true, 60.0, true), (true, 3_600.0, true), (true, -3_600.0, true), (false, 3_600.0, false),
     ])
