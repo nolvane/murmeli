@@ -1541,7 +1541,7 @@ through a main menu.
 - Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
   recording (part 2).
 
-## D-82: Recording a meeting with two sources (#112, part 2) → D-119: the reminder also appears when a call starts → D-133: the microphone takes its first channel, an empty meeting says why → D-135: the meeting stops when the call ends or its app quits
+## D-82: Recording a meeting with two sources (#112, part 2) → D-119, D-163: the reminder also appears when a call starts → D-133: the microphone takes its first channel, an empty meeting says why → D-135: the meeting stops when the call ends or its app quits → D-164: the app is recognized, not chosen
 - Record meeting… in the menu shows a reminder before every meeting (the triage's recommendation A on the
   consent question, the owner's design in the design system's MeetingBar): nothing records until Start recording.
   The reminder only reminds; whether others must agree is the user's to know, and a question for a professional
@@ -1573,7 +1573,7 @@ through a main menu.
 - Checked by `demo check` with stand-in sources and `scripts/test-meeting.sh` (release) with a real tap on a
   player; a real call is a hand check.
 
-## D-83: Telling the others in a meeting apart (#112, part 3)
+## D-83: Telling the others in a meeting apart (#112, part 3) → D-164: the switch is in Settings → General
 - Speaker separation is FluidAudio's offline pipeline (pyannote community-1 segmentation and embeddings, VBx
   clustering, credited in `THIRD_PARTY_NOTICES.md` since #288), chosen in D-81 by its worst case. FluidAudio is built with `traits: ["Diarizer"]`; the model (about
   35 MB, CC BY 4.0, credited in `THIRD_PARTY_NOTICES.md` as D-17 asks) downloads into Murmeli's Models folder only after
@@ -2231,7 +2231,7 @@ shortcut and didn't know why. Extends D-92 (voice notes) to the three.
 - Test sessions set Paste last dictation off, as they replace every other shortcut, so a test build never takes the installed
   copy's ⌥⇧V.
 
-## D-117: The meeting reminder takes its content's size and says one line (#225)
+## D-117: The meeting reminder takes its content's size and says one line (#225) → D-164: one row that names the app
 The reminder sat in a fixed 440 × 220 pt panel while its card needs about 500 × 320 pt, so it was cut on every side, and it
 said in four places what the title already says.
 
@@ -2260,7 +2260,7 @@ can't stay readable.
 - Rejected: a menu item with a view of its own, which could draw red text only at rest but loses macOS's own highlight, keys and
   VoiceOver.
 
-## D-119: The meeting reminder appears by itself when a call starts (#226) → D-135: the watch also runs while a meeting records an app
+## D-119: The meeting reminder appears by itself when a call starts (#226) → D-135: the watch also runs while a meeting records an app → D-163: only in meeting apps or with a camera on → D-164: the watch also runs for the menu's reminder
 Adds a second way to D-82's reminder; D-82's rule stays: a reminder before every start, nothing records before Start recording.
 The owner's decisions on #226: on by default with a switch in Settings → General, and the card itself appears, with the call's
 app chosen.
@@ -2472,7 +2472,7 @@ opaque title bar. A draft in the design system (Setup step), approved by the own
   bar, or without the page's ground; the fit, the buttons and the one main button as before. Contrast on `surfaceContent` is
   `DesignColorTests`'.
 
-## D-128: Murmeli's own menu for rows and the shortcut field (#228, part 1)
+## D-128: Murmeli's own menu for rows and the shortcut field (#228, part 1) → D-164: the reminder has no pop-up any more
 Changes D-108 for these menus, D-115's "macOS's own context menu" and replaces D-118's colors. The owner found macOS's menus
 out of place next to the design system's controls; a draft in the design system (Menu), approved on 2026-12-17, is built. The
 work is split in three (2026-12-17): this part is the rows' menus, their … buttons and the shortcut field; the header and
@@ -2637,7 +2637,7 @@ Amends D-82. A meeting on test build 1.1.0 (143) ended with "Nothing was said." 
 - Checked: `MonoInputTests` fail for 3 to 5 channels with the mix-down; `MeetingSilenceTests` fail with the old average
   gate; `meeting-microphone` on this Mac gives -48 dBFS with 4 channels (all zeros before).
 
-## D-134: Meetings are marked beta (#267)
+## D-134: Meetings are marked beta (#267) → D-164: also the speaker switch in Settings
 The owner asked in chat on 2026-12-20 to mark the meetings feature as beta. Extends D-49's list of what shows the Beta tag.
 - Marked where meetings begin: macOS's own menu item badge "Beta" on Record meeting… and Stop meeting (the title stays,
   so the item's name for VoiceOver and the menu check don't change), the Beta tag at the end of the sidebar's Meetings
@@ -3045,3 +3045,37 @@ Amends D-158.
   waits; a row without an earlier answer offers "Download…" at once and is asked twice more.
 - One button per pair stays (decision in #306): macOS confirms each pair anyway.
 - Not proven: what macOS's request does when its page goes, because it needs a real download.
+
+## D-163: The reminder appears by itself only for a meeting app or with a camera on (#310, 2026-12-31)
+Amends D-119, whose two flags can't tell a meeting from a voice chat with an assistant, or from another app's dictation: the
+reminder came with every one of them. The owner's decision on #310 (option A).
+- The microphone and sound together for four seconds stay required. On top, the app is a known meeting app
+  (`MeetingApps.known`: meeting apps and work chat apps with meetings, their bundle IDs taken from their installers'
+  definitions), or a camera of this Mac is in use. Browsers, assistants, dictation apps and personal messengers aren't in the list.
+- The camera is one yes-or-no flag per camera from CoreMediaIO (`CameraUse`, "running somewhere"): it names no app and gives no
+  picture. D-119 rejected the camera for that and because many calls run without it; here the audio flags still name the
+  app, and meeting apps don't need the camera. It is asked only while offering is on, Murmeli isn't busy and an app outside the list has both
+  flags. Tried on macOS 27 in an app signed with Murmeli's entitlements: no permission prompt. A read that fails counts as off.
+- Apps are still followed without the camera, so one switched on later brings the reminder then, Cancel holds the calls
+  going on, and a camera going off takes nothing away.
+- Accepted: a meeting with the camera off, in a browser or an app outside the list, is no longer offered; "Record meeting…"
+  records it. A voice chat while another app uses the camera is.
+- Rejected: the camera alone (every camera-off meeting lost), and "Not for this app" on the card (asks once per app, and a
+  browser is either always or never offered).
+
+## D-164: The meeting reminder is one row, and Murmeli recognizes the app (#311, 2026-12-31)
+Amends D-82, D-83, D-117, D-119, D-128 and D-134. The owner wanted no choices on the card, one play button and a much smaller card.
+- One row like the recording bar: the reminder to tell the others stays the headline, and "In some places everyone has to agree
+  first." is the play button's help. Below the headline stands what will be recorded, because a wrong app must show before the start.
+- The card opened from the menu follows the call watch's reads while it is shown, also with offering off (`MeetingAppPick`): an app with
+  microphone and sound, the one in front first, then the one longest in its call, then by bundle ID; without a call the app in front
+  if it plays sound, else the only one that does; else only the microphone. A call in Safari, whose processes name no app (D-82), gives only the microphone.
+  Known meeting apps get no preference: the microphone and sound together already mean a call.
+- When Murmeli is in front (the Meetings page), the app that was in front before it counts.
+- Play waits for the first answer, for at most 3 s, then records only the microphone: Core Audio that hangs must not hold a meeting.
+- Accepted: with offering off, "longest" counts from when the card opened, since Murmeli reads nothing before; a meeting with only the
+  microphone can't be forced while an app is in a call, or while one app alone plays sound (a music player during a meeting in the room is recorded too; pause and quit it first).
+- One read without the call keeps the app, a second one ends it, as for an offer (D-119).
+- The speaker switch moves to Settings → General with its key and value, and like before doesn't sync: each Mac needs the model itself.
+- Rejected: keeping the pop-up behind a click on the name (the owner wants no choice), and remembering the last app (it named a
+  closed or wrong app).

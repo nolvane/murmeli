@@ -6,6 +6,8 @@ import SwiftUI
 struct GeneralPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var permissions: Permissions
+    /// The speaker model's state for the Meetings section (#311, D-164).
+    let speakers: SpeakerSeparator
     /// Settings sync between Macs (#121, D-80); nil where a picture or check leaves it out.
     var sync: SettingsSyncer?
 
@@ -98,11 +100,11 @@ struct GeneralPane: View {
             }
 
             Section {
-                // A call noticed in another app offers the meeting reminder (#226, D-119); macOS 14.2 tells the apps apart.
+                // A call noticed in another app offers the meeting reminder (#226, D-119, D-163); macOS 14.2 tells the apps apart.
                 if MeetingController.canNoticeCalls {
                     Toggle(isOn: $settings.offerMeetings) {
                         DetailLabel(title: "Offer to record when a call starts",
-                                    detail: "When an app uses the microphone and plays sound, the reminder appears. Nothing records until you start it.",
+                                    detail: "The reminder appears in meeting apps, and in other apps while a camera is on. Nothing records until you start it.",
                                     beta: true, betaName: "offerMeetings")
                     }
                     .uiProbe("general.offerMeetings")
@@ -116,6 +118,10 @@ struct GeneralPane: View {
                 }
                 .uiProbe("general.stopMeetings")
                 .settingsItem(.stopMeetings)
+                if SpeakerSeparator.isSupported {
+                    MeetingSpeakersToggle(settings: settings, separator: speakers)
+                        .settingsItem(.meetingSpeakers)
+                }
             } header: {
                 Text("Meetings")
             }
@@ -123,6 +129,12 @@ struct GeneralPane: View {
         .onAppear {
             permissions.refresh()
         }
+    }
+
+    /// The speaker switch: turning it on downloads the speaker model when it isn't there; its caption says so first.
+    static func turnSpeakers(on: Bool, settings: AppSettings, separator: SpeakerSeparator) {
+        settings.meetingSpeakers = on
+        if on { Task { try? await separator.prepare() } }
     }
 
     private var permissionsSection: some View {
@@ -347,3 +359,28 @@ struct SyncSection: View {
     }
 }
 
+/// Telling the others in a meeting apart (#112, part 3, D-83; here since #311, D-164). Its caption names the model's download
+/// before it is there, which makes turning it on the confirmation; once the model is there it has none (#225).
+private struct MeetingSpeakersToggle: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var separator: SpeakerSeparator
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { settings.meetingSpeakers }, set: {
+            GeneralPane.turnSpeakers(on: $0, settings: settings, separator: separator)
+        })) {
+            DetailLabel(title: "Tell the other speakers apart", detail: caption, beta: true, betaName: "meetingSpeakers")
+        }
+        .uiProbe("general.meetingSpeakers")
+    }
+
+    private var caption: LocalizedStringKey? {
+        switch separator.state {
+        case .notDownloaded:
+            "Downloads a speaker model once (about 35 MB). After the meeting, the others are labeled Speaker 1, Speaker 2 and so on."
+        case .downloading: "Downloading the speaker model…"
+        case .ready: nil
+        case .failed: "The speaker model could not be downloaded. Murmeli tries again with the next meeting."
+        }
+    }
+}

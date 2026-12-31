@@ -1,8 +1,9 @@
 import Foundation
 
 /// When to offer recording a call (#226, D-119): an app that has had the microphone and sound running together for a few
-/// seconds is probably in a call, so the meeting reminder is offered for it, once. Pure: the app reads Core Audio every two
-/// seconds and hands over which apps run input and output, the time, and whether Murmeli is busy.
+/// seconds is probably in a call. A voice chat with an assistant looks the same, so the meeting reminder is offered, once,
+/// only for a known meeting app or while a camera is on (#310, D-163). Pure: the app reads Core Audio every two seconds and
+/// hands over which apps run input and output, the time, whether Murmeli is busy and whether a camera is on.
 public struct CallDetector {
     public struct Activity: Equatable, Sendable {
         public var input: Bool
@@ -27,20 +28,30 @@ public struct CallDetector {
 
     /// Murmeli itself, whose own microphone never counts.
     private let own: String?
+    /// The apps offered without a camera (#310, D-163).
+    private let meetingApps: Set<String>
     /// Since when each app has had input and output running together.
-    private var since: [String: Date] = [:]
+    public private(set) var since: [String: Date] = [:]
     /// Reads in a row without input, by app.
     private var quiet: [String: Int] = [:]
     /// Declined or recorded: not offered again until the app lets go of the microphone.
     private var held: Set<String> = []
     public private(set) var offered: String?
 
-    public init(own: String?) {
+    public init(own: String?, meetingApps: Set<String> = MeetingApps.known) {
         self.own = own
+        self.meetingApps = meetingApps
     }
 
-    /// One read. `busy`: a meeting records, saves or shows its card, or a dictation, voice note or reading runs.
-    public mutating func update(_ apps: [String: Activity], at now: Date, busy: Bool) -> Action? {
+    /// Whether the camera decides anything in this read: an app that isn't a known meeting app has both streams (#310, D-163).
+    public static func needsCamera(_ apps: [String: Activity], own: String?, meetingApps: Set<String> = MeetingApps.known) -> Bool {
+        apps.contains { $0.value.input && $0.value.output && $0.key != own && !meetingApps.contains($0.key) }
+    }
+
+    /// One read. `busy`: a meeting records, saves or shows its card, or a dictation, voice note or reading runs. `camera`: any
+    /// camera of this Mac is in use, whichever app uses it. Apps are followed without it, so a camera switched on later
+    /// brings the offer then, and Cancel holds a call from before that.
+    public mutating func update(_ apps: [String: Activity], at now: Date, busy: Bool, camera: Bool) -> Action? {
         var action: Action?
         // An app is followed from its first read with input; one that only plays sound isn't.
         for app in Set(apps.filter(\.value.input).keys).union(since.keys).union(quiet.keys).union(held).union(offered.map { [$0] } ?? []) {
@@ -68,7 +79,9 @@ public struct CallDetector {
             }
         }
         if action != nil || busy || offered != nil { return action }
-        let ready = since.filter { !held.contains($0.key) && now.timeIntervalSince($0.value) >= Self.settle }
+        let ready = since.filter {
+            (camera || meetingApps.contains($0.key)) && !held.contains($0.key) && now.timeIntervalSince($0.value) >= Self.settle
+        }
         guard let app = ready.min(by: { ($0.value, $0.key) < ($1.value, $1.key) })?.key else { return nil }
         offered = app
         return .offer(app)
@@ -97,5 +110,11 @@ public struct CallDetector {
             result[app] = activity
         }
         return result
+    }
+
+    /// WebKit's shared processes together, which count for no app: a call or a page in Safari (#311, D-164).
+    public static func webActivity(of processes: [(bundleID: String, input: Bool, output: Bool)]) -> Activity {
+        let web = processes.filter { MeetingApps.belongs(processBundleID: $0.bundleID, to: "com.apple.WebKit") }
+        return Activity(input: web.contains(where: \.input), output: web.contains(where: \.output))
     }
 }

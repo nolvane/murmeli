@@ -89,8 +89,8 @@ Menu bar dictation app for macOS (Apple Silicon, macOS 14+). Swift Package, no X
   transcript text is written, into the notes folder, while the meeting runs. A reminder comes before every start.
   It stops by itself when the call ends and asks when that isn't sure (#264, D-135, `MeetingEnd`).
   With speaker separation on (#112, D-83), the app's sound stays in memory (16-bit) until Stop, is told apart by
-  speaker with FluidAudio's offline diarizer and dropped; the speaker model downloads only after the reminder's switch
-  is turned on. `Murmeli meeting-speakers <audio file>` runs that step on a file (model test, not in Local CI).
+  speaker with FluidAudio's offline diarizer and dropped; the speaker model downloads only after its switch in Settings → General
+  is turned on (#311, D-164). The reminder has no choices: `MeetingAppPick` (MurmeliKit) names the app from the call watch's reads. `Murmeli meeting-speakers <audio file>` runs that step on a file (model test, not in Local CI).
 - `Murmeli render-previews <folder>` renders the overlay states and settings to PNG; use it to check UI changes.
   Add `-AppleLanguages "(de)"` to render another language, and `light`, `dark`, `light-contrast` or `dark-contrast` and an
   accent color (`FFC600`) after the folder for another look.

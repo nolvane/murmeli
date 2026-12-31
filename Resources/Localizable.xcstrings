@@ -7438,30 +7438,30 @@
         }
       }
     },
-    "When an app uses the microphone and plays sound, the reminder appears. Nothing records until you start it.": {
+    "The reminder appears in meeting apps, and in other apps while a camera is on. Nothing records until you start it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn eine App das Mikrofon nutzt und Ton abspielt, erscheint die Erinnerung. Aufgenommen wird erst, wenn du startest."
+            "value": "Erscheint in Besprechungs-Apps, sonst nur mit eingeschalteter Kamera. Aufgenommen wird erst, wenn du startest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando una app usa el micrófono y reproduce sonido, aparece el recordatorio. No se graba nada hasta que tú empiezas."
+            "value": "Aparece en apps de reuniones y, en otras, solo con la cámara encendida. No se graba nada hasta que empiezas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand une app utilise le micro et lit du son, le rappel apparaît. Rien n'est enregistré avant que vous ne lanciez l'enregistrement."
+            "value": "Le rappel apparaît dans les apps de réunion et, ailleurs, avec une caméra active. Rien n'est enregistré avant votre accord."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando un'app usa il microfono e riproduce audio, compare il promemoria. Non viene registrato nulla finché non avvii tu."
+            "value": "Compare nelle app di riunione e, nelle altre, solo con la videocamera accesa. Registra solo quando avvii tu."
           }
         }
       }
@@ -17182,22 +17182,22 @@
             "value": "Sag allen, dass du aufnimmst"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisa a todos de que estás grabando"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prévenez tout le monde que vous enregistrez"
+            "value": "Prévenez les autres que vous enregistrez"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Avvisa tutti che stai registrando"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avisa a todos de que estás grabando"
           }
         }
       }
@@ -17456,34 +17456,6 @@
         }
       }
     },
-    "Only my microphone": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur mein Mikrofon"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seulement mon micro"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo il mio microfono"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo mi micrófono"
-          }
-        }
-      }
-    },
     "Open System Settings": {
       "localizations": {
         "de": {
@@ -17565,34 +17537,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pausa"
-          }
-        }
-      }
-    },
-    "Record": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufnehmen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Registra"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grabar"
           }
         }
       }
@@ -18134,7 +18078,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lädt einmalig ein Sprechermodell (etwa 35 MB). Nach der Besprechung heissen die anderen Sprecher 1, Sprecher 2 und so weiter."
+            "value": "Lädt einmalig ein Modell (etwa 35 MB). Nach der Besprechung heissen die anderen Sprecher 1, Sprecher 2 usw."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarga una vez un modelo de personas (unos 35 MB). Después de la reunión, los demás se llaman Persona 1, Persona 2, etc."
           }
         },
         "fr": {
@@ -18147,12 +18097,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scarica una volta un modello delle persone (circa 35 MB). Dopo la riunione, gli altri si chiamano Persona 1, Persona 2 e così via."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descarga una vez un modelo de personas (unos 35 MB). Después de la reunión, los demás se llaman Persona 1, Persona 2, etc."
           }
         }
       }
@@ -18993,6 +18937,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» è anche una parola comune. Ora Murmeli la scrive sempre così."
+          }
+        }
+      }
+    },
+    "Only your microphone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur dein Mikrofon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo tu micrófono"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement votre micro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo il tuo microfono"
           }
         }
       }

@@ -36,6 +36,13 @@ final class AppPresence {
         }
     }
 
+    /// The app in front, or the one that was before Murmeli when Murmeli is (#311, D-164).
+    static var appInFront: String? {
+        let front = NSWorkspace.shared.frontmostApplication
+        if let front, front.processIdentifier != ProcessInfo.processInfo.processIdentifier { return front.bundleIdentifier }
+        return shared?.previousApp?.bundleIdentifier
+    }
+
     var showsInDock: Bool { windows.showsInDock }
 
     /// The app's own switch: regular with the main menu, or accessory and the previous app back in front.

@@ -7,6 +7,8 @@ import Combine
 final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
     private let settings: AppSettings
     private let engine = TranscriptionEngine()
+    /// One for the meetings and their switch in Settings (#311, D-164).
+    private let speakers = SpeakerSeparator()
     private let permissions = Permissions()
     private let hotkeys = HotkeyManager()
     private let overlay = OverlayController()
@@ -113,7 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         settingsWindow = SettingsWindowController { [unowned self] pane in
             switch pane {
             case .general:
-                AnyView(GeneralPane(settings: settings, permissions: permissions, sync: settingsSync))
+                AnyView(GeneralPane(settings: settings, permissions: permissions, speakers: speakers, sync: settingsSync))
             case .dictation:
                 AnyView(DictationPane(settings: settings, hotkeys: hotkeys, permissions: permissions,
                                       words: WordsSection(settings: settings, engine: engine,
@@ -181,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
                                     removeDisfluencies: settings.removeDisfluencies, usage: languageUsage.usage)
         }
         self.fileWindows = fileWindows
-        let meetings = MeetingController(engine: engine, settings: settings, notes: notes) { [unowned self] in
+        let meetings = MeetingController(engine: engine, settings: settings, notes: notes, speakers: speakers) { [unowned self] in
             FileTranscriber.Cleanup(dictionary: dictionaryStore.dictionary, languages: settings.spokenLanguages,
                                     removeDisfluencies: settings.removeDisfluencies, usage: languageUsage.usage)
         }
@@ -219,6 +221,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppMenuTarget {
         calls.offer = { meetings.offer($0) }
         calls.withdraw = { meetings.withdrawOffer() }
         meetings.onAnswer = { calls.answered() }
+        // A reminder opened from the menu names the app Murmeli recognizes (#311, D-164).
+        meetings.followCard = { calls.followCard($0) }
+        calls.recognized = { meetings.recognized($0) }
         // The pill's place (#263, D-136): from the setting, and stored when the pill is dragged to another one.
         settings.$pillPlace.removeDuplicates().sink { [overlay] in overlay.place = $0 }.store(in: &cancellables)
         overlay.onPlaceChosen = { [weak settings] in settings?.pillPlace = $0 }

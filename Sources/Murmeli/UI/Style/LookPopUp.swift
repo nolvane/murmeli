@@ -231,8 +231,7 @@ private struct PopUpControl: NSViewRepresentable {
         }
 
         /// Murmeli's menu under the pop-up, left edges together and at least as wide, the chosen one checked and marked. A second
-        /// open closes it. An offered meeting reminder, which leaves the keys with the app in front, takes them while its menu is
-        /// open, without activating Murmeli, so the arrows, Return and Esc reach the menu and not that app.
+        /// open closes it.
         @discardableResult
         func open(under button: NSPopUpButton) -> LookMenu? {
             if let menu, menu.isOpen {
@@ -249,12 +248,6 @@ private struct PopUpControl: NSViewRepresentable {
             self.menu = menu
             opened(true)
             menu.mark(menu.entries.firstIndex { $0.item?.isChecked == true })
-            if window is NSPanel, window.canBecomeKey, !window.isKeyWindow {
-                // Never on `demo check`'s stage, which must not take the keyboard from the app you use (#190, D-98): there the
-                // check reads that it would.
-                UIProbe.saw("popup.takesKeys", item: "panel")
-                if WindowStage.area == nil { window.makeKey() }
-            }
             return menu
         }
 

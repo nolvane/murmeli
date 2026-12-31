@@ -49,6 +49,7 @@ enum DemoCheck {
             await step("checkSwitching") { await checkSwitching(settings: settings, defaults: defaults, makePane: panes) }
             await step("checkSmallScreen") { await checkSmallScreen(defaults: defaults, makePane: panes) }
             await step("checkPermissions") { await checkPermissions(settings: settings, defaults: defaults) }
+            await step("checkMeetingSpeakers") { await checkMeetingSpeakers(settings: settings) }
             await step("checkSetup") { await checkSetup(defaults: defaults, makePane: panes) }
             await step("checkHistory") { await checkHistory(settings: settings) }
             await step("checkMainWindow") { await checkMainWindow(settings: settings) }
@@ -1025,7 +1026,8 @@ enum DemoCheck {
         switch pane {
         case .dictation: return [HelpTopic.wordsOnScreen.rawValue]
         case .rewriting: return [HelpTopic.rewriting.rawValue]
-        case .general: return MeetingController.canNoticeCalls ? ["offerMeetings", "stopMeetings"] : ["stopMeetings"]
+        case .general: return Set(["stopMeetings"] + (MeetingController.canNoticeCalls ? ["offerMeetings"] : [])
+                                      + (SpeakerSeparator.isSupported ? ["meetingSpeakers"] : []))
         default: return []
         }
     }
@@ -1356,7 +1358,7 @@ enum DemoCheck {
             UIProbe.reset()
             let permissions = Permissions(preview: granted ? .authorized : .notDetermined, accessibility: granted)
             let controller = SettingsWindowController { _ in
-                AnyView(GeneralPane(settings: settings, permissions: permissions))
+                AnyView(GeneralPane(settings: settings, permissions: permissions, speakers: SpeakerSeparator(standIn: {})))
             }
             DemoMode.keepAlive.append(contentsOf: [permissions, controller] as [AnyObject])
             controller.show(.general, activating: false)
@@ -1376,7 +1378,7 @@ enum DemoCheck {
         // An open settings window comes back to the front after the grant; a closed one stays closed.
         let permissions = Permissions(preview: .authorized, accessibility: false)
         let controller = SettingsWindowController { _ in
-            AnyView(GeneralPane(settings: settings, permissions: permissions))
+            AnyView(GeneralPane(settings: settings, permissions: permissions, speakers: SpeakerSeparator(standIn: {})))
         }
         permissions.onAccessibilityGranted = { controller.accessibilityWasGranted() }
         DemoMode.keepAlive.append(contentsOf: [permissions, controller] as [AnyObject])
@@ -4455,17 +4457,19 @@ enum DemoCheck {
 
         // The reminder and the bar fit and show their texts in this language.
         let notes = NoteStore(settings: settings, defaultFolder: folder)
-        let controller = MeetingController(engine: TranscriptionEngine(), settings: settings, notes: notes) {
+        let controller = MeetingController(engine: TranscriptionEngine(), settings: settings, notes: notes, speakers: SpeakerSeparator(standIn: {})) {
             .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
         }
         UIProbe.clearSeen()
         controller.showReminder()
         let card = NSHostingView(rootView: MeetingBarView(controller: controller))
-        if card.fittingSize.width > 520 || card.fittingSize.height > 360 || card.fittingSize.height < 120 {
-            fail("meeting", "reminder", "size \(card.fittingSize)")
+        // #311 (AC3): at most half as high as the card before it (185 pt) and narrower (470 pt), without the panel's padding.
+        let size = NSSize(width: card.fittingSize.width - 2 * MeetingBarLayout.padding,
+                          height: card.fittingSize.height - MeetingBarLayout.topPadding - MeetingBarLayout.padding)
+        if size.width >= 470 || size.width < 200 || size.height > 185 / 2 || size.height < MeetingBarLayout.capsule {
+            fail("meeting", "reminder", "size \(size)")
         }
-        // #225: the panel holds the whole reminder, keeps its top edge when the switch appears, and says one line besides
-        // its title, pop-up, switch and buttons.
+        // #225: the panel holds the whole reminder and keeps its top edge when it grows.
         await pause(0.4)
         checkMeetingPanel(controller, "reminder")
         // #265: the card's top 8 pt below the menu bar, as the bar's.
@@ -4500,59 +4504,25 @@ enum DemoCheck {
         }
         UIProbe.isRecording = probing
         if UIProbe.count("beta.reminder") != 1 { fail("meeting", "reminder", "no Beta tag on the reminder (#267)") }
-        if UIProbe.count("meeting.reminder.line") != 1 {
-            fail("meeting", "reminder", "\(UIProbe.count("meeting.reminder.line")) lines of text, expected one")
+        // #311 (AC1, AC4, AC16): no pop-up and no switch, and what will be recorded, here only the microphone.
+        if let content = controller.panelForChecks?.contentView,
+           descendants(of: content).contains(where: { $0 is NSPopUpButton || $0 is NSSwitch }) {
+            fail("meeting", "reminder", "a pop-up or a switch is on the card")
+        }
+        if UIProbe.values["meeting.reminder.app"] != String(localized: "Only your microphone") {
+            fail("meeting", "reminder", "names \(UIProbe.values["meeting.reminder.app"] ?? "nothing") without an app")
         }
         let top = controller.panelForChecks?.frame.maxY
-        controller.speakers.showForPreview(state: .notDownloaded)
-        controller.showForPreview(choices: [MeetingAppChoice(bundleID: "com.example.calls", name: "Calls", playsSound: true)])
-        await pause(0.4)
-        checkMeetingPanel(controller, "reminder with an app")
-        if let top, let now = controller.panelForChecks?.frame.maxY, abs(now - top) > 1 {
-            fail("meeting", "reminder", "the top edge moved from \(top) to \(now) when the switch appeared")
-        }
-        // The Record pop-up opens Murmeli's menu over the panel, which takes the keys for it without activating Murmeli (the
-        // reminder offered for a call leaves them with the app in front until then), and the keys choose an app (#249, AC9).
-        if let panel = controller.panelForChecks,
-           let popup = descendants(of: panel.contentView ?? NSView()).compactMap({ $0 as? NSPopUpButton }).first {
-            LookMenu.shown?.close()
-            UIProbe.clearSeen()
-            let frame = popup.convert(popup.bounds, to: nil)
-            await postMouse(panel, down: NSPoint(x: frame.midX, y: frame.midY))
-            if let menu = LookMenu.shown, menu.isOpen, titles(menu).contains("Calls") {
-                if UIProbe.count("popup.takesKeys") != 1 { fail("meeting", "reminder", "the panel wouldn't take the keys for its open menu") }
-                for (code, characters) in [(UInt16(8), "c"), (UInt16(36), "\r")] {
-                    if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                    windowNumber: panel.windowNumber, context: nil, characters: characters,
-                                                    charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code) {
-                        NSApp.sendEvent(event)
-                    }
-                    await pause(0.2)
-                }
-                await pause(0.2)
-                if menu.isOpen || popup.titleOfSelectedItem != "Calls" {
-                    fail("meeting", "reminder", "C and Return chose \(popup.titleOfSelectedItem ?? "none"), menu open \(menu.isOpen)")
-                }
-            } else {
-                fail("meeting", "reminder", "the Record pop-up opened \(titles(LookMenu.shown)), without Calls")
-                LookMenu.shown?.close()
-            }
-        } else {
-            fail("meeting", "reminder", "no Record pop-up")
-        }
-        if controller.canTapApps, SpeakerSeparator.isSupported {
-            if UIProbe.values["meeting.speakers.caption"]?.contains("35") != true {
-                fail("meeting", "reminder", "the switch doesn't name the download's size")
-            }
-            controller.speakers.showForPreview(state: .ready)
-            await pause(0.3)
-            if UIProbe.values["meeting.speakers.caption"] != "" {
-                fail("meeting", "reminder", "the switch keeps a caption once the model is there")
-            }
-        }
+        controller.showForPreview(app: MeetingAppChoice(bundleID: "com.example.calls", name: "Calls"))
+        await pause(0.3)
+        if UIProbe.values["meeting.reminder.app"] != "Calls" { fail("meeting", "reminder", "doesn't name the app") }
+        await checkReminderVoiceOver(controller)
         controller.showStartErrorForChecks()
         await pause(0.3)
         checkMeetingPanel(controller, "reminder with an error")
+        if let top, let now = controller.panelForChecks?.frame.maxY, abs(now - top) > 1 {
+            fail("meeting", "reminder", "the top edge moved from \(top) to \(now) with an error")
+        }
         controller.cancel()
         // #264 (AC7): the question under the bar with its two buttons, whole, the keys left with the call app.
         UIProbe.clearSeen()

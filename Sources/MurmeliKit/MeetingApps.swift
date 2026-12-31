@@ -8,4 +8,19 @@ public enum MeetingApps {
         guard !app.isEmpty else { return false }
         return process == app || process.hasPrefix(app + ".")
     }
+
+    /// Meeting apps, and work chat apps with meetings of their own, whose calls are offered also with the camera off (#310,
+    /// D-163). Bundle IDs as their installers name them. Browsers, assistants, dictation apps and personal messengers stay
+    /// out: there only a camera in use tells a meeting from a voice chat.
+    public static let known: Set<String> = [
+        "us.zoom.xos",
+        "com.microsoft.teams2", "com.microsoft.teams",
+        "Cisco-Systems.Spark", "com.webex.meetingmanager", "com.cisco.webexmeetingsapp",
+        "com.tinyspeck.slackmacgap",
+        "com.ringcentral.glip",
+        "org.jitsi.jitsi-meet",
+        "com.tencent.meeting",
+        "com.electron.lark",
+        "app.tuple.app",
+    ]
 }
