@@ -7438,30 +7438,30 @@
         }
       }
     },
-    "When an app uses the microphone and plays sound, the reminder appears. Nothing records until you start it.": {
+    "The reminder appears in meeting apps, and in other apps while a camera is on. Nothing records until you start it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn eine App das Mikrofon nutzt und Ton abspielt, erscheint die Erinnerung. Aufgenommen wird erst, wenn du startest."
+            "value": "Die Erinnerung erscheint in Besprechungs-Apps, in anderen Apps nur mit eingeschalteter Kamera. Aufgenommen wird erst, wenn du startest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando una app usa el micrófono y reproduce sonido, aparece el recordatorio. No se graba nada hasta que tú empiezas."
+            "value": "El recordatorio aparece en apps de reuniones y, en otras apps, solo con una cámara encendida. No se graba nada hasta que tú empiezas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand une app utilise le micro et lit du son, le rappel apparaît. Rien n'est enregistré avant que vous ne lanciez l'enregistrement."
+            "value": "Le rappel apparaît dans les apps de réunion et, ailleurs, seulement avec une caméra active. Rien n'est enregistré avant que vous ne démarriez."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando un'app usa il microfono e riproduce audio, compare il promemoria. Non viene registrato nulla finché non avvii tu."
+            "value": "Il promemoria compare nelle app di riunione e, nelle altre, solo con una videocamera accesa. Non viene registrato nulla finché non avvii tu."
           }
         }
       }

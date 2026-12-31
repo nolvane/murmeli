@@ -26,8 +26,11 @@ Do not open a public issue for security problems.
 - Noticing a call (#226, macOS 14.2 or later, on until you turn off "Offer to record when a call starts" in Settings →
   General): every two seconds Murmeli asks macOS which apps are running and Core Audio which processes have their
   microphone input and their sound output running, two yes-or-no flags per process and its bundle ID, never any sound.
-  When one app has had both for four seconds, the meeting reminder appears with that app chosen; nothing records until
-  you click Start recording. Which app is in a call stays in memory only while that app uses the microphone; none of it
+  When one app has had both for four seconds, the meeting reminder appears with that app chosen, if it is a known meeting
+  app or a camera is in use (#310); nothing records until
+  you click Start recording. For the camera, Murmeli asks macOS for one yes-or-no flag per camera, whether anything uses
+  it: never a picture, nor which app, and only while an app outside its list of meeting apps has both audio flags and Murmeli
+  isn't dictating, reading aloud or recording. Which app is in a call stays in memory only while that app uses the microphone; none of it
   is written, logged or sent, and it asks for no permission.
 - Stopping when the call ends (#264, macOS 14.2 or later for a call app, on until you turn off "Stop recording when the
   call ends" in Settings → General): while a meeting records an app's sound, Murmeli reads the same two flags every two

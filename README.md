@@ -340,7 +340,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Murmeli folder | Where the dictionary, voice notes and synced settings are: Documents/Murmeli, or one you choose, for example in iCloud Drive; "Use the default folder…" goes back; "Move into the Murmeli folder…" for an installation from before |
 | Sync settings through this folder | Off by default: keeps your settings the same on several Macs through the Murmeli folder, which it needs (see [Dictionary](#dictionary)) |
 | Your typing speed | What the time saved in Statistics is compared with: 60 words per minute in a new installation, from 10 to 250 |
-| Offer to record when a call starts | Beta, on by default, macOS 14.2 or later: a card offers to record a call as a meeting |
+| Offer to record when a call starts | Beta, on by default, macOS 14.2 or later: a card offers to record a call as a meeting, in meeting apps, and in other apps while a camera is on |
 | Stop recording when the call ends | Beta, on by default, macOS 14.2 or later: a meeting stops by itself when its call ends, and Murmeli asks first when it isn't sure |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | Voice notes: Style | How voice notes are written: as spoken by default, or in one of the rewriting styles. Can be changed while "Rewrite by app" is on |
@@ -410,10 +410,11 @@ Applications folder; if the Quick Action is missing, turn it on in System Settin
 Meetings are a beta: they work, and they are still being tried out and may change. Choose Record meeting… in the menu bar menu. Before every meeting a reminder asks you to tell the others that you
 are recording (in some places everyone has to agree first) and lets you pick the call's app, or only your
 microphone. Nothing records until you click Start recording. On macOS 14.2 or later the reminder also appears by
-itself when a call starts: when an app has used the microphone and played sound for a few seconds, with that app
-chosen. It leaves the keyboard to the call, goes away when the call ends unless you clicked it, and comes once per
+itself when a call starts: when a meeting app has used the microphone and played sound for a few seconds, or any other
+app, such as a browser, has while a camera is on, with that app chosen. A voice chat with an assistant doesn't bring it; for a
+meeting in a browser with the camera off, choose Record meeting… yourself. It leaves the keyboard to the call, goes away when the call ends unless you clicked it, and comes once per
 call; it never appears while Murmeli dictates, reads aloud or records, nor for a call in Safari, whose sound Murmeli
-can't record on its own. Murmeli only asks macOS which apps use the microphone and play sound, every two seconds, keeps
+can't record on its own. Murmeli only asks macOS which apps use the microphone and play sound, every two seconds, and whether a camera is in use (never a picture), keeps
 which app is in a call in memory only while it uses the microphone, and never writes, logs or sends any of it. Turn it off with "Offer to record when a call starts" in Settings → General. A small bar then floats above your windows with the
 time, a waveform, Pause and Stop; it never takes the focus from the call.
 

@@ -21,10 +21,11 @@ extension DemoCheck {
         settings.stopMeetingsAtCallEnd = true
         guard MeetingController.canNoticeCalls else { return }
 
-        let calls = CallWatcher(own: "app.murmeli.check", readsCoreAudio: false)
+        let calls = CallWatcher(own: "app.murmeli.check", meetingApps: ["com.example.calls"], readsCoreAudio: false)
         controller.runningApps = {
             [MeetingAppChoice(bundleID: "com.example.calls", name: "Calls", playsSound: true),
-             MeetingAppChoice(bundleID: "com.example.player", name: "Player", playsSound: true)]
+             MeetingAppChoice(bundleID: "com.example.player", name: "Player", playsSound: true),
+             MeetingAppChoice(bundleID: "com.example.chat", name: "Chat", playsSound: true)]
         }
         var dictating = false
         calls.isBusy = { controller.isShown || dictating }
@@ -42,10 +43,10 @@ extension DemoCheck {
         let inCall = ["com.example.calls": both, "com.example.player": CallDetector.Activity(input: false, output: true)]
         let ended = ["com.example.player": CallDetector.Activity(input: false, output: true)]
         var clock = Date()
-        func read(_ apps: [String: CallDetector.Activity], _ times: Int) {
+        func read(_ apps: [String: CallDetector.Activity], _ times: Int, camera: Bool = false) {
             for _ in 0..<times {
                 clock += CallWatcher.interval
-                calls.take(apps, at: clock)
+                calls.take(apps, at: clock, camera: camera)
             }
         }
         func shown(_ part: String) -> Bool {
@@ -120,6 +121,27 @@ extension DemoCheck {
         read(["com.example.calls": both], 1)
         read(ended, 4)
         if shown("not a call") { fail("meeting", "call", "a reminder appeared for something that isn't a call") }
+
+        // #310 (D-163): a voice chat in an app that isn't a meeting app brings nothing with the camera off, nor right after a
+        // dictation; a camera switched on brings the reminder for it, and its going off leaves the card.
+        read(ended, 2)
+        let chat = ["com.example.chat": both]
+        read(chat, 8)
+        if shown("voice chat") { fail("meeting", "call", "a voice chat without a camera was offered") }
+        dictating = true
+        read(chat, 3)
+        dictating = false
+        read(chat, 3)
+        if shown("voice chat after dictating") { fail("meeting", "call", "a voice chat was offered after a dictation") }
+        read(chat, 1, camera: true)
+        if !shown("camera on") || controller.offered != "com.example.chat" {
+            fail("meeting", "call", "a call with the camera on wasn't offered in an app Murmeli doesn't know")
+        }
+        read(chat, 2)
+        if !shown("camera off again") { fail("meeting", "call", "the reminder went away with the camera") }
+        controller.cancel()
+        read(chat, 3, camera: true)
+        if shown("camera after Cancel") { fail("meeting", "call", "the reminder came back with the camera after Cancel") }
 
         // A recording started before the call: nothing offered while its bar is shown, and the call going on isn't offered
         // once the bar has closed.

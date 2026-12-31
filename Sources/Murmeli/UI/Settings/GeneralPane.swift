@@ -98,11 +98,11 @@ struct GeneralPane: View {
             }
 
             Section {
-                // A call noticed in another app offers the meeting reminder (#226, D-119); macOS 14.2 tells the apps apart.
+                // A call noticed in another app offers the meeting reminder (#226, D-119, D-163); macOS 14.2 tells the apps apart.
                 if MeetingController.canNoticeCalls {
                     Toggle(isOn: $settings.offerMeetings) {
                         DetailLabel(title: "Offer to record when a call starts",
-                                    detail: "When an app uses the microphone and plays sound, the reminder appears. Nothing records until you start it.",
+                                    detail: "The reminder appears in meeting apps, and in other apps while a camera is on. Nothing records until you start it.",
                                     beta: true, betaName: "offerMeetings")
                     }
                     .uiProbe("general.offerMeetings")

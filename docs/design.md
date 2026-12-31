@@ -343,8 +343,8 @@ after 20 s; a failure says why, with Close and, while the transcript isn't saved
 and Copy transcript, one above the other (#281). A meeting without a transcript says why in the capsule
 (#262, D-133), wrapped at 280 pt: "Your microphone sent no sound." with Open System Settings (Sound), "Sound was heard, but
 no words could be made out.", or "Nothing was said."; a microphone that sent only silence for 30 s gets a notice card.
-A notice's button sits below its text, so neither is cut in a longer language. When a call starts in another app the same reminder card
-appears by itself, with that app chosen (#226, D-119): it doesn't take the keys, so typing, Return and Esc stay with the call
+A notice's button sits below its text, so neither is cut in a longer language. When a call starts in a meeting app, or in any other app while a camera is on, the same reminder card
+appears by itself, with that app chosen (#226, D-119, D-163): it doesn't take the keys, so typing, Return and Esc stay with the call
 and its buttons answer it with a click, and it goes away when the call ends unless you clicked it. When the call ends the
 meeting stops by itself and a notice card says so (#264, D-135); when that isn't sure, a notice card asks "The call seems
 to be over. Stop recording?" or "It has been quiet for a while. Stop recording?" with Stop and Keep recording side by

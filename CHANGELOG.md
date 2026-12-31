@@ -17,6 +17,8 @@ All notable changes to Murmeli are listed here. The format follows
   and a wrong "not installed" from macOS no longer brings its button back (#306).
 - Paste last dictation and Read aloud, pressed while the last dictation is still being written, say so on the pill, as the
   other shortcuts do (#305).
+- The meeting reminder appears by itself only in meeting apps, and in other apps while a camera is on: no longer for a voice
+  chat with an assistant or right after a dictation (#310). A browser meeting with the camera off starts from the menu.
 
 ### Fixed
 - Murmeli's shortcuts work with the push-to-talk key as well: right ⌥ with ⇧ and T, for example, starts a translation instead

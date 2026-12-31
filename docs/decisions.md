@@ -1541,7 +1541,7 @@ through a main menu.
 - Not measured yet: real voices (part 3 checks a real call by hand), the summary (part 4), echo and windows while
   recording (part 2).
 
-## D-82: Recording a meeting with two sources (#112, part 2) → D-119: the reminder also appears when a call starts → D-133: the microphone takes its first channel, an empty meeting says why → D-135: the meeting stops when the call ends or its app quits
+## D-82: Recording a meeting with two sources (#112, part 2) → D-119, D-163: the reminder also appears when a call starts → D-133: the microphone takes its first channel, an empty meeting says why → D-135: the meeting stops when the call ends or its app quits
 - Record meeting… in the menu shows a reminder before every meeting (the triage's recommendation A on the
   consent question, the owner's design in the design system's MeetingBar): nothing records until Start recording.
   The reminder only reminds; whether others must agree is the user's to know, and a question for a professional
@@ -2260,7 +2260,7 @@ can't stay readable.
 - Rejected: a menu item with a view of its own, which could draw red text only at rest but loses macOS's own highlight, keys and
   VoiceOver.
 
-## D-119: The meeting reminder appears by itself when a call starts (#226) → D-135: the watch also runs while a meeting records an app
+## D-119: The meeting reminder appears by itself when a call starts (#226) → D-135: the watch also runs while a meeting records an app → D-163: only in meeting apps or with a camera on
 Adds a second way to D-82's reminder; D-82's rule stays: a reminder before every start, nothing records before Start recording.
 The owner's decisions on #226: on by default with a switch in Settings → General, and the card itself appears, with the call's
 app chosen.
@@ -3045,3 +3045,20 @@ Amends D-158.
   waits; a row without an earlier answer offers "Download…" at once and is asked twice more.
 - One button per pair stays (decision in #306): macOS confirms each pair anyway.
 - Not proven: what macOS's request does when its page goes, because it needs a real download.
+
+## D-163: The reminder appears by itself only for a meeting app or with a camera on (#310, 2026-12-31)
+Amends D-119, whose two flags can't tell a meeting from a voice chat with an assistant, or from another app's dictation: the
+reminder came with every one of them. The owner's decision on #310 (option A).
+- The microphone and sound together for four seconds stay required. On top, the app is a known meeting app
+  (`MeetingApps.known`: meeting apps and work chat apps with meetings, their bundle IDs taken from their installers'
+  definitions), or a camera of this Mac is in use. Browsers, assistants, dictation apps and personal messengers aren't in the list.
+- The camera is one yes-or-no flag per camera from CoreMediaIO (`CameraUse`, "running somewhere"): it names no app and gives no
+  picture. D-119 rejected the camera for that and because many calls run without it; here the audio flags still name the
+  app, and meeting apps don't need the camera. It is asked only while offering is on, Murmeli isn't busy and an app outside the list has both
+  flags. Tried on macOS 27 in an app signed with Murmeli's entitlements: no permission prompt. A read that fails counts as off.
+- Apps are still followed without the camera, so one switched on later brings the reminder then, Cancel holds the calls
+  going on, and a camera going off takes nothing away.
+- Accepted: a meeting with the camera off, in a browser or an app outside the list, is no longer offered; "Record meeting…"
+  records it. A voice chat while another app uses the camera is.
+- Rejected: the camera alone (every camera-off meeting lost), and "Not for this app" on the card (asks once per app, and a
+  browser is either always or never offered).

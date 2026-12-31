@@ -2,8 +2,9 @@ import AppKit
 import MurmeliKit
 
 /// Notices a call (#226, D-119): every two seconds, while "Offer to record when a call starts" is on, it reads which apps'
-/// processes run the microphone and sound (Core Audio's two flags per process, never the sound itself) and tells the
-/// meeting reminder when to appear and when to go away. While a meeting records an app with "Stop recording when the
+/// processes run the microphone and sound (Core Audio's two flags per process, never the sound itself) and, when an app that
+/// isn't a known meeting app has both, whether a camera is in use (#310, D-163), and tells the meeting reminder when to
+/// appear and when to go away. While a meeting records an app with "Stop recording when the
 /// call ends" on, it reads the same way whatever the offer switch says, and hands that app's two flags to the meeting
 /// (#264, D-135). Which app is in a call stays in memory only while it uses the microphone; nothing it reads is
 /// written, logged or sent.
@@ -19,6 +20,7 @@ final class CallWatcher {
     var onMeetingActivity: (CallDetector.Activity?) -> Void = { _ in }
 
     private let own: String?
+    private let meetingApps: Set<String>
     /// False on `demo check`, which hands in stand-in reads.
     private let readsCoreAudio: Bool
     private var detector: CallDetector
@@ -26,10 +28,12 @@ final class CallWatcher {
     private var reading = false
     private let queue = DispatchQueue(label: "Murmeli.CallWatcher", qos: .utility)
 
-    init(own: String? = Bundle.main.bundleIdentifier, readsCoreAudio: Bool = true) {
+    init(own: String? = Bundle.main.bundleIdentifier, meetingApps: Set<String> = MeetingApps.known,
+         readsCoreAudio: Bool = true) {
         self.own = own
+        self.meetingApps = meetingApps
         self.readsCoreAudio = readsCoreAudio
-        detector = CallDetector(own: own)
+        detector = CallDetector(own: own, meetingApps: meetingApps)
     }
 
     /// Reads only while on, and only from macOS 14.2 on, which tells the apps' processes apart.
@@ -38,7 +42,7 @@ final class CallWatcher {
             guard isOn != oldValue else { return }
             // Turned off: an offered reminder nobody touched goes away too.
             if !isOn, detector.offered != nil { withdraw() }
-            detector = CallDetector(own: own)
+            detector = CallDetector(own: own, meetingApps: meetingApps)
             updateTimer()
         }
     }
@@ -81,9 +85,9 @@ final class CallWatcher {
     }
 
     /// One read's result, by app; `demo check` hands in stand-ins with their times.
-    func take(_ apps: [String: CallDetector.Activity], at now: Date) {
+    func take(_ apps: [String: CallDetector.Activity], at now: Date, camera: Bool) {
         guard isOn else { return }
-        switch detector.update(apps, at: now, busy: isBusy()) {
+        switch detector.update(apps, at: now, busy: isBusy(), camera: camera) {
         case .offer(let app): offer(app)
         case .withdraw: withdraw()
         case nil: break
@@ -97,16 +101,20 @@ final class CallWatcher {
         let apps = NSWorkspace.shared.runningApplications.compactMap { app in
             app.activationPolicy == .regular ? app.bundleIdentifier : nil
         }
-        queue.async { [weak self] in
+        // The camera is asked only when it can bring an offer (#310, D-163).
+        let offers = isOn && !isBusy()
+        queue.async { [weak self, own, meetingApps] in
             // An empty list is a failed read (Core Audio restarting on a device change): Murmeli's own microphone alone
             // makes it non-empty while a meeting records, so it counts as not known, never as the call having ended.
             let processes = AppAudioTap.activity()
             let activity = processes.isEmpty ? nil : CallDetector.activity(of: processes, apps: apps)
+            let camera = offers && CallDetector.needsCamera(activity ?? [:], own: own, meetingApps: meetingApps)
+                && CameraUse.isAnyRunning()
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.reading = false
-                    if let activity { self.take(activity, at: Date()) }
+                    if let activity { self.take(activity, at: Date(), camera: camera) }
                     self.takeForMeeting(activity)
                 }
             }
