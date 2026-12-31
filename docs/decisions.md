@@ -3074,7 +3074,8 @@ Amends D-82, D-83, D-117, D-119, D-128 and D-134. The owner wanted no choices on
 - When Murmeli is in front (the Meetings page), the app that was in front before it counts.
 - Play waits for the first answer, for at most 3 s, then records only the microphone: Core Audio that hangs must not hold a meeting.
 - Accepted: with offering off, "longest" counts from when the card opened, since Murmeli reads nothing before; a meeting with only the
-  microphone can't be forced while an app is in a call.
+  microphone can't be forced while an app is in a call, or while one app alone plays sound (a music player during a meeting in the room is recorded too; pause and quit it first).
+- One read without the call keeps the app, a second one ends it, as for an offer (D-119).
 - The speaker switch moves to Settings → General with its key and value, and like before doesn't sync: each Mac needs the model itself.
 - Rejected: keeping the pop-up behind a click on the name (the owner wants no choice), and remembering the last app (it named a
   closed or wrong app).

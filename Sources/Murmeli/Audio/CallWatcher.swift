@@ -64,18 +64,24 @@ final class CallWatcher {
 
     /// Since when apps have been in a call while the menu's card is shown, nil when it isn't (#311, D-164).
     private var cardCalls: [String: Date]?
+    /// Those whose last read had no call: a device change drops the streams for a moment, so only a second one ends it, as for an offer.
+    private var cardQuiet: Set<String> = []
 
     /// The meeting card opened from the menu came or went, whatever `isOn` says: reads at once, then as usual. With `isOn` the
     /// calls' beginnings are known already, else only from now on.
     func followCard(_ shown: Bool) {
         cardCalls = shown ? (isOn ? detector.since : [:]) : nil
+        cardQuiet = []
         updateTimer()
         if shown, timer != nil { read() }
     }
 
     /// One read for that card; `demo check` hands in stand-ins.
     func takeForCard(_ apps: [String: CallDetector.Activity]?, web: CallDetector.Activity, at now: Date) {
-        guard let calls = cardCalls, let apps else { return }
+        guard let calls = cardCalls, var apps else { return }
+        let gone = Set(calls.keys.filter { app in !(apps[app].map { $0.input && $0.output } ?? false) })
+        for app in gone.subtracting(cardQuiet) { apps[app] = CallDetector.Activity(input: true, output: true) }
+        cardQuiet = gone.subtracting(cardQuiet)
         let since = apps.filter { $0.value.input && $0.value.output }.reduce(into: [:]) { $0[$1.key] = calls[$1.key] ?? now }
         cardCalls = since
         recognized(MeetingAppPick.app(in: apps, web: web, front: front(), since: since, own: own))

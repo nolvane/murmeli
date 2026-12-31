@@ -229,6 +229,10 @@ extension DemoCheck {
         expect("com.example.calls", ["com.example.chat": both, "com.example.calls": both], "the longer of two calls")
         front = "com.example.chat"
         expect("com.example.chat", ["com.example.chat": both, "com.example.calls": both], "the call in front")
+        // One read without the call, as on a device change, keeps the app; a second one ends it.
+        expect("com.example.chat", ["com.example.calls": both], "the call quiet once")
+        expect("com.example.calls", ["com.example.calls": both], "the call quiet twice")
+        expect("com.example.chat", ["com.example.chat": both, "com.example.calls": both], "the call in front again")
         // A failed read changes nothing, and opening the card again starts afresh.
         calls.takeForCard(nil, web: none, at: clock)
         if controller.app?.bundleID != "com.example.chat" { fail("meeting", part, "a failed read changed the app") }
@@ -297,17 +301,25 @@ extension DemoCheck {
             if settings.meetingSpeakers != stored { fail("settings", "speakers", "showing the page changed the stored value") }
             if !says("35") { fail("settings", "speakers", "the switch doesn't name the download's size") }
             if downloads != 0 { fail("settings", "speakers", "the model downloads before the switch is turned on") }
-            controller.window?.close()
+            defer { controller.window?.close() }
             guard !stored else { continue }
+            UIProbe.reset()
             // Turning it on, as the switch does.
             GeneralPane.turnSpeakers(on: true, settings: settings, separator: speakers)
             await pause(0.2)
             if !settings.meetingSpeakers || downloads != 1 || speakers.state != .downloading {
                 fail("settings", "speakers", "turned on: \(settings.meetingSpeakers), \(downloads) downloads, \(speakers.state)")
             }
+            if !says("Downloading the speaker model") { fail("settings", "speakers", "the download isn't said") }
+            UIProbe.reset()
             _ = await waitUntil(timeout: 3) { speakers.state != .downloading }
             if works ? speakers.state != .ready : { if case .failed = speakers.state { false } else { true } }() {
                 fail("settings", "speakers", "after the download \(speakers.state)")
+            }
+            await pause(0.3)
+            // Ready: the switch stands without a note (#225); failed: it says so.
+            if says("could not be downloaded") == works || says("speaker model once") || says("Downloading the speaker model") {
+                fail("settings", "speakers", "after the download the notes are \(UIProbe.frames["settings.help"]?.keys.sorted() ?? [])")
             }
         }
     }
