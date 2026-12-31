@@ -248,7 +248,7 @@ extension DemoCheck {
     }
 
     /// VoiceOver on the card (#311, AC15): the headline, the app, and both buttons by name, read as assistive apps read them.
-    static func checkReminderVoiceOver(_ controller: MeetingController) {
+    static func checkReminderVoiceOver(_ controller: MeetingController) async {
         guard let frame = controller.panelForChecks?.frame else { return fail("meeting", "reminder", "no panel for VoiceOver") }
         // On the main thread: macOS answers an app's questions about itself on the thread that asks, and SwiftUI needs that one.
         func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
@@ -263,14 +263,27 @@ extension DemoCheck {
             for child in value(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] { walk(child, depth + 1) }
         }
         let app = AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)
-        for window in value(app, kAXWindowsAttribute) as? [AXUIElement] ?? [] {
-            var size = CGSize.zero
-            if let raw = value(window, kAXSizeAttribute) { AXValueGetValue(raw as! AXValue, .cgSize, &size) }
-            if abs(size.width - frame.width) < 1, abs(size.height - frame.height) < 1 { walk(window, 0) }
+        let texts = [String(localized: "Let everyone know you are recording"), "Calls", String(localized: "Start recording"),
+                     String(localized: "Close")]
+        // macOS lists a new window for assistive apps when it gets to it, so the card is asked for until it is there.
+        var status = AXError.success
+        var sizes: [CGSize] = []
+        let whole = await waitUntil(timeout: 5) {
+            read = []
+            sizes = []
+            var windows: CFTypeRef?
+            status = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows)
+            for window in windows as? [AXUIElement] ?? [] {
+                var size = CGSize.zero
+                if let raw = value(window, kAXSizeAttribute) { AXValueGetValue(raw as! AXValue, .cgSize, &size) }
+                sizes.append(size)
+                if abs(size.width - frame.width) < 1, abs(size.height - frame.height) < 1 { walk(window, 0) }
+            }
+            return texts.allSatisfy { text in read.contains { $0.contains(text) } }
         }
-        for text in [String(localized: "Let everyone know you are recording"), "Calls", String(localized: "Start recording"),
-                     String(localized: "Close")] where !read.contains(where: { $0.contains(text) }) {
-            fail("meeting", "reminder", "VoiceOver doesn't read \"\(text)\" in \(read)")
+        if !whole {
+            fail("meeting", "reminder", "VoiceOver reads \(read), expected \(texts); the card is \(frame.size), macOS answered "
+                 + "\(status.rawValue) with windows of \(sizes)")
         }
     }
 

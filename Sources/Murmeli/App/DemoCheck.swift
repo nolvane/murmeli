@@ -4516,7 +4516,7 @@ enum DemoCheck {
         controller.showForPreview(app: MeetingAppChoice(bundleID: "com.example.calls", name: "Calls"))
         await pause(0.3)
         if UIProbe.values["meeting.reminder.app"] != "Calls" { fail("meeting", "reminder", "doesn't name the app") }
-        checkReminderVoiceOver(controller)
+        await checkReminderVoiceOver(controller)
         controller.showStartErrorForChecks()
         await pause(0.3)
         checkMeetingPanel(controller, "reminder with an error")
