@@ -198,7 +198,8 @@ extension DemoCheck {
     /// #281 AC12: a piece that never finishes, or telling the speakers apart, doesn't hold a quit; AC13: normally it waits.
     private static func checkQuitLimit(settings: AppSettings, folder: URL) async {
         func controller() -> MeetingController {
-            MeetingController(engine: TranscriptionEngine(), settings: settings, notes: NoteStore(settings: settings, defaultFolder: folder)) {
+            MeetingController(engine: TranscriptionEngine(), settings: settings, notes: NoteStore(settings: settings, defaultFolder: folder),
+                              speakers: SpeakerSeparator(standIn: {})) {
                 .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
             }
         }
@@ -257,7 +258,7 @@ extension DemoCheck {
         let kept = settings.notesFolder
         settings.notesFolder = place.path
         defer { settings.notesFolder = kept }
-        let controller = MeetingController(engine: TranscriptionEngine(), settings: settings, notes: store) {
+        let controller = MeetingController(engine: TranscriptionEngine(), settings: settings, notes: store, speakers: SpeakerSeparator(standIn: {})) {
             .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
         }
         var asked = 0

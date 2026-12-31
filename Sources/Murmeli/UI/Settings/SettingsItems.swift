@@ -10,7 +10,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
     case removeFillers, liveText, pillPlace, smartSpacing, capitalize, restoreClipboard, playSounds, typingSpeed, openAtLogin
     case murmeliFolder, syncSettings
     case appLanguage
-    case offerMeetings, stopMeetings
+    case offerMeetings, stopMeetings, meetingSpeakers
     // Dictation
     case pushToTalk, handsFree, pasteLast, voiceNoteShortcut, translateShortcut, readAloud, translateKey
     case wordBoost, screenWords, correctionWords
@@ -30,7 +30,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         switch self {
         case .microphone, .accessibility, .removeFillers, .liveText, .pillPlace, .smartSpacing, .capitalize, .restoreClipboard,
              .playSounds, .typingSpeed, .openAtLogin, .murmeliFolder, .syncSettings, .appLanguage, .offerMeetings,
-             .stopMeetings:
+             .stopMeetings, .meetingSpeakers:
             return .general
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud, .wordBoost,
              .translateKey, .screenWords, .correctionWords, .microphoneInput, .muteWhileDictating:
@@ -63,6 +63,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .appLanguage: return String(localized: "App language")
         case .offerMeetings: return String(localized: "Offer to record when a call starts")
         case .stopMeetings: return String(localized: "Stop recording when the call ends")
+        case .meetingSpeakers: return String(localized: "Tell the other speakers apart")
         case .pushToTalk: return String(localized: "Push to talk")
         case .handsFree: return String(localized: "Hands-free")
         case .pasteLast: return String(localized: "Paste last dictation")
@@ -102,7 +103,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .updateCheck: return String(localized: "Updates")
         case .tutorial: return String(localized: "Help")
         case .murmeliFolder, .syncSettings: return String(localized: "Murmeli folder")
-        case .offerMeetings, .stopMeetings: return String(localized: "Meetings")
+        case .offerMeetings, .stopMeetings, .meetingSpeakers: return String(localized: "Meetings")
         case .pushToTalk, .handsFree, .pasteLast, .voiceNoteShortcut, .translateShortcut, .readAloud, .translateKey:
             return String(localized: "Shortcuts")
         case .wordBoost, .screenWords, .correctionWords: return String(localized: "Words")
@@ -121,6 +122,7 @@ enum SettingsItem: String, CaseIterable, Identifiable {
         case .updateCheck: return Updater.showsSettings
         // Telling an app's processes apart needs macOS 14.2 (#226, D-119).
         case .offerMeetings: return MeetingController.canNoticeCalls
+        case .meetingSpeakers: return SpeakerSeparator.isSupported
         default: return true
         }
     }

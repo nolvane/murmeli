@@ -197,7 +197,8 @@ enum PreviewRenderer {
         let usageStats = StatsStore(defaults: ThrowawayDefaults.make(prefix: "murmeli.preview.usage"))
         usageStats.showDemoUsage(for: dictionaryStore.dictionary)
         var panes: [(String, AnyView)] = [
-            ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions(), sync: syncPreview))),
+            ("settings-general", AnyView(GeneralPane(settings: appSettings, permissions: Permissions(),
+                                                     speakers: SpeakerSeparator(standIn: {}), sync: syncPreview))),
             // Accessibility allowed, so the picture never depends on the Mac it is rendered on.
             ("settings-dictation", AnyView(DictationPane(settings: appSettings, hotkeys: HotkeyManager(),
                                                          permissions: Permissions(preview: .authorized, accessibility: true),
@@ -447,14 +448,21 @@ enum PreviewRenderer {
             var hasHeardSound: Bool { true }
         }
         let meetings = MeetingController(engine: engine, settings: appSettings,
-                                         notes: NoteStore(settings: appSettings, defaultFolder: folder)) {
+                                         notes: NoteStore(settings: appSettings, defaultFolder: folder),
+                                         speakers: SpeakerSeparator(standIn: {})) {
             .init(dictionary: .empty, languages: ["en"], removeDisfluencies: true, usage: LanguageUsage())
         }
         meetings.showReminder()
         meetings.cancel()
         let backdrop = StageBackdrop.gradient
-        let reminder = MeetingReminderCard(controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
-        render(reminder, size: NSHostingView(rootView: reminder).fittingSize, to: folder.appendingPathComponent("meeting-reminder.png"))
+        // With only the microphone, with an app, and with its longest error (#311, D-164).
+        for (name, app) in [("meeting-reminder", nil), ("meeting-reminder-app", MeetingAppChoice(bundleID: "com.example.calls", name: "Calls")),
+                            ("meeting-reminder-error", nil)] {
+            meetings.showForPreview(app: app)
+            if name.hasSuffix("error") { meetings.showStartErrorForChecks() }
+            let reminder = MeetingReminderCard(controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
+            render(reminder, size: NSHostingView(rootView: reminder).fittingSize, to: folder.appendingPathComponent("\(name).png"))
+        }
         let session = MeetingSession(
             appName: "Calls", appBundleID: "com.example.calls", microphone: Silent(), app: nil,
             microphoneOnlyReason: AppAudioTapError.unsupportedSystem.localizedDescription,
@@ -468,12 +476,7 @@ enum PreviewRenderer {
             render(bar, size: NSHostingView(rootView: bar).fittingSize, to: folder.appendingPathComponent("\(name).png"))
         }
 
-        // Speaker separation (#112, part 3, D-83): the reminder with an app and the switch, then the bar after the
-        // meeting and its naming card.
-        meetings.showForPreview(choices: [MeetingAppChoice(bundleID: "com.example.calls", name: "Calls", playsSound: true)])
-        let speakersReminder = MeetingReminderCard(controller: meetings).murmeliLook(onGlass: true).padding(16).background(backdrop)
-        render(speakersReminder, size: NSHostingView(rootView: speakersReminder).fittingSize,
-               to: folder.appendingPathComponent("meeting-reminder-speakers.png"))
+        // Speaker separation (#112, part 3, D-83): the bar after the meeting and its naming card.
         let told = MeetingSession(
             appName: "Calls", appBundleID: "com.example.calls", microphone: Silent(), app: Silent(),
             transcribe: { _ in "" }, writer: MeetingNoteWriter(folder: folder, createFolder: false),

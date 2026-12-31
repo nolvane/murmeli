@@ -12,9 +12,9 @@ Do not open a public issue for security problems.
   the last word is not cut off. When a transcription fails, its recording stays in memory for up to five minutes, so you can
   try it again; it is dropped once that worked, when the next dictation starts, when you press Esc while it is tried again, when the screen locks or
   another user takes over, and when Murmeli quits.
-- Recording a meeting (Record meeting… in the menu, #112): nothing records until you click Start recording on the
+- Recording a meeting (Record meeting… in the menu, #112): nothing records until you click the play button on the
   reminder shown before every meeting. Murmeli then records your microphone (as "Me", with macOS's echo
-  cancellation) and, on macOS 14.2 or later, the sound of the one app you chose and its own helper processes (as "Others",
+  cancellation) and, on macOS 14.2 or later, the sound of the one app the reminder names, which Murmeli recognizes (#311), and its own helper processes (as "Others",
   through a Core Audio process tap; macOS asks once for the system audio recording permission). Both stay in memory
   in pieces of at most about half a minute until they are transcribed (longer only while the speech model is still
   loading), nothing is captured while paused, and they are transcribed on your Mac and are never written to disk or sent anywhere. Only the transcript text
@@ -28,16 +28,18 @@ Do not open a public issue for security problems.
   microphone input and their sound output running, two yes-or-no flags per process and its bundle ID, never any sound.
   When one app has had both for four seconds, the meeting reminder appears with that app chosen, if it is a known meeting
   app or a camera is in use (#310); nothing records until
-  you click Start recording. For the camera, Murmeli asks macOS for one yes-or-no flag per camera, whether anything uses
+  you click the play button. For the camera, Murmeli asks macOS for one yes-or-no flag per camera, whether anything uses
   it: never a picture, nor which app, and only while an app outside its list of meeting apps has both audio flags and Murmeli
   isn't dictating, reading aloud or recording. Which app is in a call stays in memory only while that app uses the microphone; none of it
-  is written, logged or sent, and it asks for no permission.
+  is written, logged or sent, and it asks for no permission. While a reminder you opened with Record meeting… is shown, Murmeli
+  reads the same two flags, and which app is in front, whatever the offer switch says, to name the app it would record (#311);
+  it stops when the reminder closes or the recording starts.
 - Stopping when the call ends (#264, macOS 14.2 or later for a call app, on until you turn off "Stop recording when the
   call ends" in Settings → General): while a meeting records an app's sound, Murmeli reads the same two flags every two
   seconds for that app, whatever the offer switch says, and stops reading when the meeting stops. They, the sound's
   level and whether a piece had speech decide whether the meeting stops or asks; they stay in memory for that meeting
   only and are never written or sent. The log gets one line when a meeting asks or stops by itself, without the app.
-- Telling the others in a meeting apart (Tell the other speakers apart on the reminder, macOS 15 or later, off until you
+- Telling the others in a meeting apart (Tell the other speakers apart in Settings → General, macOS 15 or later, off until you
   turn it on):
   turning it on downloads a speaker model (about 35 MB) from Hugging Face once, into Murmeli's Models folder. While
   such a meeting records, the app's sound is kept in memory for the whole meeting (about 115 MB an hour), never

@@ -342,6 +342,7 @@ or when a rewrite isn't used, an info button explains it and links to its sectio
 | Your typing speed | What the time saved in Statistics is compared with: 60 words per minute in a new installation, from 10 to 250 |
 | Offer to record when a call starts | Beta, on by default, macOS 14.2 or later: a card offers to record a call as a meeting, in meeting apps, and in other apps while a camera is on |
 | Stop recording when the call ends | Beta, on by default, macOS 14.2 or later: a meeting stops by itself when its call ends, and Murmeli asks first when it isn't sure |
+| Tell the other speakers apart | Beta, off by default, macOS 15 or later: names who among the others spoke in a meeting; downloads a speaker model (about 35 MB) once when you turn it on |
 | Rewrite by app | Beta, off by default: rewrites dictations in the apps and websites you list, formal, informal, short, precise or for developers (see [Rewriting](#rewriting)) |
 | Voice notes: Style | How voice notes are written: as spoken by default, or in one of the rewriting styles. Can be changed while "Rewrite by app" is on |
 | App language | Follows macOS, or English, German, French, Italian or Spanish (after a restart) |
@@ -408,13 +409,14 @@ Applications folder; if the Quick Action is missing, turn it on in System Settin
 ## Meetings
 
 Meetings are a beta: they work, and they are still being tried out and may change. Choose Record meeting… in the menu bar menu. Before every meeting a reminder asks you to tell the others that you
-are recording (in some places everyone has to agree first) and lets you pick the call's app, or only your
-microphone. Nothing records until you click Start recording. On macOS 14.2 or later the reminder also appears by
+are recording (in some places everyone has to agree first) and names what it will record: the app in a call, which Murmeli
+recognizes by itself, also one whose call starts while the reminder is open, or only your microphone. With several calls it is the one in front, else the
+longest; without a call, the app in front if it plays sound, or the only one that does. Nothing records until you click the play button. On macOS 14.2 or later the reminder also appears by
 itself when a call starts: when a meeting app has used the microphone and played sound for a few seconds, or any other
 app, such as a browser, has while a camera is on, with that app chosen. A voice chat with an assistant doesn't bring it; for a
 meeting in a browser with the camera off, choose Record meeting… yourself. It leaves the keyboard to the call, goes away when the call ends unless you clicked it, and comes once per
 call; it never appears while Murmeli dictates, reads aloud or records, nor for a call in Safari, whose sound Murmeli
-can't record on its own. Murmeli only asks macOS which apps use the microphone and play sound, every two seconds, and whether a camera is in use (never a picture), keeps
+can't record on its own. Murmeli only asks macOS which apps use the microphone and play sound, every two seconds (while a reminder opened from the menu is shown, also with the offer turned off), and whether a camera is in use (never a picture), keeps
 which app is in a call in memory only while it uses the microphone, and never writes, logs or sends any of it. Turn it off with "Offer to record when a call starts" in Settings → General. A small bar then floats above your windows with the
 time, a waveform, Pause and Stop; it never takes the focus from the call.
 
@@ -443,7 +445,7 @@ pieces, the microphone's channels), never what was said.
 
 <p align="center"><img src="docs/main-meetings.png" width="640" alt="The main window at Meetings: the list of recorded meetings and an open transcript with the speakers' names and times"></p>
 
-On macOS 15 or later, turn on Tell the other speakers apart on the reminder to tell who among the others spoke. The first time, Murmeli
+On macOS 15 or later, turn on Tell the other speakers apart in Settings → General to tell who among the others spoke. The first time, Murmeli
 downloads a speaker model (about 35 MB, pyannote community-1 through FluidAudio). The app's sound is then kept in
 memory until Stop (about 115 MB an hour), where it is told apart by speaker and each turn transcribed again: an hour
 takes about half a minute on an Apple Silicon Mac, with about 750 MB of memory for that moment. The transcript then names Speaker 1, Speaker 2 and so on instead

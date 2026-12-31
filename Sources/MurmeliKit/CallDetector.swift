@@ -31,7 +31,7 @@ public struct CallDetector {
     /// The apps offered without a camera (#310, D-163).
     private let meetingApps: Set<String>
     /// Since when each app has had input and output running together.
-    private var since: [String: Date] = [:]
+    public private(set) var since: [String: Date] = [:]
     /// Reads in a row without input, by app.
     private var quiet: [String: Int] = [:]
     /// Declined or recorded: not offered again until the app lets go of the microphone.
@@ -110,5 +110,11 @@ public struct CallDetector {
             result[app] = activity
         }
         return result
+    }
+
+    /// WebKit's shared processes together, which count for no app: a call or a page in Safari (#311, D-164).
+    public static func webActivity(of processes: [(bundleID: String, input: Bool, output: Bool)]) -> Activity {
+        let web = processes.filter { MeetingApps.belongs(processBundleID: $0.bundleID, to: "com.apple.WebKit") }
+        return Activity(input: web.contains(where: \.input), output: web.contains(where: \.output))
     }
 }

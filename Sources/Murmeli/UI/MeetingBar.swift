@@ -11,18 +11,25 @@ import SwiftUI
 final class MeetingController: ObservableObject {
     enum Stage {
         case hidden
-        /// The reminder card with the app picker, before every start.
+        /// The reminder card, before every start.
         case reminder
         case session(MeetingSession)
     }
 
-    @Published private(set) var stage: Stage = .hidden
-    @Published private(set) var choices: [MeetingAppChoice] = []
-    /// The chosen app's bundle ID; nil records your microphone only. Changed on an offered card, it counts as touching it,
-    /// also with VoiceOver, whose presses don't arrive as clicks (#226).
-    @Published var selection: String? {
-        didSet { if offered != nil, selection != oldValue { touched = true } }
+    @Published private(set) var stage: Stage = .hidden {
+        didSet { if case .reminder = stage {} else { stopLooking() } }
     }
+    /// The app the reminder names and Start records; nil records your microphone only. The call's app on an offered card, the
+    /// one Murmeli recognizes on a card opened from the menu (#311, D-164).
+    @Published private(set) var app: MeetingAppChoice?
+    /// The menu's card waits for the first answer which app it records.
+    @Published private(set) var looking = false
+    /// Tells the call watch that a card opened from the menu came or went; nil where nothing recognizes apps.
+    var followCard: ((Bool) -> Void)?
+    private var following = false
+    private var lookTask: Task<Void, Never>?
+    /// How long Start waits for that answer: a Core Audio that hangs must not hold a meeting. Shorter on `demo check`.
+    var lookLimit = 3.0
     @Published private(set) var startError: String?
 
     /// Recording another app's sound needs macOS 14.2 (Core Audio process taps).
@@ -40,15 +47,14 @@ final class MeetingController: ObservableObject {
     var showInApp: ((URL) -> Void)?
     /// The offered reminder was clicked or typed into: it no longer goes away when the call ends.
     private(set) var touched = false
-    /// The running apps the reminder offers; stand-ins on `demo check`.
+    /// The running apps, for their names; stand-ins on `demo check`.
     var runningApps: () -> [MeetingAppChoice] = { MeetingAppChoice.running() }
     /// The reminder was answered, Cancel or Start recording: the calls going on now aren't offered again.
     var onAnswer: () -> Void = {}
     /// Follows the recorded app's call while a meeting records it with the automatic stop on, nil when none (#264, D-135).
     var watchMeeting: (String?) -> Void = { _ in }
     /// Tells the others apart at Stop (#112, part 3, D-83).
-    let speakers = SpeakerSeparator()
-    var settingsForViews: AppSettings { settings }
+    private let speakers: SpeakerSeparator
     /// The names typed after a meeting, by speaker number.
     @Published var typedNames: [Int: String] = [:]
     /// The speakers' name fields are shown in the bar after the meeting.
@@ -70,11 +76,12 @@ final class MeetingController: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     private var hideTask: Task<Void, Never>?
 
-    init(engine: TranscriptionEngine, settings: AppSettings, notes: NoteStore,
+    init(engine: TranscriptionEngine, settings: AppSettings, notes: NoteStore, speakers: SpeakerSeparator,
          cleanup: @escaping () -> FileTranscriber.Cleanup) {
         self.engine = engine
         self.settings = settings
         self.notes = notes
+        self.speakers = speakers
         self.cleanup = cleanup
         if #available(macOS 14.2, *) { canTapApps = true } else { canTapApps = false }
     }
@@ -198,19 +205,43 @@ final class MeetingController: ObservableObject {
         }
     }
 
+    /// From the menu or the Meetings page: the reminder names the app Murmeli recognizes, also one whose call starts while it
+    /// is shown (#311, D-164).
     func showReminder() {
-        showReminder(choosing: nil, takesKeys: true)
+        stopLooking()
+        showReminder(for: nil, takesKeys: true)
+        guard canTapApps, let followCard else { return }
+        looking = true
+        following = true
+        lookTask = Task { [weak self, lookLimit] in
+            try? await Task.sleep(for: .seconds(lookLimit))
+            if !Task.isCancelled { self?.looking = false }
+        }
+        followCard(true)
     }
 
-    /// A call started in this app (#226, D-119): the reminder with the app chosen, without taking the keys, so typing,
+    /// Which app a meeting would record now, for the menu's card; nil for only the microphone.
+    func recognized(_ bundleID: String?) {
+        guard following else { return }
+        lookTask?.cancel()
+        looking = false
+        if app?.bundleID != bundleID { app = bundleID.flatMap { id in runningApps().first { $0.bundleID == id } } }
+    }
+
+    private func stopLooking() {
+        lookTask?.cancel()
+        if looking { looking = false }
+        guard following else { return }
+        following = false
+        followCard?(false)
+    }
+
+    /// A call started in this app (#226, D-119): the reminder for that app, without taking the keys, so typing,
     /// Return and Esc stay with the call. Only while nothing else is shown; nothing records until Start recording (D-82).
-    func offer(_ app: String) {
-        guard !isShown, canTapApps else { return }
-        // Read once: each app's audio processes are asked on the main thread.
-        let running = runningApps()
-        guard running.contains(where: { $0.bundleID == app }) else { return }
-        showReminder(choosing: app, takesKeys: false, running: running)
-        offered = app
+    func offer(_ bundleID: String) {
+        guard !isShown, canTapApps, let app = runningApps().first(where: { $0.bundleID == bundleID }) else { return }
+        showReminder(for: app, takesKeys: false)
+        offered = bundleID
     }
 
     /// The call's app let go of the microphone: an offered reminder nobody touched goes away by itself.
@@ -223,13 +254,9 @@ final class MeetingController: ObservableObject {
         }
     }
 
-    private func showReminder(choosing app: String?, takesKeys: Bool, running: [MeetingAppChoice]? = nil) {
+    private func showReminder(for app: MeetingAppChoice?, takesKeys: Bool) {
         hideTask?.cancel()
-        choices = canTapApps ? running ?? runningApps() : []
-        if let app, choices.contains(where: { $0.bundleID == app }) { selection = app }
-        if selection == nil || !choices.contains(where: { $0.bundleID == selection }) {
-            selection = choices.first(where: \.playsSound)?.bundleID
-        }
+        self.app = app
         startError = nil
         offered = nil
         touched = false
@@ -241,7 +268,7 @@ final class MeetingController: ObservableObject {
         if takesKeys, WindowStage.area == nil { panel?.makeKey() }
     }
 
-    /// Closes the reminder, the bar or the naming card. Either answers the calls going on (#226): Cancel on the reminder, or
+    /// Closes the reminder, the bar or the naming card. Either answers the calls going on (#226): Close on the reminder, or
     /// a recording's end, which may have started before the call's app took the microphone.
     func cancel() {
         if isShown { onAnswer() }
@@ -250,8 +277,9 @@ final class MeetingController: ObservableObject {
         panel?.orderOut(nil)
     }
 
-    /// "Start recording" on the reminder: only now does anything record.
+    /// The play button on the reminder: only now does anything record.
     func start() {
+        guard !looking else { return }
         // Pieces wait for the model; a model that isn't there or failed would hold the whole meeting.
         switch engine.state {
         case .ready, .loading, .compiling: break
@@ -259,13 +287,13 @@ final class MeetingController: ObservableObject {
             startError = String(localized: "The speech model isn't ready. Check Settings → Languages, then start again.")
             return
         }
-        let chosen = choices.first { $0.bundleID == selection }
-        var app: AppAudioTap?
+        let chosen = app
+        var tap: AppAudioTap?
         var reason: String?
         if !canTapApps {
             reason = AppAudioTapError.unsupportedSystem.localizedDescription
         } else if let chosen {
-            do { app = try AppAudioTap(bundleID: chosen.bundleID) } catch { reason = error.localizedDescription }
+            do { tap = try AppAudioTap(bundleID: chosen.bundleID) } catch { reason = error.localizedDescription }
         }
         let engine = engine
         let cleanup = cleanup
@@ -276,7 +304,7 @@ final class MeetingController: ObservableObject {
         if useSpeakers { Task { try? await speakers.prepare() } }
         let session = MeetingSession(
             appName: chosen?.name, appBundleID: chosen?.bundleID,
-            microphone: MeetingMicrophone(deviceUID: settings.microphoneUID), app: app, microphoneOnlyReason: reason,
+            microphone: MeetingMicrophone(deviceUID: settings.microphoneUID), app: tap, microphoneOnlyReason: reason,
             transcribe: { samples in try await Self.transcribe(samples, engine: engine, cleanup: cleanup()) },
             writer: MeetingNoteWriter(folder: notes.folder, createFolder: notes.usesDefaultFolder),
             names: Self.sourceNames, heading: Self.heading, fileTitle: Self.fileTitle,
@@ -331,14 +359,6 @@ final class MeetingController: ObservableObject {
         afterUnsaved { [weak self] in self?.cancel() }
     }
 
-    /// The reminder's switch: turning it on downloads the speaker model when it isn't there (the switch's caption
-    /// says so, which is the confirmation).
-    func setSpeakers(_ on: Bool) {
-        if offered != nil { touched = true }
-        settings.meetingSpeakers = on
-        if on { Task { try? await speakers.prepare() } }
-    }
-
     /// "Name speakers…" after a meeting: the bar shows a field per speaker and stays until Save or Cancel.
     func startNaming() {
         guard case .session(let session) = stage else { return }
@@ -363,12 +383,9 @@ final class MeetingController: ObservableObject {
         startError = String(localized: "Murmeli has no access to the microphone. Allow it under Privacy & Security → Microphone in System Settings.")
     }
 
-    /// For `render-previews` only: a fixed app list and the naming card open.
-    func showForPreview(choices: [MeetingAppChoice]? = nil, naming: Bool = false) {
-        if let choices {
-            self.choices = choices
-            selection = choices.first?.bundleID
-        }
+    /// For `render-previews` only: the reminder's app and the naming card open.
+    func showForPreview(app: MeetingAppChoice? = nil, naming: Bool = false) {
+        self.app = app
         self.naming = naming
     }
 
@@ -627,108 +644,98 @@ private struct MeetingGlass<S: InsettableShape>: ViewModifier {
     }
 }
 
-/// "Let everyone know you are recording": before every start, nothing records until "Start recording".
+/// "Let everyone know you are recording": before every start, nothing records until the play button. One row like the
+/// recording bar (#311, D-164): what will be recorded under the headline, play and close.
 struct MeetingReminderCard: View {
     @ObservedObject var controller: MeetingController
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            MarmotFigure()
-                .frame(width: 32, height: 36)
-                .padding(4)
-                .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
-            VStack(alignment: .leading, spacing: 8) {
-                // Meetings are still being tried out (#267, D-134): the tag at the headline's end.
-                HStack(alignment: .firstTextBaseline, spacing: DesignScale.s) {
-                    Text("Let everyone know you are recording")
-                        .font(.look(.section))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    BetaTag(onGlass: true).uiProbe("beta.reminder")
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                MeetingMarmot()
+                VStack(alignment: .leading, spacing: 1) {
+                    // Meetings are still being tried out (#267, D-134): the tag at the headline's end.
+                    HStack(spacing: DesignScale.s) {
+                        Text("Let everyone know you are recording")
+                            .font(.look(.rowLabel))
+                        BetaTag(onGlass: true).uiProbe("beta.reminder")
+                    }
+                    // VoiceOver reads the headline with its tag.
+                    .accessibilityElement(children: .combine)
+                    // The app is Murmeli's to find, so its name is what shows a wrong one before the start.
+                    if controller.looking {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        WrapWidth(maxWidth: 280) {
+                            Text(verbatim: recorded)
+                                .font(.look(.help))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .uiProbeValue("meeting.reminder.app", value: recorded)
+                    }
                 }
-                // VoiceOver reads the headline with its tag.
-                .accessibilityElement(children: .combine)
-                // The card's one line (#225, D-117): the title says to tell the others, this why it matters.
-                Text("In some places everyone has to agree first.")
-                    .font(.look(.help))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .uiProbe("meeting.reminder.line", item: "consent")
-                HStack(spacing: DesignScale.s) {
-                    Text("Record")
-                    LookPopUp(String(localized: "Record"), selection: $controller.selection, groups: [
-                        controller.choices.map { .init($0.name, Optional($0.bundleID)) },
-                        [.init(String(localized: "Only my microphone"), String?.none)],
-                    ])
-                    .fixedSize()
-                    // Before macOS 14.2 "Only my microphone" is the only choice; why, it says here and in the bar (#225).
-                    .modifier(HelpIfAny(text: controller.canTapApps ? nil : AppAudioTapError.unsupportedSystem.localizedDescription))
+                // Why it matters that the others know (D-117) is the play button's help.
+                MeetingRoundButton(symbol: "play.fill", label: "Start recording", fill: .look(.accentFill),
+                                   symbolColor: .look(.onAccent), help: "In some places everyone has to agree first.") {
+                    controller.start()
                 }
-                if controller.canTapApps, SpeakerSeparator.isSupported, controller.selection != nil {
-                    MeetingSpeakersToggle(controller: controller, separator: controller.speakers)
-                }
-                if let error = controller.startError {
+                .keyboardShortcut(.defaultAction)
+                .disabled(controller.looking)
+                MeetingRoundButton(symbol: "xmark", label: "Close") { controller.cancel() }
+                    .keyboardShortcut(.cancelAction)
+            }
+            if let error = controller.startError {
+                WrapWidth(maxWidth: 340) {
                     Text(error)
                         .font(.look(.help))
                         .foregroundStyle(.look(.danger))
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack {
-                    Spacer()
-                    Button("Cancel") { controller.cancel() }
-                        .keyboardShortcut(.cancelAction)
-                    Button("Start recording") { controller.start() }
-                        .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.look(.main))
-                }
-                .padding(.top, 4)
+                .padding(.horizontal, 7)
             }
-            .frame(width: 380, alignment: .leading)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: 20)))
+        .padding(.leading, 7)
+        .padding(.trailing, 10)
+        .padding(.vertical, 7)
+        .frame(minHeight: MeetingBarLayout.capsule)
+        .modifier(MeetingGlass(shape: RoundedRectangle(cornerRadius: MeetingBarLayout.capsule / 2)))
+    }
+
+    private var recorded: String { controller.app?.name ?? String(localized: "Only your microphone") }
+}
+
+/// The marmot on a neutral circle, on the reminder and the bar.
+private struct MeetingMarmot: View {
+    var body: some View {
+        MarmotFigure()
+            .frame(width: 20, height: 22)
+            .frame(width: MeetingBarLayout.circle, height: MeetingBarLayout.circle)
+            .background(Color.secondary.opacity(0.16), in: Circle())
     }
 }
 
-/// The reminder's switch for telling the others apart (#112, part 3, D-83). Its caption says the model is
-/// downloaded once before it is, which makes turning it on the confirmation; once the model is there it has none (#225).
-struct MeetingSpeakersToggle: View {
-    @ObservedObject var controller: MeetingController
-    @ObservedObject var separator: SpeakerSeparator
-    @ObservedObject private var settings: AppSettings
-
-    init(controller: MeetingController, separator: SpeakerSeparator) {
-        self.controller = controller
-        self.separator = separator
-        settings = controller.settingsForViews
-    }
+/// A round button of the reminder and the bar: a symbol on gray, or on `fill`. Its help is its label unless `help` says more.
+private struct MeetingRoundButton: View {
+    let symbol: String
+    let label: LocalizedStringKey
+    var fill: Color?
+    var symbolColor = Color.primary
+    var help: LocalizedStringKey?
+    let action: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Toggle("Tell the other speakers apart", isOn: Binding(
-                get: { settings.meetingSpeakers }, set: { controller.setSpeakers($0) }))
-            if let caption {
-                Text(caption)
-                    .font(.look(.help))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(symbolColor)
+                .frame(width: MeetingBarLayout.circle, height: MeetingBarLayout.circle)
+                .background(Circle().fill(fill ?? Color.secondary.opacity(0.18)))
+                .contentShape(Circle())
         }
-        .uiProbeValue("meeting.speakers.caption", value: caption ?? "")
-    }
-
-    private var caption: String? {
-        switch separator.state {
-        case .notDownloaded:
-            String(localized: "Downloads a speaker model once (about 35 MB). After the meeting, the others are labeled Speaker 1, Speaker 2 and so on.")
-        case .downloading:
-            String(localized: "Downloading the speaker model…")
-        case .ready:
-            nil
-        case .failed:
-            String(localized: "The speaker model could not be downloaded. Murmeli tries again with the next meeting.")
-        }
+        .buttonStyle(.look(.plain))
+        .accessibilityLabel(Text(label))
+        .help(Text(help ?? label))
     }
 }
 
@@ -743,10 +750,7 @@ struct MeetingSessionBar: View {
             // As high as the dictation pill (#265): 30 pt circles with 7 pt around them, 44 pt in all; a longer message
             // makes it taller rather than being cut.
             HStack(spacing: 10) {
-                MarmotFigure()
-                    .frame(width: 20, height: 22)
-                    .frame(width: MeetingBarLayout.circle, height: MeetingBarLayout.circle)
-                    .background(Color.secondary.opacity(0.16), in: Circle())
+                MeetingMarmot()
                 content
             }
             .padding(.leading, 7)
@@ -776,12 +780,12 @@ struct MeetingSessionBar: View {
             MeetingWave(meter: session.meter, still: session.phase == .paused, tick: session.elapsed)
                 .frame(width: 110, height: 26)
             if session.phase == .paused {
-                roundButton("play.fill", label: "Resume") { session.resume() }
+                MeetingRoundButton(symbol: "play.fill", label: "Resume") { session.resume() }
             } else {
-                roundButton("pause.fill", label: "Pause") { session.pause() }
+                MeetingRoundButton(symbol: "pause.fill", label: "Pause") { session.pause() }
             }
             // The design system's state-recording red marks Stop only; the marmot stays neutral.
-            roundButton("stop.fill", label: "Stop", tint: OverlayPalette.recording) { session.stop() }
+            MeetingRoundButton(symbol: "stop.fill", label: "Stop", fill: OverlayPalette.recording, symbolColor: .white) { session.stop() }
         case .finishing:
             ProgressView().controlSize(.small)
             Text(session.separating ? "Telling the speakers apart…" : "Saving the transcript…")
@@ -804,7 +808,7 @@ struct MeetingSessionBar: View {
                 }
                 Button("Open") { controller.openFile() }
             }
-            roundButton("xmark", label: "Close") { controller.close() }
+            MeetingRoundButton(symbol: "xmark", label: "Close") { controller.close() }
         case .failed(let message):
             WrapWidth(maxWidth: 280) {
                 Text(message).font(.look(.help)).fixedSize(horizontal: false, vertical: true)
@@ -818,7 +822,7 @@ struct MeetingSessionBar: View {
                     Button("Copy transcript") { controller.copyTranscript() }
                 }
             }
-            roundButton("xmark", label: "Close") { controller.close() }
+            MeetingRoundButton(symbol: "xmark", label: "Close") { controller.close() }
         }
     }
 
@@ -828,21 +832,6 @@ struct MeetingSessionBar: View {
         case .noMicrophoneSound: "Your microphone sent no sound."
         case .noWords: "Sound was heard, but no words could be made out."
         }
-    }
-
-    private func roundButton(_ symbol: String, label: LocalizedStringKey, tint: Color? = nil,
-                             action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(tint == nil ? Color.primary : Color.white)
-                .frame(width: MeetingBarLayout.circle, height: MeetingBarLayout.circle)
-                .background(Circle().fill(tint ?? Color.secondary.opacity(0.18)))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.look(.plain))
-        .accessibilityLabel(Text(label))
-        .help(Text(label))
     }
 }
 
@@ -970,14 +959,5 @@ struct MeetingWave: View {
         }
         .opacity(still ? 0.5 : 1)
         .accessibilityHidden(true)
-    }
-}
-
-/// A help text only when there is one: an empty one would still reach VoiceOver.
-private struct HelpIfAny: ViewModifier {
-    let text: String?
-
-    func body(content: Content) -> some View {
-        if let text { content.help(Text(verbatim: text)) } else { content }
     }
 }

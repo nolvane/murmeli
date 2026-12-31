@@ -6,7 +6,8 @@ import MurmeliKit
 /// isn't a known meeting app has both, whether a camera is in use (#310, D-163), and tells the meeting reminder when to
 /// appear and when to go away. While a meeting records an app with "Stop recording when the
 /// call ends" on, it reads the same way whatever the offer switch says, and hands that app's two flags to the meeting
-/// (#264, D-135). Which app is in a call stays in memory only while it uses the microphone; nothing it reads is
+/// (#264, D-135). While a meeting card opened from the menu is shown, it reads too and names the app that meeting would
+/// record (#311, D-164). Which app is in a call stays in memory only while it uses the microphone; nothing it reads is
 /// written, logged or sent.
 @MainActor
 final class CallWatcher {
@@ -18,6 +19,11 @@ final class CallWatcher {
     var withdraw: () -> Void = {}
     /// The recorded app's flags for the meeting, nil when the read failed (#264, D-135).
     var onMeetingActivity: (CallDetector.Activity?) -> Void = { _ in }
+
+    /// The app a meeting opened from the menu would record, nil for only the microphone; not told when a read failed (#311).
+    var recognized: (String?) -> Void = { _ in }
+    /// The app in front, or the one before Murmeli when Murmeli is; a stand-in on `demo check`.
+    var front: () -> String? = { AppPresence.appInFront }
 
     private let own: String?
     private let meetingApps: Set<String>
@@ -56,9 +62,28 @@ final class CallWatcher {
         }
     }
 
-    /// Reads while either needs it, and only from macOS 14.2 on.
+    /// Since when apps have been in a call while the menu's card is shown, nil when it isn't (#311, D-164).
+    private var cardCalls: [String: Date]?
+
+    /// The meeting card opened from the menu came or went, whatever `isOn` says: reads at once, then as usual. With `isOn` the
+    /// calls' beginnings are known already, else only from now on.
+    func followCard(_ shown: Bool) {
+        cardCalls = shown ? (isOn ? detector.since : [:]) : nil
+        updateTimer()
+        if shown, timer != nil { read() }
+    }
+
+    /// One read for that card; `demo check` hands in stand-ins.
+    func takeForCard(_ apps: [String: CallDetector.Activity]?, web: CallDetector.Activity, at now: Date) {
+        guard let calls = cardCalls, let apps else { return }
+        let since = apps.filter { $0.value.input && $0.value.output }.reduce(into: [:]) { $0[$1.key] = calls[$1.key] ?? now }
+        cardCalls = since
+        recognized(MeetingAppPick.app(in: apps, web: web, front: front(), since: since, own: own))
+    }
+
+    /// Reads while one of them needs it, and only from macOS 14.2 on.
     private func updateTimer() {
-        let reads = (isOn || meetingApp != nil) && readsCoreAudio && MeetingController.canNoticeCalls
+        let reads = (isOn || meetingApp != nil || cardCalls != nil) && readsCoreAudio && MeetingController.canNoticeCalls
         if !reads {
             timer?.invalidate()
             timer = nil
@@ -110,12 +135,14 @@ final class CallWatcher {
             let activity = processes.isEmpty ? nil : CallDetector.activity(of: processes, apps: apps)
             let camera = offers && CallDetector.needsCamera(activity ?? [:], own: own, meetingApps: meetingApps)
                 && CameraUse.isAnyRunning()
+            let web = CallDetector.webActivity(of: processes)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.reading = false
                     if let activity { self.take(activity, at: Date(), camera: camera) }
                     self.takeForMeeting(activity)
+                    self.takeForCard(activity, web: web, at: Date())
                 }
             }
         }

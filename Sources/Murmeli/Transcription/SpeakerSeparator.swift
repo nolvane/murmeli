@@ -20,16 +20,20 @@ final class SpeakerSeparator: ObservableObject {
     private var manager: OfflineDiarizerManager?
     private var preparing: Task<Void, Error>?
 
-    init() {
-        state = Self.isDownloaded ? .ready : .notDownloaded
+    /// Stands in for the download on `demo check`, which never goes online (#311).
+    private let standIn: (() async throws -> Void)?
+
+    init(standIn: (() async throws -> Void)? = nil) {
+        self.standIn = standIn
+        state = standIn == nil && Self.isDownloaded ? .ready : .notDownloaded
     }
 
-    /// For `demo check` only: the switch's caption in a given state (#225).
+    /// For `render-previews` only: the switch's caption in a given state (#225).
     func showForPreview(state: State) { self.state = state }
 
     /// macOS 14 has a Core ML bug that can crash the offline pipeline (named in FluidAudio's own manager, fixed in
     /// macOS 15), and a crash would end the meeting: the switch is offered from macOS 15 on.
-    static var isSupported: Bool {
+    nonisolated static var isSupported: Bool {
         if #available(macOS 15, *) { return true }
         return false
     }
@@ -53,8 +57,9 @@ final class SpeakerSeparator: ObservableObject {
     func prepare() async throws {
         if manager != nil { return }
         if let preparing { return try await preparing.value }
-        if !Self.isDownloaded { state = .downloading }
+        if standIn != nil || !Self.isDownloaded { state = .downloading }
         let task = Task { @MainActor in
+            if let standIn { return try await standIn() }
             // Exclusive segments: where two speak at once, one of them gets the moment, so nothing is transcribed
             // twice (`MeetingSpeakers.turns` also clips what overlaps).
             var config = OfflineDiarizerConfig.default

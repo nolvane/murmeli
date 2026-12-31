@@ -91,7 +91,7 @@ final class AppSettings: ObservableObject {
     /// Where voice notes go (#85, D-42); `nil` is Documents/Murmeli Notes.
     @Published var notesFolder: String? { didSet { defaults.set(notesFolder, forKey: Key.notesFolder) } }
     @Published var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Key.playSounds) } }
-    /// Tells the others in a meeting apart (#112, part 3, D-83); off until turned on on the reminder card, which
+    /// Tells the others in a meeting apart (#112, part 3, D-83); off until turned on in Settings → General, which
     /// downloads the speaker model. Not synced: each Mac downloads its own model.
     @Published var meetingSpeakers: Bool { didSet { defaults.set(meetingSpeakers, forKey: Key.meetingSpeakers) } }
     /// The meeting reminder appears by itself when a call starts in another app (#226, D-119); on unless turned off.

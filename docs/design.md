@@ -154,15 +154,14 @@ MurmeliKit). One flat fill, no border, no gradient, 30 pt high, 8 pt corners; ho
   the main button for the first permission missing in Settings, a normal one in the setup assistant.
 - Beta tag (`BetaTag`, D-49, #267, D-134): "Beta" in caption text, secondary (primary on the chosen sidebar row, for 4.5:1), on the light neutral fill in a capsule with
   4 pt sides; on the meeting cards' glass in system colors (`onGlass`). It marks what is still being tried out: after the
-  titles of Words on screen, Rewrite by app, Offer to record when a call starts and Stop recording when the call ends, at the end of the Meetings row of the
+  titles of Words on screen, Rewrite by app, Offer to record when a call starts, Stop recording when the call ends and Tell the other speakers apart, at the end of the Meetings row of the
   sidebar, and in the reminder card's headline row. Not on the Meetings page's header, the recording bar, its notices or
   the settings search.
 - Pop-up menu (`LookPopUp`): the choice and a chevron, at least 120 pt, as wide as its widest choice. Its menu is Murmeli's
   (4.3.3, #249): under the pop-up, left edges together, at least as wide, the chosen one checked and marked, the surface
   pressed while it is open. A click, Space and the up and down arrows open it, a press, drag and release chooses; a letter on
   the closed pop-up chooses the first choice with it, as macOS's does; Esc or a second click closes it and leaves the choice.
-  VoiceOver reads a pop-up button with its value. The meeting reminder offered for a call takes the keys while its Record
-  menu is open, without activating Murmeli. Segments (`LookSegments`), switch (`LookSwitch`, 38 by 22 pt, no checkboxes), text and search field
+  VoiceOver reads a pop-up button with its value. Segments (`LookSegments`), switch (`LookSwitch`, 38 by 22 pt, no checkboxes), text and search field
   (`lookField()`, `LookSearchField`), a shortcut as key caps (`KeyCaps`) in one field (`ShortcutRecorder`): click it and press the
   new one, Esc cancels, ⌫ turns it off; Change, Use the standard shortcut and Remove are in its right-click menu and VoiceOver's
   actions, so nothing stands beside it and all fields end at the same edge. What is wrong with it stands under the row's name
@@ -330,10 +329,10 @@ centre of the screen and can be dragged by its background, so the call keeps the
 size and keeps its top edge when that size changes, inside the screen's visible part (#225, D-117). The capsule's or card's
 top sits 8 pt below the menu bar (#265, the owner's "a little distance that looks natural"); the panel's padding is 8 pt
 above its content, for the glass's shadow before macOS 26, and 16 pt on the other sides. Before every meeting a
-reminder card in glass (20 pt corners): the marmot in a 12 pt rounded square, "Let everyone know you are recording"
-as the headline with the Beta tag at its end (#267), one line in secondary text, "In some places everyone has to agree first.", a Record pop-up with the
-running apps (those with sound first) and "Only my microphone" (before macOS 14.2 its only choice, with the reason as
-its help), then Cancel (Esc) and Start recording (Return, the prominent accent button). While recording, a 44 pt capsule in glass, as high as the dictation pill (#265), growing only for a longer message: 30 pt
+reminder card in glass, one row like the recording capsule and as high (#311, D-164): the marmot on its 30 pt circle, "Let everyone know you are recording"
+as the headline with the Beta tag at its end (#267), below it in help text the app it will record or "Only your microphone" (a mini
+spinner until Murmeli knows, with play off for at most 3 s), then two 30 pt circles: play on the accent fill (Return, "Start recording" for VoiceOver, "In
+some places everyone has to agree first." as its help) and close on gray (Esc). An error stands below the row in the danger color, wrapped at 340 pt. While recording, a 44 pt capsule in glass, as high as the dictation pill (#265), growing only for a longer message: 30 pt
 circles with 7 pt around them, the clock at 14 pt: the marmot on a neutral gray circle (never
 red), the clock in tabular figures, the dictation pill's listening wave, as smooth (#274: the louder of the microphone and the app at the microphone's pace, up to 60 frames a second; still and dimmed while paused, still with Reduce Motion), Pause or
 Resume on a gray circle and Stop on the state-recording red, the only red. Notices sit below in small glass cards, as wide as their text up to 340 pt, where they wrap; a failure's or an empty meeting's message wraps at 280 pt in the capsule, which grows for it (`WrapWidth`, #265).
@@ -349,12 +348,11 @@ and its buttons answer it with a click, and it goes away when the call ends unle
 meeting stops by itself and a notice card says so (#264, D-135); when that isn't sure, a notice card asks "The call seems
 to be over. Stop recording?" or "It has been quiet for a while. Stop recording?" with Stop and Keep recording side by
 side below the text, in the same small glass card, without a keyboard shortcut, so the keys stay with the call.
-4.6.1. Departures, kept: the reminder card has the app pop-up the design's card doesn't show, because the app has to be
-chosen there; the unfolding live transcript, the summarizing shimmer and the decisions view come
+4.6.1. Departures, kept: the reminder is a row like the bar instead of the design's larger card (#311); the unfolding live transcript, the summarizing shimmer and the decisions view come
 with later parts of #112.
-4.6.2. Speakers (#112, D-83): below the Record pop-up, on macOS 15 or later, a switch "Tell the other speakers apart" with a
+4.6.2. Speakers (#112, D-83): in Settings → General → Meetings (#311, D-164), on macOS 15 or later, a switch "Tell the other speakers apart" with a
 caption in help text only while the model is not there: its size before it downloads, the download, or that it failed;
-once the model is there the switch stands alone (#225). After Stop the capsule
+once the model is there the switch has none (#225). After Stop the capsule
 says "Telling the speakers apart…" with a small spinner; when the transcript has speakers, the saved capsule adds
 "Name speakers…" next to Open. That opens a card in glass (16 pt corners) under the bar: "Who spoke?" as the headline,
 one text field per speaker with "Speaker 1" and so on as placeholder, then Cancel (Esc) and Save (Return, the

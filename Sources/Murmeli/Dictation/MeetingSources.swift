@@ -103,23 +103,18 @@ struct MeetingNoteWriter: MeetingFileWriting {
     }
 }
 
-/// An app a meeting can record, for the picker.
-struct MeetingAppChoice: Identifiable, Hashable {
+/// An app a meeting can record.
+struct MeetingAppChoice: Hashable {
     let bundleID: String
     let name: String
-    /// Core Audio knows it: it has played sound since it started, so a call is likely running in it.
-    let playsSound: Bool
-    var id: String { bundleID }
 
-    /// The apps that are running, the ones with sound first, then by name. Murmeli itself is left out.
+    /// The apps that are running, without Murmeli itself.
     @MainActor
     static func running() -> [MeetingAppChoice] {
         let own = Bundle.main.bundleIdentifier
-        let apps = NSWorkspace.shared.runningApplications.compactMap { app -> MeetingAppChoice? in
+        return NSWorkspace.shared.runningApplications.compactMap { app in
             guard app.activationPolicy == .regular, let id = app.bundleIdentifier, id != own else { return nil }
-            return MeetingAppChoice(bundleID: id, name: app.localizedName ?? id,
-                                    playsSound: !AppAudioTap.processes(bundleID: id).isEmpty)
+            return MeetingAppChoice(bundleID: id, name: app.localizedName ?? id)
         }
-        return apps.sorted { ($0.playsSound ? 0 : 1, $0.name.lowercased()) < ($1.playsSound ? 0 : 1, $1.name.lowercased()) }
     }
 }
